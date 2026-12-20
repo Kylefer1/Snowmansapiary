@@ -1,0 +1,19 @@
+/* Applied only to the public site. Standalone games retain their compact facts. */
+.factBar.factFooter{position:relative;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 24px;max-width:none;margin:28px auto 12px;padding:24px 30px;background:linear-gradient(120deg,#251c0c,#19160e 75%);color:var(--text);border:1px solid #56401e;border-radius:16px;text-align:left;line-height:1.5}
+.factFooter .factHeading{display:contents}
+.factEyebrow{color:var(--honey);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;font-weight:750}
+.factActions{display:flex;flex-wrap:wrap;gap:8px;grid-column:2;grid-row:1/3;align-self:center;justify-content:center}
+.factNext,.factPause{color:var(--accent);cursor:pointer;border-radius:9px;min-height:42px;padding:8px 12px;border:1px solid var(--honeyLine);background:#211b0e;font:650 13px/1.4 system-ui}
+.factNext:hover,.factPause:hover{border-color:var(--honey);background:#35270e}
+.factContent{grid-column:1;min-width:0}
+.factTitle{color:#ffe5ae;font:500 23px/1.15 var(--display)}
+.factText{font-size:15px;line-height:1.55;color:var(--copy);margin:6px 0}
+.factSource{font-size:13px;color:var(--accent)}
+.factRotationNote{font-size:12px;color:var(--muted);margin:2px 0;grid-column:1/-1}
+@media(max-width:780px){
+ .factBar.factFooter{display:flex;flex-direction:column;align-items:stretch;gap:11px;padding:20px}
+ .factFooter .factActions{order:2;align-self:start;justify-content:start;gap:8px}
+ .factRotationNote{order:3}
+ .factNext,.factPause{font-size:12px;padding:8px 10px}
+}
+@media print{.factBar{display:none}}

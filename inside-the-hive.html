@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Inside the Hive | Snowman’s Apiary</title>
+  <meta name="description" content="Lift a frame in a 3D beehive, explore honeybee anatomy and find the queen in a summer colony in my interactive field guide." />
+  <link rel="icon" href="apiary-mark.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0a0907" />
+  <link rel="stylesheet" href="site.css?v=gold1" />
+  <link rel="stylesheet" href="hive.css?v=1" />
+  <script type="module" src="hive-tour.js?v=1"></script>
+</head>
+<body class="infoPage hivePage">
+<a class="skipLink" href="#main">Skip to the hive</a>
+<div class="contentShell">
+<header class="siteNav">
+  <a class="navBrand" href="index.html"><img src="apiary-mark.svg" alt="" width="42" height="45" /><span>Snowman’s Apiary</span><span class="navPlace">Liberal, Kansas</span></a>
+  <nav class="navLinks" aria-label="Main navigation"><a href="index.html">Home</a><a href="about.html">About</a><a href="honey.html">Honey &amp; Prices</a><a href="beekeeping.html" aria-current="location">Beekeeping</a><a href="games.html">Games</a><a href="solar-system.html">Solar System</a><a href="contact.html">Contact</a></nav>
+</header>
+<main id="main" tabindex="-1">
+  <div class="hiveIntro">
+    <div><a class="backGuide" href="beekeeping.html">← Beekeeping guide</a><h1>Inside the <em>Hive</em></h1></div>
+    <nav class="chapters" aria-label="Tour chapters">
+      <button type="button" data-chapter="hive">The hive</button>
+      <button type="button" data-chapter="comb">The comb</button>
+      <button type="button" data-chapter="anatomy">Anatomy</button>
+      <button type="button" data-chapter="queen">Find the queen</button>
+    </nav>
+  </div>
+  <div id="experience" class="experience">
+    <div class="viewport" id="viewport">
+      <canvas id="meadow" aria-hidden="true"></canvas>
+      <canvas id="model" tabindex="0" aria-label="Explore the hive. Drag to rotate, pinch to zoom, or use arrow keys and plus and minus. All tour stops are available in the text controls."></canvas>
+      <div id="hotspots"></div>
+      <div class="seasons" id="seasonSwitch" role="group" aria-label="Colony season">
+        <button type="button" data-season="summer">Summer</button><button type="button" data-season="winter">Winter</button>
+      </div>
+      <div class="viewTools">
+        <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" id="resetCamera" aria-label="Reset view" title="Reset view">⟲</button>
+      </div>
+      <div id="viewHint">Loading the hive…</div>
+      <div id="loading" role="status"><img src="apiary-mark.svg" width="46" height="49" alt="" />Opening the hive…</div>
+    </div>
+    <section class="guidePanel" aria-label="Walkthrough">
+      <div class="stepHeader"><span id="stageLabel">FIELD GUIDE</span><span id="count"></span></div>
+      <div id="progress" aria-hidden="true"></div>
+      <div id="details" aria-live="polite" aria-atomic="true">
+        <h2 id="stepTitle">At the apiary</h2>
+        <p id="stepCopy">Follow a frame from the hive to the comb. Compare three kinds of honeybee, then try to spot the queen.</p>
+      </div>
+      <div id="choices" class="choices"></div>
+      <div id="detailNote" aria-live="polite" aria-atomic="true"></div>
+      <div class="stepButtons">
+        <button type="button" id="previous" aria-label="Previous step" title="Previous step">←</button>
+        <button type="button" id="advance" class="btn">Lift the lid →</button>
+      </div>
+    </section>
+  </div>
+  <div class="viewFooter">
+    <span id="displayMode">Illustrated model · Details enlarged for learning</span>
+    <div><button id="flatToggle" type="button" hidden>Use 2D view</button>
+    <label><input type="checkbox" id="still" /> Reduce motion</label></div>
+  </div>
+  <noscript><p>Turn on JavaScript to use the controls. You can also read <a href="bee-biology.html">Inside the colony</a> or <a href="seasons.html">A year with the bees</a>.</p></noscript>
+  <footer class="further"><span>Keep exploring</span><a href="bee-biology.html">Inside the colony →</a><a href="seasons.html">A year with the bees →</a><a href="bee-glossary.html">Glossary →</a></footer>
+</main>
+</div>
+</body>
+</html>

@@ -6,11 +6,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.star.nesdis.noaa.gov https://epic.gsfc.nasa.gov; connect-src 'self' https://api.wheretheiss.at https://services.swpc.noaa.gov https://www.star.nesdis.noaa.gov https://epic.gsfc.nasa.gov; media-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#080e1b" />
+  
   <meta name="description" content="Explore thousands of planets and star systems, moons, asteroids, galaxies and the cosmic distance scale, with spacecraft imagery and the latest space-weather readings." />
   <title>The solar system, right now | Snowman’s Apiary</title>
-  <link rel="stylesheet" href="site.css" />
+<link rel="icon" href="apiary-mark.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#0a0907" />
+  <link rel="stylesheet" href="site.css?v=gold1" />
   <link rel="stylesheet" href="solar-system.css?v=6" />
+  <link rel="stylesheet" href="solar-nav.css?v=1" />
+  <script src="solar-nav.js?v=1" defer></script>
   <script src="vendor/astronomy-2.1.19.min.js" defer></script>
   <script src="solar-ephemeris.js?v=3" defer></script>
   <script src="solar-catalog-data.js?v=3" defer></script>
@@ -25,10 +29,10 @@
 <body class="infoPage solarPage">
   <a class="skipLink" href="#main">Skip to the solar system</a>
   <div class="solarShell">
-    <header class="solarNav">
-      <a class="solarBrand" href="index.html"><span class="brandStar" aria-hidden="true">✦</span> Snowman’s Apiary</a>
-      <a class="backGames" href="games.html"><span aria-hidden="true">←</span> Back to Games</a>
-    </header>
+    <header class="siteNav">
+  <a class="navBrand" href="index.html"><img src="apiary-mark.svg" alt="" width="42" height="45" /><span>Snowman’s Apiary</span><span class="navPlace">Liberal, Kansas</span></a>
+  <nav class="navLinks" aria-label="Main navigation"><a href="index.html">Home</a><a href="about.html">About</a><a href="honey.html">Honey &amp; Prices</a><a href="beekeeping.html">Beekeeping</a><a href="games.html">Games</a><a href="solar-system.html" aria-current="page">Solar System</a><a href="contact.html">Contact</a></nav>
+</header>
 
     <main id="main" tabindex="-1">
       <section class="solarHero" aria-labelledby="pageTitle">
@@ -45,6 +49,14 @@
         </div>
       </section>
 
+      <nav class="solarJumps" aria-label="Explorer shortcuts">
+        <a href="#earthReplay">Earth replay · 24h</a>
+        <button type="button" data-control="solarView">Planet map</button>
+        <button type="button" data-control="satelliteView">Track the ISS</button>
+        <a href="#weatherPanel">Space weather</a>
+        <button type="button" data-control="starsView">Other systems</button>
+        <a href="#tides">Ocean tides</a>
+      </nav>
       <section id="timePanel" class="timePanel" aria-label="Choose the date and time">
         <form id="dateForm" class="dateForm">
           <label for="dateInput">Travel to a date <span>UTC</span></label>
@@ -77,7 +89,7 @@
       <p id="sceneNote" class="sceneNote" aria-live="polite"></p>
       <nav id="contextChoices" class="contextChoices" aria-label="Objects in this view"></nav>
 
-      <div class="explorerGrid">
+      <div class="explorerGrid" tabindex="-1" id="planetaryMap">
         <section class="mapPanel" aria-labelledby="mapTitle">
           <div class="mapHeading">
             <div>
@@ -169,7 +181,7 @@
         <div><div id="weatherReadings" class="weatherReadings"><article><span>Solar-wind speed</span><strong id="windValue">Waiting</strong><time id="windTime"></time></article><article><span>North/south field, Bz</span><strong id="fieldValue">Waiting</strong><time id="fieldTime"></time></article><article><span>Geomagnetic Kp</span><strong id="kpValue">Waiting</strong><time id="kpTime"></time></article></div><p id="weatherStatus" role="status">Readings load when this section comes into view.</p><button id="weatherRefresh" type="button">Refresh readings</button><p class="smallNote">Source: NOAA Space Weather Prediction Center. Checked every five minutes while this page is visible. Each reading keeps its own observation time; unavailable values are never replaced with zero.</p></div>
       </section>
 
-      <section class="tideSection" aria-labelledby="tideTitle">
+      <section id="tides" class="tideSection" aria-labelledby="tideTitle">
         <div class="tideCopy"><p class="eyebrow">The Moon at work</p><h2 id="tideTitle">Why does the ocean rise and fall?</h2><p>The Moon pulls a little more strongly on Earth’s near side than on its center, and a little less strongly on the far side. That difference stretches the oceans into a broad pattern with two high-tide regions.</p><p>The Sun adds a smaller tidal effect. Around new and full moon, the effects reinforce each other, producing a larger tidal range called a <strong>spring tide</strong>. Around the quarter moons, they partly offset, giving a smaller <strong>neap tide</strong>. “Spring” here has nothing to do with the season.</p><p>Earth rotates through this changing pattern, but coastlines, ocean depth and weather reshape it. This explains the forces; it cannot tell you the tide time at your beach.</p><p class="smallNote">Tidal forces also flex moons. Inside Io and Enceladus, that repeated flexing helps generate heat.</p></div>
         <div class="tideExperiment"><svg id="tideMap" viewBox="-210 -160 420 320" role="img" aria-label="Illustrated Sun, Earth and Moon tidal forces"><defs><radialGradient id="tideEarth"><stop stop-color="#84bdce"/><stop offset="1" stop-color="#285478"/></radialGradient></defs><text x="160" y="-115" class="tideSunText">SUN →</text><path d="M140 -45H195M145 0H195M140 45H195" class="sunRays"/><path id="tideWater" fill="#5bb0d73a" stroke="#83cde9" stroke-width="1.5"/><circle r="58" fill="url(#tideEarth)"/><path d="M-24 -36L-8 -30 1 -12 -12 3 -5 22 -18 40 -32 16 -21 -6 -37 -18ZM21 -38L42 -11 27 1 35 16 14 24 7 8 17 -5 7 -24Z" fill="#659c83" opacity=".7"/><text x="0" y="5" text-anchor="middle" class="tideEarthText">EARTH</text><circle r="126" class="tideMoonOrbit"/><g id="tideMoon"><circle r="11" fill="#d2d0c2"/><text x="17" y="5" class="tideMoonText">Moon</text></g></svg><div class="tideControl"><label for="tidePhase">Move the Moon <strong id="tidePhaseName">New moon</strong></label><input id="tidePhase" type="range" min="0" max="360" step="1" value="0"/><div class="tidePresets"><button type="button" data-phase="0">New</button><button type="button" data-phase="90">First quarter</button><button type="button" data-phase="180">Full</button><button type="button" data-phase="270">Last quarter</button></div><p id="tideExplanation" aria-live="polite"></p><button id="currentTidePhase" type="button">Use the selected date’s Moon phase</button><p class="smallNote">An exaggerated, idealized diagram. Sizes, separations and ocean bulges are not to scale. Real tidal bulges do not align perfectly with the Moon.</p></div></div>
       </section>

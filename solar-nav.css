@@ -1,0 +1,24 @@
+.infoPage.solarPage{--solarGold:var(--honey);background:radial-gradient(ellipse at 70% 0,#5333073d,transparent 660px),#090909}
+.solarPage :is(.timePanel,.scaleBar,.catalogToolbar,.planetPanel){border-color:var(--line);background:linear-gradient(135deg,#211b11,#12100c)}
+.solarPage :is(.timePanel,.scaleBar,.catalogToolbar,.planetPanel) button{background:#221c12;border-color:#5e4827;color:#ffe7ac}
+.solarPage :is(.timePanel,.scaleBar,.catalogToolbar,.planetPanel) button:is(:hover,[aria-pressed=true]),.solarPage .timePanel button[type=submit]{background:var(--honey);color:#1c1404;border-color:var(--honey)}
+.solarPage :is(.timePanel,.scaleBar,.catalogToolbar) :is(select,input:not([type=checkbox])){background:#100f0d;color:var(--text);border-color:#665536}
+.solarPage :is(.timePanel,.scaleBar,.catalogToolbar) label{color:var(--copy)}
+.solarPage :is(.timePanel,.scaleBar,.catalogToolbar) :is(.smallNote,.graphicsSetting span){color:var(--muted)}
+.solarPage .catalogToolbar input[type=checkbox]{accent-color:var(--honey)}
+.solarPage .eyebrow:before{content:none}
+.solarPage .solarHero{padding-block:34px 26px}
+.solarPage .solarHero h1{font-family:var(--display);font-weight:500}
+.solarPage .solarLede{color:var(--copy)}
+.solarPage .solarJumps{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px}
+.solarPage .solarJumps :is(a,button){display:inline-flex;gap:8px;align-items:center;justify-content:center;border:1px solid var(--honeyLine);border-radius:9px;padding:10px 16px;min-height:44px;font:650 14px/1.2 system-ui;color:var(--accent);background:#241b0e;text-decoration:none;text-align:center}
+.solarPage .solarJumps :is(a,button):hover{color:white;border-color:var(--honey);background:#3e2e0c}
+.solarPage .solarJumps a[href="#earthReplay"]{background:var(--honey);border-color:var(--honey);color:#211404}
+.solarPage .solarJumps a[href="#earthReplay"]:hover{background:#ffda75}
+.solarPage :is(.explorerGrid,.weatherPanel,.cosmicGuide,.tideSection){scroll-margin-top:16px}
+.solarPage .siteNav{margin-top:0}
+@media(max-width:700px){
+ .solarPage .solarJumps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+ .solarPage .solarJumps :is(a,button){font-size:13px;padding-inline:4px}
+ .solarPage .solarHero{padding-block:23px 20px}
+}

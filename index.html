@@ -3,88 +3,18 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxJ6pT+6g9JuU6k8DQy6UTEZcMkL5DBDrBpR1RPrruE='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eVgmcR1ejBNhwwjbPE8tMT5L74kF1HWKEKODtDl/RoQ='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="description" content="Local honey in Liberal, Kansas. Read my family’s beekeeping story, and find honey prices and ways to get in touch." />
   <title>Snowman’s Apiary | Local Honey in Liberal, Kansas</title>
-  <style>
-:root{
-  color-scheme:dark;
-  --bg1:#0b1220; --bg2:#0a1b2f; --text:#f3f7ff;
-  --game-height:clamp(190px,28vh,250px);
-}
-*{box-sizing:border-box;}
-html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);}
-button,a,input{-webkit-tap-highlight-color:transparent;}
-button{font:inherit;cursor:pointer;}
-button,a.btn{border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#26354c;color:var(--text);font-weight:700;padding:10px 16px;}
-button:hover,a.btn:hover{background:#344965;}
-button:active{transform:translateY(1px);}
-:focus-visible{outline:3px solid #a8dbff;outline-offset:4px;}
-[hidden]{display:none!important;}
-#stage{position:fixed;inset:0;overflow:hidden;}
-#bgBlur{position:absolute;inset:0;background:radial-gradient(ellipse at 20% 25%,rgba(255,255,255,.06),transparent 60%),radial-gradient(ellipse at 80% 30%,rgba(120,190,255,.1),transparent 62%);pointer-events:none;}
-canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block;}
-#snow{z-index:1;}
-#pile{z-index:2;top:auto;bottom:0;height:var(--game-height);}
-#ui{position:absolute;inset:0 0 var(--game-height);z-index:5;overflow-y:auto;overscroll-behavior-y:contain;display:flex;padding:18px;scrollbar-gutter:stable;}
-.card{flex:0 0 auto;margin:auto;width:min(760px,100%);border:1px solid rgba(255,255,255,.1);border-radius:22px;background:linear-gradient(180deg,rgba(17,26,43,.94),rgba(15,24,40,.92));box-shadow:0 18px 55px rgba(0,0,0,.45);padding:22px 18px;text-align:center;}
-.apiaryVideo{display:block;width:100%;max-height:42vh;aspect-ratio:16/9;object-fit:contain;margin:0 auto 18px;border-radius:16px;background:#000;border:1px solid rgba(255,255,255,.1);}
-.logoWrap{display:flex;justify-content:center;margin:4px 0 14px;}
-.logo{width:min(540px,100%);height:auto;max-height:260px;object-fit:contain;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px rgba(0,0,0,.35);padding:10px;}
-h1{margin:8px 0 10px;font-size:clamp(34px,6vw,56px);line-height:1.05;letter-spacing:.2px;}
-.sub{margin:0 0 12px;opacity:.92;font-size:clamp(16px,2.3vw,20px);line-height:1.35;}
-.status{margin:0 0 16px;opacity:.85;font-size:clamp(15px,2.1vw,18px);line-height:1.35;}
-a.btn{display:inline-block;text-decoration:none;line-height:1.4;}
-.motionControl{display:flex;align-items:center;justify-content:center;gap:8px;margin:18px 0 0;color:#d1dded;font-size:13px;cursor:pointer;}
-.motionControl input{width:18px;height:18px;accent-color:#a8dbff;}
-#gamePanel{position:absolute;left:0;right:0;bottom:0;height:var(--game-height);z-index:8;border-top:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,rgba(7,17,31,.94),rgba(7,17,31,.25) 65%,transparent);touch-action:manipulation;}
-#hud{position:absolute;top:8px;left:12px;right:12px;max-width:760px;margin:auto;pointer-events:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 10px;font-size:13px;line-height:1.25;text-shadow:0 1px 4px #000;}
-.row{display:flex;flex-direction:column;text-align:center;gap:2px;}
-.row .label{color:#c8d8eb;font-size:12px;}
-.row .val{font-weight:800;}
-.bar{grid-column:1/-1;height:8px;overflow:hidden;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;margin-top:4px;}
-.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#8cd2ff,#fff);border-radius:999px;}
-.gameHelp{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;}
-.hint{text-align:center;font-size:12px;color:#d9e8f9;}
-#hideGame{pointer-events:auto;flex:0 0 auto;font-size:12px;padding:6px 10px;min-height:36px;border-radius:999px;}
-#pileHit{position:absolute;inset:112px 12px 10px;width:calc(100% - 24px);border:0;border-radius:14px;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding:10px;color:#fff;touch-action:manipulation;}
-#pileHit:hover{background:rgba(170,215,255,.08);}
-#pileHit:active{transform:none;}
-#shovelLabel{display:inline-block;max-width:100%;background:rgba(12,25,43,.94);border:1px solid rgba(190,225,255,.35);border-radius:999px;padding:9px 18px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.25);}
-#gamePanel.shake{animation:shake 120ms linear infinite;}
-@keyframes shake{0%,100%{transform:translate(0,0);}25%{transform:translate(1px,-1px);}75%{transform:translate(-1px,1px);}}
-.poof{position:absolute;z-index:9;pointer-events:none;font-weight:900;text-transform:uppercase;color:#fff;text-shadow:0 3px 14px #000;transform:translate(-50%,-50%);animation:poof 700ms ease-out forwards;user-select:none;}
-@keyframes poof{0%{opacity:0;transform:translate(-50%,-50%) scale(.7);}12%{opacity:1;}100%{opacity:0;transform:translate(-50%,-86%) scale(1.35);}}
-#overlay{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(8,16,29,.97);padding:12px;}
-.modal{text-align:center;width:min(620px,100%);}
-.modal h2{margin:0 0 6px;font-size:21px;}
-.modal p{margin:0 0 10px;line-height:1.35;font-size:14px;}
-.gameActions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;}
-.gameActions button{min-height:44px;}
-#returnGame{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));right:12px;z-index:10;box-shadow:0 4px 20px #000;}
-#stage.game-hidden #ui{bottom:0;padding-bottom:76px;}
-#stage.game-hidden #pile,#stage.game-hidden #gamePanel{display:none;}
-.reduced-motion .poof{display:none;}
-.reduced-motion #gamePanel{animation:none;}
-@media(min-width:700px){
-  .apiaryVideo{max-height:34vh;}
-  .businessInfo{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;align-items:center;}
-  .logoWrap{margin:0;}
-  .logo{max-height:210px;}
-  h1{font-size:36px;}
-  .sub{font-size:16px;}
-  .status{font-size:16px;}
-}
-@media(max-width:480px){#ui{padding:12px;} .card{padding:14px 12px;} #hud{gap:4px 6px;left:8px;right:8px;font-size:12px;} .row .label{font-size:11px;} #shovelLabel{font-size:13px;padding:9px 14px;}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;} .poof{display:none;}}
+<link rel="icon" href="apiary-mark.svg" type="image/svg+xml" />
+<meta name="theme-color" content="#0a0907" />
+  <link rel="stylesheet" href="home.css?v=gold1" />
+  <link rel="stylesheet" href="site.css?v=gold1" />
+<link rel="stylesheet" href="bee-facts-theme.css?v=gold1" /><script src="bee-facts.js?v=20261021-winter" defer></script></head>
 
-  </style>
-  <link rel="stylesheet" href="site.css" />
-<link rel="stylesheet" href="bee-facts.css?v=20261021" /><script src="bee-facts.js?v=20261021-winter" defer></script></head>
-
-<body>
+<body class="homePage">
   <a class="skipLink" href="#card">Skip to content</a>
   <div id="stage" class="game-hidden">
     <div id="bgBlur"></div>
@@ -92,28 +22,46 @@ a.btn{display:inline-block;text-decoration:none;line-height:1.4;}
     <canvas id="snow" aria-hidden="true"></canvas>
     <canvas id="pile" aria-hidden="true"></canvas>
 
-    <div id="ui">
-<header class="siteNav"><div class="navHeading"><a class="navBrand" href="index.html">Snowman’s Apiary</a><span class="navPlace">Liberal, Kansas</span></div><nav class="navLinks" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="about.html">About</a><a href="honey.html">Honey &amp; Prices</a><a href="beekeeping.html">Beekeeping</a><a href="games.html">Games</a><a href="contact.html">Contact</a></nav></header>
+    <div id="ui" class="contentShell">
+<header class="siteNav">
+  <a class="navBrand" href="index.html"><img src="apiary-mark.svg" alt="" width="42" height="45" /><span>Snowman’s Apiary</span><span class="navPlace">Liberal, Kansas</span></a>
+  <nav class="navLinks" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="about.html">About</a><a href="honey.html">Honey &amp; Prices</a><a href="beekeeping.html">Beekeeping</a><a href="games.html">Games</a><a href="solar-system.html">Solar System</a><a href="contact.html">Contact</a></nav>
+</header>
       <main class="card" id="card" tabindex="-1">
-        <video class="apiaryVideo" controls autoplay muted playsinline preload="metadata" poster="video-poster.jpg" aria-label="Snowman's Apiary video">
-          <source src="snowmans-apiary.mp4" type="video/mp4" />
-          Your browser does not support embedded video. <a href="snowmans-apiary.mp4">Watch the video</a>.
-        </video>
-
-        <div class="businessInfo">
-        <div class="logoWrap">
-          <img class="logo" src="logo.png" width="2872" height="1904" alt="Snowman’s Apiary logo" />
+        <section class="homeHero" aria-labelledby="welcomeTitle">
+          <div class="businessDetails">
+            <p class="eyebrow">Local honey from Liberal, Kansas</p>
+            <h1 id="welcomeTitle">Snowman’s <em>Apiary</em></h1>
+            <p class="homeLead">I’m Kyle. I keep bees here on the High Plains, carrying on the work my dad and I started together.</p>
+            <p class="status"><span>out of stock, see you next year!</span></p>
+            <div class="actionLinks"><a class="btn" href="honey.html">Honey sizes &amp; prices <span aria-hidden="true">→</span></a>
+            <a class="textLink" href="mailto:snowmansapiary@yahoo.com?subject=Snowman%27s%20Apiary%20Inquiry">Email me</a></div>
+          </div>
+          <figure class="homeFilm">
+            <div class="filmFrame">
+              <video class="apiaryVideo" controls autoplay muted playsinline preload="metadata" poster="apiary-poster.webp" width="960" height="540" aria-label="Inspecting a frame of bees at Snowman’s Apiary">
+                <source src="apiary-mobile.mp4" media="(max-width: 700px)" type="video/mp4" />
+                <source src="apiary-tour.mp4" type="video/mp4" />
+                <a href="snowmans-apiary.mp4">Watch the hive inspection</a>
+              </video>
+            </div>
+            <figcaption><span>A frame from my hives</span><a href="snowmans-apiary.mp4">Full quality ↗</a></figcaption>
+          </figure>
+        </section>
+        <div class="homeFeatures">
+          <a class="homeFeature" href="inside-the-hive.html">
+            <div><p class="eyebrow">Interactive field guide</p><h2>Inside the Hive</h2><p>Lift a frame, find the queen and take a closer look at a honeybee.</p><span class="textLink">Explore in 3D →</span></div>
+            <img class="worker" src="guide-art/worker.webp" width="768" height="768" alt="" decoding="async" />
+          </a>
+          <a class="homeFeature" href="about.html">
+            <div><p class="eyebrow">Meet the beekeeper</p><h2>Our family story</h2><p>From our first hives in North Carolina to southwest Kansas.</p><span class="textLink">Read our story →</span></div>
+            <img class="logo" src="apiary-card.webp" width="920" height="610" alt="Snowman’s Apiary business card" decoding="async" />
+          </a>
         </div>
-
-        <div class="businessDetails">
-        <h1>Snowman’s Apiary</h1>
-        <p class="sub">Local honey from Liberal, Kansas.</p>
-        <p class="status">out of stock, see you next year!</p>
-
-        <a class="btn" href="mailto:snowmansapiary@yahoo.com?subject=Snowman%27s%20Apiary%20Inquiry">Email Snowman’s Apiary</a>
-        <div class="homeLinks"><a href="beekeeping.html">Explore beekeeping</a><a href="about.html">Our family story</a><a href="honey.html">Honey sizes &amp; prices</a></div>
-        <label class="motionControl"><input type="checkbox" id="reduceMotion" /> Reduce snow animation and screen shake</label>
-        </div>
+        <div class="homeTools">
+          <a href="beekeeping.html">Explore beekeeping →</a>
+          <label class="motionControl"><input type="checkbox" id="reduceMotion" /> Reduce seasonal animation and screen shake</label>
+          <button id="returnGame" type="button" aria-controls="gamePanel">Show snow game ❄️</button>
         </div>
       </main>
 <aside class="factBar factFooter" aria-label="From the hive: bee science facts"><div class="factHeading"><span class="factEyebrow">✦ From the hive</span><button class="factNext" type="button" hidden>Another fact ↻</button></div><div class="factContent" aria-live="polite" aria-atomic="true"><strong class="factTitle">A few things about bees</strong><p class="factText">Read about honeybees, seasonal hive care and getting started with beekeeping.</p><a class="factSource" href="beekeeping.html">Explore the beekeeping guide ↗</a></div></aside>
@@ -145,7 +93,7 @@ a.btn{display:inline-block;text-decoration:none;line-height:1.4;}
         </div>
       </div>
     </section>
-    <button id="returnGame" type="button" aria-controls="gamePanel">Show snow game ❄️</button>
+    
   </div>
 
   <script>
@@ -284,17 +232,38 @@ function drawPile(){
   pileCtx.lineTo(w,h);pileCtx.closePath();pileCtx.fillStyle="rgba(245,247,255,.92)";pileCtx.fill();
   pileCtx.strokeStyle="rgba(180,210,240,.6)";pileCtx.lineWidth=2;pileCtx.stroke();
 }
+// Kansas seasons change the background only. Every round uses the same snow physics.
+let lastAmbient = -Infinity;
 function drawSnow(dt,snowMult){
+  const season = gameDismissed ? Math.floor(((new Date().getMonth()+1)%12)/3) : 0;
+  if (gameDismissed && reducedMotion) {
+    if (snowCtx && lastAmbient!==-Infinity) snowCtx.clearRect(0,0,viewWidth,viewHeight);
+    lastAmbient=-Infinity;
+    return;
+  }
+  if(gameDismissed && performance.now()-lastAmbient < 33) return;
+  if(gameDismissed) dt=Math.min(.08,(performance.now()-lastAmbient)/1000);
+  lastAmbient=performance.now();
   if(!snowCtx)return;
   snowCtx.clearRect(0,0,viewWidth,viewHeight);
-  for(const f of flakes){
+  const count=gameDismissed?Math.min(season===3?28:76,Math.round(viewWidth/12)):flakes.length;
+  for(let i=0;i<count;i++){
+    const f=flakes[i];
     if(!reducedMotion){
       f.phase+=dt*(.8+f.drift*.3);
-      f.x+=(Math.sin(f.phase)*10+f.vx)*.08*snowMult*dt*60;f.y+=f.vy*snowMult*dt;
+      f.x+=(Math.sin(f.phase)*10+f.vx)*.08*snowMult*dt*60;f.y+=f.vy*snowMult*dt*[1,.31,-.22,.7][season];
+      if(f.y< -45 && season===2){f.y=viewHeight+8;f.x=rand(0,viewWidth);}
       if(f.y>viewHeight+10){f.y=-10-Math.random()*40;f.x=rand(0,viewWidth);}
       if(f.x< -30)f.x=viewWidth+30;if(f.x>viewWidth+30)f.x=-30;
     }
-    snowCtx.globalAlpha=f.alpha;snowCtx.beginPath();snowCtx.arc(f.x,f.y,f.r,0,Math.PI*2);snowCtx.fillStyle="rgba(255,255,255,.95)";snowCtx.fill();
+    snowCtx.globalAlpha=f.alpha*(season===2?.55+.43*Math.sin(f.phase*1.6):1);
+    snowCtx.fillStyle=["#fffcf2","#ffcd56","#ffef79","#e99126"][season];
+    if(season===2){snowCtx.shadowColor="#ffbe21";snowCtx.shadowBlur=9;}
+    snowCtx.beginPath();
+    if(season===3) snowCtx.ellipse(f.x,f.y,f.r*1.7,f.r*.68,f.phase,0,2*Math.PI);
+    else snowCtx.arc(f.x,f.y,f.r*(gameDismissed?.66:1),0,Math.PI*2);
+    snowCtx.fill();
+    snowCtx.shadowBlur=0;
   }
   snowCtx.globalAlpha=1;
 }

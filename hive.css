@@ -1,6 +1,6 @@
 /* The hive tour stays in the page flow, including on small mobile screens. */
 .hivePage{--shell:1350px}
-.hiveIntro{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin:26px 0 22px}
+.hiveIntro{margin:20px 0 10px}
 .hiveIntro h1{font-size:clamp(40px,4.4vw,66px);line-height:1.02;margin:9px 0 0;letter-spacing:-.047em}
 .hiveIntro em{color:var(--honey)}
 .backGuide{font-size:14px;color:var(--muted);text-decoration:none}
@@ -11,8 +11,8 @@
 .hivePage button.btn:hover{background:#ffda72}
 .chapters,.seasons{display:flex;align-items:center;gap:4px;background:#17140e;border:1px solid var(--line);padding:4px;border-radius:13px}
 .chapters button,.seasons button{background:transparent;border-color:transparent;color:var(--copy)}
-.experience{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,30%);border:1px solid #554423;border-radius:20px;overflow:hidden;background:#17140f;box-shadow:0 28px 70px #0004}
-.viewport{position:relative;min-width:0;isolation:isolate;overflow:hidden;min-height:clamp(535px,64vh,780px);background:radial-gradient(ellipse at 52% 43%,#463521,#1c180e 65%,#110f0b);user-select:none;touch-action:none}
+.experience{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,31%);border:1px solid #554423;border-radius:20px;overflow:hidden;background:#17140f;box-shadow:0 28px 70px #0004}
+.viewport{position:relative;min-width:0;isolation:isolate;overflow:hidden;min-height:clamp(545px,64vh,780px);background:radial-gradient(ellipse at 52% 43%,#463521,#1c180e 65%,#110f0b);user-select:none;touch-action:none}
 .viewport canvas,#hotspots,#loading{position:absolute;inset:0;display:block;width:100%;height:100%}
 #model{cursor:grab;touch-action:none}
 #model:active{cursor:grabbing}
@@ -32,7 +32,7 @@
 .pin span:empty{display:none}
 .pin:hover:before,.pin:focus-visible:before{background:white;border-color:var(--honey)}
 #hotspots .ring{position:absolute;border:2px solid #fff7aa;border-radius:50%;box-shadow:0 0 0 2px #62350e,0 0 14px #ffce44;transform:translate(-50%,-50%);pointer-events:none}
-.guidePanel{display:flex;flex-direction:column;padding:clamp(22px,2.4vw,36px);background:linear-gradient(135deg,#241d11,#15130e 75%);border-left:1px solid var(--line)}
+.guidePanel{display:flex;flex-direction:column;min-height:0;min-width:0;background:linear-gradient(135deg,#241d11,#15130e 75%);border-left:1px solid var(--line)}
 .stepHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--honey);font-weight:750;font-size:11px;letter-spacing:1.9px;text-transform:uppercase}
 #count{letter-spacing:1px;color:var(--muted);font-variant-numeric:tabular-nums}
 #progress{display:flex;gap:5px;margin:13px 0 25px}
@@ -46,88 +46,226 @@
 .choices .chooser{flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px}
 .chooser button{padding:6px 4px;min-height:45px}
 .chooser img{width:46px;height:40px;object-fit:contain;display:block;margin:0 auto 4px}
-#detailNote{font-size:14px;line-height:1.5;color:#e1d0b2;border-left:2px solid var(--honey);padding:2px 0 2px 14px;margin:0 0 24px}
+#detailNote{font-size:14px;line-height:1.5;color:#e1d0b2;border-left:2px solid var(--honey);padding:2px 0 2px 14px;margin:0 0 14px}
 #detailNote strong{color:var(--accent)}
-.stepButtons{display:flex;align-items:stretch;gap:10px;margin-top:auto;padding-top:8px}
+.stepButtons{display:flex;align-items:stretch;gap:10px;margin-top:auto;padding:10px var(--gutter) var(--gutter);flex:none}
 .stepButtons #advance{flex:1;min-height:49px;font-size:15px}
 .stepButtons #previous{min-width:48px;font-size:19px}
-.viewFooter,.viewFooter div,.viewFooter label,.further{display:flex;align-items:center;flex-wrap:wrap}
-.viewFooter,.further{color:var(--muted);font-size:13px;padding:15px 0;gap:6px 18px}
-.viewFooter{justify-content:space-between}
-.viewFooter div{gap:16px}
-.viewFooter label{gap:7px;cursor:pointer;min-height:42px}
-.viewFooter input{accent-color:var(--honey);width:17px;height:17px;margin:0}
-.viewFooter button{color:var(--accent);font-size:13px;min-height:40px;padding:7px 11px}
 .further{border-top:1px solid var(--line);padding:24px 0 38px;gap:14px 26px}
 .further a{font-size:14px;font-weight:650;text-decoration:none}
 .further span{text-transform:uppercase;letter-spacing:1.6px;font:650 11px system-ui}
-@media(max-width:1000px){
- .hiveIntro{align-items:center}
- .chapters button{font-size:13px;padding:8px}
- .experience{grid-template-columns:minmax(0,1fr) 315px}
- .guidePanel{padding:22px}
- .guidePanel p{font-size:15px}
+
+.tourShell{--gutter:clamp(20px,2.25vw,33px);scroll-margin-top:6px;position:relative}
+.tourBar,.tools,.tools button,.tools label,.extraLessons,.further,.screenName{display:flex;align-items:center}
+.tourBar{gap:12px;justify-content:space-between;margin:0 0 12px;position:relative;z-index:4}
+.tools{gap:7px}
+.tools button,.tools label{justify-content:center;gap:8px;font-size:14px;min-height:44px}
+.tools label{font-weight:620;cursor:pointer;user-select:none}
+.tools input{margin:0;accent-color:var(--honey);width:17px;height:17px}
+.quality{color:var(--accent);padding:0 8px;border:1px solid transparent}
+.quality:has(input:disabled){opacity:.52;cursor:default}
+.tools svg{flex:none}
+#fullscreen{background:var(--honey);border-color:var(--honey);color:#201605}
+#fullscreen:hover{background:#ffda72}
+#fullscreen[aria-pressed=true] svg path:first-child,#fullscreen[aria-pressed=false] svg path:last-child{display:none}
+.settings{position:relative}
+#settingsButton[aria-expanded=true]{border-color:var(--honey)}
+#settingsPanel{position:absolute;right:0;min-width:212px;top:calc(100% + 8px);padding:16px;background:#19150d;border:1px solid #947335;border-radius:13px;box-shadow:0 15px 35px #06040180;max-height:calc(100dvh - 117px);overflow-y:auto;overscroll-behavior:contain}
+#settingsPanel strong{display:block;font-size:15px;color:var(--accent)}
+#settingsPanel label{justify-content:flex-start;min-height:50px}
+#settingsPanel button{width:100%}
+#settingsPanel p{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--muted)}
+.screenName{display:none;margin-right:auto;font:500 20px/1 var(--display);letter-spacing:-.04em}
+.screenName em{color:var(--honey);margin-left:4px}
+#reading{min-height:0;min-width:0;padding:var(--gutter) var(--gutter) 0;scrollbar-color:#98702d transparent;scrollbar-width:thin}
+#reading:focus-visible{outline-offset:-4px}
+#activities{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+#activities:empty{display:none}
+#activities button{color:var(--accent);min-height:38px;font-size:13px;padding:7px 11px;background:#332711aa;border-color:#755a28}
+#activities button:hover{background:#493713}
+#activities .resume{width:100%}
+.extraLessons{gap:12px 21px;flex-wrap:wrap;color:var(--muted);padding:15px 0 17px;font-size:13px}
+.extraLessons a{font-weight:600;text-decoration-thickness:1px;text-underline-offset:4px}
+.extraLessons small{margin-left:auto;font-size:12px}
+.further{flex-wrap:wrap;color:var(--muted)}
+#hotspots .layerLabel{position:absolute;pointer-events:auto;background:#1d150aea;color:var(--text);border-color:#f4c66f85;font-size:12px;min-height:32px;padding:5px 9px;white-space:nowrap;transform:translateY(-50%)}
+#hotspots .layerLabel[aria-pressed=true]{background:var(--honey);color:var(--ink)}
+#hotspots .leader{position:absolute;transform-origin:left center;background:#ffe6a1;height:1.5px;box-shadow:0 1px 3px #402000}
+#hotspots .leader:before{content:"";position:absolute;left:-4px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ffc342;border:1px solid #211600}
+#hotspots .activeLine{height:2px;background:var(--honey)}
+#hotspots .activeLine:before{box-shadow:0 0 0 4px #ffc34269}
+.experience[data-chapter="anatomy"] .pin:before{background:transparent;outline:1px solid #2d1c06;border:2px solid #ffedbc;box-shadow:0 0 0 5px #ffca3e36;width:24px;height:24px}
+#hotspots .sizeTag{position:absolute;pointer-events:auto;left:10px;transform:translateY(-50%);font-size:12px;min-height:37px;padding:5px 9px;white-space:nowrap}
+@media(max-width:690px), (max-height:560px){
+ #hotspots .sizeTag{left:4px;padding:4px;font-size:11px}
+ .experience[data-lesson=layers] #viewHint,.experience[data-lesson=sizes] #viewHint{display:none}
+ .lifeTimeline label{flex-wrap:wrap;line-height:1.2}
+ .lifeTimeline label b{white-space:nowrap}
 }
-@media(max-width:825px){
- .hiveIntro{display:block;margin-top:17px;margin-bottom:12px}
- .chapters{margin-top:16px}
- .chapters button{flex:1 1 auto}
+.lifeTimeline{display:grid;width:100%;gap:5px}
+.lifeTimeline label{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-weight:700;color:var(--accent);font-size:16px}
+.lifeTimeline label span{font-weight:500;color:var(--muted);font-size:13px}
+.lifeTimeline input{margin:0;width:100%;cursor:pointer;accent-color:var(--honey);height:35px;touch-action:pan-y}
+.choices .stages{display:flex;flex-wrap:wrap;gap:4px}
+.choices .stages button{flex:auto;font-size:12px;padding:5px 8px;min-height:38px}
+.choices button.correct,.choices button.incorrect{color:white;opacity:1}
+.choices button.correct{border-color:#aade89;background:#375624}
+.choices button.incorrect{border-color:#f49573;background:#773827}
+.choices button.correct:before{content:"✓ "}
+.choices button.incorrect:before{content:"× "}
+#reading[data-lesson=quiz] #detailNote{border-color:#ffc341}
+#reading[data-lesson=quiz] .choices{display:grid;grid-template-columns:1fr 1fr}
+#reading[data-lesson=layers] .choices{display:grid;grid-template-columns:1fr 1fr}
+#reading[data-lesson=layers] .choices button{padding:7px 4px}
+#advance:disabled{background:#3f382c;color:#ebddc8;border-color:#645337;opacity:1;transform:none}
+#stepTitle{overflow-wrap:anywhere}
+#advance,#previous{line-height:1.2}
+#stepCopy:empty{display:none}
+#progress:empty{display:none}
+html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
+.tourShell.expanded{
+  display:flex;flex-direction:column;position:fixed;inset:0;z-index:9999;margin:0;width:100%;height:100vh;height:100dvh;
+  background:#0e0c08;overflow:hidden;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)
+}
+.tourShell::backdrop{background:#0e0c08}
+.expanded .tourBar{padding:7px 12px;margin:0;flex:none}
+.expanded .experience{border-radius:0;flex:1;min-height:0;grid-template-rows:minmax(0,1fr);border:0}
+.expanded .viewport{min-height:0;height:auto}
+.expanded #reading{overflow-y:auto;overscroll-behavior:contain;flex:1 1 0}
+.expanded .stepButtons{border-top:1px solid var(--line);padding:12px var(--gutter)}
+.expanded .guidePanel{overflow:hidden}
+@media(min-width:1500px){
+ .expanded .experience{grid-template-columns:minmax(0,1fr) clamp(375px,27%,520px)}
+ .expanded .guidePanel p{font-size:18px}
+ .expanded #detailNote{font-size:16px}
+}
+@media(max-width:1060px){
+ .chapters button,.tools button{font-size:13px;padding:8px 10px}
+ .experience{grid-template-columns:minmax(0,1fr) 320px}
+ .guidePanel p{font-size:15px}
+ .hiveIntro h1{font-size:43px}
+ .tourShell{--gutter:20px}
+ #settingsButton span{display:none}
+}
+@media(max-width:900px){
+ .chapters button,.tools button{font-size:13px;padding:8px}
+ .tourBar,.tools{gap:6px}
+ .quality{padding:0 4px}
+ .hivePage{--pagePad:16px}
+ .extraLessons small{display:none}
+}
+@media(max-width:825px) and (orientation:portrait), (max-width:825px) and (min-height:581px), (max-width:519px){
+ .hiveIntro{margin-top:14px}
+ .chapters{gap:2px;padding:3px;flex:1}
+ .chapters button{flex:auto;font-size:13px;min-height:41px}
  .experience{grid-template-columns:minmax(0,1fr);border-radius:16px}
- .viewport{min-height:0;height:clamp(345px,53svh,545px)}
- .guidePanel{border:0;border-top:1px solid var(--line);padding:20px}
- #progress{margin:9px 0 17px}
+ .viewport{min-height:0;height:clamp(305px,44svh,510px)}
+ .experience[data-chapter="anatomy"] .viewport,.experience[data-chapter="comb"] .viewport,.experience[data-chapter="queen"] .viewport{height:clamp(246px,36svh,408px)}
+ .guidePanel{border:0;border-top:1px solid var(--line)}
+ #progress{margin:9px 0 14px}
  .guidePanel h2{font-size:28px;margin-bottom:10px}
- .guidePanel p{margin-bottom:14px}
+ .guidePanel p{margin-bottom:12px}
  .chooser img{display:inline-block;vertical-align:middle;margin:0 6px 0 0}
- .viewFooter{justify-content:center;text-align:center}
+ .expanded .experience{grid-template-rows:minmax(0,45%) minmax(0,1fr)}
+ .expanded .experience .viewport{height:auto}
+ .expanded .stepButtons{padding:8px var(--gutter)}
+ .expanded .experience[data-chapter="hive"]{grid-template-rows:minmax(0,51%) minmax(0,1fr)}
+ .expanded .guidePanel p{font-size:14px;line-height:1.45;margin-bottom:9px}
+ .expanded .guidePanel h2{font-size:25px;margin-bottom:7px}
+ .expanded #progress{margin:6px 0 10px}
+ .expanded #reading{padding-top:13px}
  .seasons{top:10px;left:10px}
  .viewTools{right:10px;bottom:10px}
  #viewHint{bottom:10px;left:10px;margin-right:158px;padding:6px 9px;font-size:11px}
 }
-@media(max-width:520px){
+@media(max-width:725px) and (min-height:581px),(max-width:519px),(max-width:725px) and (orientation:portrait){
+ .tourBar{flex-direction:column-reverse;align-items:stretch}
+ .tools{justify-content:flex-end}
+ .hiveIntro{margin-bottom:0}
  .hiveIntro h1{font-size:36px}
- .chapters{gap:2px;padding:3px}
- .chapters button{font-size:12px;min-height:41px;padding:6px 4px}
- .hiveIntro{margin-top:12px}
+ .expanded .screenName{display:flex}
+ .expanded .tourBar{padding:4px 6px}
+ .tools button,.tools label{min-height:39px}
+ .chapters button{font-size:12px;padding:6px 4px;min-height:39px}
  .backGuide{font-size:13px}
- .viewport{height:clamp(320px,43svh,430px)}
- .guidePanel{padding:17px 15px}
  .guidePanel p{font-size:15px;line-height:1.5}
  .guidePanel #detailNote{margin-bottom:12px;font-size:13px}
  .choices button{padding:7px 10px}
- .chooser img{display:block;margin:0 auto 4px;width:42px;height:32px}
- .chooser button{padding:5px 4px}
+ .chooser img{width:28px;height:27px;margin-right:3px}
+ .chooser button{padding:5px 2px}
  .seasons button{padding:5px 9px;min-height:33px;font-size:12px}
  .pin span{font-size:12px}
  .further span{width:100%}
+ .tourShell{--gutter:15px}
+ .extraLessons{justify-content:space-between;gap:8px;font-size:12px}
+ .extraLessons span{width:100%}
+ .stepButtons #advance{min-height:44px}
+ #reading[data-lesson=anatomy] .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+ #reading[data-lesson=anatomy] .chooser{grid-column:1/-1;gap:5px;margin:0 0 3px}
+ #reading[data-lesson=anatomy] .choices button{padding:5px 2px;font-size:12px}
+ #settingsPanel{right:-75px}
 }
-@media(max-height:520px) and (min-width:700px){
- .experience{grid-template-columns:minmax(0,1fr) 284px}
- .viewport{height:100svh;min-height:310px}
- .guidePanel{height:100svh;min-height:310px;overflow-y:auto;padding:16px}
- .guidePanel h2{font-size:24px}
- .guidePanel p{font-size:14px;margin-bottom:9px}
+
+/* Keep the model and the step buttons in view on phones held sideways. */
+@media(orientation:landscape) and (max-height:580px) and (min-width:520px){
+ .hivePage{--pagePad:8px}
+ .tourShell{--gutter:13px;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;scroll-margin-top:0}
+ .tourShell .tourBar{margin:0;padding:4px 5px;gap:5px;flex:none;flex-direction:row;align-items:center}
+ .tools,.chapters{gap:3px}
+ .tools button,.tools label,.chapters button{font-size:12px;gap:5px;padding:5px 8px;min-height:39px}
+ .tools #fullscreen{padding-inline:11px}
+ .tools svg{width:18px}
+ .tools input{width:16px;height:16px}
+ .chapters{padding:2px;flex:1;max-width:530px}
+ .chapters button{flex:1 1 auto}
+ .experience{grid-template-columns:minmax(0,1fr) clamp(225px,36%,340px);grid-template-rows:minmax(0,1fr);min-height:0;flex:1;border-radius:10px}
+ .experience .viewport{height:auto;min-height:0}
+ .guidePanel{min-height:0;overflow:hidden}
+ #reading{overflow-y:auto;flex:1 1 0;overscroll-behavior:auto}
+ .expanded #reading{overscroll-behavior:contain}
+ .guidePanel h2{font-size:23px;margin-bottom:7px}
+ .guidePanel p{font-size:14px;margin-bottom:9px;line-height:1.4}
+ .stepHeader{font-size:10px;letter-spacing:1.2px}
  #progress{margin:6px 0 10px}
+ .stepButtons,.expanded .stepButtons{padding:6px 9px;gap:5px;border-top:1px solid var(--line)}
+ .stepButtons #advance,.stepButtons #previous{min-height:40px;font-size:13px;padding:5px}
+ .stepButtons #previous{font-size:18px;min-width:39px}
+ #detailNote{font-size:13px;margin-bottom:10px;padding-left:9px}
+ .choices{gap:4px;margin-bottom:9px}
+ .choices button,.choices .stages button,#activities button{font-size:12px;min-height:36px;padding:6px}
+ .choices .chooser{margin-bottom:5px}
+ .chooser img{width:26px;height:23px;margin-bottom:2px}
+ .choices .chooser button{font-size:11px;padding:5px 2px}
+ .seasons{top:6px;left:6px;padding:2px;gap:2px}
+ .seasons button{min-height:33px;padding:5px 8px;font-size:12px}
+ .viewTools{bottom:6px;right:6px;gap:4px}
+ .viewTools button{width:39px;min-height:39px}
+ #viewHint{bottom:6px;left:6px;margin-right:137px;font-size:11px;padding:6px 8px}
+ .pin span,#hotspots .layerLabel{font-size:11px;padding:5px 7px}
+ #settingsPanel{right:-64px;max-height:calc(100dvh - 87px)}
+ .expanded .screenName{display:none}
 }
-@media(prefers-reduced-motion:reduce){.hivePage button{transition:none}}
-.experience{scroll-margin-top:8px}
-@media(max-width:825px) and (orientation:portrait), (max-width:699px){
- .experience[data-chapter="anatomy"] .viewport,.experience[data-chapter="comb"] .viewport,.experience[data-chapter="queen"] .viewport{height:clamp(228px,36svh,390px)}
- .experience[data-chapter="anatomy"] #detailNote{order:-1}
- .experience[data-chapter="anatomy"] .stepHeader{order:-4}
- .experience[data-chapter="anatomy"] #progress{order:-3;margin-bottom:10px}
- .experience[data-chapter="anatomy"] #details{order:-2}
- .experience[data-chapter="anatomy"] .guidePanel p{font-size:14px;line-height:1.42;margin-bottom:10px}
- .experience[data-chapter="anatomy"] .guidePanel h2{font-size:25px;margin-bottom:7px}
- .experience[data-chapter="anatomy"] .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
- .experience[data-chapter="anatomy"] .chooser{grid-column:1/-1;gap:6px;margin:0 0 3px}
- .experience[data-chapter="anatomy"] .chooser img{width:27px;height:26px;display:inline-block;margin:0 4px 0 0}
- .experience[data-chapter="anatomy"] .choices button{padding:5px 2px;font-size:12px}
- .experience[data-chapter="anatomy"] .chooser button{min-height:41px}
+@media(orientation:landscape) and (max-height:580px) and (max-width:735px) and (min-width:520px){
+ .tools #fullscreen span,#viewHint{display:none}
+ .tools #fullscreen{width:40px}
+ .chapters button{font-size:11px;padding-inline:3px}
+ .chapters{gap:1px}
+ .tools label{padding:4px}
+ #settingsPanel{right:-40px}
 }
 @media(max-width:360px){
  .chapters button{font-size:11px;padding-inline:2px}
- .experience[data-chapter="anatomy"] .chooser img{width:20px;height:21px;margin-right:2px}
+ #reading[data-lesson=anatomy] .chooser img{width:20px;height:21px;margin-right:2px}
  #viewHint{font-size:10px;margin-right:150px;left:6px;padding:5px 6px}
  .viewTools{right:6px;gap:3px}
+ .expanded .screenName{font-size:17px}
+ .tools label{padding:4px}
 }
+@media(max-height:370px){
+ .guidePanel h2{font-size:20px}
+ .guidePanel p{font-size:13px}
+ #viewHint{display:none}
+ .tourShell{--gutter:10px}
+}
+@media(prefers-reduced-motion:reduce){.hivePage button{transition:none}}

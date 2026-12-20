@@ -1,10 +1,15 @@
 /* Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com */
 import * as T from './vendor/three-0.170.0.min.js';
 import {clamp,mix,smooth,random,paintPrairie,woodGrain,cellAt,cells,beePose,sheet} from './hive-art.js';
-import {colony,largeBee} from './hive-bees.js';
+import {colony,largeBee} from './hive-bees.js?v=hd2';
+import {largeBeeHD} from './hive-macro.js?v=hd2';
+import {hiveSurfaces,combRelief,prairieScene} from './hive-materials.js?v=hd2';
+import {lifeModel} from './hive-cell.js?v=hd2';
+import {examples} from './hive-lessons.js?v=hd2';
+import {broodSurface} from './hive-brood.js?v=hd2';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const twoPI=Math.PI*2;
-export function make3D(canvas,back,s){
+export function make3D(canvas,back,s,wake){
  const gl=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'});
  gl.setClearColor(0,0);
  gl.shadowMap.enabled=true;
@@ -18,7 +23,8 @@ export function make3D(canvas,back,s){
  const fill=new T.DirectionalLight(0xfff4e3,.61);fill.position.set(-4,1,4);
  world.add(camera,sky,sun,rim,fill);
  const assembly=new T.Group(),lid=new T.Group(),inner=new T.Group(),honey=new T.Group(),brood=new T.Group(),feet=new T.Group(),lifted=new T.Group();
- world.add(assembly,lifted);assembly.add(lid,inner,honey,brood,feet);
+ const excluder=new T.Group(),layers=[lid,inner,honey,excluder,brood,feet];
+ world.add(assembly,lifted);assembly.add(...layers);
  const texture=(c)=>{let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(4,gl.capabilities.getMaxAnisotropy());return t;};
  const grain=texture(woodGrain()),wax=texture(s.comb.canvas);
  function material(color,map=null,metalness=0,roughness=.78){return new T.MeshStandardMaterial({color,map,roughness,metalness});}
@@ -29,7 +35,7 @@ export function make3D(canvas,back,s){
    m.userData.tag=tag;group.add(m);return m;
  }
  const barX=i=>(i-3.5)*.39;
- const front=[],winterOnly=[],superBars=[],barMeshes=[];
+ const front=[],winterOnly=[],barMeshes=[];
  function buildBox(root,bottom,height,mat,isTop){
    const y=bottom+height/2;
    for(const side of [-1,1]){
@@ -58,11 +64,29 @@ export function make3D(canvas,back,s){
        barMeshes.push(bar);
        const f=box(root,barX(i),bottom+height*.45,0,.188,height-.23,3.74,waxEdge,'bar');
        f.userData.frame=i;bar.userData.panel=f;
-     }else superBars.push(bar);
+     }
    }
  }
  buildBox(brood,-1.26,1.8,ochre,false);
  buildBox(honey,.54,1.19,pale,true);
+ // Wood rim, tightly spaced parallel wires and support rods. Picking
+ // the space between rods must lift the grate, never a bar below it.
+ for(const side of [-1,1]){
+    box(excluder,side*1.636,.601,0,.138,.12,4.26,fir);
+    box(excluder,0,.601,side*2.064,3.16,.12,.133,fir);
+ }
+ const wires=new T.InstancedMesh(new T.CylinderGeometry(.009,.009,3.16,8),material(0xe4e6e4,null,.32,.33),64);
+ const support=new T.InstancedMesh(new T.CylinderGeometry(.014,.014,4,8),zinc,6);
+ const dummy=new T.Object3D();
+ for(let i=0;i<64;i++){
+   dummy.rotation.z=Math.PI/2;dummy.position.set(0,.622,(i-31.5)*.0624);dummy.updateMatrix();wires.setMatrixAt(i,dummy.matrix);
+ }
+ for(let i=0;i<6;i++){
+   dummy.rotation.set(Math.PI/2,0,0);dummy.position.set((i-2.5)*.562,.601,0);dummy.updateMatrix();support.setMatrixAt(i,dummy.matrix);
+ }
+ const gridHit=new T.Mesh(new T.BoxGeometry(3.43,.117,4.26),new T.MeshBasicMaterial({visible:false}));
+ gridHit.position.y=.601;excluder.add(wires,support,gridHit);
+ wires.castShadow=true;support.castShadow=true;
  box(inner,0,1.799,0,3.44,.109,4.24,fir);
  for(const i of [-1,1]){
    box(inner,i*1.64,1.877,0,.16,.06,4.24,deep);
@@ -98,30 +122,70 @@ export function make3D(canvas,back,s){
  const workers=colony(62),foragers=colony(18),cluster=colony(235);
  lifted.add(workers.group);assembly.add(foragers.group,cluster.group);
  winterOnly.push(box(brood,0,-.36,1.91,3.05,1.62,.034,comb,'winter'));
+ function placeCluster(){
  const rng=random();
  for(let n=0;n<220;n++){
    const a=2.3999*n,rad=Math.sqrt(n/220);
    cluster.place(n,Math.cos(a)*rad*1.31,-.32+Math.sin(a)*rad*.68,2.02+(1-rad)*.28+rng()*.05,.2+rng()*.037,rng()*twoPI,0);
  }
  cluster.finish(220);
+ }
+ placeCluster();
  const bees=[],ray=new T.Raycaster(),ndc=new T.Vector2();
  let selected=null,phase=0,goal=0,az=.53,el=.34,z=1,panX=0,panY=0;
  let targetAz=az,targetEl=el,targetZ=1,targetX=0,targetY=0,w=1,h=1,span=1,studio=false,paintKey='',lastStep=-1;
- const analytic=()=>s.step===5;
- const onFrame=()=>[3,4,6].includes(s.step);
+ let panDepth=0,targetDepth=0;
+ const comparing=()=>s.lesson==='sizes';
+ const analytic=()=>s.step===6&&!comparing();
+ const onFrame=()=>s.lesson!=='life'&&[4,5,7].includes(s.step);
+ const separated=()=>s.lesson==='layers';
+ const life=()=>s.lesson==='life';
+ const scenery=prairieScene(()=>{paintKey='';wake();});
+ let high=null,surfaces,relief,development,lastLesson='';
+ function quality(){
+   if(high===s.hd)return;
+   high=s.hd;
+   if(high&&!surfaces)surfaces=hiveSurfaces(assembly,lifted,{fir,pale,ochre,deep,base,zinc,cap,pinMat},grain,wake);
+   surfaces?.(high);
+   workers.detail(high);foragers.detail(high);
+   // The winter cluster is dense. Keep the limb data off for the distant bees.
+   floor.visible=!high;
+   shade.material.opacity=high?.87:1;
+   sky.color.set(high?0xfff5e4:0xfff3d9);sky.groundColor.set(high?0x9e8267:0x88725b);sky.intensity=high?1.65:1.75;
+   sun.color.set(high?0xfff3d5:0xffe7b1);sun.intensity=high?2.16:2.28;
+   if(high)sun.position.set(6.5,8,3.6);else sun.position.set(5,9,5);
+   rim.color.set(high?0xffefdb:0xffeac2);rim.intensity=high?1.87:1.35;
+   fill.color.set(high?0xdbe8fc:0xfff4e3);fill.intensity=high?.78:.61;
+   paintKey='';
+   if(w>1&&h>1)resize(w,h);
+ }
  function paint(){
-   const key=[s.winter,studio,w,h].join('|');
+   const key=[s.winter,studio,w,h,high].join('|');
    if(paintKey===key)return;
-   paintKey=key;paintPrairie(back,w*1.4,h*1.4,s.winter,studio);
+   paintKey=key;
+   const scale=Math.min(1.75,Math.sqrt(2200000/Math.max(w*h,1)));
+   if(!high||!scenery(back,Math.round(w*scale),Math.round(h*scale),s.winter,studio))
+      paintPrairie(back,w*1.4,h*1.4,s.winter,studio);
  }
  function defaults(){
-   const views=[[.53,.32],[.55,.5],[.64,.82],[.17,.075],[0,0],[-.23,.5],[0,0]];
-   [targetAz,targetEl]=s.winter?[.15,.17]:views[s.step];targetZ=1;targetX=targetY=0;
+   const views=[[.53,.32],[.55,.5],[.52,.839],[.64,.82],[.17,.075],[0,0],[-.23,.5],[0,0]];
+   [targetAz,targetEl]=s.winter?[.15,.17]:comparing()?[0,.33]:separated()?[.46,.186]:life()?[.154,.135]:views[s.step];targetZ=1;targetX=targetY=targetDepth=0;
  }
  function focus(){
-   if(s.step===4&&s.focus&&cells[s.cell]){
-     const cell=cells[s.cell];targetZ=2.75;
+   if(s.step===5&&s.focus&&cells[s.cell]){
+     const cell=cells[s.cell];targetZ=s.lesson==='quiz'?4.45:3.25;
      targetX=(cell.x-.5)*W;targetY=(.5-cell.y)*H;limit();
+   }
+   if(analytic()&&s.part>=0&&high){
+     // Orbit around the feature so rotating a close-up keeps it in view.
+     const mark=selected.pins[s.part];
+     const close=[
+       [-.68,.51,2.24],[-.34,.47,1.88],[.26,1.1,1.52],
+       [-.07,-.23,1.48],[.04,1.25,2.07],[.3,.56,1.58]
+     ];
+     [targetAz,targetEl,targetZ]=close[s.part];
+     targetX=mark[0]*.82-(s.kind===1?.25:0);
+     targetY=mark[1]*.78;targetDepth=mark[2]*.5;
    }
  }
  function limit(){
@@ -131,61 +195,112 @@ export function make3D(canvas,back,s){
  }
  function reset(){defaults();}
  function snap(){
-   phase=goal;az=targetAz;el=targetEl;z=targetZ;panX=targetX;panY=targetY;
+   phase=goal;az=targetAz;el=targetEl;z=targetZ;panX=targetX;panY=targetY;panDepth=targetDepth;
+ }
+ const comparisons=[];
+ function specimen(kind){
+   const index=kind+(high?3:0);
+   if(!bees[index]){bees[index]=(high?largeBeeHD:largeBee)(kind);world.add(bees[index].bee);}
+   const result=bees[index];
+   result.bee.visible=true;
+   return result;
  }
  function update(prev,resetView){
-   goal=Math.min(3,s.step);
+   quality();
+   goal=Math.min(4,s.step);
    if(s.winter)goal=0;
-   const jump=lastStep===-1||s.still||Math.abs(goal-phase)>1.6||prev===5&&s.step!==5||s.winter;
+   const sequential=prev+1===s.step&&s.step<=4;
+   const jump=lastStep===-1||s.still||(!sequential&&Math.abs(goal-phase)>1.6)||prev===6&&s.step!==6||s.winter||lastLesson!==s.lesson;
+   lastLesson=s.lesson;
    if(selected)selected.bee.visible=false;
    selected=null;
-   if(analytic()){
-     if(!bees[s.kind]){bees[s.kind]=largeBee(s.kind);world.add(bees[s.kind].bee);}
-     selected=bees[s.kind];selected.bee.visible=true;
+   for(const item of comparisons){
+     item.bee.visible=false;item.bee.position.set(0,0,0);item.bee.scale.setScalar(1);
    }
+   comparisons.length=0;
+   if(comparing()){
+     // Scale by the distance from the head to the abdominal tip.
+     for(const [i,{mm}] of examples.entries()){
+       const model=specimen(i),ratio=mm*.263/[3.96,4.77,4.07][i];
+       model.bee.scale.setScalar(ratio);
+       model.bee.position.set(-2.33+ratio*1.72,(1-i)*3.065,0);
+       model.animate(0);comparisons.push(model);
+     }
+   }
+   if(analytic()){
+     selected=specimen(s.kind);
+   }
+   if(life()){
+     if(!development){development=lifeModel();world.add(development.root);}
+     development.update(s.day);
+   }
+   if(development)development.root.visible=life();
+   if(onFrame()&&high&&!relief){
+     const detail=broodSurface(s.comb.spots,s.comb.canvas,W,H);
+     relief=combRelief(s.comb.spots,texture(detail.canvas),W,H);
+     relief.add(detail.group);lifted.add(relief);
+   }
+   if(relief)relief.visible=high;
    if(resetView){defaults();focus();}
    if(jump)snap();
    lastStep=s.step;
    // A cutaway replaces the front wall for a winter view.
    for(const panel of front)panel.visible=!s.winter;
    for(const item of winterOnly)item.visible=s.winter;
-   for(const b of barMeshes){b.visible=b.userData.frame!==s.frame||s.winter;b.userData.panel.visible=b.visible;}
+   for(const b of barMeshes){b.visible=b.userData.frame!==s.frame||s.winter||separated();b.userData.panel.visible=b.visible;}
    cluster.group.visible=s.winter;
-   studio=analytic()||s.step>=4;paint();
+   studio=analytic()||s.step>=5||separated();paint();
  }
  function resize(width,height){
+   if(!(width>0&&height>0))return;
    w=width;h=height;
-   gl.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75,Math.sqrt(1770000/(w*h))));
+   gl.setPixelRatio(Math.min(Math.max(high?1.35:1,window.devicePixelRatio||1),high?2:1.75,Math.sqrt((high?2560000:1770000)/(w*h))));
    gl.setSize(w,h,false);paintKey='';paint();
  }
  function drag(dx,dy){
-   if((s.step===4||s.step===6)&&targetZ>1.02){
+   if(onFrame()&&targetZ>1.02){
      targetX-=dx*span/h;targetY+=dy*span/h;limit();
    }else{
      targetAz-=dx*.009;targetEl+=dy*.009;
      if(onFrame()){targetAz=clamp(targetAz,-.79,.79);targetEl=clamp(targetEl,-.64,.64);}
      else if(analytic())targetEl=clamp(targetEl,-1.46,1.5);
+     else if(comparing()){targetEl=clamp(targetEl,-.36,.52);targetAz=clamp(targetAz,-.7,.7);}
+     else if(life()){targetAz=clamp(targetAz,-.82,1.23);targetEl=clamp(targetEl,-.92,.92);}
+     else if(separated())targetEl=clamp(targetEl,-.13,.48);
      else targetEl=clamp(targetEl,.09,1.35);
    }
  }
  function zoom(f){
-   targetZ=clamp(targetZ*f,1,onFrame()?4:2.7);
+   targetZ=clamp(targetZ*f,1,onFrame()?6:separated()||comparing()?1.75:3.15);
    if(onFrame()&&targetZ>1.02)targetAz=targetEl=0;
-   limit();
+   if(onFrame())limit();
  }
  function updateAssembly(t){
-   const a=smooth(phase),b=smooth(phase-1),c=smooth(phase-2);
-   lid.position.set(-1.54*a-5*b,.97*a+3.2*b,-.71*a-1.5*b);
+   const a=smooth(phase),b=smooth(phase-1),e=smooth(phase-2),c=smooth(phase-3);
+   if(separated()){
+     // Maintain the physical order with enough space to pick each part.
+     for(const [i,layer] of layers.entries()){
+       layer.position.set(0,[2.53,1.64,.94,.27,-.51,-1.76][i],0);
+       layer.visible=true;layer.rotation.set(0,0,0);
+     }
+     assembly.visible=true;lifted.visible=foragers.group.visible=false;
+     return {a:0,b:0,c:0};
+   }
+   feet.position.y=brood.position.y=0;
+   const lift=s.winter?0:.122;
+   lid.position.set(-1.54*a-5*b,lift+.97*a+3.2*b,-.71*a-1.5*b);
    lid.rotation.z=.068*a;lid.visible=phase<1.995;
-   inner.position.set(-4*b,3.95*smooth((phase-1)*1.5),-.44*b);
+   inner.position.set(-4*b,lift+3.95*smooth((phase-1)*1.5),-.44*b);
    inner.visible=phase<1.94;
-   honey.position.set(-5.5*smooth((phase-1.4)*1.67),2.4*smooth((phase-1.1)*1.65),-1.7*b);
+   honey.position.set(-5.5*smooth((phase-1.4)*1.67),lift+2.4*smooth((phase-1.1)*1.65),-1.7*b);
    honey.visible=phase<1.996;
-   const up=smooth((phase-2)*1.54),turn=smooth((phase-2.46)*1.852);
+   excluder.position.set(-5.95*smooth((phase-2.27)*1.37),1.38*smooth((phase-2)*1.9)+.57*e,-1.2*e);
+   excluder.rotation.z=.246*e;excluder.visible=!s.winter&&phase<2.994;
+   const up=smooth((phase-3)*1.54),turn=smooth((phase-3.46)*1.852);
    lifted.position.set(barX(s.frame)*(1-turn),-.351+2.645*up+.21*turn,.05*turn);
    lifted.rotation.y=-Math.PI*.5*(1-turn);
-   lifted.visible=!s.winter&&!analytic()&&phase>1.82;
-   assembly.visible=!analytic()&&phase<2.966;
+   lifted.visible=!s.winter&&!analytic()&&!life()&&!comparing()&&phase>1.82;
+   assembly.visible=!analytic()&&!life()&&!comparing()&&phase<3.966;
    foragers.group.visible=phase<1.99&&!s.winter;
    if(foragers.group.visible){
      for(let i=0;i<18;i++){
@@ -194,10 +309,10 @@ export function make3D(canvas,back,s){
      }foragers.finish(18);
    }
    if(lifted.visible){
-     const count=s.step===4?9:s.bees.length;
+     const count=s.step===5?9:s.bees.length;
      for(let i=0;i<count;i++){
        const bee=s.bees[i],p=beePose(bee,t);
-       workers.place(i,(p.u-.5)*W,(.5-p.v)*H,.095,bee.queen?.239:.17,p.angle,bee.phase+3*t,bee.queen);
+       workers.place(i,(p.u-.5)*W,(.5-p.v)*H,high?.104:.095,bee.queen?.239:.17,p.angle,bee.phase+3*t,bee.queen);
      }workers.finish(count);
    }
    return {a,b,c};
@@ -206,26 +321,34 @@ export function make3D(canvas,back,s){
    const {a,b,c}=updateAssembly(t);
    let y=-.06+.47*a-.65*b+2.735*c;
    const aspect=w/h;
-   const big=analytic(),frameSpan=s.step===3?4.85:4.38;
-   const minH=big?4.68:mix(7.37+a*.97-b*1.53,2.85,c);
-   const minW=big?6.87:mix(7.3,frameSpan,c);
+   const big=analytic(),frameSpan=s.step===4?4.85:4.38;
+   const stack=separated()||comparing(),compactLayers=stack&&h<390;
+   const minH=stack?(compactLayers?10.66*h/Math.max(80,h-47):10.66):life()?3.64:big?4.68:mix(7.37+a*1.69-b*2.25,2.85,c);
+   const minW=stack?6.38/Math.max(.36,1-123/w):life()?6.51:big?6.87:mix(7.3,frameSpan,c);
    span=Math.max(minH,minW/aspect)/z;
-   const center=V(panX+(big&&s.kind===1?.25:0),panY+(big?-.05:y),0);
+   const center=V(panX+(big&&s.kind===1?.25:0),panY+(big?-.05:separated()?.236:life()?0:y),panDepth);
+   if(stack){
+     if(comparing())center.y=(1-s.kind)*3.065*(z-1)*1.18;
+     const shift=(w<600?58:26)*span/h;
+     center.x-=shift*Math.cos(az);center.z+=shift*Math.sin(az);
+     if(compactLayers)center.y-=22*span/h;
+   }
    camera.position.copy(V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(15)).add(center);
    camera.top=span/2;camera.bottom=-camera.top;camera.right=span*aspect/2;camera.left=-camera.right;
    camera.lookAt(center);camera.updateProjectionMatrix();camera.updateMatrixWorld();
  }
  function render(time,dt,dirty){
+   paint();
    const t=s.still?0:time;
    if(s.still)snap();
    const speed=1-Math.exp(-12*dt);
-   phase+=clamp(goal-phase,-1.45*dt,1.45*dt);
+   phase+=clamp(goal-phase,-1.65*dt,1.65*dt);
    az=mix(az,targetAz,speed);el=mix(el,targetEl,speed);z=mix(z,targetZ,speed);
-   panX=mix(panX,targetX,speed);panY=mix(panY,targetY,speed);
+   panX=mix(panX,targetX,speed);panY=mix(panY,targetY,speed);panDepth=mix(panDepth,targetDepth,speed);
    driveCamera(t);
    if(selected)selected.animate(t);
    gl.render(world,camera);
-   return Math.abs(goal-phase)+Math.abs(targetAz-az)+Math.abs(targetEl-el)+Math.abs(targetZ-z)+Math.abs(panX-targetX)+Math.abs(panY-targetY)>.002;
+   return Math.abs(goal-phase)+Math.abs(targetAz-az)+Math.abs(targetEl-el)+Math.abs(targetZ-z)+Math.abs(panX-targetX)+Math.abs(panY-targetY)+Math.abs(panDepth-targetDepth)>.002;
  }
  function project(p){
    const q=p.clone().project(camera);return {x:(q.x+1)*w/2,y:(1-q.y)*h/2};
@@ -234,15 +357,29 @@ export function make3D(canvas,back,s){
  function marker(time){
    if(s.step===0)return project(lid.localToWorld(V(.3,2.2,1.17)));
    if(s.step===1)return project(honey.localToWorld(V(0,1.18,2.2)));
-   if(s.step===2)return project(brood.localToWorld(V(barX(s.frame),.55,.7)));
-   if(s.step===3)return project(lifted.localToWorld(V(.52,.12,.12)));
-   if(s.step===5&&selected&&s.part>=0)return project(V(...selected.pins[s.part]));
-   if(s.step===6)return {...project(point(s.bees[Math.max(0,s.cursor)],time)),size:.414*h/span};
+   if(s.step===2)return project(excluder.localToWorld(V(.1,.673,.1)));
+   if(s.step===3)return project(brood.localToWorld(V(barX(s.frame),.55,.7)));
+   if(s.step===4)return project(lifted.localToWorld(V(.52,.12,.12)));
+   if(s.step===6&&selected&&s.part>=0)return project(V(...selected.pins[s.part]));
+   if(s.step===7)return {...project(point(s.bees[Math.max(0,s.cursor)],time)),size:.414*h/span};
    const p=s.spot||cells[s.cell];
-   if(s.step===4&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:.264*h/span};
+   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.lesson==='quiz'?.184:.243)*h/span};
  }
  function hit(x,y,time){
    ndc.set(2*x/w-1,1-2*y/h);ray.setFromCamera(ndc,camera);
+   if(comparing()){
+     for(const [i,m] of comparisons.entries())if(ray.intersectObject(m.bee,true).length)return {kind:i};
+     return null;
+   }
+   if(separated()){
+     const hits=ray.intersectObjects(layers,true);
+     for(const hit of hits){
+       if(hit.object===shade||hit.object===floor||!hit.object.visible)continue;
+       const layer=layers.indexOf(hit.object.parent);if(layer!==-1)return {layer};
+     }
+     return null;
+   }
+   if(life()||s.lesson==='quiz')return null;
    if(analytic()&&selected){
      const targets=ray.intersectObjects(selected.bee.children,true).filter(i=>i.object.isMesh&&i.object.userData.part!==undefined);
      const nearest=targets[0];
@@ -250,17 +387,17 @@ export function make3D(canvas,back,s){
      if(nearest)return {part:nearest.object.userData.part};
      return null;
    }
-   if(s.step<3){
-     const group=[lid,honey,brood][s.step];
+   if(s.step<4){
+     const group=[lid,honey,excluder,brood][s.step];
      const hits=ray.intersectObjects(group.children.filter(b=>b.visible),false);
      if(hits.length)return {action:true,frame:hits[0].object.userData.frame};
      if(s.step===1&&ray.intersectObjects(inner.children,false).length)return {action:true};
-     if(s.step===2&&ray.intersectObject(lifted,true).length)return {action:true};
+     if(s.step===3&&ray.intersectObject(lifted,true).length)return {action:true};
      return null;
    }
-   if(s.step===3)return {action:ray.intersectObject(lifted,true).length>0};
+   if(s.step===4)return {action:ray.intersectObjects(lifted.children.filter(o=>o.userData.tag),false).length>0};
    let idx=-1,d=Infinity;
-   for(let i=0;i<(s.step===4?9:s.bees.length);i++){
+   for(let i=0;i<(s.step===5?9:s.bees.length);i++){
      const p=project(point(s.bees[i],time)),r=Math.hypot(x-p.x,y-p.y);
      if(r<d){idx=i;d=r;}
    }
@@ -269,5 +406,10 @@ export function make3D(canvas,back,s){
    if(h0?.uv)return {cell:cellAt(s.comb.spots,h0.uv.x,1-h0.uv.y),spot:{x:h0.uv.x,y:1-h0.uv.y}};
    return null;
  }
- return {resize,render,hit,marker,reset,update,drag,zoom};
+ function layerPoint(i){
+   const y=[2.116,1.848,1.19,.622,-.34,-1.51][i];
+   return project(layers[i].localToWorld(V(-Math.cos(az)*1.23,y,Math.sin(az)*1.23)));
+ }
+ function sizePoint(i){return project(V(0,(1-i)*3.065,0));}
+ return {resize,render,hit,marker,reset,update,drag,zoom,layerPoint,sizePoint};
 }

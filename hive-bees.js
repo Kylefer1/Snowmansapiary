@@ -128,6 +128,41 @@ export function largeBee(kind){
    }
  }};
 }
+// At frame scale the wing pairs and striped abdomen share their geometry
+// across all workers. The two classic stripe meshes become eyes in HD.
+let smallForms;
+function detailedColony(){
+ if(smallForms)return smallForms;
+ const pts=[],slices=56,colors=[],rnd=random(929),shade=new T.Color();
+ for(let i=0;i<=slices;i++){
+   const t=i/slices;
+   const radius=Math.pow(Math.max(0,Math.sin(t*Math.PI)),.55)*(1.19-.41*t)*(.976+.04*Math.cos(31*t));
+   pts.push(new T.Vector2(radius,2*t-1));
+ }
+ const abdomen=new T.LatheGeometry(pts,14);
+ for(let i=0;i<abdomen.attributes.position.count;i++){
+   const t=(i%(slices+1))/slices,band=(t*5.1+.1)%1;
+   shade.set(band<.22?0xfad599:band<.29?0xb3905a:band<.68?0x513525:0xdec697);
+   shade.multiplyScalar(.76+.34*rnd());
+   colors.push(shade.r,shade.g,shade.b);
+ }
+ abdomen.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ abdomen.rotateZ(-Math.PI/2);
+ const body=new T.SphereGeometry(1,19,12);
+ const coat=[];
+ for(let i=0;i<body.attributes.position.count;i++){
+   const h=body.attributes.position.getZ(i);
+   shade.set(h>.88?0x513521:h>.63?0x926331:0xc18b46);
+   shade.multiplyScalar(.61+.64*rnd());coat.push(shade.r,shade.g,shade.b);
+ }
+ body.setAttribute('color',new T.Float32BufferAttribute(coat,3));
+ const wing=new T.PlaneGeometry(2,2,4,2),positions=wing.attributes.position;
+ for(let i=0;i<positions.count;i++)positions.setZ(i,(1-positions.getX(i)**2)*.12);
+ const wingMaterial=new T.MeshPhongMaterial({map:makeWingTexture(),transparent:true,opacity:.84,shininess:36,alphaTest:.08,side:T.DoubleSide,depthWrite:false});
+ wingMaterial.forceSinglePass=true;
+ smallForms={abdomen,body,wing,wingMaterial,amber:new T.MeshStandardMaterial({vertexColors:true,roughness:.55}),eye:new T.SphereGeometry(1,11,8)};
+ return smallForms;
+}
 // Share all mesh data across a colony. One draw call per small body shape.
 export function colony(max){
  const group=new T.Group(),items=[],dummy=new T.Object3D(),rot=new T.Euler(),quat=new T.Quaternion();
@@ -138,7 +173,37 @@ export function colony(max){
  const ab=add(shell(0xffffff)),band=add(dark),band2=add(dark),thorax=add(brown),head=add(black);
  const wing=()=>add(new T.MeshPhongMaterial({color:0xffefce,transparent:true,opacity:.74,depthWrite:false,shininess:23}));
  const w1=wing(),w2=wing();
+ const originals=items.map(item=>[item.geometry,item.material]);
  const copper=new T.Color(0xe0852b),yellow=new T.Color(0xeeb53d);
+ const appendages=new T.InstancedMesh(new T.CylinderGeometry(.65,1,1,5),dark,max*16);
+ appendages.frustumCulled=false;
+ appendages.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const axis=v(0,1,0),a0=v(),a1=v();
+ let hi=false;
+ function detail(enabled){
+   hi=enabled;
+   if(hi&&!appendages.parent)group.add(appendages);
+   if(!hi&&appendages.parent)group.remove(appendages);
+   if(enabled){
+     const hd=detailedColony();
+     ab.geometry=hd.abdomen;ab.material=hd.amber;
+     thorax.geometry=hd.body;thorax.material=hd.amber;
+     head.material=dark;
+     band.geometry=band2.geometry=hd.eye;band.material=band2.material=black;
+     w1.geometry=w2.geometry=hd.wing;w1.material=w2.material=hd.wingMaterial;
+   }else{
+     items.forEach((item,i)=>{[item.geometry,item.material]=originals[i];});
+   }
+   copper.set(hi?0xc9844f:0xe0852b);yellow.set(hi?0xffcb75:0xeeb53d);
+ }
+ detail(false);
+ function stick(index,x,y,z,X,Y,Z,rad){
+   a0.set(x,y,z);a1.set(X,Y,Z);
+   tmp.copy(a0).lerp(a1,.5);a1.sub(a0);
+   scale.set(rad,a1.length(),rad);
+   quat.setFromUnitVectors(axis,a1.normalize());
+   local.compose(tmp,quat,scale).premultiply(dummy.matrix);appendages.setMatrixAt(index,local);
+ }
  const local=new T.Matrix4(),tmp=new T.Vector3(),scale=new T.Vector3();
  function piece(m,i,x,y,z,l,b,h,spin=0,flap=0){
    tmp.set(x,y,z);scale.set(l,b,h);quat.setFromEuler(rot.set(flap,0,spin));
@@ -146,15 +211,33 @@ export function colony(max){
  }
  function place(i,x,y,z,size,a,phase,queen=false,flight=false){
    dummy.position.set(x,y,z);dummy.rotation.set(flight?-1.27:0,0,a);dummy.scale.setScalar(size);dummy.updateMatrix();
+   if(hi){
+     let k=i*16;
+     for(const side of [-1,1]){
+       for(let j=0;j<3;j++){
+         const offset=Math.cos(phase*1.92+j*2.01+side)*.04;
+         const x=-.314+j*.227+offset,y=.223*side;
+         stick(k++,-.201+j*.085,side*.112,.023,x,y,-.061,.023);
+         stick(k++,x,y,-.061,x+(j-1)*.118+offset,.289*side,-.154,.017);
+       }
+       stick(k++,-.38,.05*side,.058,-.497,.102*side,.091,.013);
+       stick(k++,-.497,.102*side,.091,-.537,.166*side,.075,.012);
+     }
+   }
    const q=queen?1.44:1;
    piece(ab,i,.2*q,0,0,.29*q,.153,.134);
    ab.setColorAt(i,queen?copper:yellow);
-   piece(band,i,.18*q,0,.005,.044,.157,.139);piece(band2,i,.355*q,0,.001,.032,.133,.12);
+   if(hi){
+     piece(band,i,-.386,.092,.053,.073,.049,.066,.15);
+     piece(band2,i,-.386,-.092,.053,.073,.049,.066,-.15);
+   }else{
+     piece(band,i,.18*q,0,.005,.044,.157,.139);piece(band2,i,.355*q,0,.001,.032,.133,.12);
+   }
    piece(thorax,i,-.123,0,.013,.183,.171,.152);piece(head,i,-.355,0,.01,.115,.124,.122);
    const s=flight?Math.sin(phase)*.74:Math.sin(phase)*.055;
-   piece(w1,i,.056,.157,.149,.266,.087,.021,.38+s*.38,s);
-   piece(w2,i,.056,-.157,.149,.266,.087,.021,-.38-s*.38,-s);
+   piece(w1,i,.056,.157,.149,.266,.087,hi?.173:.021,.38+s*.38,s);
+   piece(w2,i,.056,-.157,.149,.266,hi?-.087:.087,hi?-.173:.021,-.38-s*.38,-s);
  }
- function finish(n){for(const m of items){m.count=n;m.instanceMatrix.needsUpdate=true;}ab.instanceColor.needsUpdate=true;}
- return {group,place,finish};
+ function finish(n){if(hi){appendages.count=n*16;appendages.instanceMatrix.needsUpdate=true;}for(const m of items){m.count=n;m.instanceMatrix.needsUpdate=true;}ab.instanceColor.needsUpdate=true;}
+ return {group,place,finish,detail};
 }

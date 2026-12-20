@@ -7,12 +7,12 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Inside the Hive | Snowman’s Apiary</title>
-  <meta name="description" content="Lift a frame in a 3D beehive, explore honeybee anatomy and find the queen in a summer colony in my interactive field guide." />
+  <meta name="description" content="Open a 3D hive, lift the queen excluder, read a frame, follow a worker from egg to adult and find the queen in my interactive field guide." />
   <link rel="icon" href="apiary-mark.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#0a0907" />
   <link rel="stylesheet" href="site.css?v=gold1" />
-  <link rel="stylesheet" href="hive.css?v=1" />
-  <script type="module" src="hive-tour.js?v=1"></script>
+  <link rel="stylesheet" href="hive.css?v=hd2" />
+  <script type="module" src="hive-tour.js?v=hd2"></script>
 </head>
 <body class="infoPage hivePage">
 <a class="skipLink" href="#main">Skip to the hive</a>
@@ -24,13 +24,36 @@
 <main id="main" tabindex="-1">
   <div class="hiveIntro">
     <div><a class="backGuide" href="beekeeping.html">← Beekeeping guide</a><h1>Inside the <em>Hive</em></h1></div>
+  </div>
+  <div id="tourShell" class="tourShell" role="region" aria-label="Interactive hive">
+   <div class="tourBar">
     <nav class="chapters" aria-label="Tour chapters">
       <button type="button" data-chapter="hive">The hive</button>
       <button type="button" data-chapter="comb">The comb</button>
       <button type="button" data-chapter="anatomy">Anatomy</button>
       <button type="button" data-chapter="queen">Find the queen</button>
     </nav>
-  </div>
+    <div class="tools">
+      <span class="screenName">Inside the <em>Hive</em></span>
+      <label class="quality" title="Detailed 3D models and textures"><input type="checkbox" id="hd" checked />HD</label>
+      <div class="settings">
+        <button type="button" id="settingsButton" aria-expanded="false" aria-controls="settingsPanel" aria-label="Display options" title="Display options">
+          <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M3 6h3m7 0h8M3 12h10m6 0h2M3 18h1m6 0h11"/><circle cx="9.5" cy="6" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="7" cy="18" r="2.5"/></svg>
+          <span>Display</span>
+        </button>
+        <div id="settingsPanel" hidden>
+          <strong>Display options</strong>
+          <label><input type="checkbox" id="still" /> Reduce motion</label>
+          <button id="flatToggle" type="button" hidden>Use 2D view</button>
+          <p id="displayMode">Illustrated model · Details enlarged for learning</p>
+        </div>
+      </div>
+      <button type="button" id="fullscreen" title="Fullscreen" aria-label="Fullscreen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></svg>
+        <span>Fullscreen</span>
+      </button>
+    </div>
+   </div>
   <div id="experience" class="experience">
     <div class="viewport" id="viewport">
       <canvas id="meadow" aria-hidden="true"></canvas>
@@ -48,6 +71,7 @@
       <div id="loading" role="status"><img src="apiary-mark.svg" width="46" height="49" alt="" />Opening the hive…</div>
     </div>
     <section class="guidePanel" aria-label="Walkthrough">
+      <div id="reading" tabindex="0" role="region" aria-label="Lesson and choices">
       <div class="stepHeader"><span id="stageLabel">FIELD GUIDE</span><span id="count"></span></div>
       <div id="progress" aria-hidden="true"></div>
       <div id="details" aria-live="polite" aria-atomic="true">
@@ -56,16 +80,22 @@
       </div>
       <div id="choices" class="choices"></div>
       <div id="detailNote" aria-live="polite" aria-atomic="true"></div>
+      <div id="activities"></div>
+      </div>
       <div class="stepButtons">
         <button type="button" id="previous" aria-label="Previous step" title="Previous step">←</button>
         <button type="button" id="advance" class="btn">Lift the lid →</button>
       </div>
     </section>
   </div>
-  <div class="viewFooter">
-    <span id="displayMode">Illustrated model · Details enlarged for learning</span>
-    <div><button id="flatToggle" type="button" hidden>Use 2D view</button>
-    <label><input type="checkbox" id="still" /> Reduce motion</label></div>
+  </div>
+  <div class="extraLessons">
+    <span>Try an activity</span>
+    <a href="#layers">Hive layers</a>
+    <a href="#life">Worker life cycle</a>
+    <a href="#quiz">Cell challenge</a>
+    <a href="#sizes">Compare bees</a>
+    <small>Teaching model · Some details enlarged</small>
   </div>
   <noscript><p>Turn on JavaScript to use the controls. You can also read <a href="bee-biology.html">Inside the colony</a> or <a href="seasons.html">A year with the bees</a>.</p></noscript>
   <footer class="further"><span>Keep exploring</span><a href="bee-biology.html">Inside the colony →</a><a href="seasons.html">A year with the bees →</a><a href="bee-glossary.html">Glossary →</a></footer>

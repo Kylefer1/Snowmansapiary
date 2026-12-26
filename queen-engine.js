@@ -36,10 +36,10 @@ const ENEMIES={
   moth:{name:'Ash Moth',description:'Weaves through the meadow on a swaying flight path.',color:'#ada18b',hp:27,speed:83,r:14,xp:2,behavior:'weave'},
   beetle:{name:'Ironback Beetle',description:'A separate silver shell bar must break before ordinary hits can damage its health. Explosive upgrades break armor faster.',color:'#687373',hp:72,speed:43,r:20,xp:4,behavior:'armor',armor:.28},
   wasp:{name:'Lance Wasp',description:'Stops and sights its target before a fast charge.',color:'#cc973d',hp:39,speed:87,r:15,xp:3,behavior:'charge'},
-  spitter:{name:'Sap Spitter',description:'Keeps its distance and launches glowing red sap. Dodge the pulsing red shots.',color:'#95ad64',hp:40,speed:56,r:17,xp:3,behavior:'ranged'},
+  spitter:{name:'Sap Spitter',description:'Keeps its distance and launches red sap that breaks apart on impact. Dodge the pulsing shots.',color:'#95ad64',hp:40,speed:56,r:17,xp:3,behavior:'ranged'},
   splitter:{name:'Brood Carrier',description:'Breaks apart into a cluster of fast broodlings.',color:'#957456',hp:65,speed:54,r:21,xp:4,behavior:'split'},
-  gnat:{name:'Needle Gnat',description:'Small flanking attackers gather in quick-moving packs.',color:'#b6b5a3',hp:12,speed:119,r:8,xp:1,behavior:'swarm'},
-  broodling:{name:'Broodling',description:'A tiny, fragile attacker released by a carrier.',color:'#b68e6d',hp:11,speed:103,r:8,xp:1,behavior:'skitter'},
+  gnat:{name:'Needle Gnat',description:'Fast flankers that gather in packs. A gnat dies after landing a hit.',color:'#b6b5a3',hp:12,speed:119,r:8,xp:1,behavior:'swarm',diesOnHit:true},
+  broodling:{name:'Broodling',description:'A tiny attacker released by a Brood Carrier. It dies after landing a hit.',color:'#b68e6d',hp:11,speed:103,r:8,xp:1,behavior:'skitter',diesOnHit:true},
   hornet:{name:'Crown Hornet',description:'An elite predator that charges, fires a fan of sap, and summons gnats.',color:'#c66b36',hp:480,speed:61,r:34,xp:28,behavior:'boss'}
 };
 const STAGES={
@@ -53,6 +53,23 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 const finite=(v,f=0)=>Number.isFinite(v)?v:f;
 function segmentDistance2(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?clamp(((x-ax)*dx+(y-ay)*dy)/l,0,1):0;return (x-ax-dx*t)**2+(y-ay-dy*t)**2;}
+// Keep spawn distances in the regular gameplay range even in Map view.
+function spawnView(view){
+  const scale=Math.min(1,(view.zoom??1)/.5);
+  return {width:view.width*scale,height:view.height*scale};
+}
+// First intersection of a path with a circle centered at the origin.
+function firstCircleContact(startX,startY,endX,endY,radius){
+  const offset=startX**2+startY**2-radius**2;
+  if(offset<=0)return 0;
+  const dx=endX-startX,dy=endY-startY;
+  const approach=startX*dx+startY*dy;
+  if(approach>=0)return null;
+  const discriminant=approach**2-(dx**2+dy**2)*offset;
+  if(discriminant<0)return null;
+  const time=offset/(-approach+Math.sqrt(discriminant));
+  return time<=1?time:null;
+}
 class Game{
   constructor({random=Math.random,stage=1,character='queen',autoRecovery=false,permanent={}}={}){
     this.random=typeof random==='function'?random:Math.random;this.stage=STAGES[stage]?Number(stage):1;this.stageInfo=STAGES[this.stage];
@@ -74,7 +91,17 @@ class Game{
   _range(a,b){return a+(b-a)*this._random();}
   _event(type,x,y,extra={}){if(this.events.length<180)this.events.push({type,x,y,...extra});}
   drainEvents(){const out=this.events;this.events=[];return out;}
-  setViewport(width,height,x,y,zoom=1){this.viewport={width:clamp(finite(width,1000),280,6000),height:clamp(finite(height,700),240,6000),x:Number.isFinite(x)?x:null,y:Number.isFinite(y)?y:null,zoom:clamp(finite(zoom,1),.5,1.35)};}
+  setViewport(width,height,x,y,zoom=1){
+    const scale=clamp(finite(zoom,1),.04,1.35);
+    const maxSpan=6000*Math.max(1,.5/scale);
+    this.viewport={
+      width:clamp(finite(width,1000),280,maxSpan),
+      height:clamp(finite(height,700),240,maxSpan),
+      x:Number.isFinite(x)?x:null,
+      y:Number.isFinite(y)?y:null,
+      zoom:scale
+    };
+  }
   _swarmView(){const v=this.viewport;return {x:v.x??this.queen.x,y:v.y??this.queen.y,width:v.width,height:v.height,zoom:v.zoom||1};}
   _visibleToSwarm(e){const v=this._swarmView();return Math.abs(e.x-v.x)<=v.width/2&&Math.abs(e.y-v.y)<=v.height/2;}
   swarmHiveMarker(view=this._swarmView()){
@@ -147,7 +174,8 @@ class Game{
     let living=this.enemies.filter(e=>e.boss&&e.hp>0).length;
     for(let wave=1;wave<=this.wave&&living<10;wave++){
       const needed=this.arenaBossCount(wave);let count=this._arenaBossCounts.get(wave)||0;
-      while(count<needed&&living<10){const v=this._swarmView(),angle=wave*2.2+count*TAU/needed,rx=clamp(v.width*.4,170,560),ry=clamp(v.height*.38,170,400),x=clamp(this.queen.x+Math.cos(angle)*rx,60,WORLD-60),y=clamp(this.queen.y+Math.sin(angle)*ry,60,WORLD-60);const boss=this._spawnEnemy('hornet',{boss:true,final:!this.endless&&wave===this.stageInfo.waves,x,y});if(!boss)return;const role=(wave+count-1)%3;boss.arenaBoss=true;boss.bossRole=role;boss.name=['Crown Charger','Sap Regent','Brood Sovereign'][role];boss.color=['#e2a15f','#b0d79a','#d5ade8'][role];boss.hp*=(8+Math.min(wave,20)*.16)+(role===2?.6:0);boss.max=boss.hp;boss.speed*=1.35;boss.timer=1.1+count*.45;boss.behavior=role===1?'ranged':'boss';count++;living++;this._arenaBossCounts.set(wave,count);}
+      const v=spawnView(this.viewport);
+      while(count<needed&&living<10){const angle=wave*2.2+count*TAU/needed,rx=clamp(v.width*.4,170,560),ry=clamp(v.height*.38,170,400),x=clamp(this.queen.x+Math.cos(angle)*rx,60,WORLD-60),y=clamp(this.queen.y+Math.sin(angle)*ry,60,WORLD-60);const boss=this._spawnEnemy('hornet',{boss:true,final:!this.endless&&wave===this.stageInfo.waves,x,y});if(!boss)return;const role=(wave+count-1)%3;boss.arenaBoss=true;boss.bossRole=role;boss.name=['Crown Charger','Sap Regent','Brood Sovereign'][role];boss.color=['#e2a15f','#b0d79a','#d5ade8'][role];boss.hp*=(8+Math.min(wave,20)*.16)+(role===2?.6:0);boss.max=boss.hp;boss.speed*=1.35;boss.timer=1.1+count*.45;boss.behavior=role===1?'ranged':'boss';count++;living++;this._arenaBossCounts.set(wave,count);}
     }
   }
   _arenaSupport(dt){
@@ -193,7 +221,8 @@ class Game{
   }
   _spawnFloodMoth(){
     if(this._outbreakBudget<=0||this.enemies.length>=MAX_FLOOD)return null;
-    const q=this.queen,a=this._range(0,TAU),rx=Math.max(240,this.viewport.width*.52),ry=Math.max(250,this.viewport.height*.52),band=this._range(.75,1.18);
+    const view=spawnView(this.viewport);
+    const q=this.queen,a=this._range(0,TAU),rx=Math.max(240,view.width*.52),ry=Math.max(250,view.height*.52),band=this._range(.75,1.18);
     let x=clamp(q.x+Math.cos(a)*rx*band,16,WORLD-16),y=clamp(q.y+Math.sin(a)*ry*band,16,WORLD-16);
     if(Math.hypot(x-q.x,y-q.y)<200){x=clamp(q.x-Math.cos(a)*300,16,WORLD-16);y=clamp(q.y-Math.sin(a)*300,16,WORLD-16);}
     const e=this._spawnEnemy('moth',{x,y,outbreak:true});if(!e)return null;
@@ -381,7 +410,17 @@ class Game{
         else{dx=ux;dy=uy;if(e.timer<=0&&d<700){e.mode='telegraph';e.timer=e.boss?.85:.65;e.chargeX=ux;e.chargeY=uy;if(e.boss){for(let i=-2;i<=2;i++)this._enemyShot(e,e.angle+i*.22);if(this.enemies.length<190)for(let i=0;i<(e.bossRole===2?6:3);i++)this._spawnEnemy('gnat',{x:e.x+this._range(-30,30),y:e.y+this._range(-30,30)});}}}
       }else{dx=ux;dy=uy;}
       const norm=Math.hypot(dx,dy)||1;e.x=clamp(e.x+dx/norm*speed*dt,8,WORLD-8);e.y=clamp(e.y+dy/norm*speed*dt,8,WORLD-8);
-      if(q.inv<=0&&segmentDistance2(q.x,q.y,e.px,e.py,e.x,e.y)<(e.r+13)**2){q.hp-=(e.outbreak?2:e.arenaBoss?64:e.boss?24:e.type==='gnat'||e.type==='varroa'?6:10)*this.challengeDamage();if(e.type==='varroa')q.slowTime=.65;q.inv=.64;this._event('hit',q.x,q.y,{color:'#f3cf85',radius:18,player:true});}
+      if(q.inv<=0&&segmentDistance2(q.x,q.y,e.px,e.py,e.x,e.y)<(e.r+13)**2){
+        const damage=e.outbreak?2:e.arenaBoss?64:e.boss?24:e.type==='gnat'||e.type==='varroa'?6:10;
+        q.hp-=damage*this.challengeDamage();
+        if(e.type==='varroa')q.slowTime=.65;
+        q.inv=.64;
+        this._event('hit',q.x,q.y,{color:'#f3cf85',radius:18,player:true});
+        if(ENEMIES[e.type].diesOnHit){
+          e.hp=0;
+          this._event('contactBreak',e.x,e.y,{color:e.color,radius:e.r,angle:e.angle});
+        }
+      }
     }
   }
   _enemyShot(e,a){this._addShot({type:'sap',faction:'enemy',x:e.x,y:e.y,vx:Math.cos(a)*(e.arenaBoss?250:205),vy:Math.sin(a)*(e.arenaBoss?250:205),angle:a,life:4.2,damage:(e.arenaBoss?38:e.boss?14:9)*this.challengeDamage(),pierce:1,r:6,color:'#ff4545'});}
@@ -398,7 +437,22 @@ class Game{
         const speed=235,ease=1-Math.exp(-8*dt);s.vx+=(Math.cos(a)*speed-s.vx)*ease;s.vy+=(Math.sin(a)*speed-s.vy)*ease;s.angle=Math.atan2(s.vy,s.vx);
       }else if(s.homing){let target=this._targets().find(e=>e.id===s.targetId&&e.hp>0&&!s.hit.has(e.id));if(!target){target=this._nearest(s,850,s.hit);if(target)s.targetId=target.id;}if(target){const a=Math.atan2(target.y-s.y,target.x-s.x),speed=Math.hypot(s.vx,s.vy)||520;s.vx=Math.cos(a)*speed;s.vy=Math.sin(a)*speed;s.angle=a;}}
       s.x+=s.vx*dt;s.y+=s.vy*dt;
-      if(s.faction==='enemy'){const q=this.queen;if(q.inv<=0&&segmentDistance2(q.x,q.y,s.px,s.py,s.x,s.y)<(13+s.r)**2){q.hp-=s.damage;q.inv=.64;s.life=0;this._event('hit',q.x,q.y,{player:true,color:'#ff4545',radius:16});}continue;}
+      if(s.faction==='enemy'){
+        const q=this.queen;
+        const contact=firstCircleContact(s.px-q.px,s.py-q.py,s.x-q.x,s.y-q.y,13+s.r);
+        if(contact!==null){
+          s.x=s.px+(s.x-s.px)*contact;
+          s.y=s.py+(s.y-s.py)*contact;
+          s.life=0;
+          this._event('contactBreak',s.x,s.y,{color:s.color,radius:s.r,angle:s.angle});
+          if(q.inv<=0){
+            q.hp-=s.damage;
+            q.inv=.64;
+            this._event('hit',q.x,q.y,{player:true,color:s.color,radius:16});
+          }
+        }
+        continue;
+      }
       const hits=this._targets().filter(e=>e.hp>0&&!s.hit.has(e.id)&&segmentDistance2(e.x,e.y,s.px,s.py,s.x,s.y)<(e.r+s.r)**2).sort((a,b)=>dist2(a,{x:s.px,y:s.py})-dist2(b,{x:s.px,y:s.py}));
       for(const e of hits){if(e.hp<=0)continue;s.hit.add(e.id);if(s.blast){this._burst(e.x,e.y,s.blast,s.damage,s.sticky,s.armorPower||1);s.life=0;break;}this._damage(e,s.damage,s.armorPower||1);if(s.chain){const next=this._nearest(e,210,s.hit);if(next){const chained=this._chainLightning(e,next,s.chain,s.damage*.55,s.hit);for(const id of chained)s.hit.add(id);}}if(s.knockback&&e.type!=='wildHive'&&e.hp>0){e.x=clamp(e.x+Math.cos(s.angle)*s.knockback*(e.arenaBoss?.2:1),10,WORLD-10);e.y=clamp(e.y+Math.sin(s.angle)*s.knockback*(e.arenaBoss?.2:1),10,WORLD-10);}if(s.type==='snowball')this._event('snowhit',e.x,e.y,{color:'#dceef3'});if(--s.pierce<=0){s.life=0;break;}}
       if(s.life<=0&&s.blast&&!s.hit.size)this._burst(s.x,s.y,s.blast,s.damage,s.sticky,s.armorPower||1);

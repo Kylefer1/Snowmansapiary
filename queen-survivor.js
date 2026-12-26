@@ -58,7 +58,7 @@ function guideImage(kind,label){
 }
 function focusDialog(){dialog.scrollTop=0;dialog.focus({preventScroll:true})}
 function characterSelect(){
- if(game)progression.credit(game);game=null;menuScreen='characters';viewKey='characters';loadoutKey='';controls.setEnabled(false);document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
+ if(game)progression.credit(game);game=null;menuScreen='characters';viewKey='characters';loadoutKey='';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
  beginDialog('Queen of the Meadow 2','Choose your defender','Each character has different permanent upgrades. Choose one, spend your beeswax, then continue to the stages.');document.body.classList.remove('modal');
  const cards=element('div',undefined,'characterCards');for(const [id,hero] of Object.entries(CHARACTERS)){const b=element('button',undefined,'characterCard '+id);b.type='button';b.disabled=!assetsReady;const art=guideImage(id,hero.name);if(id==='queen'){art.style.backgroundSize='353.17% 300%';art.style.backgroundPosition='0% 0%';}b.append(art,element('strong',hero.name),element('span',hero.description),element('small',id==='queen'?'UNIQUE UPGRADES · Guard training, Royal Sting, command, resilience':'UNIQUE UPGRADES · Explosive snowballs, Snow Shot'));b.setAttribute('aria-pressed',String(selectedCharacter===id));if(selectedCharacter===id)b.classList.add('selectedCharacter');b.onclick=()=>{selectedCharacter=id;renderer.previewCharacter=id;characterSelect();showCharacterUpgrades()};cards.append(b);}dialog.append(cards);
  dialog.append(element('p','Guard Bees aim for nearby enemies. The Snowman throws spreading snowball volleys that shove enemies back. Both can learn the new Stinger Lance, Wax Disc and Honey Bolt.','menuHelp'));if(!assetsReady)dialog.append(element('p','Loading defender artwork…','assetStatus'));
@@ -83,26 +83,51 @@ function permanentShop(){
 }
 function showCharacterUpgrades(){const target=$('#characterUpgradeHeading');if(!target)return;target.scrollIntoView?.({block:'start',behavior:'auto'});target.focus({preventScroll:true});}
 function stageSelect(){
- menuScreen='stages';game=null;loadoutKey='';viewKey='menu';controls.setEnabled(false);document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;audio?.update(null);$('#eventAlert').textContent='';
+ menuScreen='stages';game=null;loadoutKey='';viewKey='menu';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;audio?.update(null);$('#eventAlert').textContent='';
  beginDialog('Snowman’s Apiary presents','Queen of the Meadow 2','Keep moving. Gather nectar, grow your swarm and fight through the meadow. Every 30 seconds brings a stronger wave.');document.body.classList.remove('modal');
  const cards=element('div',undefined,'stageCards');
  for(const id of Object.keys(STAGES).map(Number)){const stage=STAGES[id],locked=id>saved.unlocked,b=element('button',undefined,`stageCard ${id===5?'lastApiary':id===4?'ashfall':id===3?'crownfall':id===2?'dusk':''}`);b.type='button';b.disabled=locked;b.append(element('span',`STAGE 0${id}`,'stageNum'),element('strong',stage.name),element('small',stage.description),element('span',locked?`LOCKED · Beat ${STAGES[id-1].name} to unlock`:`${stage.waves} waves · ${Math.round(stage.duration/60*10)/10} minutes + final clear`,'stageStatus'));b.onclick=()=>start(id);cards.append(b)}
  dialog.append(element('p',`Playing as ${CHARACTERS[selectedCharacter].name}`,'selectedHero'),element('p',`${WEAPON_LIMIT} weapon slots. Fusing two weapons frees one slot. Nectar Reach and permanent character perks stay separate.`,'loadoutHelp'),cards);
  const best=saved.best[1];if(best)dialog.append(element('p',`Best meadow run: wave ${Math.min(STAGES[1].waves,best.wave||1)} · ${best.kills||0} enemies defeated`,'bestRun'));
- dialog.append(element('p','Mouse follows your pointer. WASD or arrows also move. Attacks aim automatically; on touchscreens, use the left stick or touch the playfield and drag to move. The right stick aims. Stand still with enemies nearby to fill your special meter. Royal Call summons helpers; Blizzard freezes foes. Movement drains unfinished charge.','menuHelp'),element('p','Upgrade both matching abilities to rank five, then find a chest for a fusion. Explore for abandoned hives: break them for healing honeycomb, a temporary royal swarm, or an XP Sweep that draws in all nectar already on the map. Pinch or use the mouse wheel to zoom from 50% to 135%. Set game speed from 1× to 4× at the top. Beat Thistle Dusk to unlock Crownfall Arena. That extreme boss stage starts with all four fusions; boss chests combine them into two super weapons. Crownfall awards double base beeswax, three per arena boss and a 100-beeswax clear bonus. Clear it to unlock Ashfall March, then face The Last Apiary. These nightmare stages start with your character weapon, not free fusions. They bring much larger swarms, boss packs and announced surges. Permanent upgrades are strongly recommended; passive healing and repeatable maximum-health growth are limited. Ordinary enemy chests are rarer in the first two stages; bosses always drop one. Endless steadily increases groups and spawn rate, with only 0.5% more health and 0.25% more damage per wave beyond the normal stage limit. Stage unlocks and best runs are saved in this browser.','safetyNote'));
+ dialog.append(element('p','Mouse follows your pointer. WASD or arrows also move. Attacks aim automatically; on touchscreens, use the left stick or touch the playfield and drag to move. The right stick aims. Stand still with enemies nearby to fill your special meter. Royal Call summons helpers; Blizzard freezes foes. Movement drains unfinished charge.','menuHelp'),element('p','Upgrade both matching abilities to rank five, then find a chest for a fusion. Explore for abandoned hives: break them for healing honeycomb, a temporary royal swarm, or an XP Sweep that draws in all nectar already on the map. Pinch or use the mouse wheel to zoom. Tap Map to see the full arena and tap again to return to your previous zoom. Set game speed from 1× to 4× at the top. Beat Thistle Dusk to unlock Crownfall Arena. That extreme boss stage starts with all four fusions; boss chests combine them into two super weapons. Crownfall awards double base beeswax, three per arena boss and a 100-beeswax clear bonus. Clear it to unlock Ashfall March, then face The Last Apiary. These nightmare stages start with your character weapon, not free fusions. They bring much larger swarms, boss packs and announced surges. Permanent upgrades are strongly recommended; passive healing and repeatable maximum-health growth are limited. Ordinary enemy chests are rarer in the first two stages; bosses always drop one. Endless steadily increases groups and spawn rate, with only 0.5% more health and 0.25% more damage per wave beyond the normal stage limit. Stage unlocks and best runs are saved in this browser.','safetyNote'));
  actions(action('Change character',characterSelect),action('Weapons & enemies',fieldGuide));dialog.append(element('p','Fantasy combat inspired by insects. Weapon effects are not beekeeping advice.','safetyNote'));
  if(!assetsReady){const p=element('p','Loading insect artwork…','assetStatus');dialog.append(p);for(const b of cards.children)b.disabled=true}
  focusDialog();
 }
 function start(stage,character=selectedCharacter){selectedCharacter=CHARACTERS[character]?character:'queen';renderer.previewCharacter=selectedCharacter;game=new Game({stage,character:selectedCharacter,autoRecovery:saved.autoRecovery,permanent:progression.build(selectedCharacter)}).start();progression.begin(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));$('.healthMeter')?.setAttribute('aria-label',CHARACTERS[selectedCharacter].name+' health');renderer.reset();accumulator=0;last=performance.now();viewKey='';loadoutKey='';$('#runHud').hidden=false;document.body.className='';controls.reset();syncView();hud();canvas.focus({preventScroll:true});notify(stage===3?'Defeat bosses and collect their purple caches to forge super weapons.':'Collect nectar and earn beeswax. Hold still to charge your special, then keep moving!');audio?.cue('wave')}
 function pause(){if(!game)return;if(game.state==='playing')game.pause();else if(game.state==='paused')game.resume();syncView()}
-const controls=new MeadowControls.Controls({canvas,moveStick:$('#moveStick'),aimStick:$('#aimStick'),dragIndicator:$('#dragMove'),onZoom:z=>{renderer.setZoom(z);$('#zoomReset').textContent=`Zoom ${Math.round(z*100)}%`;},onPause:pause,onDash:()=>{if(game?.state==='playing'){const input=controls.getInput(renderer.playerScreenX||innerWidth/2,renderer.playerScreenY||innerHeight/2);game.dash(input.x,input.y)}}});
+const mapButton=$('#mapView');
+let fullMap=false,previousZoom=1;
+function updateZoom(zoom){
+ renderer.setZoom(zoom);
+ $('#zoomReset').textContent=`Zoom ${Math.round(zoom*100)}%`;
+ fullMap=zoom<=renderer.fitZoom()+1e-6;
+ if(!fullMap)previousZoom=zoom;
+ mapButton.setAttribute('aria-pressed',String(fullMap));
+ mapButton.title=fullMap?'Return to previous zoom':'Fit the whole arena';
+}
+const controls=new MeadowControls.Controls({
+ canvas,moveStick:$('#moveStick'),aimStick:$('#aimStick'),dragIndicator:$('#dragMove'),
+ minZoom:()=>renderer.fitZoom(),onZoom:updateZoom,onPause:pause,
+ onDash:()=>{if(game?.state==='playing'){const input=controls.getInput(renderer.playerScreenX??innerWidth/2,renderer.playerScreenY??innerHeight/2);game.dash(input.x,input.y)}}
+});
+function resizeArena(){
+ const zoom=fullMap?0:controls.zoom;
+ renderer.resize();
+ controls.setZoom(zoom);
+}
 canvas.tabIndex=0;
 function setSpeed(value){gameSpeed=Math.max(1,Math.min(4,Math.round(Number(value)||1)));$('#speed').textContent=gameSpeed+'×';$('#speed').setAttribute('aria-label',`Game speed ${gameSpeed} times. Change speed`);accumulator=0;}
 $('#speed').onclick=()=>{setSpeed(gameSpeed%4+1);notify(`Game speed: ${gameSpeed}×`)};
 $('#zoomReset').onclick=()=>controls.setZoom(1);
-$('#pause').onclick=pause;$('#dash').onclick=()=>{if(game?.state==='playing'){const input=controls.getInput(renderer.playerScreenX||innerWidth/2,renderer.playerScreenY||innerHeight/2);game.dash(input.x,input.y)}};
-$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();renderer.resize()}catch{notify('Fullscreen is not available here. The game still works in the browser.')}};
+mapButton.onclick=()=>{
+ const fit=renderer.fitZoom();
+ if(fullMap)controls.setZoom(previousZoom>fit+1e-6?previousZoom:1);
+ else controls.setZoom(fit);
+ canvas.focus({preventScroll:true});
+};
+$('#pause').onclick=pause;$('#dash').onclick=()=>{if(game?.state==='playing'){const input=controls.getInput(renderer.playerScreenX??innerWidth/2,renderer.playerScreenY??innerHeight/2);game.dash(input.x,input.y)}};
+$('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();resizeArena()}catch{notify('Fullscreen is not available here. The game still works in the browser.')}};
 $('#sound').addEventListener('change',async e=>{const revision=++soundRevision;if(!audio){e.target.checked=false;notify('Sound is unavailable in this browser.');return}if(!e.target.checked){soundStarting=null;audio.setEnabled(false);return}const ok=await ensureSound();if(ok&&e.target.checked&&revision===soundRevision)audio.cue('reward')});
 const audioPanel=$('#audioSettings');$('#audioOptions').onclick=()=>{audioPanel.hidden=!audioPanel.hidden;$('#audioOptions').setAttribute('aria-expanded',String(!audioPanel.hidden));};$('#closeAudio').onclick=()=>{audioPanel.hidden=true;$('#audioOptions').setAttribute('aria-expanded','false');$('#audioOptions').focus();};
 try{const value=localStorage.getItem('meadow-effects-volume');if(value!==null&&Number.isFinite(Number(value)))$('#effectsVolume').value=String(Math.max(0,Math.min(100,Number(value))));}catch{}
@@ -111,7 +136,7 @@ $('#effectsVolume').addEventListener('input',effectsVolume);effectsVolume();
 async function previewEffects(){const status=$('#audioStatus');if(!$('#sound').checked){status.textContent='Turn on Effects below to test them.';return;}const ok=await ensureSound();if(!ok){status.textContent='Tap Test sound effects again to enable audio.';return;}if(audio.volume===0){status.textContent='Raise the Sound effects slider to hear the test.';return;}audio.cue('burst',1);status.textContent='Playing a sound effect. Music stays on if enabled.';}
 $('#testEffects').onclick=previewEffects;$('#effectsVolume').addEventListener('change',previewEffects);
 $('#gentle').addEventListener('change',()=>{renderer.fx=[];renderer.stains=[];renderer.shake=0;if(reel&&$('#gentle').checked)finishReel()});
-addEventListener('resize',()=>renderer.resize());document.addEventListener('fullscreenchange',()=>renderer.resize());
+addEventListener('resize',resizeArena);document.addEventListener('fullscreenchange',resizeArena);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.state==='playing'){game.pause();syncView()}if(document.hidden)audio?.update(null)});
 document.addEventListener('keydown',e=>{if(game?.state!=='paused'||e.repeat||!['p','escape'].includes(e.key.toLowerCase())||e.target.closest?.('button,input,a,textarea,select'))return;e.preventDefault();pause();canvas.focus({preventScroll:true})});
 dialog.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const items=Array.from(dialog.querySelectorAll('button:not(:disabled),a[href],input')).filter(el=>el.getClientRects().length);if(!items.length){e.preventDefault();return}const first=items[0],last=items[items.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===dialog)){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
@@ -158,7 +183,7 @@ function endDialog(won){
  const b=[action('Characters & upgrades',characterSelect,true),action('Choose a stage',stageSelect),action('Try this stage again',()=>start(game.stage))];if(won&&STAGES[game.stage+1])b.unshift(action('Play '+STAGES[game.stage+1].name,()=>start(game.stage+1),true));if(won)b.push(action('Continue into Endless',()=>{game.continueEndless();viewKey='';syncView();canvas.focus({preventScroll:true})}));actions(...b);focusDialog();
 }
 function syncView(){
- if(!game)return;const key=[game.state,game.level,game.pendingReward?.id||''].join('|');if(key===viewKey)return;viewKey=key;const playing=game.state==='playing';$('#pause').disabled=!['playing','paused'].includes(game.state);$('#pause').textContent=game.state==='paused'?'Resume':'Pause';controls.setEnabled(playing);document.body.classList.toggle('modal',!playing);document.body.classList.remove('menu');
+ if(!game)return;const key=[game.state,game.level,game.pendingReward?.id||''].join('|');if(key===viewKey)return;viewKey=key;const playing=game.state==='playing';mapButton.hidden=!playing;$('#pause').disabled=!['playing','paused'].includes(game.state);$('#pause').textContent=game.state==='paused'?'Resume':'Pause';controls.setEnabled(playing);document.body.classList.toggle('modal',!playing);document.body.classList.remove('menu');
  if(playing){overlay.hidden=true;accumulator=0;reelGeneration++;reel=null;return}
  if(game.state==='levelup')levelDialog();else if(game.state==='chest')chestDialog();else if(game.state==='paused'){beginDialog('Paused','Take a breather','Your run is safe here.');autoRecoveryOption();actions(action('Resume',()=>{game.resume();syncView();canvas.focus({preventScroll:true})},true),action('Weapons & enemies',fieldGuide),action('End run',()=>{beginDialog('Leave this run?','Return to stages','Your current build will be lost. Your saved stage unlocks will stay.');actions(action('Keep playing',()=>{viewKey='';syncView()}),action('End run',()=>{progression.credit(game);characterSelect();}))}));focusDialog()}else if(game.state==='won')endDialog(true);else if(game.state==='lost')endDialog(false);
 }
@@ -182,7 +207,7 @@ function events(){for(const event of game.drainEvents()){
  else if(['hit','kill','burst','dash','sting','lightning','snowhit'].includes(event.type))audio?.cue(['sting','lightning','snowhit'].includes(event.type)?'hit':event.type,event.tiny?.2:event.boss?2:1)
 }}
 
-function frame(now){const dt=Math.min(.1,Math.max(0,(now-last)/1000||0));last=now;const running=game?.state==='playing';if(running){accumulator=Math.min(.4,accumulator+dt*gameSpeed);game.setViewport(renderer.w/(renderer.zoom||1),renderer.h/(renderer.zoom||1),renderer.cameraX,renderer.cameraY,renderer.zoom||1);const input=controls.getInput(renderer.playerScreenX||innerWidth/2,renderer.playerScreenY||innerHeight/2);while(accumulator>=1/60&&game.state==='playing'){game.step(1/60,input);accumulator-=1/60;}events();syncView()}else accumulator=0;
+function frame(now){const dt=Math.min(.1,Math.max(0,(now-last)/1000||0));last=now;const running=game?.state==='playing';if(running){accumulator=Math.min(.4,accumulator+dt*gameSpeed);game.setViewport(renderer.w/(renderer.zoom||1),renderer.h/(renderer.zoom||1),renderer.cameraX,renderer.cameraY,renderer.zoom||1);const input=controls.getInput(renderer.playerScreenX??innerWidth/2,renderer.playerScreenY??innerHeight/2);while(accumulator>=1/60&&game.state==='playing'){game.step(1/60,input);accumulator-=1/60;}events();syncView()}else accumulator=0;
  const gentle=$('#gentle').checked;renderer.render(game,running?Math.min(1,accumulator*60):1,dt,gentle);animateReel(now);audio?.update(game);if(now-lastHud>100){hud();lastHud=now}requestAnimationFrame(frame)}
 let atlasReady=atlas.complete&&!!atlas.naturalWidth,heroesReady=heroes.complete&&!!heroes.naturalWidth,mitesReady=mites.complete&&!!mites.naturalWidth;
 function artworkLoaded(){assetsReady=atlasReady&&heroesReady&&mitesReady;if(!game){if(menuScreen==='characters')characterSelect();else stageSelect();}}

@@ -44,6 +44,7 @@
       this.onPause = typeof options.onPause === 'function' ? options.onPause : function () {};
       this.onDash = typeof options.onDash === 'function' ? options.onDash : function () {};
       this.onZoom = typeof options.onZoom === 'function' ? options.onZoom : function () {};
+      this.minZoom = typeof options.minZoom === 'function' ? options.minZoom : () => .5;
       this.zoom = 1;this.pinchPoints=new Map();this.pinchBase=null;
       this.drag = null;this.dragIndicator=options.dragIndicator;
       this.enabled = false;
@@ -217,7 +218,11 @@
       for(const id of points)try{this.canvas.releasePointerCapture(id)}catch(_){}
     }
 
-    setZoom(value){if(!Number.isFinite(value))return;this.zoom=Math.max(.5,Math.min(1.35,value));this.onZoom(this.zoom);}
+    setZoom(value) {
+      if (!Number.isFinite(value)) return;
+      this.zoom = Math.max(this.minZoom(), Math.min(1.35, value));
+      this.onZoom(this.zoom);
+    }
 
     setEnabled(value) {
       this.enabled = !this.destroyed && !!value;

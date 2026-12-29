@@ -268,4 +268,76 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
  #viewHint{display:none}
  .tourShell{--gutter:10px}
 }
+/* Inspect one frame at a time. Leave camera controls clear on small screens. */
+#inspectFrames:not([aria-current]){color:var(--accent);border-color:#937231;background:#342811}
+.visitTabs,.frameBadge{position:absolute;top:14px;display:flex;align-items:center;padding:4px;gap:3px;border-radius:12px;background:#17130bed;border:1px solid #ffe8a24d}
+.visitTabs{left:14px;pointer-events:auto}
+.visitTabs button{background:none;min-height:38px;font-size:13px;padding:7px 12px;border-color:transparent}
+.frameBadge{right:14px;min-height:38px;top:19px;padding:7px 12px;font-size:13px;color:#ffdf86;font-weight:680;pointer-events:none}
+:is([data-lesson=inspect],[data-lesson=pests]) #stepTitle{font-size:clamp(23px,2.15vw,34px);margin-bottom:9px}
+:is([data-lesson=inspect],[data-lesson=pests]) #stepCopy{font-size:15px;line-height:1.45;margin-bottom:12px}
+:is([data-lesson=inspect],[data-lesson=pests]) #choices{margin-bottom:12px;gap:6px}
+:is([data-lesson=inspect],[data-lesson=pests]) #progress{margin-bottom:15px}
+:is([data-lesson=inspect],[data-lesson=pests]) #detailNote{font-size:13px}
+.frameRack,.fieldTools{display:flex;gap:6px;width:100%}
+.frameRack button,.fieldTools button{flex:1;min-width:0;padding:7px 4px}
+.frameRack button{font-size:14px;font-variant-numeric:tabular-nums;border-top:3px solid #d5a861;background:linear-gradient(#453621,#2c2116)}
+.fieldTools button{font-size:12px;line-height:1.2;color:var(--accent);background:#352810}
+.lensReadout{width:100%;padding:8px 10px;color:#faeacf;border:1px solid #e9bc6b38;border-radius:8px;font-size:13px;background:#141108}
+.lensReadout strong{display:block;color:var(--accent);margin-bottom:2px}
+.choices .visitNote,.choices .fieldAnswer{width:100%;text-align:left;line-height:1.32;padding:8px 11px}
+#activities a{display:inline-flex;align-items:center;padding:7px 3px;font-size:14px;color:var(--accent)}
+@media(max-width:1000px){
+  .tools #fullscreen span{display:none}
+  .tools #fullscreen{width:42px}
+  .chapters button{padding-inline:7px}
+}
+@media(max-width:835px){
+  .chapters button{font-size:12px;padding-inline:4px}
+}
+@media(max-width:580px),(max-height:560px){
+  .frameBadge,.visitTabs{top:7px;font-size:11px;border-radius:8px}
+  .frameBadge{right:7px;top:10px;padding:6px;min-height:32px}
+  .visitTabs{left:7px;padding:2px}
+  .visitTabs button{min-height:34px;font-size:12px;padding:3px 7px}
+  :is([data-lesson=inspect],[data-lesson=pests]) #stepTitle{font-size:23px}
+  :is([data-lesson=inspect],[data-lesson=pests]) #stepCopy{font-size:14px;line-height:1.4;margin-bottom:9px}
+  :is([data-lesson=inspect],[data-lesson=pests]) #progress{margin-bottom:10px}
+  .choices .fieldAnswer,.choices .visitNote{font-size:13px;min-height:38px}
+  .fieldTools button,.frameRack button{font-size:12px;padding:6px 4px}
+  .frameRack,.fieldTools{gap:4px}
+  :is([data-lesson=inspect],[data-lesson=pests]) #choices{gap:5px}
+}
+@media(max-width:385px),(max-width:648px) and (orientation:landscape){
+  .chapters button{font-size:11px;padding-inline:2px;line-height:1.1}
+  .frameBadge{font-size:10px;padding-inline:4px}
+  .visitTabs button{font-size:11px;padding-inline:5px}
+}
+@media(orientation:landscape) and (max-height:580px){
+  :is([data-lesson=inspect],[data-lesson=pests]) #stepTitle{font-size:20px}
+  :is([data-lesson=inspect],[data-lesson=pests]) #stepCopy{font-size:13px}
+  :is([data-lesson=inspect],[data-lesson=pests]) .stepHeader{letter-spacing:.6px}
+  .visitTabs{top:4px;left:4px}
+  .frameBadge{top:7px;right:4px}
+}
+@media(max-width:340px),(max-width:595px) and (orientation:landscape){.frameBadge{display:none}}
+.hivePage #hotspots .windowPin::before{background:transparent;outline-color:#4c2a0e88;border:1.5px solid #fff4b8;box-shadow:0 0 8px #0006;width:28px;height:28px}
+.hivePage #hotspots .windowPin span{top:calc(50% - 29px)}
+.hivePage #hotspots .windowPin.below span{top:calc(50% + 29px)}
+.caseMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%}
+.caseMenu button{min-width:0;padding:7px 4px;line-height:1.22}
+.caseMenu button.correct{background:#385328;color:#f4ffd8;border-color:#b1dd7c;opacity:1}
+.caseMenu button.incorrect{border-color:#fc9567;color:#ffc9ae;opacity:1}
+[data-lesson=pests] .fieldTools{margin-top:4px}
+[data-lesson=pests] .stepHeader{letter-spacing:1.2px}
+[data-lesson=pests] .ring{border-width:1.5px;box-shadow:0 0 0 1.5px #422404,0 0 8px #ffcf51}
+.measure{position:absolute;top:21px;left:15px;min-height:28px;text-align:center;padding-top:1px;font:bold 12px/1.4 system-ui;color:#fff5d5;text-shadow:0 1px 3px #100900,0 0 3px #100900}
+.measure:after{position:absolute;content:"";inset:auto 0 0;height:6px;border:solid currentColor;border-width:0 2px 2px;filter:drop-shadow(0 1px 1px #201500)}
+@media(max-width:1000px),(orientation:landscape) and (max-height:580px){
+ [data-lesson=inspect] .frameBadge{display:none}
+ .measure{top:9px;left:10px}
+}
+@media(max-width:600px) and (orientation:landscape){
+ [data-lesson=pests] .frameBadge{display:none}
+}
 @media(prefers-reduced-motion:reduce){.hivePage button{transition:none}}

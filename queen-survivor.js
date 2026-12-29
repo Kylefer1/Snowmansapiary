@@ -57,9 +57,124 @@ function guideImage(kind,label){
  return el;
 }
 function focusDialog(){dialog.scrollTop=0;dialog.focus({preventScroll:true})}
+const flightAvailable=!!(window.MeadowMigration&&window.MeadowFlightArt);
+let flightOrigin='characters',arenaZoom=null;
+function restoreArena(){
+ if(arenaZoom!==null){
+   game=null;
+   controls.setZoom(arenaZoom);renderer.zoom=renderer.targetZoom;
+   arenaZoom=null;
+ }
+ $('#xpMeter').setAttribute('aria-label','Experience');
+ $('#specialMeter').setAttribute('aria-label','Stationary special charge');
+ $('#loadout').setAttribute('aria-label','Equipped abilities');
+}
+function flightEntry(){
+ if(!flightAvailable)return;
+ const card=action('',()=>flightBriefing(menuScreen));
+ card.className='flightEntry';card.disabled=!assetsReady;
+ const symbol=guideImage('guard','');
+ symbol.setAttribute('aria-hidden','true');
+ const text=element('span');text.append(element('small','BONUS FLIGHT  ·  QUEEN BEE'),element('strong','Hive Migration'));
+ card.append(symbol,text,element('span','Fly with the swarm →','flightGo'));
+ dialog.append(card);
+}
+function flightGuide(){
+ const link=element('a','See how real swarms move →','flightLearn');
+ link.href='inside-the-hive.html#swarm';dialog.append(link);
+}
+function flightBriefing(origin='characters'){
+ flightOrigin=origin;menuScreen='migration';viewKey='migration';game=null;
+ mapButton.hidden=true;$('#runHud').hidden=true;$('#pause').disabled=true;
+ document.body.className='menu';
+ beginDialog('Bonus flight  ·  Queen Bee','Hive Migration','Leave the cluster on the branch and bring your swarm to a new hive across Willow Creek.');
+ document.body.classList.remove('modal');
+ const panel=element('div',undefined,'flightBrief');
+ const trail=element('div',undefined,'flightRoute');
+ for(const name of MeadowMigration.legs)trail.append(element('span',name));
+ const notes=element('div',undefined,'flightNotes');
+ const row=(tag,text)=>{const p=element('p');p.append(element('strong',tag),element('span',text));notes.append(p);};
+ row('Steer the queen','Fly right automatically. Drag up or down, move your mouse, or use WASD or the arrows. Right speeds you up. Left slows you down.');
+ row('Follow the gold','Every 5 gold markers earn 1 beeswax. Every 10 add a guard and heal up to 8 health. Earn 1 more beeswax at each quarter of the route.');
+ row('Trust your escort','Start with 12 guards. They attack on their own. Use the aim stick to favor a direction. Reach the hive for 10 extra beeswax.');
+ panel.append(trail,notes);dialog.append(panel);
+ const best=saved.best.migration;
+ if(best)dialog.append(element('p','Best flight · '+best.marks+' of '+MeadowMigration.COUNT+' markers · '+formatTime(best.time),'bestRun'));
+ const play=action(assetsReady?'Leave the cluster →':'Loading artwork…',startMigration,true);play.disabled=!assetsReady;
+ actions(play,action(origin==='stages'?'Back to stages':'Back to characters',origin==='stages'?stageSelect:characterSelect));
+ flightGuide();focusDialog();
+}
+function startMigration(){
+ if(!assetsReady||!flightAvailable)return;
+ clearTimeout(toastTimer);$('#toast').textContent='';
+ selectedCharacter='queen';renderer.previewCharacter='queen';
+ if(arenaZoom===null)arenaZoom=controls.zoom||1;
+ game=new MeadowMigration.Migration({permanent:progression.build('queen')}).start();
+ progression.begin(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ renderer.reset();controls.reset();controls.setZoom(1);renderer.zoom=1;
+ accumulator=0;last=performance.now();viewKey='';loadoutKey='';
+ $('#runHud').hidden=false;document.body.className='migrating';
+ $('.healthMeter').setAttribute('aria-label','Queen health');
+ $('#xpMeter').setAttribute('aria-label','Distance to the hive completed');
+ $('#specialMeter').setAttribute('aria-label','Gold markers toward next guard');
+ $('#loadout').setAttribute('aria-label','Swarm');
+ syncView();hud();canvas.focus({preventScroll:true});audio?.cue('wave');
+}
+function flightHud(){
+ const g=game,q=g.queen,pct=Math.floor(g.progress*100),marks=g.collected;
+ const alert=$('#eventAlert'),message=g.banner>0&&g.state==='playing'?g.message:'';
+ alert.className='';if(alert.textContent!==message)alert.textContent=message;
+ $('#waveText').textContent=g.location.toUpperCase();$('#timeText').textContent=formatTime(g.time);
+ $('#levelText').textContent='HIVE  →';$('#xpText').textContent=pct+'%';
+ $('#xp').style.width=g.progress*100+'%';$('#xpMeter').setAttribute('aria-valuenow',String(pct));
+ $('#healthText').textContent='♥ '+Math.ceil(q.hp)+' / '+q.max;
+ $('#healthText').setAttribute('aria-label',Math.ceil(q.hp)+' of '+q.max);
+ $('#healthFill').style.width=Math.max(0,q.hp/q.max*100)+'%';
+ $('.healthMeter').classList.toggle('lowHealth',q.hp/q.max<=.35);
+ $('.healthMeter').classList.toggle('criticalHealth',q.hp/q.max<=.18);
+ $('#healthText').classList.toggle('criticalText',q.hp/q.max<=.18);
+ const key='flight-'+g.guards.length+'-'+marks;
+ if(key!==loadoutKey){
+   loadoutKey=key;
+   $('#loadout').replaceChildren(element('span',g.guards.length+' guards','abilityTag'),element('span',marks+' / '+g.totalMarks+' gold','abilityTag'));
+ }
+ const filled=marks===g.totalMarks?10:marks%10;
+ $('#specialLabel').textContent=g.settling?'HOME':'ESCORT';
+ $('#specialFill').style.width=filled*10+'%';$('#specialMeter').setAttribute('aria-valuenow',String(filled*10));
+ $('#specialText').textContent=g.settling?'Settling in':marks===g.totalMarks?'Trail complete':(10-filled)+' to next guard';
+ $('#waxRun').textContent='+'+g.wax+' beeswax';
+}
+function flightEnd(won){
+ const g=game;
+ progression.credit(g);
+ const previous=saved.best.migration;
+ let best=false;
+ if(won&&(!previous||previous.marks<g.collected||previous.marks===g.collected&&g.time<previous.time)){
+   saved.best.migration={marks:g.collected,time:g.time};best=true;
+ }
+ const persisted=save();
+ beginDialog('Hive Migration  ·  '+formatTime(g.time),won?'Home at last':'Flight interrupted',
+   won?'Your queen is inside. The last of the workers are settling in, ready to build new comb.':'The swarm made it '+Math.floor(g.progress*100)+'% of the way. Follow the gold to recruit more guards.');
+ dialog.append(element('p',g.collected+' / '+g.totalMarks+' gold markers  ·  '+g.guards.length+' guards  ·  '+g.kills+' threats stopped','flightResults'));
+ if(best)dialog.append(element('p','New best flight!','bestRun'));
+ dialog.append(element('p','+'+g.wax+' beeswax  ·  '+progression.data.beeswax+' available','waxBalance'));
+ if(!persisted||!progression.persisted)dialog.append(element('p','Saving is unavailable. Your progress lasts for this visit.','saveWarning'));
+ actions(action('Fly again',startMigration,true),action('Choose a stage',stageSelect),action('Characters & upgrades',characterSelect));
+ flightGuide();audio?.cue(won?'victory':'defeat');focusDialog();
+}
+function pauseFlight(){
+ beginDialog('Hive Migration  ·  '+Math.floor(game.progress*100)+'%','The swarm is waiting','Steer up or down through the gold. Your guards will intercept the attackers. You keep the beeswax you’ve earned if you leave.');
+ actions(action('Resume flight',()=>{pause();canvas.focus({preventScroll:true});},true),action('Leave flight',()=>{
+   beginDialog('Hive Migration','Leave the flight?','Your beeswax stays with you. The next flight starts back at the cluster.');
+   actions(action('Keep flying',()=>{pause();canvas.focus({preventScroll:true});},true),action('End flight',characterSelect));
+   focusDialog();
+ }));
+ focusDialog();
+}
 function characterSelect(){
- if(game)progression.credit(game);game=null;menuScreen='characters';viewKey='characters';loadoutKey='';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
+ if(game)progression.credit(game);restoreArena();game=null;menuScreen='characters';viewKey='characters';loadoutKey='';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
  beginDialog('Queen of the Meadow 2','Choose your defender','Each character has different permanent upgrades. Choose one, spend your beeswax, then continue to the stages.');document.body.classList.remove('modal');
+ flightEntry();
  const cards=element('div',undefined,'characterCards');for(const [id,hero] of Object.entries(CHARACTERS)){const b=element('button',undefined,'characterCard '+id);b.type='button';b.disabled=!assetsReady;const art=guideImage(id,hero.name);if(id==='queen'){art.style.backgroundSize='353.17% 300%';art.style.backgroundPosition='0% 0%';}b.append(art,element('strong',hero.name),element('span',hero.description),element('small',id==='queen'?'UNIQUE UPGRADES · Guard training, Royal Sting, command, resilience':'UNIQUE UPGRADES · Explosive snowballs, Snow Shot'));b.setAttribute('aria-pressed',String(selectedCharacter===id));if(selectedCharacter===id)b.classList.add('selectedCharacter');b.onclick=()=>{selectedCharacter=id;renderer.previewCharacter=id;characterSelect();showCharacterUpgrades()};cards.append(b);}dialog.append(cards);
  dialog.append(element('p','Guard Bees aim for nearby enemies. The Snowman throws spreading snowball volleys that shove enemies back. Both can learn the new Stinger Lance, Wax Disc and Honey Bolt.','menuHelp'));if(!assetsReady)dialog.append(element('p','Loading defender artwork…','assetStatus'));
  const hint=element('p',`${CHARACTERS[selectedCharacter].name} selected. Scroll down to choose character-specific upgrades before starting. Shared upgrades work for both defenders.`,'upgradeHint');hint.id='selectedUpgradeHint';dialog.append(hint);
@@ -83,8 +198,10 @@ function permanentShop(){
 }
 function showCharacterUpgrades(){const target=$('#characterUpgradeHeading');if(!target)return;target.scrollIntoView?.({block:'start',behavior:'auto'});target.focus({preventScroll:true});}
 function stageSelect(){
+ restoreArena();
  menuScreen='stages';game=null;loadoutKey='';viewKey='menu';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;audio?.update(null);$('#eventAlert').textContent='';
  beginDialog('Snowman’s Apiary presents','Queen of the Meadow 2','Keep moving. Gather nectar, grow your swarm and fight through the meadow. Every 30 seconds brings a stronger wave.');document.body.classList.remove('modal');
+ flightEntry();
  const cards=element('div',undefined,'stageCards');
  for(const id of Object.keys(STAGES).map(Number)){const stage=STAGES[id],locked=id>saved.unlocked,b=element('button',undefined,`stageCard ${id===5?'lastApiary':id===4?'ashfall':id===3?'crownfall':id===2?'dusk':''}`);b.type='button';b.disabled=locked;b.append(element('span',`STAGE 0${id}`,'stageNum'),element('strong',stage.name),element('small',stage.description),element('span',locked?`LOCKED · Beat ${STAGES[id-1].name} to unlock`:`${stage.waves} waves · ${Math.round(stage.duration/60*10)/10} minutes + final clear`,'stageStatus'));b.onclick=()=>start(id);cards.append(b)}
  dialog.append(element('p',`Playing as ${CHARACTERS[selectedCharacter].name}`,'selectedHero'),element('p',`${WEAPON_LIMIT} weapon slots. Fusing two weapons frees one slot. Nectar Reach and permanent character perks stay separate.`,'loadoutHelp'),cards);
@@ -108,7 +225,7 @@ function updateZoom(zoom){
 }
 const controls=new MeadowControls.Controls({
  canvas,moveStick:$('#moveStick'),aimStick:$('#aimStick'),dragIndicator:$('#dragMove'),
- minZoom:()=>renderer.fitZoom(),onZoom:updateZoom,onPause:pause,
+ minZoom:()=>game?.migration ? .7 : renderer.fitZoom(),onZoom:updateZoom,onPause:pause,
  onDash:()=>{if(game?.state==='playing'){const input=controls.getInput(renderer.playerScreenX??innerWidth/2,renderer.playerScreenY??innerHeight/2);game.dash(input.x,input.y)}}
 });
 function resizeArena(){
@@ -183,15 +300,27 @@ function endDialog(won){
  const b=[action('Characters & upgrades',characterSelect,true),action('Choose a stage',stageSelect),action('Try this stage again',()=>start(game.stage))];if(won&&STAGES[game.stage+1])b.unshift(action('Play '+STAGES[game.stage+1].name,()=>start(game.stage+1),true));if(won)b.push(action('Continue into Endless',()=>{game.continueEndless();viewKey='';syncView();canvas.focus({preventScroll:true})}));actions(...b);focusDialog();
 }
 function syncView(){
- if(!game)return;const key=[game.state,game.level,game.pendingReward?.id||''].join('|');if(key===viewKey)return;viewKey=key;const playing=game.state==='playing';mapButton.hidden=!playing;$('#pause').disabled=!['playing','paused'].includes(game.state);$('#pause').textContent=game.state==='paused'?'Resume':'Pause';controls.setEnabled(playing);document.body.classList.toggle('modal',!playing);document.body.classList.remove('menu');
+ if(!game)return;const key=[game.state,game.level,game.pendingReward?.id||''].join('|');if(key===viewKey)return;viewKey=key;const playing=game.state==='playing';mapButton.hidden=!playing||!!game.migration;$('#pause').disabled=!['playing','paused'].includes(game.state);$('#pause').textContent=game.state==='paused'?'Resume':'Pause';controls.setEnabled(playing);document.body.classList.toggle('modal',!playing);document.body.classList.remove('menu');
  if(playing){overlay.hidden=true;accumulator=0;reelGeneration++;reel=null;return}
+ if(game.migration){
+   if(game.state==='paused')pauseFlight();else flightEnd(game.state==='won');
+   return;
+ }
  if(game.state==='levelup')levelDialog();else if(game.state==='chest')chestDialog();else if(game.state==='paused'){beginDialog('Paused','Take a breather','Your run is safe here.');autoRecoveryOption();actions(action('Resume',()=>{game.resume();syncView();canvas.focus({preventScroll:true})},true),action('Weapons & enemies',fieldGuide),action('End run',()=>{beginDialog('Leave this run?','Return to stages','Your current build will be lost. Your saved stage unlocks will stay.');actions(action('Keep playing',()=>{viewKey='';syncView()}),action('End run',()=>{progression.credit(game);characterSelect();}))}));focusDialog()}else if(game.state==='won')endDialog(true);else if(game.state==='lost')endDialog(false);
 }
 function formatTime(t){return `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`}
-function hud(){if(game)progression.credit(game);const alert=$('#eventAlert');if(!game){alert.textContent='';return;}alert.textContent=game.outbreakState==='warning'?'MILLER MOTH OUTBREAK INCOMING · Keep moving':game.outbreakState==='flood'?'MILLER MOTH OUTBREAK · Clear a path':game.pressureTime>0?'MEADOW SURGE · Faster enemies for a short burst':game.surgeWarning>0?'SWARM SURGE INCOMING · Find an escape route':game.surgeTime>0?'SWARM SURGE · Hold your ground or break through':game.stageInfo.horde?`${game.stageInfo.name.toUpperCase()} · ${game.enemies.filter(e=>e.hp>0).length} ENEMIES`:game.stage===3?`CROWNFALL · ${game.enemies.filter(e=>e.boss&&e.hp>0).length} BOSSES HUNTING YOU`:'';alert.className=game.outbreakState==='warning'||game.surgeWarning>0?'warning':'';const q=game.queen,ratio=Math.max(0,Math.min(100,game.xp/game.need*100));$('#healthText').textContent=`♥ ${Math.ceil(q.hp)} / ${q.max}`;$('#healthFill').style.width=`${Math.max(0,q.hp/q.max*100)}%`;$('#waveText').textContent=`${game.endless?'ENDLESS ':''}WAVE ${game.wave}${game.endless?'':' / '+game.stageInfo.waves}`;$('#timeText').textContent=formatTime(game.time);$('#levelText').textContent=`LV ${game.level}`;$('#xp').style.width=`${ratio}%`;$('#xpMeter').setAttribute('aria-valuenow',String(Math.round(ratio)));$('#xpText').textContent=`${game.xp} / ${game.need}`;const fraction=q.hp/q.max;$('.healthMeter').classList.toggle('lowHealth',fraction<=.35);$('.healthMeter').classList.toggle('criticalHealth',fraction<=.18);$('#healthText').classList.toggle('criticalText',fraction<=.18);$('#healthText').setAttribute('aria-label',(fraction<=.18?'Critical health. ':fraction<=.35?'Low health. ':'')+Math.ceil(q.hp)+' of '+q.max);
+function hud(){if(game)progression.credit(game);const alert=$('#eventAlert');if(!game){alert.textContent='';return;}if(game.migration){flightHud();return;}alert.textContent=game.outbreakState==='warning'?'MILLER MOTH OUTBREAK INCOMING · Keep moving':game.outbreakState==='flood'?'MILLER MOTH OUTBREAK · Clear a path':game.pressureTime>0?'MEADOW SURGE · Faster enemies for a short burst':game.surgeWarning>0?'SWARM SURGE INCOMING · Find an escape route':game.surgeTime>0?'SWARM SURGE · Hold your ground or break through':game.stageInfo.horde?`${game.stageInfo.name.toUpperCase()} · ${game.enemies.filter(e=>e.hp>0).length} ENEMIES`:game.stage===3?`CROWNFALL · ${game.enemies.filter(e=>e.boss&&e.hp>0).length} BOSSES HUNTING YOU`:'';alert.className=game.outbreakState==='warning'||game.surgeWarning>0?'warning':'';const q=game.queen,ratio=Math.max(0,Math.min(100,game.xp/game.need*100));$('#healthText').textContent=`♥ ${Math.ceil(q.hp)} / ${q.max}`;$('#healthFill').style.width=`${Math.max(0,q.hp/q.max*100)}%`;$('#waveText').textContent=`${game.endless?'ENDLESS ':''}WAVE ${game.wave}${game.endless?'':' / '+game.stageInfo.waves}`;$('#timeText').textContent=formatTime(game.time);$('#levelText').textContent=`LV ${game.level}`;$('#xp').style.width=`${ratio}%`;$('#xpMeter').setAttribute('aria-valuenow',String(Math.round(ratio)));$('#xpText').textContent=`${game.xp} / ${game.need}`;const fraction=q.hp/q.max;$('.healthMeter').classList.toggle('lowHealth',fraction<=.35);$('.healthMeter').classList.toggle('criticalHealth',fraction<=.18);$('#healthText').classList.toggle('criticalText',fraction<=.18);$('#healthText').setAttribute('aria-label',(fraction<=.18?'Critical health. ':fraction<=.35?'Low health. ':'')+Math.ceil(q.hp)+' of '+q.max);
  const special=game.character==='snowman'?'BLIZZARD':'ROYAL CALL';$('#specialLabel').textContent=special;$('#specialFill').style.width=`${game.specialCharge*100}%`;$('#specialMeter').setAttribute('aria-valuenow',String(Math.round(game.specialCharge*100)));$('#specialText').textContent=game.specialTime>0?special+' ACTIVE':game.specialCooldown>0?'Recharging '+Math.ceil(game.specialCooldown)+'s':'Hold still to charge '+Math.round(game.specialCharge*100)+'%';$('#waxRun').textContent='Beeswax '+progression.data.beeswax;
  const key=JSON.stringify([game.weapons,game.fused,game.ultimates,Math.ceil(game.superWeaponTime||0),game.autoRecovery]);if(key!==loadoutKey){loadoutKey=key;const row=$('#loadout');row.replaceChildren();row.append(element('span',`WEAPONS ${game.weaponLoadout().length}/${WEAPON_LIMIT}`,'abilityTag slotsTag'));if(game.autoRecovery)row.append(element('span','AUTO RECOVERY','abilityTag'));for(const id of game.readyFusions()){const chip=element('span','FUSION READY · '+fusionDef(id).name+' · find a chest','abilityTag fusionReadyTag');chip.title=FUSIONS[id].pair.map(key=>weaponDef(key).name+' 5/5').join(' + ');row.append(chip)}for(const [id,rank] of Object.entries(game.weapons)){if(!rank||Object.entries(FUSIONS).some(([f,d])=>game.fused[f]&&d.pair.includes(id)))continue;row.append(element('span',`${weaponDef(id).name} ${rank}/5`,'abilityTag'))}for(const id of Object.keys(FUSIONS))if(game.fusionActive(id))row.append(element('span',`${fusionDef(id).name} ✦`,'abilityTag fused'));for(const [id,owned] of Object.entries(game.ultimates))if(owned)row.append(element('span',ULTIMATES[id].name+' ◆','abilityTag ultimateTag'));if(game.superWeaponTime>0)row.append(element('span',`ROYAL SWARM · ${Math.ceil(game.superWeaponTime)}s`,'abilityTag fused'))}}
 function events(){for(const event of game.drainEvents()){
+ if(game.migration){
+   if(event.player)renderer.emit(event,true);
+   if(event.type==='trail')audio?.cue(event.guard?'level':'reward',event.guard ? .6 : .25);
+   else if(event.type==='checkpoint'||event.type==='landing')audio?.cue('wave',.62);
+   else if(event.type==='sting'||event.type==='hit')audio?.cue('hit',event.player?.9:.22);
+   else if(event.type==='kill')audio?.cue('kill',.42);
+   continue;
+ }
  renderer.emit(event,$('#gentle').checked);
  if(event.type==='wave'){notify(game.stageInfo.horde&&event.wave%5===0?`Wave ${event.wave}: a pack of ${game.hordeBossCount(event.wave)} Crown Hornets is coming.`:game.stage===3?`Boss wave ${event.wave}: stay clear of overlapping charges.`:event.wave%5===0?`Wave ${event.wave}: a Crown Hornet is hunting you.`:`Wave ${event.wave}`);audio?.cue(game.stage===3||event.wave%5===0?'boss':'wave')}
  else if(event.type==='fusion'||event.type==='ultimate'){const def=event.type==='fusion'?FUSIONS[event.id]:Object.values(ULTIMATES).find(d=>d.name===event.name),names=def?.pair.map(id=>event.type==='fusion'?weaponDef(id).name:fusionDef(id).name).join(' + ');notify(`${names} → ${event.name}. FUSION FORGED!`,6500);audio?.cue('fusion');renderer.emit({...event,type:'burst',radius:210},$('#gentle').checked)}
@@ -212,11 +341,21 @@ function events(){for(const event of game.drainEvents()){
 }}
 
 function frame(now){const dt=Math.min(.1,Math.max(0,(now-last)/1000||0));last=now;const running=game?.state==='playing';if(running){accumulator=Math.min(.4,accumulator+dt*gameSpeed);game.setViewport(renderer.w/(renderer.zoom||1),renderer.h/(renderer.zoom||1),renderer.cameraX,renderer.cameraY,renderer.zoom||1);const input=controls.getInput(renderer.playerScreenX??innerWidth/2,renderer.playerScreenY??innerHeight/2);while(accumulator>=1/60&&game.state==='playing'){game.step(1/60,input);accumulator-=1/60;}events();syncView()}else accumulator=0;
- const gentle=$('#gentle').checked;renderer.render(game,running?Math.min(1,accumulator*60):1,dt,gentle);animateReel(now);audio?.update(game);if(now-lastHud>100){hud();lastHud=now}requestAnimationFrame(frame)}
+ const gentle=$('#gentle').checked,alpha=running?Math.min(1,accumulator*60):1;
+ if(game?.migration){
+   if(running)renderer.clock+=dt;
+   renderer.simTime=game.time;
+   renderer.zoom+=(renderer.targetZoom-renderer.zoom)*(1-Math.exp(-12*dt));
+   MeadowFlightArt.render(renderer,game,alpha,dt,gentle);
+ }else renderer.render(game,alpha,dt,gentle);
+ animateReel(now);audio?.update(game);if(now-lastHud>100){hud();lastHud=now}requestAnimationFrame(frame)}
 let atlasReady=atlas.complete&&!!atlas.naturalWidth,heroesReady=heroes.complete&&!!heroes.naturalWidth,mitesReady=mites.complete&&!!mites.naturalWidth;
-function artworkLoaded(){assetsReady=atlasReady&&heroesReady&&mitesReady;if(!game){if(menuScreen==='characters')characterSelect();else stageSelect();}}
+function artworkLoaded(){assetsReady=atlasReady&&heroesReady&&mitesReady;if(!game){if(menuScreen==='migration')flightBriefing(flightOrigin);else if(menuScreen==='characters')characterSelect();else stageSelect();}}
 mites.onload=()=>{mitesReady=true;artworkLoaded()};mites.onerror=()=>{mitesReady=true;artworkLoaded();notify('The mite artwork could not load. Refresh to try again.')};
 atlas.onload=()=>{atlasReady=true;artworkLoaded()};heroes.onload=()=>{heroesReady=true;artworkLoaded()};
 atlas.onerror=()=>{atlasReady=true;artworkLoaded();notify('Some insect artwork could not load. Refresh to try again.')};heroes.onerror=()=>{heroesReady=true;artworkLoaded();notify('The defender artwork could not load. Refresh to try again.')};
-assetsReady=atlasReady&&heroesReady&&mitesReady;characterSelect();requestAnimationFrame(frame);
+assetsReady=atlasReady&&heroesReady&&mitesReady;
+if(flightAvailable&&window.location?.hash==='#migration')flightBriefing();
+else characterSelect();
+requestAnimationFrame(frame);
 })();

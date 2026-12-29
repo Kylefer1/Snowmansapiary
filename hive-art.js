@@ -92,7 +92,7 @@ export const cells=[
   {key:'pollen',name:'Pollen',x:.18,y:.42,text:'These ochre and orange patches are pollen packed into cells. Pollen supplies protein and other nutrients for raising young bees.'},
   {key:'honey',name:'Capped honey',x:.74,y:.13,text:'These pale wax caps cover stored honey. On a brood frame you’ll often see an arc of honey along the top, above the growing bees.'}
 ];
-export function combArt(){
+export function combArt(field=null){
   const w=1792,h=768,canvas=sheet(w,h),c=canvas.getContext('2d'),rnd=random(2025);
   const r=21,dx=Math.sqrt(3)*r,dy=r*1.5;
   const spots=[];
@@ -111,6 +111,7 @@ export function combArt(){
       if(d<.78&&Math.hypot((u-.61)*7.1,(v-.48)*4.3)<.91)what=1;
       if(rnd()<.058)what=5;
       for(let n=0;n<cells.length;n++)if(Math.hypot(u-cells[n].x,(v-cells[n].y)*.44)<.041)what=n;
+      if(field)what=field(u,v,row,col);
       spots.push({u,v,what});
       const color=[['#5e3415','#351704'],['#875223','#45210c'],['#bb6d26','#d99043','#c37c30','#d59a52'],['#e98618','#f8c037','#ca631e','#ffb136','#b44813'],['#f4d18b','#ffe3ac','#edd093','#edd6a2'],['#301509','#613614']][what];
       const colr=color[Math.floor(rnd()*color.length)];

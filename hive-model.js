@@ -1,12 +1,15 @@
 /* Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com */
 import * as T from './vendor/three-0.170.0.min.js';
 import {clamp,mix,smooth,random,paintPrairie,woodGrain,cellAt,cells,beePose,sheet} from './hive-art.js';
-import {colony,largeBee} from './hive-bees.js?v=hd2';
-import {largeBeeHD} from './hive-macro.js?v=hd2';
+import {colony,largeBee} from './hive-bees.js?v=field2';
+import {largeBeeHD} from './hive-macro.js?v=field2';
 import {hiveSurfaces,combRelief,prairieScene} from './hive-materials.js?v=hd2';
 import {lifeModel} from './hive-cell.js?v=hd2';
 import {examples} from './hive-lessons.js?v=hd2';
+import {makeSwarm} from './hive-swarm.js?v=field2';
 import {broodSurface} from './hive-brood.js?v=hd2';
+import {makePestViewer} from './hive-pest-models.js?v=field2';
+import {enlarged,closeZoom} from './hive-pests.js?v=field2';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const twoPI=Math.PI*2;
 export function make3D(canvas,back,s,wake){
@@ -137,11 +140,32 @@ export function make3D(canvas,back,s,wake){
  let panDepth=0,targetDepth=0;
  const comparing=()=>s.lesson==='sizes';
  const analytic=()=>s.step===6&&!comparing();
- const onFrame=()=>s.lesson!=='life'&&[4,5,7].includes(s.step);
+ const pestLab=()=>enlarged(s.pest);
+ const onFrame=()=>!pestLab()&&s.lesson!=='life'&&[4,5,7].includes(s.step);
  const separated=()=>s.lesson==='layers';
  const life=()=>s.lesson==='life';
  const scenery=prairieScene(()=>{paintKey='';wake();});
- let high=null,surfaces,relief,development,lastLesson='';
+ let high=null,surfaces,relief,development,lastLesson='',swarm,pests;
+ const swarming=()=>s.lesson==='swarm';
+ // Keep just one relief in GPU memory when a visitor changes frames.
+ function changeComb(){
+   if(wax.image===s.comb.canvas)return;
+   wax.image=s.comb.canvas;wax.needsUpdate=true;
+   if(!relief)return;
+   lifted.remove(relief);
+   const resources=new Set();
+   relief.traverse(obj=>{
+     if(obj.isInstancedMesh)resources.add(obj);
+     if(obj.geometry)resources.add(obj.geometry);
+     if(obj.material){
+       resources.add(obj.material);
+       if(obj.material.map)resources.add(obj.material.map);
+       if(obj.material.bumpMap)resources.add(obj.material.bumpMap);
+     }
+   });
+   for(const item of resources)item.dispose();
+   relief=null;
+ }
  function quality(){
    if(high===s.hd)return;
    high=s.hd;
@@ -169,11 +193,18 @@ export function make3D(canvas,back,s,wake){
  }
  function defaults(){
    const views=[[.53,.32],[.55,.5],[.52,.839],[.64,.82],[.17,.075],[0,0],[-.23,.5],[0,0]];
-   [targetAz,targetEl]=s.winter?[.15,.17]:comparing()?[0,.33]:separated()?[.46,.186]:life()?[.154,.135]:views[s.step];targetZ=1;targetX=targetY=targetDepth=0;
+   [targetAz,targetEl]=s.winter?[.15,.17]:swarming()?[0,.033]:comparing()?[0,.33]:separated()?[.46,.186]:life()?[.154,.135]:views[s.step];targetZ=1;targetX=targetY=targetDepth=0;
  }
  function focus(){
-   if(s.step===5&&s.focus&&cells[s.cell]){
-     const cell=cells[s.cell];targetZ=s.lesson==='quiz'?4.45:3.25;
+   const cell=s.spot||cells[s.cell];
+   if(pestLab()){
+     const {az,el,zoom,offset}=pests.pose();
+     targetAz=az;targetEl=el;targetZ=zoom;
+     targetX=offset.x;targetY=offset.y;targetDepth=offset.z;
+     return;
+   }
+   if(s.step===5&&s.focus&&cell){
+     targetZ=s.pest?closeZoom(s.pest):s.study?5:s.lesson==='quiz'?4.45:3.25;
      targetX=(cell.x-.5)*W;targetY=(.5-cell.y)*H;limit();
    }
    if(analytic()&&s.part>=0&&high){
@@ -198,15 +229,24 @@ export function make3D(canvas,back,s,wake){
    phase=goal;az=targetAz;el=targetEl;z=targetZ;panX=targetX;panY=targetY;panDepth=targetDepth;
  }
  const comparisons=[];
+ function beeModel(kind,hd){
+   const index=kind+(hd?3:0);
+   if(!bees[index]){
+     bees[index]=(hd?largeBeeHD:largeBee)(kind);
+     bees[index].animate(0);bees[index].bee.visible=false;
+     world.add(bees[index].bee);
+   }
+   return bees[index];
+ }
  function specimen(kind){
-   const index=kind+(high?3:0);
-   if(!bees[index]){bees[index]=(high?largeBeeHD:largeBee)(kind);world.add(bees[index].bee);}
-   const result=bees[index];
+   const result=beeModel(kind,high);
    result.bee.visible=true;
    return result;
  }
  function update(prev,resetView){
-   quality();
+   quality();changeComb();
+   if(swarming()&&!swarm){swarm=makeSwarm(T,colony);world.add(swarm.group);}
+   if(swarm)swarm.group.visible=swarming();
    goal=Math.min(4,s.step);
    if(s.winter)goal=0;
    const sequential=prev+1===s.step&&s.step<=4;
@@ -218,6 +258,8 @@ export function make3D(canvas,back,s,wake){
      item.bee.visible=false;item.bee.position.set(0,0,0);item.bee.scale.setScalar(1);
    }
    comparisons.length=0;
+   if(s.pest&&!pests)pests=makePestViewer(world,lifted,hd=>beeModel(0,hd));
+   pests?.display(s.pest,high);
    if(comparing()){
      // Scale by the distance from the head to the abdominal tip.
      for(const [i,{mm}] of examples.entries()){
@@ -242,7 +284,7 @@ export function make3D(canvas,back,s,wake){
    }
    if(relief)relief.visible=high;
    if(resetView){defaults();focus();}
-   if(jump)snap();
+   if(jump||pestLab()||resetView&&s.pest&&z>6)snap();
    lastStep=s.step;
    // A cutaway replaces the front wall for a winter view.
    for(const panel of front)panel.visible=!s.winter;
@@ -254,8 +296,14 @@ export function make3D(canvas,back,s,wake){
  function resize(width,height){
    if(!(width>0&&height>0))return;
    w=width;h=height;
-   gl.setPixelRatio(Math.min(Math.max(high?1.35:1,window.devicePixelRatio||1),high?2:1.75,Math.sqrt((high?2560000:1770000)/(w*h))));
-   gl.setSize(w,h,false);paintKey='';paint();
+   const dpr=Math.min(Math.max(high?1.35:1,window.devicePixelRatio||1),high?2:1.75,Math.sqrt((high?2560000:1770000)/(w*h)));
+   // setSize clears the drawing buffer even for a no-op resize. Avoid
+   // erasing the current view during browser chrome and panel changes.
+   if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)||gl.getPixelRatio()!==dpr){
+     gl.setDrawingBufferSize(w,h,dpr);
+     paintKey='';
+   }
+   paint();
  }
  function drag(dx,dy){
    if(onFrame()&&targetZ>1.02){
@@ -263,20 +311,30 @@ export function make3D(canvas,back,s,wake){
    }else{
      targetAz-=dx*.009;targetEl+=dy*.009;
      if(onFrame()){targetAz=clamp(targetAz,-.79,.79);targetEl=clamp(targetEl,-.64,.64);}
-     else if(analytic())targetEl=clamp(targetEl,-1.46,1.5);
+     else if(analytic()||pestLab())targetEl=clamp(targetEl,-1.46,1.5);
      else if(comparing()){targetEl=clamp(targetEl,-.36,.52);targetAz=clamp(targetAz,-.7,.7);}
+     else if(swarming()){targetAz=clamp(targetAz,-.71,.71);targetEl=clamp(targetEl,-.43,.5);}
      else if(life()){targetAz=clamp(targetAz,-.82,1.23);targetEl=clamp(targetEl,-.92,.92);}
      else if(separated())targetEl=clamp(targetEl,-.13,.48);
      else targetEl=clamp(targetEl,.09,1.35);
    }
  }
  function zoom(f){
-   targetZ=clamp(targetZ*f,1,onFrame()?6:separated()||comparing()?1.75:3.15);
+   targetZ=clamp(targetZ*f,1,onFrame()?(s.pest?26:6):separated()||comparing()?1.75:3.15);
    if(onFrame()&&targetZ>1.02)targetAz=targetEl=0;
    if(onFrame())limit();
  }
  function updateAssembly(t){
    const a=smooth(phase),b=smooth(phase-1),e=smooth(phase-2),c=smooth(phase-3);
+   if(pestLab()){
+     assembly.visible=lifted.visible=false;
+     return {a:0,b:0,c:0};
+   }
+   if(swarming()){
+     assembly.visible=lifted.visible=false;
+     swarm.update(s.swarmStep,s.still?0:Math.max(0,t-s.swarmAt),s.still,high);
+     return {a:0,b:0,c:0};
+   }
    if(separated()){
      // Maintain the physical order with enough space to pick each part.
      for(const [i,layer] of layers.entries()){
@@ -309,9 +367,10 @@ export function make3D(canvas,back,s,wake){
      }foragers.finish(18);
    }
    if(lifted.visible){
-     const count=s.step===5?9:s.bees.length;
+     const layout=s.study?.bees||s.bees;
+     const count=s.study?layout.length:s.step===5?9:layout.length;
      for(let i=0;i<count;i++){
-       const bee=s.bees[i],p=beePose(bee,t);
+       const bee=layout[i],p=beePose(bee,t);
        workers.place(i,(p.u-.5)*W,(.5-p.v)*H,high?.104:.095,bee.queen?.239:.17,p.angle,bee.phase+3*t,bee.queen);
      }workers.finish(count);
    }
@@ -323,10 +382,10 @@ export function make3D(canvas,back,s,wake){
    const aspect=w/h;
    const big=analytic(),frameSpan=s.step===4?4.85:4.38;
    const stack=separated()||comparing(),compactLayers=stack&&h<390;
-   const minH=stack?(compactLayers?10.66*h/Math.max(80,h-47):10.66):life()?3.64:big?4.68:mix(7.37+a*1.69-b*2.25,2.85,c);
-   const minW=stack?6.38/Math.max(.36,1-123/w):life()?6.51:big?6.87:mix(7.3,frameSpan,c);
+   const minH=pestLab()?(s.pest.index===0&&s.pest.mode!=='brood'?4.74:4.08):swarming()?4.92:stack?(compactLayers?10.66*h/Math.max(80,h-47):10.66):life()?3.64:big?4.68:mix(7.37+a*1.69-b*2.25,2.85,c);
+   const minW=pestLab()?4.98:swarming()?7.65:stack?6.38/Math.max(.36,1-123/w):life()?6.51:big?6.87:mix(7.3,frameSpan,c);
    span=Math.max(minH,minW/aspect)/z;
-   const center=V(panX+(big&&s.kind===1?.25:0),panY+(big?-.05:separated()?.236:life()?0:y),panDepth);
+   const center=V(panX+(big&&s.kind===1?.25:0),panY+(swarming()||pestLab()?0:big?-.05:separated()?.236:life()?0:y),panDepth);
    if(stack){
      if(comparing())center.y=(1-s.kind)*3.065*(z-1)*1.18;
      const shift=(w<600?58:26)*span/h;
@@ -355,6 +414,11 @@ export function make3D(canvas,back,s,wake){
  }
  function point(b,t){const p=beePose(b,s.still?0:t);return lifted.localToWorld(V((p.u-.5)*W,(.5-p.v)*H,.11));}
  function marker(time){
+   if(s.pest&&s.step>=4){
+     const p=pests.point();
+     if(!p)return null;
+     return {...project(p),size:clamp([.035,.13,.257,.067][s.pest.index]*h/span,28,Math.min(w,h)*.67)};
+   }
    if(s.step===0)return project(lid.localToWorld(V(.3,2.2,1.17)));
    if(s.step===1)return project(honey.localToWorld(V(0,1.18,2.2)));
    if(s.step===2)return project(excluder.localToWorld(V(.1,.673,.1)));
@@ -363,7 +427,7 @@ export function make3D(canvas,back,s,wake){
    if(s.step===6&&selected&&s.part>=0)return project(V(...selected.pins[s.part]));
    if(s.step===7)return {...project(point(s.bees[Math.max(0,s.cursor)],time)),size:.414*h/span};
    const p=s.spot||cells[s.cell];
-   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.lesson==='quiz'?.184:.243)*h/span};
+   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.study?.107:s.lesson==='quiz'?.184:.243)*h/span};
  }
  function hit(x,y,time){
    ndc.set(2*x/w-1,1-2*y/h);ray.setFromCamera(ndc,camera);
@@ -379,7 +443,13 @@ export function make3D(canvas,back,s,wake){
      }
      return null;
    }
-   if(life()||s.lesson==='quiz')return null;
+   if(life()||swarming()||s.lesson==='quiz')return null;
+   if(pestLab())return null;
+   if(s.lesson==='inspect'||s.lesson==='pests'&&s.step===5){
+     const f=ray.intersectObject(face)[0];
+     if(f?.uv&&f.face.normal.z>.9)return {spot:{x:f.uv.x,y:1-f.uv.y}};
+     return null;
+   }
    if(analytic()&&selected){
      const targets=ray.intersectObjects(selected.bee.children,true).filter(i=>i.object.isMesh&&i.object.userData.part!==undefined);
      const nearest=targets[0];
@@ -411,5 +481,5 @@ export function make3D(canvas,back,s,wake){
    return project(layers[i].localToWorld(V(-Math.cos(az)*1.23,y,Math.sin(az)*1.23)));
  }
  function sizePoint(i){return project(V(0,(1-i)*3.065,0));}
- return {resize,render,hit,marker,reset,update,drag,zoom,layerPoint,sizePoint};
+ return {resize,render,hit,marker,reset,update,drag,zoom,layerPoint,sizePoint,scaleBar:()=>pestLab()?pests.bar()*h/span:0};
 }

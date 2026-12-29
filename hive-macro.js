@@ -5,7 +5,14 @@ const PI=Math.PI,TAU=PI*2;
 const point=(...args)=>new T.Vector3(...args);
 const surface=(color,roughness=.65,extra={})=>new T.MeshStandardMaterial({color,roughness,...extra});
 const sphere=new T.SphereGeometry(1,48,32);
-const legGeo=new T.CylinderGeometry(.69,1,1,12);
+// Rounded joints taper into the shafts, a little flatter across the tibia.
+function limb(profile){
+ const g=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y-.5)),12);
+ g.scale(1,1,.81);return g;
+}
+const legGeo=limb([[0,0],[.61,0],[.89,.06],[1,.27],[.84,.59],[.62,.89],[.54,.99],[0,1]]);
+const tibiaGeo=limb([[0,0],[.82,0],[1.18,.09],[1.26,.26],[.97,.59],[.51,.87],[.42,.98],[0,1]]);
+const feelerGeo=limb([[.28,0],[.94,.08],[.99,.32],[.95,.77],[.81,.96],[.35,1]]);
 const up=point(0,1,0);
 let shared;
 function texture(c,repeat=1,color=true){
@@ -14,53 +21,69 @@ function texture(c,repeat=1,color=true){
  t.anisotropy=4;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);
  return t;
 }
-function paintWing(){
- const c=sheet(1024,406),g=c.getContext('2d'),rnd=random(791);
- g.beginPath();g.moveTo(4,218);g.bezierCurveTo(140,124,453,36,785,24);
- g.bezierCurveTo(914,13,1011,62,1006,151);
- g.bezierCurveTo(1003,237,835,354,640,377);
- g.bezierCurveTo(398,400,182,282,4,227);g.closePath();
+// The long marginal cell and three submarginal cells belong to the
+// forewing. The shorter hindwing has fewer veins and a row of hooks.
+function paintWing(rear=false){
+ const c=sheet(1024,406),g=c.getContext('2d'),rnd=random(rear?107:791);
+ const shape=new Path2D(rear
+   ?'M6 170 Q134 128 420 81 Q710 37 893 49 C994 56 1034 138 957 226 C905 289 838 288 789 319 C675 392 484 360 355 311 Q226 256 6 176 Z'
+   :'M4 212 Q218 119 411 78 C563 44 771 7 876 32 C1036 73 1056 250 889 320 C757 378 603 393 447 356 Q312 312 199 281 L4 220 Z');
  const membrane=g.createLinearGradient(460,8,555,388);
- for(const [offset,color] of [[0,'#f9c367af'],[.12,'#fff4c09c'],[.27,'#f5e8bf89'],[.4,'#fffbec76'],[.55,'#d1e7fd5f'],[.69,'#cfe9ec86'],[.8,'#ceb08e7c'],[.97,'#d1e6ef94']])membrane.addColorStop(offset,color);
- g.fillStyle=membrane;g.fill();g.lineWidth=5;g.strokeStyle='#75431e';g.stroke();g.clip();
- for(let i=0;i<10500;i++){
-   const x=rnd()*1024,y=rnd()*400;
-   g.strokeStyle=rnd()>.5?'#32160956':'#fdffef7a';
-   g.beginPath();g.moveTo(x,y);g.lineTo(x+1+rnd()*4,y+1.1);g.stroke();g.lineWidth=.8;
+ for(const [offset,color] of [[0,'#fcd88890'],[.12,'#fff0c082'],[.27,'#ecf9f47c'],[.4,'#fbebdf62'],[.55,'#b4dcfd48'],[.69,'#efdee369'],[.8,'#f5c07c52'],[.97,'#e6f1ef86']])membrane.addColorStop(offset,color);
+ g.fillStyle=membrane;g.fill(shape);g.lineWidth=4;g.strokeStyle='#8c603cbd';g.stroke(shape);
+ if(rear){
+   g.strokeStyle='#482811';g.lineWidth=2.7;
+   for(let i=0;i<21;i++){
+     const x=521+i*9.5,y=68-i*.86;
+     g.beginPath();g.moveTo(x,y+6);g.quadraticCurveTo(x-5,y-10,x+3,y-14);g.lineTo(x+6,y-9);g.stroke();
+   }
  }
- // Linked vein junctions and a dark pterostigma on the leading edge.
- const veins=[
-   'M2 222 Q180 118 427 81 T854 32','M4 222 C219 181 388 149 482 151 Q560 119 621 67 L714 42',
-   'M4 222 Q126 204 233 223 L419 287 Q513 301 584 366',
-   'M105 225 Q194 266 289 289 Q355 304 432 356',
-   'M232 223 Q255 179 266 135 L281 112','M266 135 Q328 164 344 172',
-   'M344 172 Q316 209 337 258','M336 258 L406 233 L456 260 L419 287',
-   'M406 233 Q398 185 436 154','M456 260 Q495 244 518 205 L482 151',
-   'M518 205 L624 211 Q653 170 645 125 Q577 154 482 151',
-   'M624 211 Q680 229 731 212 L740 132 L645 125 L621 67',
-   'M740 132 Q800 94 889 77 Q837 45 714 42',
-   'M731 212 Q809 214 844 237 M690 219 Q681 266 746 309 M624 211 Q609 258 635 309',
-   'M624 211 Q548 237 519 282 L497 316 M219 222 L186 257',
-   'M645 125 Q661 86 704 49 M283 289 L306 323'
+ g.clip(shape);g.lineWidth=.9;
+ for(let i=0;i<16500;i++){
+   const x=rnd()*1024,y=rnd()*400;
+   g.strokeStyle=rnd()>.45?'#341c0b66':'#fdffef8f';
+   g.beginPath();g.moveTo(x,y);g.lineTo(x+1+rnd()*4,y+1.7);g.stroke();
+ }
+ const veins=rear?[
+   'M6 170 Q269 101 540 75 L737 54','M6 170 Q212 161 422 155 Q527 158 608 69',
+   'M20 177 Q186 191 327 243 L493 249 Q568 238 607 195 Q633 155 724 135 Q791 131 893 79',
+   'M327 243 Q405 219 422 155 L666 148','M493 249 Q538 283 576 313',
+   'M145 194 Q261 253 313 262 M44 179 Q245 227 373 302'
+ ]:[
+   'M3 217 Q220 136 416 86 Q626 34 790 34 Q920 39 951 96',
+   'M6 216 Q126 190 297 170 Q364 167 460 74',
+   'M5 217 Q113 224 260 245 L398 287 Q485 296 550 369',
+   'M297 170 L293 184 Q273 197 260 245',
+   'M297 170 Q399 173 496 144 Q534 136 563 62',
+   'M398 287 Q397 212 434 157 L431 87',
+   'M496 144 Q536 167 603 150 L665 143 Q732 135 777 124',
+   'M458 78 Q624 55 741 56 T945 102 Q856 106 777 124 Q722 64 607 66 L520 65',
+   'M603 150 Q566 131 570 102 L607 66',
+   'M665 143 Q638 117 683 95 Q712 87 741 56',
+   'M398 287 L566 276 Q660 260 719 244 L777 124',
+   'M566 276 Q507 256 496 222 L535 198 L557 166 L565 156',
+   'M719 244 Q782 275 864 291 M777 124 Q813 163 877 185',
+   'M125 225 Q331 314 440 351 M220 269 L255 242'
  ];
  g.lineJoin=g.lineCap='round';
  veins.forEach((d,i)=>{
-    const line=new Path2D(d);
-    g.lineWidth=i<3?11:6;g.strokeStyle='#69401580';g.stroke(line);
-    g.lineWidth=i<3?6:3.1;g.strokeStyle=i<4?'#482311ed':'#5c3c20ed';g.stroke(line);
-    g.lineWidth=i<3?1.9:.96;g.strokeStyle='#f0c882ba';g.stroke(line);
+   const line=new Path2D(d),r=i<3?1.32:i<8?1:.8;
+   g.lineWidth=r*8;g.strokeStyle='#9a672752';g.stroke(line);
+   g.lineWidth=r*4.7;g.strokeStyle=i<4?'#49240bf0':'#75411bcc';g.stroke(line);
+   g.lineWidth=r*1.55;g.strokeStyle='#ffdb83ba';g.stroke(line);
  });
- g.fillStyle='#563017';g.beginPath();g.ellipse(688,43,47,8,-.183,0,TAU);g.fill();
+ if(!rear){
+   g.fillStyle='#613419';g.beginPath();g.ellipse(475,68,35,7,-.21,0,TAU);g.fill();
+ }
  const map=texture(c);
- const geo=new T.PlaneGeometry(1,1,30,10);
- const pos=geo.attributes.position;
+ const geo=new T.PlaneGeometry(1,1,32,12),pos=geo.attributes.position;
  for(let i=0;i<pos.count;i++){
    const x=pos.getX(i)+.5,z=pos.getY(i);
-   const rise=.048*Math.sin(PI*x)*(1-2.8*z*z)+.01*Math.cos(PI*z*8)*x;
-   pos.setXYZ(i,x,rise,z);
+   const rise=.055*Math.sin(PI*x)*(1-2.8*z*z)+.011*Math.cos(PI*(z*8+x*1.1))*x;
+   pos.setXYZ(i,x,rise,z*(.35+.65*Math.min(1,x*5)));
  }
  geo.computeVertexNormals();
- const mat=new T.MeshPhongMaterial({map,color:0xe9ede5,specular:0xc09c60,opacity:.96,shininess:49,side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.09});
+ const mat=new T.MeshPhongMaterial({map,color:0xf9f8f4,specular:0xf4d5a4,opacity:.94,shininess:82,side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.08});
  mat.forceSinglePass=true;
  return {geo,mat};
 }
@@ -83,13 +106,22 @@ function materials(){
    ctx.fillRect(x,y,1+rnd()*1.9,1+rnd()*3);
  }
  const grain=texture(coat,2,false);
- const body=(c,r=.48)=>surface(c,r,{bumpMap:grain,bumpScale:.006});
+ const body=(c,r=.51)=>surface(c,r,{bumpMap:grain,bumpScale:.012});
+ // Micro-pitting and cuticle color are separate from the long surface hairs.
+ const scutum=sheet(256,256),sc=scutum.getContext('2d');
+ sc.fillStyle='#927459';sc.fillRect(0,0,256,256);
+ for(let n=0;n<4900;n++){
+   const x=rnd()*256,y=rnd()*256;
+   sc.fillStyle=rnd()>.43?'#41261899':'#c2a4785e';
+   sc.beginPath();sc.ellipse(x,y,.42+rnd()*1.8,.42+rnd()*1.2,.4,0,TAU);sc.fill();
+ }
+ const punctuation=texture(scutum,2);
  shared={
-   eye:surface(0x958474,.24,{map:facets,bumpMap:facets,bumpScale:.004,metalness:.16}),
-   ocellus:surface(0x1a1412,.18),thorax:body(0x62402c),saddle:body(0x382415,.42),black:body(0x271810,.45),
+   eye:surface(0xedd9c2,.275,{map:facets,bumpMap:facets,bumpScale:.007,metalness:.08}),
+   ocellus:surface(0x1a1412,.18),thorax:body(0x62402c),saddle:surface(0x9a7e68,.51,{map:punctuation,bumpMap:punctuation,bumpScale:.009}),black:body(0x271810,.45),
    brown:body(0x643a1b,.46),rust:body(0xab6327,.49),chestnut:body(0x442412,.44),
-   honey:body(0xf8a322,.81),grain,wing:paintWing(),
-   silk:new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.8,depthWrite:false})
+   honey:body(0xf8a322,.81),grain,wing:paintWing(),hind:paintWing(true),
+   silk:new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.69,depthWrite:false})
  };
  return shared;
 }
@@ -100,9 +132,9 @@ function add(root,geo,mat,pos,part){
 function oval(root,mat,p,axes,part,spin=0){
  const m=add(root,sphere,mat,p,part);m.scale.set(...axes);m.rotation.z=spin;return m;
 }
-function rod(root,p,q,r,mat,part){
+function rod(root,p,q,r,mat,part,geometry=part===1?feelerGeo:legGeo){
  const a=point(...p),b=point(...q),direction=b.clone().sub(a);
- const mesh=add(root,legGeo,mat,a.lerp(b,.5).toArray(),part);
+ const mesh=add(root,geometry,mat,a.lerp(b,.5).toArray(),part);
  mesh.quaternion.setFromUnitVectors(up,direction.clone().normalize());
  mesh.scale.set(r,direction.length()+.006,r);return mesh;
 }
@@ -116,6 +148,13 @@ function filaments(parent,part){
    const mid=[x+dx*.4,y+dy*.65,z+dz*.57];
    verts.push(x,y,z,...mid,...mid,x+dx,y+dy,z+dz);
    for(const k of [.21,.78,.78,1.17])rgb.push(shade.r*k,shade.g*k,shade.b*k);
+    if(part===4&&verts.length%7===0){
+      // Short branches of a plumose thoracic hair share the same draw call.
+      for(const side of [-1,1]){
+        verts.push(...mid,x+dx*.73+side*dy*.24,y+dy*.87-side*dz*.3,z+dz*.8+side*dx*.24);
+        rgb.push(shade.r*.56,shade.g*.56,shade.b*.56,shade.r,shade.g,shade.b);
+      }
+    }
  };
  function finish(){
    const geo=new T.BufferGeometry();
@@ -144,36 +183,55 @@ function pile(parent,part,rnd,center,radii,count,queen){
 function abdomen(bee,kind,rnd){
  const queen=kind===1,drone=kind===2;
  const length=queen?2.84:drone?2.105:2.045;
- const rings=252,points=[];
- function radius(t){
-   const base=Math.pow(Math.max(0,Math.sin(PI*t)),drone?.419:queen?.678:.572);
-   const overlap=(t*6.07+.14)%1;
-   return base*(drone?.74:queen?.602:.624)*(1.226-t*(drone?.29:queen?.54:.38))*(.949+.068*Math.sin(overlap*1.93));
+ // Vary the widths of the exposed plates. The leading plate at the narrow
+ // waist and the last one at the tip are different from the middle ones.
+ const ends=drone?[0,.21,.392,.56,.707,.827,.922,1]
+                 :queen?[0,.228,.418,.596,.754,.892,1]:[0,.22,.424,.603,.758,.891,1];
+ const segments=ends.length-1,slices=32,rings=slices*segments,points=[];
+ function profile(k){
+   const plate=Math.min(Math.floor(k),segments-1),f=k-plate;
+   const t=ends[plate]+(ends[plate+1]-ends[plate])*f;
+   const base=Math.pow(Math.max(0,Math.sin(PI*t)),drone?.426:queen?.681:.576);
+   const seam=.94+.07*Math.sin(f*2.05)-.084*clamp((f-.918)*14,0,1);
+   const radius=base*(drone?.733:queen?.595:.624)*(1.246-t*(drone?.26:queen?.495:.38))*seam;
+   return {f,t,radius,plate};
  }
- for(let i=0;i<=rings;i++)points.push(new T.Vector2(radius(i/rings),i/rings*length));
- const geo=new T.LatheGeometry(points,68),verts=geo.attributes.position,colors=[],shade=new T.Color();
+ const data=[];
+ for(let i=0;i<=rings;i++){
+   const p=profile(i/slices);data.push(p);points.push(new T.Vector2(p.radius,p.t*length));
+ }
+ // The upper plates curve around the sides. Slightly flatter lower plates
+ // meet them at the flanks, with a shadow where the flexible cuticle folds.
+ function contour(vec,a,p){
+   const v=Math.sin(a),w=Math.cos(a),fold=Math.exp(-((v-.42)**2)*240);
+   const r=p.radius*(1-.042*fold-.084*Math.max(0,v)**2+.009*Math.sin(3*a+p.t*5));
+   return vec.set(r*v,p.t*length+.085*(v+.18*w*w)*p.radius,r*w);
+ }
+ const geo=new T.LatheGeometry(points,64),verts=geo.attributes.position,colors=[],shade=new T.Color(),coord=point();
+ const dark=new T.Color(queen?0x542f20:0x2b1d19),rim=new T.Color(queen?0xc68039:0xc89a65);
  for(let i=0;i<verts.count;i++){
-   const t=(i%(rings+1))/rings,angle=Math.floor(i/(rings+1))/68*TAU;
-   const k=(t*6.07+.14)%1;
-   const edge=Math.sin(angle)*.033+Math.cos(angle*2)*.042;
-   const orange=queen?0xb95d21:drone?0x754323:t>.55?0x77431e:0xb96a20;
-   const black=queen?0x5f2b13:0x2e1c13;
-   shade.set(orange).lerp(new T.Color(black),clamp((k+edge-(queen?.71:.275))*8,0,1));
-   shade.lerp(new T.Color(queen?0xbc6e39:0xe4b767),clamp((k-.795)*5.25,0,1)*.85);
-   shade.multiplyScalar((.91+rnd()*.14)*(1-.47*clamp((t-.65)*3,0,1))*(k<.04?.62:1));
+   const p=data[i%(rings+1)],{t,plate,f}=p,a=Math.floor(i/(rings+1))/64*TAU;
+   contour(coord,a,p);verts.setXYZ(i,coord.x,coord.y,coord.z);
+   const edge=Math.sin(a)*.128+Math.cos(a*2)*.091+.018*Math.cos(a*9+plate);
+   const orange=queen?0xc3742e:drone?0x673e26:plate>2?0x683e25:0xc37a28;
+   const stripe=queen?.735:drone?.145:plate===0?.73:plate<3?.492:.268;
+   shade.set(orange).lerp(dark,clamp((f-edge-stripe)*10,0,1));
+   shade.lerp(rim,clamp((f-.77)*6.1,0,1)*(queen?.29:.55));
+   const fold=Math.exp(-((Math.sin(a)-.42)**2)*195);
+   shade.multiplyScalar((.87+rnd()*.225)*(1-.45*clamp((t-.65)*3,0,1))*(f<.04||f>.96?.48:1)*(1-fold*.66));
    colors.push(shade.r,shade.g,shade.b);
  }
- geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const m=add(bee,geo,surface(0xffffff,queen?.39:.49,{vertexColors:true,bumpMap:materials().grain,bumpScale:.008}),[.205,-.015,0],5);
- m.rotation.z=-PI/2-.09;
+ geo.computeVertexNormals();geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const m=add(bee,geo,surface(0xffffff,queen?.44:.56,{vertexColors:true,bumpMap:materials().grain,bumpScale:.012}),[.205,-.015,0],5);
+ m.rotation.z=-PI/2-.09;m.userData.plates=segments;
  const hair=filaments(m,5),dir=point(),start=point();
- for(let i=0;i<(queen?2100:8700);i++){
-   const a=rnd()*TAU,t=.08+.893*rnd(),r=radius(t),band=(t*6.07+.14)%1;
-   const fringe=band>.77;
-   if(!fringe&&!queen&&rnd()<.46)continue;
-   start.set(r*Math.sin(a),t*length,r*Math.cos(a));
-   dir.set(Math.sin(a),.64+rnd(),Math.cos(a)).multiplyScalar((.017+rnd()*.035)*(queen?.5:fringe?.95:.6));
-   hair.add(start,dir,queen?0xa2642e:fringe?0xe7bf80:0x895b31,.5+.45*rnd());
+ for(let i=0;i<(queen?3000:9200);i++){
+   const a=rnd()*TAU,p=profile((.23+(segments-.28)*rnd()));
+   const fringe=p.f>.737;
+   if(!fringe&&!queen&&rnd()<.43)continue;
+   contour(start,a,p);
+   dir.set(Math.sin(a),fringe?1.35+rnd():.7+rnd(),Math.cos(a)).multiplyScalar((.013+rnd()*.042)*(queen?.55:fringe?.95:.57));
+   hair.add(start,dir,queen?0x9f642f:fringe?0xf0d8a3:0x885f37,.43+.61*rnd());
  }
  hair.finish();return length;
 }
@@ -183,7 +241,12 @@ export function largeBeeHD(kind){
  const thorax=[-.23,.033,0],tr=drone?[.799,.706,.727]:[.707,.618,.606];
  const head=[-1.185,.086,0],hr=drone?[.575,.57,.639]:[.532,.507,.545];
  oval(bee,m.thorax,thorax,tr,4);
- oval(bee,m.saddle,[-.233,tr[1]-.068,0],[.427,.145,.392],4,-.023);
+ oval(bee,m.saddle,[-.303,tr[1]-.076,0],[.381,.145,.375],4,.048);
+ oval(bee,m.saddle,[.117,tr[1]-.134,0],[.152,.119,.299],4,-.455);
+ for(const side of [-1,1]){
+   oval(bee,m.chestnut,[-.25,.014,side*(tr[2]-.067)],[.375,.374,.093],4,-.18);
+   oval(bee,m.saddle,[-.661,.295,side*(tr[2]-.249)],[.184,.182,.091],4,.17);
+ }
  pile(bee,4,rnd,thorax,tr,queen?8600:18000,queen);
  oval(bee,m.black,head,hr,0);
  pile(bee,0,rnd,head,hr,4900,queen);
@@ -193,6 +256,15 @@ export function largeBeeHD(kind){
  for(const sign of [-1,1]){
    const eye=oval(bee,m.eye,[-1.295,drone?.215:.152,sign*(drone?.342:.425)],drone?[.452,.605,.454]:[.32,.39,.213],0,-.29);
    eye.rotation.x=-sign*(drone?.482:.1);
+   // Sparse, fine, unbranched hairs between the facets of Apis eyes.
+   const lashes=filaments(eye,0);
+   for(let k=0;k<500;k++){
+     const a=rnd()*TAU,y=rnd()*2-1,r=Math.sqrt(1-y*y);
+     const d=point(Math.sin(a)*r,y,Math.cos(a)*r);
+     if(d.z*sign<-.12)continue;
+     lashes.add(d,d.clone().multiplyScalar(.031+.049*rnd()),0x965f34,.41+rnd()*.27);
+   }
+   lashes.finish();
    oval(bee,m.black,[-1.594,-.28,sign*.133],[.118,.213,.106],0,-.58);
    const feeler=new T.Group();bee.add(feeler);feeler.position.set(-1.643,.166,sign*.125);
    const bend=[-.291,.381,sign*.162];
@@ -201,7 +273,7 @@ export function largeBeeHD(kind){
    let p=bend;const n=drone?11:10;
    for(let i=1;i<=n;i++){
      const t=i/n,q=[-.291-.754*t,.381+.243*Math.sin(t*2.45),sign*(.162+t*.31)];
-     rod(feeler,p,q,.032+i*.0004,m.black,1);
+     rod(feeler,p,q,.031+i*.00037,i%2?m.black:m.chestnut,1);
      p=q;
    }
    feelers.push({sign,feeler});
@@ -213,7 +285,7 @@ export function largeBeeHD(kind){
      const toe=[-1.72+j*1.792,-1.147,sign*.968];
      rod(bee,hip,base,.103,m.chestnut,3);
      rod(bee,base,knee,j===2?.125:.094,m.brown,3);
-     rod(bee,ankle,knee,j===2?.136:.076,m.black,3);
+     rod(bee,ankle,knee,j===2?.136:.076,m.black,3,j===2?tibiaGeo:legGeo);
      oval(bee,m.chestnut,knee,[.084,.085,.082],3);
      oval(bee,m.rust,ankle,[.072,.069,.064],3);
      rod(bee,ankle,heel,j===2?.095:.062,m.brown,3);
@@ -230,6 +302,7 @@ export function largeBeeHD(kind){
      }
      if(j===2&&!queen&&!drone){
        const pollen=oval(bee,m.honey,[1.035,-.725,sign*1.155],[.182,.307,.149],3,.615);
+       pollen.userData.pollen=true;
        const grains=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),surface(0xffffff,.82),470);
        grains.userData.part=3;pollen.add(grains);
        const dummy=new T.Object3D();
@@ -242,17 +315,19 @@ export function largeBeeHD(kind){
    }
    for(const rear of [true,false]){
      const pivot=new T.Group();bee.add(pivot);pivot.position.set(rear?-.095:-.489,.423,sign*(drone?.475:.337));
-     pivot.rotation.y=-(rear?.956:.507)*sign;
+     pivot.rotation.y=-(rear?.33:.768)*sign;
      oval(bee,m.brown,pivot.position.toArray(),[.129,.097,.092],2);
-     const sail=add(pivot,m.wing.geo,m.wing.mat,[0,0,0],2);
-     sail.scale.set(rear?1.752:drone?3:2.637,1,(rear?.727:1.058)*sign);
+     const wing=rear?m.hind:m.wing;
+     const sail=add(pivot,wing.geo,wing.mat,[0,0,0],2);
+     sail.userData.wing=rear?'hind':'fore';
+     sail.scale.set(rear?1.752:drone?3:2.637,1,(rear?.717:1.014)*sign);
      sail.castShadow=false;sail.renderOrder=rear?2:3;
      wingPivots.push({pivot,sign,rear});
    }
  }
  bristles.finish();
  for(let i=-1;i<=1;i++)oval(bee,m.ocellus,[(drone?-1.653:-1.234)+(i===0?-.091:.036),drone?.436:.585,i*.15],[.061,.054,.058],0);
- const pins=[[-1.32,.23,drone?.743:.637],[-2.238,.767,.393],[1.21,.864,1.25],[1.046,-.721,1.215],[-.347,.655,.11],[.22+length*.58,.097,.51]];
+ const pins=[[-1.32,.23,drone?.743:.637],[-2.238,.767,.393],[1.07,.798,1.55],[1.046,-.721,1.215],[-.347,.655,.11],[.22+length*.58,.097,.51]];
  return {bee,pins,animate(t){
    for(const {sign,feeler} of feelers){
      feeler.rotation.z=.11*Math.cos(t*1.66+sign)+.043*Math.sin(t*4.16+sign);

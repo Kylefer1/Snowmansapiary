@@ -102,9 +102,9 @@ export function largeBee(kind){
      rod(bee,hip,knee,.076,brown,3);rod(bee,knee,ankle,j===2?.123:.068,dark,3);
      ball(bee,dark,knee,[.085,.088,.085],3);
      if(j===2&&!queen&&!drone){
-       const pollen=ball(bee,gold,[.966,-.75,1.129*sign],[.21,.31,.15],3);pollen.rotation.z=.78;
+       const pollen=ball(bee,gold,[.966,-.75,1.129*sign],[.21,.31,.15],3);pollen.rotation.z=.78;pollen.userData.pollen=true;
        for(let i=0;i<13;i++){
-         const a=i*2.37;ball(bee,i%2?gold:amber,[.96+Math.sin(a)*.16,-.75+Math.cos(a)*.18,sign*1.247],[.046,.04,.042],3);
+         const a=i*2.37;ball(bee,i%2?gold:amber,[.96+Math.sin(a)*.16,-.75+Math.cos(a)*.18,sign*1.247],[.046,.04,.042],3).userData.pollen=true;
        }
      }
      rod(bee,ankle,toe,.049,brown,3);rod(bee,toe,[toe[0]+(j-1)*.077,-1.083,toe[2]-.068*sign],.026,dark,3);
@@ -133,17 +133,17 @@ export function largeBee(kind){
 let smallForms;
 function detailedColony(){
  if(smallForms)return smallForms;
- const pts=[],slices=56,colors=[],rnd=random(929),shade=new T.Color();
+ const pts=[],slices=60,colors=[],rnd=random(929),shade=new T.Color();
  for(let i=0;i<=slices;i++){
    const t=i/slices;
-   const radius=Math.pow(Math.max(0,Math.sin(t*Math.PI)),.55)*(1.19-.41*t)*(.976+.04*Math.cos(31*t));
+   const radius=Math.pow(Math.max(0,Math.sin(t*Math.PI)),.55)*(1.19-.41*t)*(.953+.052*Math.sin((t*6%1)*2.13)-.012*Math.cos(37.7*t));
    pts.push(new T.Vector2(radius,2*t-1));
  }
  const abdomen=new T.LatheGeometry(pts,14);
  for(let i=0;i<abdomen.attributes.position.count;i++){
-   const t=(i%(slices+1))/slices,band=(t*5.1+.1)%1;
-   shade.set(band<.22?0xfad599:band<.29?0xb3905a:band<.68?0x513525:0xdec697);
-   shade.multiplyScalar(.76+.34*rnd());
+   const t=(i%(slices+1))/slices,band=(t*6)%1;
+   shade.set(band<.12?0x62402c:band<.45&&t<.57?0xffd889:band<.795?0x533727:0xffefdd);
+   shade.multiplyScalar((.73+.38*rnd())*(t>.88?.58:1));
    colors.push(shade.r,shade.g,shade.b);
  }
  abdomen.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -152,7 +152,7 @@ function detailedColony(){
  const coat=[];
  for(let i=0;i<body.attributes.position.count;i++){
    const h=body.attributes.position.getZ(i);
-   shade.set(h>.88?0x513521:h>.63?0x926331:0xc18b46);
+   shade.set(h>.84?0x49382b:h>.63?0x805d39:0xb98e53);
    shade.multiplyScalar(.61+.64*rnd());coat.push(shade.r,shade.g,shade.b);
  }
  body.setAttribute('color',new T.Float32BufferAttribute(coat,3));
@@ -160,7 +160,15 @@ function detailedColony(){
  for(let i=0;i<positions.count;i++)positions.setZ(i,(1-positions.getX(i)**2)*.12);
  const wingMaterial=new T.MeshPhongMaterial({map:makeWingTexture(),transparent:true,opacity:.84,shininess:36,alphaTest:.08,side:T.DoubleSide,depthWrite:false});
  wingMaterial.forceSinglePass=true;
- smallForms={abdomen,body,wing,wingMaterial,amber:new T.MeshStandardMaterial({vertexColors:true,roughness:.55}),eye:new T.SphereGeometry(1,11,8)};
+ const c=sheet(128,128),p=c.getContext('2d');
+  p.fillStyle='#f6f0ea';p.fillRect(0,0,128,128);
+  for(let i=0;i<4600;i++){
+    const x=rnd()*128,y=rnd()*128;
+    p.strokeStyle=i%3===0?'#42190765':'#fffced9c';p.lineWidth=.73;
+    p.beginPath();p.moveTo(x,y);p.lineTo(x+1.5+rnd()*3,y-1+rnd()*4);p.stroke();
+  }
+  const grain=new T.CanvasTexture(c);grain.colorSpace=T.SRGBColorSpace;
+  smallForms={abdomen,body,wing,wingMaterial,amber:new T.MeshStandardMaterial({map:grain,vertexColors:true,roughness:.62}),eye:new T.SphereGeometry(1,11,8)};
  return smallForms;
 }
 // Share all mesh data across a colony. One draw call per small body shape.

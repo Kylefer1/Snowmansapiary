@@ -1,8 +1,11 @@
 /* Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com */
-import {cells,combArt,beesOnFrame,clamp} from './hive-art.js';
-import {makeFlat} from './hive-flat.js?v=hd2';
+import {cells,combArt,beesOnFrame,clamp} from './hive-art.js?v=field1';
+import {visits,inspectFrame,cellLabels,cellDetail,nearest,newVisit,record,nextFrame,visitReport} from './hive-inspections.js?v=field1';
+import {story} from './hive-swarm.js?v=field2';
+import {makeFlat} from './hive-flat.js?v=field2';
 import {readHD,bindScreen} from './hive-screen.js?v=hd2';
 import {layers,life,stageForDay,clues,newQuiz,answer,nextCell,examples} from './hive-lessons.js?v=hd2';
+import {cases,beginCheck,checkFrame,onTarget,markAnswer,enlarged,labScale} from './hive-pests.js?v=field2';
 const $=id=>document.getElementById(id);
 const stage=$('viewport'), canvas=$('model'), markers=$('hotspots');
 const chapters=['hive','comb','anatomy','queen'];
@@ -19,9 +22,9 @@ const creatures=[
  {intro:'Workers are the females that tend the brood, build wax comb, guard the entrance and forage for food. This one is carrying pollen.',parts:[
  'Two large compound eyes sit apart on the sides of her head. Three tiny simple eyes sit on top.',
  'The two elbowed antennae pick up scents and touch. A worker can move them independently.',
- 'There are two wings on each side. Tiny hooks couple the hindwings to the forewings in flight.',
+ 'The larger wing in front has a fine network of veins. Tiny hooks on the smaller hindwing catch the forewing so the pair can beat together.',
  'Each of her six legs attaches to the thorax. The golden loads are pollen packed into baskets on her hind legs.',
- 'This hairy middle section anchors all six legs and four wings. Powerful muscles inside it drive flight.',
+ 'All six legs and four wings attach here. Some of those fine hairs branch like little feathers and help catch pollen.',
  'Wax glands on the underside of a worker’s abdomen produce tiny scales of wax. Workers use the wax to build comb.']},
  {intro:'The queen is the colony’s principal egg layer. Her long abdomen is usually the best clue when you’re searching a frame.',parts:[
  'Her compound eyes are separated, like a worker’s. Compare them with the huge eyes of the drone.',
@@ -29,18 +32,18 @@ const creatures=[
  'She has four wings. On a laying queen, the end of her abdomen usually extends well past her folded wings.',
  'The queen has six legs. She doesn’t have the pollen baskets you saw on the worker’s hind legs.',
  'The thorax is often smoother and more exposed than a worker’s. All four wings attach here.',
- 'A laying queen has a long, tapered abdomen containing her ovaries. Follow that outline when you try to find her on the comb.']},
+ 'A queen has six visible abdominal segments, like a worker. Her long, tapered abdomen contains her ovaries. Look for that outline on the comb.']},
  {intro:'A drone is a male honeybee. Notice his broad build and large eyes. His reproductive role is to mate with a queen.',parts:[
  'A drone’s compound eyes meet at the top of his head. His large eyes help him spot a queen in flight.',
  'A drone’s antennae are sensitive to scent, including signals from a queen. Each has one more segment than a worker’s.',
  'Four wings carry the drone on flights in search of a queen. Compare their reach with his short, broad abdomen.',
  'Drones have six legs, but no pollen baskets. Workers do the pollen gathering.',
  'His broad thorax houses the flight muscles. Compare its width with a worker’s.',
- 'The drone’s abdomen has a rounded, blunt end. He has no stinger.']}
+ 'A drone has seven visible abdominal segments. Compare his blunt tip with the queen’s tapered abdomen. A drone has no stinger.']}
 ];
 const names=['The hive','The hive','The hive','The hive','The hive','Read the comb','Anatomy','Find the queen'];
 const preferred=window.matchMedia('(prefers-reduced-motion: reduce)');
-const sideLessons={layers:0,life:5,quiz:5,sizes:6};
+const sideLessons={layers:0,life:5,quiz:5,sizes:6,inspect:5,pests:3,swarm:0};
 const requested=location.hash.slice(1);
 let step=Object.hasOwn(sideLessons,requested)?sideLessons[requested]:starts[Math.max(0,chapters.indexOf(requested))],previousStep=step;
 const seed=Math.floor(Math.random()*1000000);
@@ -77,11 +80,298 @@ function outline(title,index,total){
  label($('count'),String(index+1).padStart(2,'0')+' / '+String(total).padStart(2,'0'));
  meter(index,total);
 }
+const originalComb=state.comb,records=visits.map(()=>newVisit());
+let trip=0,compare=false;
+const inspection=()=>records[trip];
+function restoreComb(){
+ state.study=null;state.pest=null;state.comb=originalComb;compare=false;
+}
+function loadFrame(){
+ const page=inspection();
+ state.study=inspectFrame(compare?1-trip:trip,page.frame);
+ state.comb=state.study.art;
+ state.cell=-1;state.spot=null;state.focus=false;
+}
+function setFrame(i,focus){
+ const page=inspection();
+ compare=false;page.summary=false;page.frame=i;
+ loadFrame();refresh(null,true);reading.scrollTop=0;showModel();
+ focus?.();
+}
+function switchVisit(i){
+ trip=i;compare=false;
+ loadFrame();refresh(null,true);reading.scrollTop=0;showModel();
+}
+function checkCell(spot){
+ if(inspection().summary)return;
+ state.spot=nearest(state.comb.spots,spot.x,spot.y);
+ state.cell=state.spot.what;
+ state.focus=true;
+ refresh(null,true);showModel();
+}
+function reportFile(){
+ const doc=visitReport(trip,inspection()),link=document.createElement('a');
+ link.download='Snowmans-Apiary-'+(trip?'summer':'spring')+'-practice.txt';
+ const url=URL.createObjectURL(new Blob([doc.text],{type:'text/plain;charset=utf-8'}));
+ link.href=url;document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+function startSwarmStep(i){
+ state.swarmStep=i;state.swarmAt=time;
+ refresh(null,true);reading.scrollTop=0;showModel();
+}
+function activityLink(where,name,href){
+ const link=document.createElement('a');link.textContent=name;link.href=href;where.append(link);
+}
+function swarmPanel(opts,next,extra){
+ const i=state.swarmStep,[title,body,note,button]=story[i];
+ outline('Swarming',i,story.length);announce(title,body,note);
+ ['Cluster','Scouts','Flight','Nest'].forEach((name,j)=>opts.append(action(name,()=>{
+   startSwarmStep(j);$('choices').children[j].focus({preventScroll:true});
+ },i===j)));
+ if(i===2&&!state.still)extra.append(action('Replay flight',()=>startSwarmStep(2)));
+ activityLink(extra,'Play Hive Migration →','queen-survivor.html#migration');
+ label(next,button+' →');
+ return ['A temporary cluster','Watch between the branch and tree','From branch to hollow','At the entrance'][i];
+}
+function updatePest(focus){
+ previousStep=step;
+ refresh(focus,true);reading.scrollTop=0;showModel();
+}
+function resetPest(index,blind=false){
+ restoreComb();
+ state.pest=beginCheck(index);state.pest.blind=blind;
+ state.spot=null;state.focus=false;state.cell=-1;
+ state.frame=visits[0].frames[cases[index].frame].n-1;
+ state.step=3;
+}
+function pestMode(mode){
+ const p=state.pest;
+ if(mode==='scan'&&p.mode==='rack'){
+   state.study=checkFrame(p);
+   state.comb=state.study.art;
+ }
+ p.mode=mode;p.part=-1;p.message='';p.hint=false;
+ state.step=5;state.spot=mode==='close'?p.site:null;state.focus=mode==='close';
+ updatePest();
+}
+function pestTap(hit){
+ const p=state.pest;
+ if(p.mode==='rack'){
+   if(hit.action){
+     if(hit.frame!==undefined)state.frame=hit.frame;
+     pestMode('scan');
+   }
+ }else if(hit.spot&&p.mode==='scan'){
+   if(onTarget(p,hit.spot)){pestMode('close');return;}
+   p.message='That spot is clear in this example. Try another part of the frame or choose Show hint.';
+   refresh();showModel();
+ }
+}
+function advancePest(){
+ const p=state.pest;
+ if(p.mode==='rack')pestMode('scan');
+ else if(p.mode==='scan')pestMode('close');
+ else if(p.mode==='brood')pestMode('specimen');
+ else if(p.mode==='close'&&p.guess!==null)pestMode('specimen');
+ else if(p.mode==='specimen'){
+   const remaining=cases.map((_,j)=>(j+p.index+1)%cases.length).find(i=>!seenPests.has(i));
+   if(remaining===undefined){startLesson('inspect');return;}
+   resetPest(remaining,p.blind);updatePest();
+ }
+}
+const seenPests=new Set();
+let scaleLabel=null;
+function pestPanel(opts,next,extra){
+ const p=state.pest,spec=cases[p.index],lab=enlarged(p),seen=p.guess!==null;
+ const badge=document.createElement('div');badge.className='frameBadge';
+ const header=p.mode==='rack'?'Open brood box':lab?p.mode==='brood'?'Inside a capped cell':'Enlarged specimen':'Frame '+(state.frame+1);
+ label(badge,header+' · Simulation');markers.append(badge);
+ label($('stageLabel'),'Pest check');label($('count'),seenPests.size+' / 4 reviewed');meter(seenPests.size-1,4);
+ if(p.mode==='rack'){
+   announce('What’s on the frame?','I’ve set the covers, honey super and excluder aside. Choose a practice case, then tap a top bar to lift a frame.', 'These are teaching models. In a real hive, a single frame can’t tell you how many pests are in the colony.');
+   const menu=document.createElement('div');menu.className='caseMenu';
+   cases.forEach(({short},i)=>{
+     const text=(seenPests.has(i)?'✓ ':'')+short;
+     menu.append(action(text,()=>{resetPest(i);updatePest(text);},!p.blind&&p.index===i));
+   });
+   opts.append(menu,action('Mystery frame',()=>{
+     const remaining=cases.map((_,i)=>i).filter(i=>!seenPests.has(i));
+     const other=remaining.length?remaining:cases.map((_,i)=>i);
+     resetPest(other[Math.floor(Math.random()*other.length)],true);updatePest('Mystery frame');
+   },!!p.blind));
+   setMarker('Pull frame',advancePest);
+   extra.append(action('Seasonal inspections',()=>startLesson('inspect')));
+   label(next,'Pull a frame →');
+   return 'Tap a top bar · Drag to turn';
+ }
+ const tools=document.createElement('div');tools.className='fieldTools';
+ function rack(){resetPest(p.index,p.blind);updatePest();}
+ if(p.mode==='scan'){
+   announce('Scan the comb',p.message||'Look over the workers and the edges of the comb. Tap the clue when you find it.',p.hint?spec.hint:'Zoom in and drag to pan. You can also go straight to the close-up.');
+   if(p.hint){ring=document.createElement('div');ring.className='ring';markers.append(ring);}
+   tools.append(action(p.hint?'Hide hint':'Show hint',()=>{
+     p.message='';p.hint=!p.hint;refresh(null,true);showModel();
+   }),action('Change case',rack));
+   opts.append(tools);label(next,'Show close-up →');
+   return p.hint?'Tap inside the ring':'Find the clue';
+ }
+ if(p.mode==='close'){
+   announce('What do you see?',spec.clue,seen?spec.lesson:'Choose the closest match. Then you can examine the specimen on its own.');
+   const choices=document.createElement('div');choices.className='caseMenu';
+   const answers=['Varroa mite','Small hive beetle','Wax moth larva','Pollen load'];
+   answers.forEach((name,i)=>{
+     const b=action(name,()=>{
+       markAnswer(p,i);seenPests.add(p.index);updatePest();
+       $('advance').focus({preventScroll:true});
+     });
+     if(seen){b.disabled=true;if(i===p.index)b.className='correct';else if(i===p.guess)b.className='incorrect';}
+     choices.append(b);
+   });
+   opts.append(choices);
+   tools.append(action('Whole frame',()=>pestMode('scan')),action('Change case',rack));
+   opts.append(tools);
+   ring=document.createElement('div');ring.className='ring';markers.append(ring);
+   label(next,seen?'View specimen →':'Choose a match');next.disabled=!seen;
+   return 'Clue in the ring · Drag to pan';
+ }
+ const brood=p.mode==='brood';
+ const right=p.guess===p.index;
+ const feedback=right?'Correct. ':'You picked “'+cases[p.guess].title+'.” Look again. ';
+ announce(brood?'Under the cap':spec.title,brood?spec.brood:p.part<0?feedback+spec.lesson:spec.parts[p.part][1],
+   brood?'A teaching cutaway. You can’t see through an intact wax cap.':spec.limits);
+ const tag=document.createElement('div');tag.className='lensReadout';
+ const species=document.createElement('strong');label(species,spec.latin);
+ tag.append(species,spec.size);opts.append(tag);
+ scaleLabel=document.createElement('span');scaleLabel.className='measure';markers.append(scaleLabel);
+ label(scaleLabel,labScale(p)+' mm');
+ if(brood){
+   setMarker('Varroa',()=>pestMode('specimen'));
+   pin.classList.add('windowPin');
+ }
+ else{
+   spec.parts.forEach(([name],i)=>opts.append(action(name,()=>{
+     p.part=p.part===i?-1:i;updatePest(name);
+   },p.part===i)));
+   if(p.part>=0){
+     setMarker(spec.parts[p.part][0],()=>pestMode('specimen'));
+     pin.classList.add('windowPin');
+   }
+   if(p.index===0)tools.append(action('Under the cap',()=>pestMode('brood')));
+ }
+ tools.append(action('On the frame',()=>pestMode('close')),action('Cases',rack));
+ opts.append(tools);
+ if(!brood){
+   if(seenPests.size===4)extra.append(action('Practice again',()=>{seenPests.clear();resetPest(0);updatePest();}));
+   activityLink(extra,'Read about hive pests →','parasites.html');
+ }
+ label(next,brood?'Back to the mite →':seenPests.size===4?'Seasonal inspections →':'Next case →');
+ return flat?'Choose a detail below':'Drag to turn · Pick a detail';
+}
+function inspectPanel(opts,next,extra){
+ const visit=inspection(),data=visits[trip],visible=visits[compare?1-trip:trip],f=data.frames[visit.frame];
+ const tabs=document.createElement('div');tabs.className='visitTabs';
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Choose a practice visit');
+ visits.forEach((v,i)=>tabs.append(action(v.name,()=>{
+   switchVisit(i);document.querySelectorAll('.visitTabs button')[i].focus({preventScroll:true});
+ },i===trip)));
+ tabs.append(action('Pest check',()=>startLesson('pests')));
+ markers.append(tabs);
+ const viewed=visit.log.filter(Number.isInteger).length,answers=visit.log[visit.frame];
+ const done=answers!==undefined;
+ label($('stageLabel'),data.name+' visit');
+ label($('count'),viewed+' / '+data.frames.length+' recorded');
+ meter(-1,data.frames.length);
+ const rack=document.createElement('div');rack.className='frameRack';rack.setAttribute('role','group');rack.setAttribute('aria-label','Practice frames');
+ data.frames.forEach((frame,i)=>{
+   const recorded=visit.log[i]!==undefined;
+   if(recorded)$('progress').children[i].classList.add('filled');
+   const b=action((recorded?'✓ ':'')+frame.n,()=>{
+      setFrame(i,()=>document.querySelectorAll('.frameRack button')[i].focus({preventScroll:true}));
+   },!visit.summary&&i===visit.frame);
+   b.setAttribute('aria-label','Frame '+frame.n+(recorded?', recorded':''));
+   rack.append(b);
+ });
+ if(visit.summary){
+   const report=visitReport(trip,visit);
+   announce('Inspection notes',report.score+' of '+data.frames.length+' correct. Select a frame to review it.',data.summary);
+   data.frames.forEach((item,i)=>{
+     const ok=visit.log[i]===item.answer;
+     const btn=action((ok?'✓ ':'↻ ')+'Frame '+item.n+' · '+item.report,()=>setFrame(i));
+     btn.className='visitNote';btn.setAttribute('aria-label',(ok?'Correct. ':'Review. ')+btn.textContent.slice(2));opts.append(btn);
+   });
+   extra.append(action('Save notes (.txt)',reportFile),action('Try again',()=>{
+      records[trip]=newVisit();setFrame(0);
+   }),action('Follow a swarm',()=>startLesson('swarm')));
+   label(next,records[1-trip].summary?'Return to the tour →':'Inspect in '+visits[1-trip].name.toLowerCase()+' →');
+   return 'Practice report · '+data.name;
+ }
+ const badge=document.createElement('div');badge.className='frameBadge';
+ label(badge,visible.name+' · Frame '+f.n);markers.append(badge);
+ opts.append(rack);
+ const tools=document.createElement('div');tools.className='fieldTools';
+ tools.append(action(state.spot?'Whole frame':'Look closer',()=>{
+   if(state.spot){state.cell=-1;state.spot=null;state.focus=false;refresh(null,true);}
+   else checkCell(state.study.focus);
+   document.querySelector('.fieldTools button')?.focus({preventScroll:true});
+ }),action(compare?'Return to '+data.name.toLowerCase():'Compare '+visits[1-trip].name.toLowerCase(),()=>{
+   compare=!compare;loadFrame();refresh(null,true);reading.scrollTop=0;showModel();
+   document.querySelector('.fieldTools button:last-child')?.focus({preventScroll:true});
+ },compare));
+ opts.append(tools);
+ if(state.spot){
+   ring=document.createElement('div');ring.className='ring';markers.append(ring);
+   const readout=document.createElement('div');readout.className='lensReadout';readout.setAttribute('role','status');
+   const name=document.createElement('strong');label(name,cellLabels[state.cell]);readout.append(name,' ',cellDetail[state.cell]);opts.append(readout);
+ }
+ if(compare){
+   const comparison=visible.frames[visit.frame];
+   announce('Same frame, '+visible.name.toLowerCase(),'Look at the pattern on frame '+f.n+' during the other visit. Try tapping a cell.',comparison.hint);
+   label(next,'Return to '+data.name.toLowerCase()+' →');
+   return 'Comparing two visits';
+ }
+ announce(done?(answers===f.answer?'Good eye!':'Look at this clue'):f.title,done?f.why:f.question,done?'Frame '+f.n+' · '+f.report:f.hint);
+ f.choices.forEach((name,i)=>{
+   const button=action(name,()=>{
+     record(visit,i);refresh();reading.scrollTop=0;showModel();$('advance').focus({preventScroll:true});
+   });
+   button.className='fieldAnswer';
+   if(done){
+     button.disabled=true;
+     if(i===f.answer)button.classList.add('correct');
+     else if(i===answers)button.classList.add('incorrect');
+   }
+   opts.append(button);
+ });
+ const n=nextFrame(visit);
+ label(next,n<0?'Read my notes →':done?'Inspect frame '+data.frames[n].n+' →':'Choose a finding');
+ next.disabled=!done;
+ return state.spot?'Tap a cell · Drag to pan':'Tap a cell or choose Look closer';
+}
+function advanceInspection(){
+ const v=inspection();
+ if(compare){setFrame(v.frame);return;}
+ if(v.summary){
+   if(records[1-trip].summary)backToTour();else switchVisit(1-trip);
+   return;
+ }
+ if(v.log[v.frame]===undefined)return;
+ const n=nextFrame(v);
+ if(n>=0)setFrame(n);
+ else{
+   v.summary=true;state.focus=false;state.spot=null;state.cell=-1;
+   refresh(null,true);reading.scrollTop=0;showModel();
+ }
+}
 function startLesson(key,fromHash=false){
+ restoreComb();
  const returnPoint=fromHash?sideLessons[key]:key==='quiz'?5:step;
  state.lesson=key;state.winter=false;state.step=sideLessons[key];
  state.from=returnPoint;
  state.layer=0;state.day=1;state.cell=-1;state.spot=null;state.focus=key==='quiz';
+ if(key==='inspect')loadFrame();
+ if(key==='pests')resetPest(0);
+ if(key==='swarm'){state.swarmStep=0;state.swarmAt=time;}
  if(key==='quiz'){state.quiz=newQuiz();state.cell=state.quiz.order[0];}
  if(!fromHash)history.replaceState(null,'','#'+key);
  refresh(null,true);
@@ -130,6 +420,12 @@ function selectDay(day){
  setDay(day);updateView(step,false);kick();
 }
 function advanceLesson(){
+ if(state.lesson==='inspect'){advanceInspection();return;}
+ if(state.lesson==='pests'){advancePest();return;}
+ if(state.lesson==='swarm'){
+   if(state.swarmStep===story.length-1)backToTour();else startSwarmStep(state.swarmStep+1);
+   return;
+ }
  if(state.lesson==='sizes'){
    state.part=-1;backToTour();
  }else if(state.lesson==='layers'){
@@ -150,6 +446,9 @@ function advanceLesson(){
  }
 }
 function lessonPanel(opts,next,extra){
+ if(state.lesson==='pests')return pestPanel(opts,next,extra);
+ if(state.lesson==='inspect')return inspectPanel(opts,next,extra);
+ if(state.lesson==='swarm')return swarmPanel(opts,next,extra);
  if(state.lesson==='sizes'){
    const entry=examples[state.kind];
    outline('Bee size',state.kind,examples.length);
@@ -231,14 +530,15 @@ function drawGuide(focusKey){
  $('experience').dataset.chapter=chapter();
  $('experience').dataset.lesson=state.lesson;
  for(const b of document.querySelectorAll('[data-chapter]')){
-   if(b.dataset.chapter===chapter())b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+   if(!['inspect','pests','swarm'].includes(state.lesson)&&b.dataset.chapter===chapter())b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
  }
+ if(state.lesson==='inspect'||state.lesson==='pests')$('inspectFrames').setAttribute('aria-current','step');else $('inspectFrames').removeAttribute('aria-current');
  $('seasonSwitch').hidden=step>4||!!state.lesson;
  reading.dataset.lesson=state.lesson||chapter();
  for(const b of document.querySelectorAll('[data-season]'))press(b,(b.dataset.season==='winter')===state.winter);
  $('previous').disabled=!step&&!state.winter&&!state.lesson;
  $('previous').setAttribute('aria-label',state.lesson?'Back to walkthrough':'Previous step');
- const opts=$('choices'),next=$('advance'),progress=$('progress');opts.replaceChildren();markers.replaceChildren();pin=ring=null;
+ const opts=$('choices'),next=$('advance'),progress=$('progress');opts.replaceChildren();markers.replaceChildren();pin=ring=scaleLabel=null;
  const titles=state.winter?['Seasonal view','Winter']:step<5?[names[step], '0'+(step+1)+' / 05']:[names[step], '0'+(step-4)+' / 03'];
  label($('stageLabel'),titles[0]);label($('count'),titles[1]);progress.replaceChildren();
  if(!state.winter)meter(step<5?step:step-5,step<5?5:3);
@@ -255,6 +555,9 @@ function drawGuide(focusKey){
    setMarker(pinLabels[step],advance);
    if(step<4)extra.append(action('Explore hive layers',()=>startLesson('layers')));
    else extra.append(action('Worker life cycle',()=>startLesson('life')));
+   if([0,3,4].includes(step))extra.append(action('Pest check',()=>startLesson('pests')));
+   if(step===0)extra.append(action('Follow a swarm',()=>startLesson('swarm')));
+   if([0,3,4].includes(step))extra.append(action('Practice an inspection',()=>startLesson('inspect')));
    if(step===4)hint='Tap the comb to inspect it';
  }else if(step===5){
    const selected=cells[state.cell];
@@ -265,7 +568,7 @@ function drawGuide(focusKey){
    if(state.cell<0||state.cell===5)opts.append(action('Show me',()=>chooseCell(0)));
    else opts.append(action(state.focus?'Full frame':'Show me',()=>chooseCell(state.cell,!state.focus)));
    if(selected||state.spot){ring=document.createElement('div');ring.className='ring';markers.append(ring);}
-   extra.append(action('Worker life cycle',()=>startLesson('life')),action('Cell challenge',()=>startLesson('quiz')));
+   extra.append(action('Worker life cycle',()=>startLesson('life')),action('Cell challenge',()=>startLesson('quiz')),action('Practice an inspection',()=>startLesson('inspect')));
    label(next,'Meet the bees →');hint=state.focus?'Drag to pan · Tap a cell':'Tap a cell or bee · Pinch to zoom';
  }else if(step===6){
    const data=creatures[state.kind];
@@ -334,6 +637,7 @@ function refresh(focusKey,reset=false){
  request();
 }
 function go(n,fromHash=false){
+ restoreComb();
  previousStep=step;state.lesson='';state.step=clamp(n,0,7);state.winter=false;state.focus=false;
  if(state.step===5){state.cell=-1;state.spot=null;}
  if(state.step===7){state.hint=0;state.found=false;state.feedback='';state.misses=0;state.cursor=-1;}
@@ -345,7 +649,7 @@ function go(n,fromHash=false){
  reading.scrollTop=0;
  if(state.step===6&&state.part!==-1)revealNote();
 }
-function season(winter){state.winter=winter;state.step=0;state.lesson='';refresh(null,true);showModel();reading.scrollTop=0;}
+function season(winter){restoreComb();state.winter=winter;state.step=0;state.lesson='';refresh(null,true);showModel();reading.scrollTop=0;}
 function advance(){
  if(state.lesson){advanceLesson();return;}
  if(state.winter){season(false);return;}
@@ -374,6 +678,8 @@ function shuffle(){
 function tap(hit){
  if(!hit||state.winter||busy)return;
  if(state.lesson){
+   if(state.lesson==='pests')pestTap(hit);
+   if(state.lesson==='inspect'&&hit.spot)checkCell(hit.spot);
    if(state.lesson==='layers'&&hit.layer!==undefined)chooseLayer(hit.layer);
    if(state.lesson==='sizes'&&hit.kind!==undefined){state.kind=hit.kind;refresh(castes[hit.kind]);reading.scrollTop=0;}
    return;
@@ -404,6 +710,15 @@ function drawMarkers(){
    }
    return;
  }
+ if(scaleLabel){
+   let value=labScale(state.pest),width=viewer.scaleBar();
+   if(!Number.isFinite(width)||width<=0)return;
+   const max=Math.max(57,Math.min(166,stage.clientWidth*.32));
+   while(width>max){const next=value>=2?value===5?2:1:value===1?.5:value===.5?.2:value*.5;width*=next/value;value=next;}
+   const text=value+' mm';
+   if(scaleLabel.textContent!==text)label(scaleLabel,text);
+   scaleLabel.style.width=width+'px';
+ }
  if(!pin&&!ring)return;
  const target=viewer.marker(time);
  if(!target)return;
@@ -428,6 +743,15 @@ function resize(){
  dirty=true;request();
 }
 function request(){if(!raf&&active&&!document.hidden&&viewer)raf=requestAnimationFrame(loop);}
+function resumeView(){
+ // A tab restored from the background may have a queued frame from
+ // before its canvas was resized. Schedule a fresh paint on re-entry.
+ if(raf)cancelAnimationFrame(raf);
+ raf=0;last=0;
+ const r=stage.getBoundingClientRect();
+ active=r.bottom>0&&r.top<innerHeight;
+ kick();
+}
 function loop(stamp){
  raf=0;
  if(!active||document.hidden||!viewer)return;
@@ -442,7 +766,7 @@ function loop(stamp){
    no3d=true;switchRenderer(true);return;
  }
  drawMarkers();dirty=false;
- if(moving||(!state.still&&!flat&&!state.winter&&(!state.lesson||state.lesson==='quiz')))request();
+ if(moving||(!state.still&&(state.lesson==='swarm'||(!flat&&!state.winter&&(!state.lesson||state.lesson==='quiz'||state.lesson==='inspect'||state.lesson==='pests'&&!enlarged(state.pest))))))request();
 }
 function kick(){dirty=true;request();}
 const touches=new Map();let past=null,gesture=false;
@@ -489,7 +813,7 @@ canvas.addEventListener('keydown',e=>{
  else if(e.key==='+'||e.key==='=')viewer.zoom(1.2);
  else if(e.key==='-')viewer.zoom(1/1.2);
  else if(e.key==='Home')$('resetCamera').click();
- else if(e.key==='Enter'&&step<5&&!state.lesson)advance();
+ else if(e.key==='Enter'&&step<5&&(!state.lesson||state.pest))advance();
  else return;
  e.preventDefault();kick();
 });
@@ -497,11 +821,17 @@ $('zoomIn').onclick=()=>{viewer?.zoom(1.3);kick();};
 $('zoomOut').onclick=()=>{viewer?.zoom(1/1.3);kick();};
 $('resetCamera').onclick=()=>{
  state.focus=state.lesson==='quiz'&&!state.quiz.finished;
+ if(state.study){state.spot=null;state.cell=-1;}
  if(step===6)state.part=-1;
+ if(state.pest){
+   state.pest.part=-1;
+   if(state.pest.mode==='close'){state.spot=state.pest.site;state.focus=true;}
+ }
  viewer?.reset();refresh(null,true);
 };
 $('still').checked=state.still;
 $('still').onchange=e=>{state.still=e.target.checked;kick();};
+$('inspectFrames').onclick=()=>startLesson('inspect');
 $('previous').onclick=()=>state.lesson?backToTour():state.winter?season(false):go(step-1);
 $('advance').onclick=advance;
 document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>season(b.dataset.season==='winter'));
@@ -511,9 +841,11 @@ window.addEventListener('hashchange',()=>{
  if(Object.hasOwn(sideLessons,key))startLesson(key,true);
  else if(i!==-1||!key)go(starts[Math.max(0,i)],true);
 });
-document.addEventListener('visibilitychange',request);
+document.addEventListener('visibilitychange',resumeView);
+window.addEventListener('pageshow',resumeView);
+window.addEventListener('focus',resumeView);
 new ResizeObserver(resize).observe(stage);
-if('IntersectionObserver'in window)new IntersectionObserver(entries=>{active=entries[0].isIntersecting;if(active){kick();}}).observe(stage);
+if('IntersectionObserver'in window)new IntersectionObserver(entries=>{active=entries[entries.length-1].isIntersecting;if(active)kick();}).observe(stage);
 let model3D,modelFlat;
 async function switchRenderer(useFlat){
  if(busy)return;busy=true;
@@ -521,7 +853,7 @@ async function switchRenderer(useFlat){
    if(!useFlat){
      if(!model3D){
        if(!window.WebGL2RenderingContext)throw new Error('WebGL2 unavailable');
-       const {make3D}=await import('./hive-model.js?v=hd2');
+       const {make3D}=await import('./hive-model.js?v=field2');
        model3D=make3D(canvas,$('meadow'),state,kick);
      }
      viewer=model3D;

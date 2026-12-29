@@ -104,3 +104,25 @@ details p{color:var(--muted);margin:12px 0 0}
 }
 @media(prefers-reduced-motion:reduce){.navLinks a,.navLinks a:after,.btn,.homePage .btn,.guideCard a.btn{transition:none;transform:none}}
 @media print{.siteNav,.skipLink,.siteFooter{display:none!important}.infoPage,.pageCard{background:white!important;color:#111;border:0}.pageCard :is(h1,h2,h3,p,li,a,td,th,summary){color:#111!important}}
+
+/* Only the painted edge of the snowbank can receive a tap. */
+.siteFlakes,.siteBank,.siteSpray{position:fixed;inset:auto 0 0;width:100%;display:block;pointer-events:none;user-select:none}
+.siteSpray{z-index:6}
+.siteFlakes{height:100%;z-index:0;opacity:.75}
+.siteBank{z-index:5;opacity:.98}
+@supports (clip-path:polygon(0 0,100% 0,100% 100%)){
+ .siteBank{pointer-events:auto;touch-action:manipulation;cursor:pointer;clip-path:polygon(0 100%,100% 100%,100% 100%)}
+}
+.snowReady.infoPage>.contentShell,.snowReady>.solarShell{position:relative;z-index:1}
+.snowReady #stage.game-hidden #snow{display:none}
+.snowReady #stage .siteFlakes{z-index:1}
+.winterControls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;color:var(--muted);font:13px/1.5 system-ui;padding:8px 0 max(40px,env(safe-area-inset-bottom))}
+.winterControls span{text-align:center}
+.winterControls button{min-height:42px;padding:8px 14px;cursor:pointer;color:var(--accent);border:1px solid var(--honeyLine);border-radius:10px;background:#211b10;font:600 13px/1.4 system-ui}
+.winterControls button:hover{border-color:var(--accent)}
+.winterControls button:disabled{border:0;color:var(--muted);background:none;cursor:default}
+.winterControls button[aria-pressed=true]::before{content:'❄';margin-right:7px;color:#cfe6f5}
+.snowReady .siteFooter{padding-bottom:8px}
+.hivePage .winterControls,.solarPage .winterControls{padding-top:16px}
+@media(max-width:550px){.winterControls span{flex:0 0 100%}}
+@media print{.siteFlakes,.siteBank,.siteSpray,.winterControls{display:none!important}}

@@ -36,11 +36,11 @@ const ENEMIES={
   moth:{name:'Ash Moth',description:'Weaves through the meadow on a swaying flight path.',color:'#ada18b',hp:27,speed:83,r:14,xp:2,behavior:'weave'},
   beetle:{name:'Ironback Beetle',description:'A separate silver shell bar must break before ordinary hits can damage its health. Explosive upgrades break armor faster.',color:'#687373',hp:72,speed:43,r:20,xp:4,behavior:'armor',armor:.28},
   wasp:{name:'Lance Wasp',description:'Stops and sights its target before a fast charge.',color:'#cc973d',hp:39,speed:87,r:15,xp:3,behavior:'charge'},
-  spitter:{name:'Sap Spitter',description:'Keeps its distance and launches red sap that breaks apart on impact. Dodge the pulsing shots.',color:'#95ad64',hp:40,speed:56,r:17,xp:3,behavior:'ranged'},
+  spitter:{name:'Acid Spitter',description:'Backs away and spits a streak of bright green acid. Sidestep the droplet before it splashes on you.',color:'#95ad64',hp:40,speed:56,r:17,xp:3,behavior:'ranged'},
   splitter:{name:'Brood Carrier',description:'Breaks apart into a cluster of fast broodlings.',color:'#957456',hp:65,speed:54,r:21,xp:4,behavior:'split'},
   gnat:{name:'Needle Gnat',description:'Fast flankers that gather in packs. A gnat dies after landing a hit.',color:'#b6b5a3',hp:12,speed:119,r:8,xp:1,behavior:'swarm',diesOnHit:true},
   broodling:{name:'Broodling',description:'A tiny attacker released by a Brood Carrier. It dies after landing a hit.',color:'#b68e6d',hp:11,speed:103,r:8,xp:1,behavior:'skitter',diesOnHit:true},
-  hornet:{name:'Crown Hornet',description:'An elite predator that charges, fires a fan of sap, and summons gnats.',color:'#c66b36',hp:480,speed:61,r:34,xp:28,behavior:'boss'}
+  hornet:{name:'Crown Hornet',description:'Spits a fan of acid before charging. Slip between the droplets and watch for the gnats it summons.',color:'#c66b36',hp:480,speed:61,r:34,xp:28,behavior:'boss'}
 };
 const STAGES={
   1:{id:1,name:"Meadow's Edge",waves:30,duration:900,description:'Survive thirty waves and defeat the final Crown Hornet.',color:'#7b925d'},
@@ -89,7 +89,16 @@ class Game{
   }
   _random(){return clamp(finite(this.random(),.5),0,.999999999);}
   _range(a,b){return a+(b-a)*this._random();}
-  _event(type,x,y,extra={}){if(this.events.length<180)this.events.push({type,x,y,...extra});}
+  _event(type,x,y,extra={}){
+    // A dense swarm can fill the effects queue before the player's hit is processed.
+    if(this.events.length>=180){
+      if(!extra.player)return;
+      const replace=this.events.findIndex(e=>e.type==='hit'&&!e.player||e.type==='sting'||e.tiny);
+      if(replace<0)return;
+      this.events.splice(replace,1);
+    }
+    this.events.push({type,x,y,...extra});
+  }
   drainEvents(){const out=this.events;this.events=[];return out;}
   setViewport(width,height,x,y,zoom=1){
     const scale=clamp(finite(zoom,1),.04,1.35);
@@ -175,7 +184,7 @@ class Game{
     for(let wave=1;wave<=this.wave&&living<10;wave++){
       const needed=this.arenaBossCount(wave);let count=this._arenaBossCounts.get(wave)||0;
       const v=spawnView(this.viewport);
-      while(count<needed&&living<10){const angle=wave*2.2+count*TAU/needed,rx=clamp(v.width*.4,170,560),ry=clamp(v.height*.38,170,400),x=clamp(this.queen.x+Math.cos(angle)*rx,60,WORLD-60),y=clamp(this.queen.y+Math.sin(angle)*ry,60,WORLD-60);const boss=this._spawnEnemy('hornet',{boss:true,final:!this.endless&&wave===this.stageInfo.waves,x,y});if(!boss)return;const role=(wave+count-1)%3;boss.arenaBoss=true;boss.bossRole=role;boss.name=['Crown Charger','Sap Regent','Brood Sovereign'][role];boss.color=['#e2a15f','#b0d79a','#d5ade8'][role];boss.hp*=(8+Math.min(wave,20)*.16)+(role===2?.6:0);boss.max=boss.hp;boss.speed*=1.35;boss.timer=1.1+count*.45;boss.behavior=role===1?'ranged':'boss';count++;living++;this._arenaBossCounts.set(wave,count);}
+      while(count<needed&&living<10){const angle=wave*2.2+count*TAU/needed,rx=clamp(v.width*.4,170,560),ry=clamp(v.height*.38,170,400),x=clamp(this.queen.x+Math.cos(angle)*rx,60,WORLD-60),y=clamp(this.queen.y+Math.sin(angle)*ry,60,WORLD-60);const boss=this._spawnEnemy('hornet',{boss:true,final:!this.endless&&wave===this.stageInfo.waves,x,y});if(!boss)return;const role=(wave+count-1)%3;boss.arenaBoss=true;boss.bossRole=role;boss.name=['Crown Charger','Acid Regent','Brood Sovereign'][role];boss.color=['#e2a15f','#b0d79a','#d5ade8'][role];boss.hp*=(8+Math.min(wave,20)*.16)+(role===2?.6:0);boss.max=boss.hp;boss.speed*=1.35;boss.timer=1.1+count*.45;boss.behavior=role===1?'ranged':'boss';count++;living++;this._arenaBossCounts.set(wave,count);}
     }
   }
   _arenaSupport(dt){
@@ -412,10 +421,8 @@ class Game{
       const norm=Math.hypot(dx,dy)||1;e.x=clamp(e.x+dx/norm*speed*dt,8,WORLD-8);e.y=clamp(e.y+dy/norm*speed*dt,8,WORLD-8);
       if(q.inv<=0&&segmentDistance2(q.x,q.y,e.px,e.py,e.x,e.y)<(e.r+13)**2){
         const damage=e.outbreak?2:e.arenaBoss?64:e.boss?24:e.type==='gnat'||e.type==='varroa'?6:10;
-        q.hp-=damage*this.challengeDamage();
+        this._hurtPlayer(damage*this.challengeDamage(),e.type);
         if(e.type==='varroa')q.slowTime=.65;
-        q.inv=.64;
-        this._event('hit',q.x,q.y,{color:'#f3cf85',radius:18,player:true});
         if(ENEMIES[e.type].diesOnHit){
           e.hp=0;
           this._event('contactBreak',e.x,e.y,{color:e.color,radius:e.r,angle:e.angle});
@@ -423,7 +430,19 @@ class Game{
       }
     }
   }
-  _enemyShot(e,a){this._addShot({type:'sap',faction:'enemy',x:e.x,y:e.y,vx:Math.cos(a)*(e.arenaBoss?250:205),vy:Math.sin(a)*(e.arenaBoss?250:205),angle:a,life:4.2,damage:(e.arenaBoss?38:e.boss?14:9)*this.challengeDamage(),pierce:1,r:6,color:'#ff4545'});}
+  _hurtPlayer(amount,source){
+    const q=this.queen;
+    if(q.inv>0||q.hp<=0)return 0;
+    const damage=Math.min(q.hp,amount);
+    q.hp-=damage;
+    q.inv=.64;
+    this._event('hit',q.x,q.y,{player:true,source,damage,color:'#ff856d',radius:18});
+    return damage;
+  }
+  _enemyShot(e,a){
+    const speed=e.arenaBoss?250:205;
+    this._addShot({type:'acid',faction:'enemy',x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,angle:a,life:4.2,damage:(e.arenaBoss?38:e.boss?14:9)*this.challengeDamage(),pierce:1,r:6,color:'#d4ff39'});
+  }
   _projectiles(dt){
     for(const s of this.shots){
       if(s.life<=0)continue;s.flightPhase=s.flightPhase??s.id*.73;s.baseAngle=s.baseAngle??Math.atan2(s.vy,s.vx);s.px=s.x;s.py=s.y;s.life-=dt;
@@ -444,12 +463,8 @@ class Game{
           s.x=s.px+(s.x-s.px)*contact;
           s.y=s.py+(s.y-s.py)*contact;
           s.life=0;
-          this._event('contactBreak',s.x,s.y,{color:s.color,radius:s.r,angle:s.angle});
-          if(q.inv<=0){
-            q.hp-=s.damage;
-            q.inv=.64;
-            this._event('hit',q.x,q.y,{player:true,color:s.color,radius:16});
-          }
+          const damage=this._hurtPlayer(s.damage,s.type);
+          this._event('contactBreak',s.x,s.y,{player:true,source:s.type,blocked:damage===0,color:s.color,radius:s.r,angle:s.angle});
         }
         continue;
       }

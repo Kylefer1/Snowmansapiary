@@ -7,10 +7,11 @@
   'use strict';
 
   var LIMIT = 18;
-  var RATE = { armorbreak:.15,gust:.3,blizzard:.5,royalcall:.5,icefire:.2, hit: 0.075, kill: 0.065, burst: 0.14, dash: 0.15, reward: 0.08,
+  var RATE = { acid:.13, armorbreak:.15,gust:.3,blizzard:.5,royalcall:.5,icefire:.2, hit: 0.075, kill: 0.065, burst: 0.14, dash: 0.15, reward: 0.08,
     chest: 0.3, fusion: 0.5, level: 0.4, wave: 0.4, boss: 0.5, victory: 1, defeat: 1 };
   // Effects are synthesized here. Recorded music uses a separate gain in the same mixer.
   var PHRASES = {
+    acid:[{frequency:390,end:88,duration:.115,gain:.18,type:'triangle'},{noise:true,duration:.25,gain:.31,filter:2850,filterType:'bandpass'},{frequency:720,end:210,delay:.046,duration:.075,gain:.085}],
     armorbreak:[{noise:true,duration:.2,gain:.35,filter:3500},{frequency:650,end:180,duration:.18,gain:.15,type:'triangle'}],
     gust:[{noise:true,duration:.6,gain:.32,filter:1200,filterType:'bandpass'}],
     blizzard:[{noise:true,duration:.7,gain:.3,filter:4200},{frequency:900,end:300,duration:.5,gain:.12,type:'triangle'}],

@@ -1,0 +1,62 @@
+/* Apiary Defense · 3D display and field guide */
+#hdScene{position:absolute;left:0;top:0;min-height:0;aspect-ratio:auto;pointer-events:none;cursor:inherit}
+#hdScene[hidden],#hdViewer[hidden],#hdNotice[hidden]{display:none}
+#battlefield{position:relative}
+#hdButton{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;font-size:12px;min-height:44px;padding:9px 12px;font-weight:750;letter-spacing:.02em}
+#hdButton i{width:8px;height:8px;border-radius:50%;border:1px solid currentColor}
+#hdButton[aria-pressed="true"]{color:#fff2c1;border-color:#ecc679;background:linear-gradient(#5c4928,#342e1e)}
+#hdButton[aria-pressed="true"] i{background:#ffda77;box-shadow:0 0 8px #ffce61}
+#hdButton[aria-busy="true"] i{background:#f2af68}
+.hdChoice{display:flex;align-items:center;gap:14px;padding:14px 18px;color:#f8dc9c;background:#112c26;border:1px solid #94ad8d55;border-radius:12px;margin:20px 0 0;cursor:pointer}
+.hdChoice input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:#f2c160;cursor:pointer}
+.hdChoice strong{font-size:16px;display:block}
+.hdChoice:has(:checked){background:linear-gradient(115deg,#524329,#263e32);border-color:#e4bb6a}
+.hdChoice:focus-within{outline:2px solid #ffdb8a;outline-offset:2px}
+#hdDetail{display:block;font-size:12px;line-height:1.45;color:#d0dcd0;margin-top:3px}
+.hdTag{letter-spacing:.12em;font-size:11px;margin-left:auto;border:1px solid #c3a158;color:#ffdf94;border-radius:5px;padding:5px 7px;font-weight:800}
+body.immersive #hdNotice{position:absolute;inset:auto 8px 2px 8px;pointer-events:none;z-index:6}
+.dashboard .honeyStat{container-type:inline-size}
+.dashboard .honeyStat #honey.noLimit,body.immersive .dashboard .honeyStat #honey.noLimit{
+ font-size:14px;font-size:clamp(11px,17.5cqw,25px);white-space:nowrap;letter-spacing:-.03em
+}
+#hdNotice{background:#2e4234;border:1px solid #d4ae6a88;border-radius:8px;padding:9px 15px;font-size:13px;color:#ffe8b5}
+#hdViewer{float:right;display:grid;justify-items:center;width:clamp(132px,23vw,228px);margin:0 0 15px 20px;border-radius:16px;border:1px solid #efd59370;background:radial-gradient(ellipse at 48% 35%,#5a7051,#1a302b 75%);padding-bottom:10px;overflow:hidden}
+#hdViewer #hdPortrait{display:block;touch-action:none;width:100%;height:auto;aspect-ratio:1;min-height:0;cursor:grab}
+#hdViewer #hdPortrait:active{cursor:grabbing}
+#hdModelName{font-size:13px;color:#fff2c9;margin:10px 4px 0;text-align:center}
+.hdTools{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+#hdNext,#hdTurn{min-height:40px;font-size:12px;border-color:#b49f65;color:#f5dc9a;padding:5px 14px;border-radius:18px}
+#manualEntry + button{clear:both}
+body.hdActive .battleWrap{border-color:#ddbb7580}
+body.hdActive .upgradeArt{background-repeat:no-repeat;background-position:center;background-size:contain}
+@media(min-width:701px) and (min-height:560px){
+ body.hdActive:not(.immersive) #battlefield{height:min(65vh,660px,52vw)}
+}
+@media(max-width:700px),(max-height:500px){
+ #hdButton{padding:7px 9px;min-height:38px;gap:5px;font-size:11px}
+ .hdChoice{padding:12px;gap:10px;margin-top:14px}
+ #hdDetail{font-size:11px}
+ #hdViewer{margin:0 0 10px 12px;width:min(39%,150px)}
+ #hdTurn,#hdNext{font-size:11px;padding:4px 8px}
+ #hdModelName{font-size:12px}
+}
+@media(max-width:560px){
+ #hdViewer{float:none;width:100%;margin:0 0 16px}
+ #hdViewer #hdPortrait{max-width:210px}
+ #hdViewer .hdTools button{min-width:88px;min-height:42px}
+ #manualDialog{padding:14px}
+ #manualDialog .manualTabs{gap:4px}
+ #manualDialog .manualTabs button{min-height:36px;padding:7px 8px;font-size:11px}
+ #manualDialog .dialogHead{margin-bottom:10px;padding-bottom:9px}
+ #manualDialog .dialogHead h2{font-size:25px;margin-bottom:0}
+ .hdChoice input:focus-visible{outline:0}
+}
+@media(max-width:450px){
+ .gameHeader,.immersive .gameHeader{justify-content:space-between;gap:6px}
+ .gameHeader .backLink{font-size:11px}
+ .gameHeader h1,body.immersive .gameHeader h1{font-size:clamp(14px,4vw,18px);letter-spacing:0}
+ .headerActions{gap:5px;margin-left:0}
+ .headerActions #fullscreenButton,body.immersive .headerActions #fullscreenButton,#hdButton{font-size:10px;padding:7px;min-height:40px}
+ .hdTag{display:none}
+}
+@media(max-width:360px){.headerActions #hdButton i{display:none}.gameHeader h1{max-width:67px}}

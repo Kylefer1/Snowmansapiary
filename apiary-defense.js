@@ -12,6 +12,104 @@ const images={},names={landscape:'landscape.svg',snowman:'snowman.svg',hive:'hiv
 let scale=1,offsetX=0,offsetY=0,viewW=1100,viewH=600,last=0,artReady=false,visualTime=0,lastHud='',dialogPause=false,charging=false,chargeStart=0,pointerId=null,aim={x:700,y:330},keyboardIndex=0,throwFlash=0,endShown=false,best=0;
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');let reduced=systemMotion.matches;
 try{const saved=localStorage.getItem('snowmans_apiary_defense_motion');if(saved!==null)reduced=saved==='true';best=loadBest();}catch{}
+// Both renderers read the same simulation. Keep input and charge timing on the original canvas.
+const hdKey='snowmans_apiary_defense_hd',hdScene=$('hdScene'),hdOption=$('hdOption'),hdButton=$('hdButton');
+const hdDetail=$('hdDetail'),hdNotice=$('hdNotice'),hdViewer=$('hdViewer'),portrait=$('hdPortrait');
+const hdCaption=hdDetail.textContent;
+let hd=null,hdActive=false,hdLoading=false,hdRequested=false,entry='how',rotation=0,drag=null,hdGeneration=0;
+function hdStatus(message=''){
+ hdButton.setAttribute('aria-pressed',String(hdRequested));
+ hdButton.setAttribute('aria-busy',String(hdLoading&&hdRequested));
+ hdOption.checked=hdRequested;
+ hdButton.title=hdActive?'Switch back to the classic artwork':'Turn on Super HD 3D graphics';
+ hdDetail.textContent=message||(hdActive?'3D is on. Drag the models in the field manual for a closer look.':hdCaption);
+ hdNotice.hidden=!message;
+ hdNotice.textContent=message;
+ document.body.classList.toggle('hdActive',hdActive);
+ hdScene.hidden=!hdActive;
+ if(!hdActive)hdViewer.hidden=true;
+ if(!hdLoading||!hdRequested)try{localStorage.setItem(hdKey,String(hdRequested));}catch{}
+}
+function hdFallback(error){
+ hdGeneration++;hdActive=hdLoading=hdRequested=false;
+ const old=hd;hd=null;
+ try{old?.dispose();}catch{}
+ hdStatus('Super HD is unavailable right now. The classic artwork is still playable.');
+ if(error)console.warn('Super HD unavailable:',error.message);
+}
+hdScene.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();
+ if(hd||hdLoading)hdFallback();
+});
+async function setHD(enabled){
+ hdRequested=enabled;
+ if(!enabled){
+  hdActive=false;hdStatus();resize();return;
+ }
+ if(!hd){
+  if(hdLoading){hdStatus('Loading the 3D apiary…');return;}
+  const generation=++hdGeneration;
+  hdLoading=true;hdStatus('Loading the 3D apiary…');
+  try{
+   const module=await import('./apiary-hd.js?v=1');
+   if(generation!==hdGeneration)return;
+   if(!hdRequested){hdLoading=false;return;}
+   const view=await module.createApiary(hdScene,portrait);
+   if(generation!==hdGeneration){view.dispose();return;}
+   hd=view;hdLoading=false;
+  }catch(error){if(generation===hdGeneration)hdFallback(error);return;}
+ }
+ if(!hdRequested)return;
+ hdActive=true;hd.invalidate();hdStatus();resize();last=performance.now();
+ if($('manualDialog').open)manual(entry);
+ if($('shopDialog').open)renderShop();
+}
+hdOption.addEventListener('change',()=>setHD(hdOption.checked));
+hdButton.addEventListener('click',()=>setHD(!hdRequested));
+const modelsByEntry={
+ how:[['snowman','Snowman'],['hive','Hive'],['walls','Reinforced hive']],
+ hornet:[['hornet','Hornet'],['boss','Matriarch']],
+ moth:[['moth','Wax moth'],['raid','Bonus raid moth']],
+ workers:[['worker','Worker'],['forager','Forager'],['bee','Guard bee']],
+ varroa:[['mite','Varroa mite'],['vaporizer','Vaporizer']]
+};
+let modelIndex=0;
+function viewModel(){
+ const choices=modelsByEntry[entry]||[[entry,entries[entry].title]];
+ const [name,label]=choices[modelIndex];
+ $('hdModelName').textContent=label;
+ $('hdNext').hidden=choices.length<2;
+ $('hdNext').title='View '+choices[(modelIndex+1)%choices.length][1];
+ portrait.setAttribute('aria-label',label+'. Drag or use left and right arrows to rotate.');
+ return name;
+}
+$('hdNext').addEventListener('click',()=>{
+ const options=modelsByEntry[entry];
+ if(!options)return;
+ modelIndex=(modelIndex+1)%options.length;rotation=0;turnModel(0);
+});
+function turnModel(amount){
+ if(!hdActive||hdViewer.hidden)return;
+ rotation+=amount;
+ const selected=amount===0?viewModel():modelsByEntry[entry]?.[modelIndex]?.[0]||entry;
+ try{hd.inspect(selected,rotation);}catch(error){hdFallback(error);manual(entry);}
+}
+$('hdTurn').addEventListener('click',()=>turnModel(Math.PI/4));
+portrait.addEventListener('keydown',e=>{
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ e.preventDefault();turnModel((e.key==='ArrowLeft'?-1:1)*Math.PI/8);
+});
+portrait.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return;
+ drag={id:e.pointerId,x:e.clientX};
+ portrait.setPointerCapture(e.pointerId);
+});
+portrait.addEventListener('pointermove',e=>{
+ if(drag?.id!==e.pointerId)return;
+ const dx=e.clientX-drag.x;drag.x=e.clientX;
+ turnModel(dx*2*Math.PI/Math.max(1,portrait.clientWidth));
+});
+portrait.addEventListener('lostpointercapture',()=>{drag=null;});
 $('motion').checked=reduced;
 $('motion').addEventListener('change',()=>{reduced=$('motion').checked;try{localStorage.setItem('snowmans_apiary_defense_motion',String(reduced));}catch{}});
 systemMotion.addEventListener('change',e=>{reduced=e.matches;$('motion').checked=reduced;});
@@ -37,7 +135,14 @@ function drawForagers(frame){
   for(let p=0;p<6;p++){const a=p*Math.PI/3;ctx.beginPath();ctx.ellipse(f.x+Math.cos(a)*7,f.y+Math.sin(a)*7,6,4,a,0,Math.PI*2);ctx.fill();}
   ctx.fillStyle='#bb812f';ctx.beginPath();ctx.arc(f.x,f.y,4,0,Math.PI*2);ctx.fill();
  }
- if(game.state!=='wave')return;
+ visitForagers((x,y,landed,flip,carrying)=>{
+  const size=landed?23:27;
+  image('bee',x-size/2,y-size/2,size,size,landed?0:frame,flip);
+  if(carrying){ctx.fillStyle='#f6ca52';ctx.beginPath();ctx.arc(x-3,y+7,3,0,Math.PI*2);ctx.arc(x+4,y+7,3,0,Math.PI*2);ctx.fill();}
+ });
+}
+function visitForagers(visit){
+ if(game.state!=='wave'||!game.upgrades.foragers)return;
  const hives=game.living();if(!hives.length)return;
  for(let i=0;i<game.upgrades.foragers;i++){
   const f=flowers[i%flowers.length],h=hives[i%hives.length];
@@ -48,13 +153,21 @@ function drawForagers(frame){
   else if(phase<.56){x=land.x;y=land.y;landed=true;}
   else if(phase<.88){const t=(phase-.56)/.32;x=land.x+(home.x-land.x)*t;y=land.y+(home.y-land.y)*t-Math.sin(t*Math.PI)*42;flip=false;carrying=true;}
   else{x=home.x;y=home.y;flip=false;carrying=true;}
-  const size=landed?23:27;
-  image('bee',x-size/2,y-size/2,size,size,landed?0:frame,flip);
-  if(carrying){ctx.fillStyle='#f6ca52';ctx.beginPath();ctx.arc(x-3,y+7,3,0,Math.PI*2);ctx.arc(x+4,y+7,3,0,Math.PI*2);ctx.fill();}
+  visit(x,y,landed,flip,carrying,i);
  }
 }
 function draw(){
- if(!ctx)return;ctx.clearRect(0,0,viewW,viewH);ctx.fillStyle='#1e3731';ctx.fillRect(0,0,viewW,viewH);
+ if(!ctx)return;ctx.clearRect(0,0,viewW,viewH);
+ if(hdActive&&viewW>0&&viewH>0){
+  ctx.save();
+  try{
+   ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
+   hd.render({game,ctx,viewW,viewH,scale,visualTime,reduced,season:season(),aim,throwFlash,charging,charge:chargeValue(),flowers,visitForagers});
+   return;
+  }catch(error){hdFallback(error);}
+  finally{ctx.restore();}
+ }
+ ctx.fillStyle='#1e3731';ctx.fillRect(0,0,viewW,viewH);
  ctx.save();ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
  image('landscape',0,0,1100,600);
  if(game.wave>=26&&game.wave<39){ctx.fillStyle='#b1783b25';ctx.fillRect(0,0,1100,600);}
@@ -157,6 +270,10 @@ $('endDialog').addEventListener('cancel',e=>e.preventDefault());
 $('shopButton').addEventListener('click',()=>{renderShop();openDialog('shopDialog');});
 function upgradeArt(id,title){
  const art=document.createElement('span');art.className='upgradeArt';art.setAttribute('role','img');art.setAttribute('aria-label',title);
+ if(hdActive){
+  try{const icon=hd.icon(id);if(icon){art.style.backgroundImage='url("'+icon+'")';return art;}}
+  catch(error){hdFallback(error);}
+ }
  const icon={power:0,splash:1,training:2}[id];
  if(icon!==undefined){art.style.backgroundImage='url("apiary-art/upgrade-icons.webp")';art.style.backgroundSize='300% 100%';art.style.backgroundPosition=icon*50+'% 50%';}
  else{const bee=['bees','workers','foragers'].includes(id);art.style.backgroundImage='url("apiary-art/'+(bee?'guard-bee.svg':id==='vaporizer'?'vaporizer.svg':'hive.svg')+'")';art.style.backgroundSize=bee?'200% 100%':'contain';art.style.backgroundPosition=bee?'0% 50%':'center';}
@@ -204,9 +321,10 @@ entries.mouse={title:'Mice',sprite:'mouse.svg',html:'<h4>In the game</h4><p>Heav
 entries.workers={title:'Workers & nectar foragers',sprite:'guard-bee.svg',html:'<h4>Worker bees</h4><p>Each recruit adds steady repairs during a wave, directed at the weakest surviving hive. They cannot rebuild destroyed hives. Repair strength is a game mechanic.</p><h4>Scavenger bees</h4><p>These are your nectar foragers. They fly from the hives to flowers, land to gather nectar, and carry it home. They build a honey bonus while you fight, which is paid after you survive the wave. Lost waves forfeit the pending bonus. Hiring them early gives more waves to earn back the investment.</p><h4>Real bees</h4><p>These jobs are carried out by worker honey bees: collecting nectar and pollen, tending the colony and maintaining comb. The game separates them into recruit types for strategic choices.</p>'};
 
 function manual(id){
+ entry=id;modelIndex=0;rotation=0;hdViewer.hidden=!hdActive;turnModel(0);
  const e=entries[id]||entries.how,container=$('manualEntry');container.className='manualEntry';container.replaceChildren();
- if(e.sprite){const art=document.createElement('div');art.className='manualSprite';art.style.backgroundImage=`url("apiary-art/${e.sprite}")`;art.setAttribute('aria-hidden','true');container.append(art);}
- if(e.image){const art=document.createElement('img');art.className='manualArt';art.src='apiary-art/'+e.image;art.alt='Illustrated apiary vaporizer';container.append(art);}
+ if(e.sprite&&!hdActive){const art=document.createElement('div');art.className='manualSprite';art.style.backgroundImage=`url("apiary-art/${e.sprite}")`;art.setAttribute('aria-hidden','true');container.append(art);}
+ if(e.image&&!hdActive){const art=document.createElement('img');art.className='manualArt';art.src='apiary-art/'+e.image;art.alt='Illustrated apiary vaporizer';container.append(art);}
  const h=document.createElement('h3');h.textContent=e.title;container.append(h);const content=document.createElement('div');content.innerHTML=e.html;container.append(content);
  document.querySelectorAll('[data-entry]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.entry===id)));
 }
@@ -230,7 +348,7 @@ function updateHud(){
  const next=game.wave+1,plan=game.plan(next),kinds=[...new Set(plan.map(e=>TYPES[e.type].name))];
  $('wavePreview').textContent=`Next raid: wave ${next} · ${plan.length} enemies · ${kinds.join(', ')}. ${game.speedScale(next)>=LIMITS.speedMultiplier?'Speed has reached its cap.':'Speed and health increase as you advance.'}`;
 
- $('wave').textContent=game.wave+' / '+(game.endless?'∞':LIMITS.waves);$('honey').textContent=game.mode==='sandbox'?'Unlimited':game.honey;$('hives').textContent=game.living().length+' / 3';$('score').textContent=game.score;$('best').textContent=best;
+ $('wave').textContent=game.wave+' / '+(game.endless?'∞':LIMITS.waves);$('honey').textContent=game.mode==='sandbox'?'Unlimited':game.honey;$('honey').classList.toggle('noLimit',game.mode==='sandbox');$('hives').textContent=game.living().length+' / 3';$('score').textContent=game.score;$('best').textContent=best;
  $('miteRate').textContent=game.infestation()+' mites · −'+game.upgrades.vaporizer*35+'% damage';$('message').textContent=game.message;
  $('nextWave').textContent=game.wave===0?'Start wave 1':game.state==='wave'?'Wave '+game.wave+' in progress':'Start wave '+(game.wave+1);
  $('nextWave').disabled=!modeChosen||game.paused||!['ready','between'].includes(game.state);
@@ -253,10 +371,12 @@ function updateHud(){
 }
 function tick(now){
  const dt=last?clamp((now-last)/1000,0,.1):0;last=now;
- if(!document.hidden&&artReady){if(!game.paused){if(!reduced)visualTime+=dt*gameSpeed;throwFlash=Math.max(0,throwFlash-dt*gameSpeed);}let remaining=dt*gameSpeed;while(remaining>1e-8&&game.state==='wave'&&!game.paused){const slice=Math.min(1/60,remaining);game.step(slice);remaining-=slice;}updateHud();if(charging)updateCharge();draw();}
+ if(!document.hidden&&artReady){if(!game.paused){if(!reduced&&(!hdActive||modeChosen))visualTime+=dt*gameSpeed;throwFlash=Math.max(0,throwFlash-dt*gameSpeed);}let remaining=dt*gameSpeed;while(remaining>1e-8&&game.state==='wave'&&!game.paused){const slice=Math.min(1/60,remaining);game.step(slice);remaining-=slice;}updateHud();if(charging)updateCharge();draw();}
  requestAnimationFrame(tick);
 }
 Promise.allSettled(Object.entries(names).map(([key,file])=>new Promise((resolve,reject)=>{const img=new Image();images[key]=img;img.onload=resolve;img.onerror=reject;img.src='apiary-art/'+file+'?v=3';}))).then(results=>{artReady=true;$('loading').hidden=true;if(results.some(r=>r.status==='rejected'))game.message='Some artwork could not load. You can still play with simple shapes.';resize();lastHud='';updateHud();});
 entries.how.html+='<h4>Speed and bonus raids</h4><p>Use Game Speed in the top-right corner of the battlefield to cycle through 1×, 2×, 3× and 4×. Use Resume on the pause screen to continue playing. Combat, bees and cooldowns all speed up together. Pauses and menus still stop the simulation. Surprise moth raids arrive on an occasional random timer during battle, with a brief warning. Their smaller, golden-highlighted moths give normal kill rewards; clearing the entire bonus swarm also earns extra honey. A raid must be cleared before the wave finishes.</p>';
-manual('how');resize();updateHud();$('modeDialog').showModal();requestAnimationFrame(tick);
+manual('how');resize();updateHud();$('modeDialog').showModal();
+try{if(localStorage.getItem(hdKey)==='true')setHD(true);}catch{}
+requestAnimationFrame(tick);
 })();

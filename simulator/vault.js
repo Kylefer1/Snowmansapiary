@@ -1,3 +1,4 @@
+import {sampleOK} from './pollen-watch.js?v=1-18';
 import {checkKeeper} from './keeper.js?v=1-18';
 import {checkSurveys} from './worker-survey.js?v=1-18';
 import {span} from './instruments.js?v=1-18';
@@ -55,7 +56,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -349,7 +350,7 @@ function checkWild(h,unique,day){
     list(r.signs,9);choice(r.mode,outsideModes);
     valid(r.mode===r.signs[0]&&new Set(r.signs).size===r.signs.length);
     for(const key of r.signs.slice(1)){choice(key,visitorNames);valid(!outsideModes.includes(key))}
-    choice(r.traffic,['Still','Light','Steady','Busy']);integer(r.temp,-40,140);integer(r.wind,0,90);
+    choice(r.traffic,['Still','Light','Steady','Busy']);valid(sampleOK(r),'Invalid entrance sample.');integer(r.temp,-40,140);integer(r.wind,0,90);
     choice(r.weather,['Snow','Rain','Gusts','Freeze','Heat','Drought','Dearth','Sunny','Fair']);
   }
 }

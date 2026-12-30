@@ -1,3 +1,8 @@
+import {entranceSample,inventory as loadCount,sampleOK,visibleLoad} from '../pollen-watch.js';
+import {incoming,watchLine} from '../pollen-ui.js';
+import * as motion from '../pellet-poses.js';
+import {chooseLoad,playLoad,stepLoad} from '../pollen-lesson.js';
+import {pollenScale} from '../pollen-plate.js';
 import {gloves,courses,gearUp,role as keeperRole,guardSign as buzzSign} from '../keeper.js';
 import {keeperDesk,keeperControl,fieldTime} from '../keeper-ui.js';
 import {bellows,trail as smokeTrace,verifyPuffs,playbacks,previewPlan} from '../bellows.js';
@@ -2572,7 +2577,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,23);
+  assert.equal(Object.keys(readingIndex).length,24);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2595,7 +2600,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,23);check(g);
+    assert.equal(g.studyPins.length,24);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2658,7 +2663,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the forty-six examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the forty-eight examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2668,7 +2673,7 @@ test('Field library artwork paints each of the forty-six examples with distinct,
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,46);
+  assert.equal(all.size,48);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3219,6 +3224,189 @@ test('Whole-visit pressure uses the recorded timeline. Waiting, closing and a ho
   assert.equal(closed.fuel,11);assert.equal(closed.skill,0);
   assert.equal(workers(hive(closed))+signal.guardLost,prior);check(closed);
 });
+test('On the same stand twelve incoming workers can carry very different loads across days',()=>{
+  const g=scenario('pollen',now),h=hive(g),r=watchReport(g,h);
+  const untouched=encode(g);
+  const [low,rain]=h.wild.observed;
+  assert.deepEqual(rain.arrivals,[3,0,0,0]);
+  assert.deepEqual(loadCount(low.arrivals),{size:12,clear:9,loaded:0,count:[9,0,0,0,3]});
+  assert.deepEqual(loadCount(r.arrivals),{size:12,clear:11,loaded:8,count:[3,5,1,2,1]});
+  assert.equal(g.day,52);assert.equal(low.day,49);assert.equal(rain.day,46);
+  assert.match(incoming(r),/data-leg="4"/);
+  for(const f of [r,rain,low]){
+    assert.ok(sampleOK(f));
+    const repeated=Array.from({length:f.arrivals.length*4},(_,i)=>visibleLoad(f,i));
+    assert.equal(repeated.filter(Boolean).length,4*loadCount(f.arrivals).loaded);
+  }
+  assert.deepEqual(watchReport(g,h),r);assert.equal(untouched,encode(g));
+  assert.equal(visibleLoad({example:true},1),1);check(g);
+});
+test('Watching and replaying a landing never transfers food or creates bees. Only the journal gets a record',()=>{
+  const g=scenario('pollen',now),h=hive(g),r=watchReport(g,h);
+  const stores=()=>[g.cash,g.hours,g.day,h.pollen,h.honey,...h.adult,...h.eggs];
+  const start=stores(),colors=new Set(),before=encode(g);
+  for(let i=0;i<256;i++){
+    for(const q of activity(r,h,i*.37).bees)if(q.load)colors.add(q.load);
+    assert.ok(activity(h.wild.observed[0],h,i*.37).bees.every(q=>!q.load));
+  }
+  assert.deepEqual([...colors].sort(),[1,2,3]);assert.equal(encode(g),before);
+  act(g,'outside',{key:'record'});const file=encode(g);
+  assert.throws(()=>transition(g,{type:'outside',key:'record'}),/already/);
+  assert.equal(h.wild.observed.length,3);
+  assert.equal(encode(g),file);assert.deepEqual(stores(),start);check(g);
+  const after=decode(file,'developer');assert.deepEqual(watchReport(after,hive(after)),r);
+});
+test('Loads respond to open brood, stored pollen and opportunity without inventing a visible load on every flight',()=>{
+  const g=begin(),h=hive(g);
+  const tally=(young,stores,pollen,flight)=>{
+    h.eggs.fill(0);h.eggs.fill(young,0,9);h.pollen=stores;
+    return entranceSample(g,h,{flight,pollen},'Busy','worker');
+  };
+  const scores=[0,0,0,0,0],zero=[0,0,0,0,0];let hidden=0;
+  for(let i=1;i<=300;i++){
+    g.seed=i;
+    const cases=[tally(850,7,1,1),tally(850,115,1,1),tally(0,7,1,1),tally(850,7,.3,1),tally(850,7,1,.18)];
+    const off=tally(850,7,0,1);
+    assert.equal(loadCount(off).loaded,0);assert.ok(off.length>0);
+    assert.deepEqual(tally(850,7,1,0),[]);
+    cases.forEach((a,i)=>{
+      const v=loadCount(a);
+      assert.ok(v.loaded<=v.clear&&v.clear<=v.size);
+      scores[i]+=v.loaded;zero[i]+=Number(!v.loaded);hidden+=v.count[4];
+      assert.ok(loadCount(cases[0]).loaded>=v.loaded);
+    });
+  }
+  assert.ok(scores.slice(1).every(n=>n>0&&n<scores[0]));assert.ok(hidden>0&&zero[3]>0);
+  console.log('Illustrative loads across matched groups',scores,'groups with none visible',zero);
+});
+test('Still, blocked, fighting and unclear approaches stay distinct from a group with no obvious loads',()=>{
+  const g=begin(),h=hive(g),w={pollen:1,flight:1};
+  for(const k of ['struggle','quiet'])assert.deepEqual(entranceSample(g,h,w,'Busy',k),[]);
+  h.adult[3]=0;assert.deepEqual(entranceSample(g,h,w,'Busy','worker'),[]);
+  h.adult[3]=2;assert.equal(entranceSample(g,h,w,'Steady','worker').length,2);
+  for(const [r,text] of [
+    [{mode:'struggle',arrivals:[]},/Fighting at/],[{mode:'quiet',arrivals:[]},/No inbound/],
+    [{arrivals:[4,4]},/too hard to see/],[{arrivals:[0,0,0]},/No clear loads/]
+  ])assert.match(incoming(r),text);
+  assert.match(watchLine({arrivals:[0,4,1,3]}),/2 [/] 3/);
+  assert.equal(watchLine({}),'');assert.equal(incoming({arrivals:[1],example:true}),'');
+});
+test('Earlier watches cannot acquire a pollen tally on migration. Pins use only dated arrivals and survive later watches',()=>{
+  const g=begin();act(g,'outside',{key:'record'});
+  const h=hive(g);delete h.wild.observed[0].arrivals;
+  const prior=copy(g);prior.version=19;
+  const text=JSON.stringify(prior),again=decode(text,'campaign-1');
+  assert.deepEqual(again,g);assert.equal(readingRecord(again,'pollen'),null);
+  assert.equal(Object.hasOwn(hive(again).wild.observed[0],'arrivals'),false);
+  act(again,'outside',{key:'record'});assert.equal(hive(again).wild.observed.length,2);check(again);
+  const c=scenario('pollen',now),r=readingRecord(c,'pollen');
+  assert.deepEqual(r.values,[9,0,0,0,3,5,3]);assert.equal(r.when,c.day-3);
+  pin(c,'pollen',1);act(c,'outside',{key:'record'});
+  const v=readingRecord(c,'pollen');assert.deepEqual(v.values,[3,5,1,2,1,3,3]);
+  assert.match(recordCard(c,'pollen',v,'Now'),/8 [/] 11/);
+  for(let i=0;i<14;i++){advance(c,1,false);act(c,'outside',{key:'record'})}
+  assert.equal(hive(c).wild.observed.length,12);assert.deepEqual(c.studyPins[0].record,r);check(c);
+});
+test('Out-of-range entrance samples and contradictory comparison pins fail safely',()=>{
+  const good=scenario('pollen',now);pin(good,'pollen');
+  for(const v of [[5],[-1],[1.1],['1'],Array(13).fill(0),true,null,{length:1}]){
+    const bad=copy(good);hive(bad).wild.observed[0].arrivals=v;
+    assert.throws(()=>validate(bad));
+  }
+  for(const row of [[13,0,0,0,0,5,3],[4,5,4,0,0,5,3],[3,0,0,0,2,4,1],[3,2,0,0,0,2,3],[1,0,0,0,0,0,3]]){
+    const bad=copy(good);bad.studyPins[0].record.values=row;assert.throws(()=>validate(bad));
+  }
+  check(good);
+});
+test('Brace geometry keeps both hind feet on the same cell wall, with room for the pellet during release',()=>{
+  const {bringIn,footTip,heel,cellCenter,cellRadius,lip,ax,ay,az,positions,anchor}=motion;
+  const tip=bringIn(footTip),wall=cellCenter+cellRadius*Math.cos(Math.PI/6);
+  assert.ok(Math.abs(tip[0]-wall)<.055&&Math.abs(tip[1]-lip)<.018);
+  assert.ok(tip[2]>.07&&tip[2]<cellRadius*.5&&bringIn(heel)[2]>.1);
+  const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+  let gap=Infinity;
+  // Bound the projection of the part of an inflated, rotated pellet
+  // below the lip on each of six inward wall normals. The two walls
+  // hidden by the cutaway count here as well.
+  for(let i=0;i<=5800;i++){
+    const t=i/1000,q=positions(t),center=bringIn(q.pellet);
+    const c=Math.cos(q.angle),s=Math.sin(q.angle);
+    const axes=[ax,ay.map((x,i)=>x*c+az[i]*s),az.map((x,i)=>x*c-ay[i]*s)].map(bringIn);
+    const r=[.228,.358,.197],dy=axes.map((v,j)=>v[1]*r[j]);
+    const y=(lip+.014-center[1])/Math.hypot(...dy);
+    assert.ok(anchor(t).every(Number.isFinite));
+    if(y< -1)continue;
+    const unit=dy.map(v=>v/Math.hypot(...dy));
+    for(let n=0;n<6;n++){
+      const dir=[Math.cos(n*Math.PI/3),0,Math.sin(n*Math.PI/3)];
+      const target=axes.map((v,j)=>dot(v,dir)*r[j]),projection=Math.hypot(...target);
+      const alpha=dot(target,unit)/projection;
+      const depth=alpha<=y?projection:projection*(alpha*y+Math.sqrt((1-alpha**2)*(1-y**2)));
+      gap=Math.min(gap,(cellRadius-.011)*Math.cos(Math.PI/6)-depth-dot(dir,center)+dir[0]*cellCenter);
+    }
+  }
+  assert.ok(gap>0&&gap<.05);
+  assert.ok(bringIn(positions(0).pellet)[1]>lip&&bringIn(positions(5.35).pellet)[1]<lip);
+});
+test('The middle leg keeps all link lengths and stays outside the pellet core in all 5801 study poses',()=>{
+  const {segments,positions,ax,ay,az,bringIn}=motion;
+  const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+  let closest=Infinity,touch=0;
+  for(let i=0;i<=5800;i++){
+    const q=positions(i/1000),leg=q.middle;
+    assert.equal(leg.length,5);
+    assert.ok(leg.every(v=>bringIn(v)[2]>.08));
+    const c=Math.cos(q.angle),s=Math.sin(q.angle);
+    for(let n=0;n<4;n++){
+      const v=leg[n+1].map((x,k)=>x-leg[n][k]);
+      assert.ok(Math.abs(Math.hypot(...v)-segments[n])<1e-7);
+      for(let j=0;j<=12;j++){
+        const d=leg[n].map((x,k)=>x+v[k]*j/12-q.pellet[k]);
+        const x=dot(ax,d),y=dot(ay,d),z=dot(az,d);
+        const radius=Math.hypot(x/.206,(y*c+z*s)/.328,(z*c-y*s)/.176);
+        if(n===3&&j===12&&q.reach===1)touch=Math.max(touch,radius);
+        closest=Math.min(closest,radius);
+      }
+    }
+  }
+  assert.ok(closest>1.03&&touch>1&&touch<1.2);
+});
+test('A mostly bare shallow basket is bordered by a rim. The brush and empty specimen have different aim points',()=>{
+  const {smoothFace,bodyUnit,legLength,anchor,pollenSteps,positions}=motion;
+  const count=260;
+  let area=0;
+  for(let i=0;i<count;i++){
+    area+=2*smoothFace((i+.5)/count,Math.PI/2)[0]*legLength*bodyUnit**2/count;
+  }
+  assert.ok(area>1.65&&area<2.02);
+  assert.ok(smoothFace(.5,0)[2]<smoothFace(.5,.79)[2]);
+  assert.notDeepEqual(anchor(-2),anchor(-1));
+  for(const [i,[name,t,desc]] of pollenSteps.entries()){
+    assert.equal(motion.loadIndex(t),i);
+    assert.equal(positions(t).shown,i>=2);assert.ok(name&&desc);
+    assert.ok(motion.loadAngle(t).every(Number.isFinite)&&pollenScale(t)>0);
+    assert.ok(!/seconds|minutes|millimeters/.test(desc));
+  }
+});
+test('Manual poses always work, playback can pause, and opening or closing a study never advances the inspection clock',()=>{
+  const s={subject:3,detail:3,motion:false,minutes:7},empty=()=>null;
+  for(const [i,[,time]] of motion.pollenSteps.entries()){
+    assert.ok(chooseLoad(s,i,true));assert.deepEqual([s.loadTime,s.zoom],[time,1]);
+    playLoad(s,true);stepLoad(s,22,empty);assert.equal(s.loadTime,time);
+  }
+  assert.equal(s.minutes,7);assert.equal(chooseLoad(s,11,true),false);
+  s.motion=true;playLoad(s,false);assert.equal(s.loadTime,0);
+  for(let i=0;i<20;i++)stepLoad(s,.1,empty);
+  playLoad(s,false);const before=copy(s);
+  stepLoad(s,66,empty);assert.deepEqual(s,before);
+  playLoad(s,false);assert.equal(s.loadTime,before.loadTime);
+  stepLoad(s,90,empty);assert.ok(s.loadTime-before.loadTime<.14);
+  for(let i=0;i<64;i++)stepLoad(s,.1,empty);
+  assert.equal(s.loadPlay,false);assert.equal(s.loadTime,motion.pollenEnd);assert.equal(s.minutes,7);
+  assert.ok(chooseLoad(s,1,false));assert.ok(s.zoom>4);
+  playLoad(s,false);s.subject=8;stepLoad(s,55,empty);assert.equal(s.loadTime,0);
+});
+
 test('The equipment bench prices training, gloves, service and resale without awarding an inspection or a monitor',()=>{
   const g=begin(),h=hive(g);
   assert.ok(gearUp(g).lift===3&&!gearUp(g).heavy);

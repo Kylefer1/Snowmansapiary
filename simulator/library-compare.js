@@ -5,6 +5,7 @@ import {dollars,stamp} from './core.js?v=1-18';
 import {index,modes,traffic} from './study-notes.js?v=1-18';
 
 const missing={
+  loads:'No dated group of arrivals here. Record a live entrance observation to compare it.',
   kit:'No timed visit on this hive. A practice graph does not count as a visit.',
   coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',
   sample:'No adult sample on this date. A practice count cannot fill the gap.',
@@ -75,6 +76,16 @@ export function recordCard(g,key,r,label){
     add('Workers caught in 7 days',e);add('Flies caught in 7 days',f);
     add('Workers caught in 30 days',c);add('Flies caught in 30 days',d);
     item('Game records through this visit. The week is part of the month. These counts do not measure a natural feeding rate.');
+  }else if(kind==='loads'){
+    const clear=a+b+c+d,loads=b+c+d;
+    add('Observed pattern',modes[f]);add('Traffic',traffic[z]);
+    add('Approaches',clear+e);add('Legs obscured',e);
+    if(clear){
+      add('Visible loads',loads+' / '+clear);
+      add('No obvious load',a);
+      add('Gold · orange · pale',b+' · '+c+' · '+d);
+      item('Only the approaches with a clear view of the legs enter the comparison. Color alone cannot identify the plant.');
+    }else item('No clear view of a returning worker. This observation cannot measure pollen supply.');
   }else if(kind==='gate'){
     if(key==='spider')item('Older pin with an entrance observation. It contains no record of the lid.');
     add('Observed pattern',modes[d]);add('Traffic',traffic[c]);

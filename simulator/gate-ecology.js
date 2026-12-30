@@ -1,3 +1,4 @@
+import {entranceSample,sameSample} from './pollen-watch.js?v=1-18';
 import {thermalLoad} from './atmosphere.js?v=1-18';
 import {lowerBlocked,exitOpen} from './winter.js?v=1-18';
 // Wildlife and landing-board traces are illustrative. One tick per simulated
@@ -115,7 +116,7 @@ export function coolingLoad(h,w,imp={},wholeDay=false){
   return base*restriction*(imp.shade ? .62 : 1)*(imp.water ? .54 : 1);
 }
 const visibleConditions=['day','temp','wind','weather','traffic','reduced','guard','screen','water','shade'];
-export const sameWatch=(a,b)=>!!a&&visibleConditions.every(k=>a[k]===b[k])&&a.signs.join()===b.signs.join();
+export const sameWatch=(a,b)=>!!a&&visibleConditions.every(k=>a[k]===b[k])&&a.signs.join()===b.signs.join()&&sameSample(a,b);
 export function watchReport(g,h,w=sky(g)){
   const l=g.sites.find(s=>s.key===h.site),imp=l?.improved||{};
   if(l)w=localSky(g,l,w);
@@ -137,7 +138,7 @@ export function watchReport(g,h,w=sky(g)){
   const volume=active?Math.max(1,Math.round(w.flight*(h.adult[3]/510+1)*(1-hot*.36)+(mode==='struggle'?4:0))):0;
   // A broad visible band only. No virtual perfect count or mite reading.
   const traffic=!volume?'Still':volume<5?'Light':volume<14?'Steady':'Busy';
-  return {day:g.day,mode,signs,traffic,temp:w.temp,wind:w.wind,weather:w.name,
+  return {day:g.day,mode,signs,traffic,arrivals:entranceSample(g,h,w,traffic,mode),temp:w.temp,wind:w.wind,weather:w.name,
     reduced:h.reduced,guard:activeGuard(h),screen:protectedRush(h),water:!!imp.water,shade:!!imp.shade};
 }
 export function outsideQuote(g,h,key){

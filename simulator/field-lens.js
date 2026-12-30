@@ -53,7 +53,7 @@ export function studyParts(index,cases){
       parts[0]=['Meeting eyes','These two large compound eyes touch at the crown. Turn the head toward you to see them.'];
       parts[5]=['Blunt abdomen','A drone is wide and blunt at the rear. Unlike the females, he has no sting.'];
     }
-    if(index===3)parts[3]=['Pollen basket','The golden load sits in the pollen basket on the outside of the hind leg.'];
+    if(index===3)parts[3]=['Pollen basket','A worker’s pollen basket, or corbicula, lies on the outer face of the hind tibia. This forager is an example.'];
     return parts;
   }
   if(index===5)return [

@@ -1,3 +1,4 @@
+import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-18';
 import {bellows} from './bellows.js?v=1-18';
 import {gearUp,guardSign} from './keeper.js?v=1-18';
 import {localSky} from './flora.js?v=1-18';
@@ -25,7 +26,7 @@ export async function inspect(g,commit,buzz){
   const dialog=document.querySelector('#inspect');
   const abort=new AbortController(),signal=abort.signal;
   const boxes={body:'Lower deep',expansion:'Upper deep',super:h.parts.super?.depth==='shallow'?'Shallow super':'Honey super'};
-  const s={stage:'closed',layer:'body',subject:null,detail:-1,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,rimTime:0,frozen:false,focusPose:-1,trace:sign(h),hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
+  const s={stage:'closed',layer:'body',subject:null,detail:-1,loadTime:0,loadPlay:false,loadHeld:false,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,rimTime:0,frozen:false,focusPose:-1,trace:sign(h),hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
     pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
   let camera=null,toolsScroll=0,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
     minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(g,h,w),recordFailed=false;
@@ -85,6 +86,7 @@ export async function inspect(g,commit,buzz){
         html+=`<div class="lensBody"><div class="lensParts" role="group" aria-label="Anatomy">${parts.map(([name],i)=>
           act('part'+i,esc(name),s.detail===i?'active':'',`aria-pressed="${s.detail===i}"`)).join('')}</div>`;
         html+=s.detail>=0?`<p class="lensNote" role="status"><strong>${esc(parts[s.detail][0])}</strong> ${esc(parts[s.detail][1])}</p>`:'';
+        if(pollenView(s))html+=loadPanel(s);
         html+='</div>';
       }else html+=`<p><strong>${esc(card.features)}</strong></p>`;
       if(index===6)html+=hint(frame.cup.full?(frame.cup.kind==='Replacement cell'?'A cell among brood can follow sudden queen loss or quiet replacement. Position alone does not settle the reason.':'Developing cells along a crowded lower edge can suggest swarm preparation. Other causes are possible.'):'An empty cup on its own does not predict a swarm.');
@@ -97,7 +99,8 @@ export async function inspect(g,commit,buzz){
     if(s.subject===null||!studyParts(s.subject,cases)[index])return;
     const same=s.detail===index;
     reset();s.detail=same?-1:index;
-    if(!same&&scene.mode!=='Illustrated'){
+    if(pollenView(s))chooseLoad(s,2,scene.mode==='Illustrated');
+    else if(!same&&scene.mode!=='Illustrated'){
       // The underside (especially a mite's legs) needs a different first view.
       const angle=[
         [[.17,.12],[-2.91,.16,.91],[.11,-.6]],
@@ -110,7 +113,8 @@ export async function inspect(g,commit,buzz){
       s.pitch=angle[0];s.yaw=angle[1];s.zoom=angle[2]??(s.subject<3?1.54:1.84);
     }
     refresh();$('[data-key="part'+index+'"]')?.focus({preventScroll:true});
-    $('.lensNote')?.scrollIntoView({block:'nearest'});
+    if(pollenView(s))$('.loadPanel')?.scrollIntoView({block:'start'});
+    else $('.lensNote')?.scrollIntoView({block:'nearest'});
   }
   function refresh(){
     const index=['closed','open','frame'].indexOf(s.stage);
@@ -192,10 +196,10 @@ export async function inspect(g,commit,buzz){
     dirty=true;
   }
   function reset(){
-    Object.assign(s,{rim:false,detail:-1,zoom:1,pitch:0,yaw:0,x:0,y:0});pan=false;dirty=true;
+    Object.assign(s,{rim:false,detail:-1,loadTime:0,loadPlay:false,loadHeld:false,zoom:1,pitch:0,yaw:0,x:0,y:0});pan=false;dirty=true;
   }
   function inform(txt){message=txt;$('#viewNote').textContent=txt}
-  function zoom(n){s.zoom=clamp(n,.7,s.subject!==null?3.2:s.rim?16:6);dirty=true}
+  function zoom(n){s.zoom=clamp(n,.7,pollenView(s)&&scene.mode!=='Illustrated'?7.5:s.subject!==null?3.2:s.rim?16:6);dirty=true}
   function turn(dx,dy){
     if(pan){s.x=clamp(s.x+dx,-canvas.clientWidth,canvas.clientWidth);s.y=clamp(s.y+dy,-canvas.clientHeight,canvas.clientHeight)}
     else{
@@ -221,7 +225,7 @@ export async function inspect(g,commit,buzz){
     if(innerWidth<=720)dialog.scrollTop=0;
   }
   function back(){
-    const id=s.subject;s.detail=-1;s.subject=null;Object.assign(s,camera);pan=camera.pan;
+    const id=s.subject;s.detail=-1;s.subject=null;s.loadPlay=s.loadHeld=false;Object.assign(s,camera);pan=camera.pan;
     message='Returned to the same view.';refresh();$('.visitPanel').scrollTop=toolsScroll;
     const key=isCell(id)?'cell'+(id-9):id===6?'cup':'species'+id;
     $('[data-key="'+key+'"]')?.focus({preventScroll:true});
@@ -306,6 +310,14 @@ export async function inspect(g,commit,buzz){
       return refresh();
     }
     if(key==='cup'&&frame?.cup)return identify(6);
+    if(pollenView(s)&&(key.startsWith('pellet')||key==='playLoad')){
+      const flat=scene.mode==='Illustrated',play=key==='playLoad';
+      if(play)playLoad(s,flat);
+      else if(!chooseLoad(s,Number(key.slice(6)),flat))return;
+      if(!play||s.loadPlay&&!s.loadTime)pan=false;
+      refresh();$('[data-key="'+key+'"]')?.focus({preventScroll:true});
+      $('.loadPanel')?.scrollIntoView({block:'nearest'});return;
+    }
     if(key.startsWith('part')&&s.subject!==null)return focusPart(+key.slice(4));
     if(key.startsWith('age')&&s.subject>=9&&s.subject<12){
       const step=+key.slice(3);if(!studyDays[step])return;
@@ -443,7 +455,7 @@ export async function inspect(g,commit,buzz){
       const k={'+':'in','=':'in','-':'out',r:'reset',f:'flip'}[e.key.toLowerCase()];
       if(k){e.preventDefault();action(k)}
     },{signal});
-    const resize=new ResizeObserver(()=>dirty=true);resize.observe(canvas);
+    const resize=new ResizeObserver(()=>dirty=true);resize.observe(canvas);resize.observe($('.modelStatus'));
     signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   }
   function fallback(){
@@ -483,6 +495,7 @@ export async function inspect(g,commit,buzz){
     request=requestAnimationFrame(draw);
     if(document.hidden||document.getElementById('library')?.open){last=ms;return}
     if(!dirty&&(!s.motion||s.rim&&s.frozen||ms-last<1000/26))return;
+    if(s.loadPlay)stepLoad(s,(ms-last)*.001,$);
     if(s.rim&&s.motion&&!s.frozen){
       s.rimTime=Math.min(rimEnd,s.rimTime+Math.min(.15,Math.max(0,ms-last)*.001));
       if(s.rimTime>=rimEnd){s.frozen=true;refresh()}
@@ -502,8 +515,11 @@ export async function inspect(g,commit,buzz){
       placeGrip(out.grip);
       const mm=s.subject!==null?species[s.subject].scale:(s.zoom>2?10:25);
       const ruler=$('.ruler');ruler.hidden=s.stage!=='frame'&&s.subject===null&&!s.rim;
-      const len=mm*out.scale;ruler.classList.toggle('short',len<55);
-      ruler.style.width=Math.min(145,len)+'px';ruler.textContent=(len>145?(mm*145/len).toFixed(1):mm)+' mm';
+      // Reserve room for the translated renderer name, even on small phones.
+      const cap=Math.min(145,Math.max(60,canvas.clientWidth-$('.modelStatus').offsetWidth-58));
+      const size=out.scale>0&&mm*out.scale>cap?Math.floor(cap/out.scale*10)/10:mm;
+      const len=size*out.scale;ruler.classList.toggle('short',len<55);
+      ruler.style.width=len+'px';ruler.textContent=size+' mm';
       const key=marks.find(p=>p.index===5||p.index===0);
       if(key&&s.subject===null&&!s.probe&&!s.table){
         let target=$('.spot');
@@ -512,7 +528,9 @@ export async function inspect(g,commit,buzz){
         target.style.left=key.x+'px';target.style.top=key.y+'px';
       }else $('.spot')?.remove();
     }catch(e){
-      if(scene.mode!=='Illustrated'){scene.dispose();fallback();bind();dirty=true;inform('Illustrated mode is active. The same frame findings remain available.')}
+      if(scene.mode!=='Illustrated'){scene.dispose();fallback();bind();dirty=true;
+        if(pollenView(s)){s.zoom=1;s.x=s.y=s.yaw=s.pitch=0}
+        inform('Illustrated mode is active. The same frame findings remain available.')}
       else{cancelAnimationFrame(request);inform('View unavailable. Close the visit and try again.')}
     }
   }

@@ -1,6 +1,7 @@
 // Camera-facing area of the landing board in illustrative millimeters.
 // All movement follows an independent animation clock. No visitor here
 // charges a loss, advances a day or writes a real sensor reading.
+import {visibleLoad} from './pollen-watch.js?v=1-18';
 import {clamp,noise} from './core.js?v=1-18';
 import {protectedRush} from './gate-ecology.js?v=1-18';
 const pi=Math.PI,loop=pi*2,fract=x=>x-Math.floor(x);
@@ -40,16 +41,19 @@ export function activity(r,h,t){
   if(visible){
     // Incoming and outbound foragers follow different staggered paths.
     const n=mode==='rush'?15:mode==='circuit'?3:battling?5:hot?6:busy;
+    const lanes=n-Math.floor((n+1)/3);
+    let incoming=0;
     for(let i=0;i<n;i++){
       const k=i*13+1,sign=side(i),inbound=i%3!==1;
-      let u=fract(t*(.18+lot(k,3)*.13)+lot(k,7)),p=inbound?1-u:u;
+      const phase=t*(.18+lot(k,3)*.13)+lot(k,7),u=fract(phase),p=inbound?1-u:u;
+      const load=inbound&&!battling?visibleLoad(r,incoming++ + Math.floor(phase)*lanes):0;
       const x=(lot(k,5)-.5)*(landing-11),offset=sign*(37+lot(k,9)*62);
       const lift=clamp((p-.19)/.81);
       const y=2.45+(outside?Math.max(0,1-p*4)*15:0)+lift*(24+lot(k,15)*56)+Math.sin(lift*9+i*.85)*lift*3;
       const z=(outside?2:-9)+p*(outside?59:70)+lift*17;
       const a=Math.atan2(inbound?-70:70,inbound?offset:-offset);
       const drift=offset*lift*lift+Math.sin(p*10+i*1.3)*p*4;
-      if(outside?p>.012:z>-3||inbound)add(lift||outside&&p<.21?'air':'board',x+drift,y,z,lift?a:inbound?-pi/2:pi/2,t*(lift?55:10)+k,inbound&&i%2===0&&mode!=='struggle');
+      if(outside?p>.012:z>-3||inbound)add(lift||outside&&p<.21?'air':'board',x+drift,y,z,lift?a:inbound?-pi/2:pi/2,t*(lift?55:10)+k,load);
     }
     // A few guards walk at the lip, even on an otherwise calm day.
     const guards=Math.min(landing<30?2:6,busy+1);

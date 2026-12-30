@@ -165,7 +165,7 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       // select the first of multiple buttons without checking its topic.
       const shortcuts=p.locator('main [data-read]:not([data-read=mites])');
       const topics=await shortcuts.evaluateAll(nodes=>nodes.map(e=>e.dataset.read));
-      assert.ok(topics.includes('stores')&&topics.includes('weather')&&topics.includes('sensor')&&topics.includes('coverage')&&topics.includes('protection'));
+      assert.ok(topics.includes('stores')&&topics.includes('weather')&&topics.includes('sensor')&&topics.includes('coverage')&&topics.includes('protection')&&topics.includes('pollen'));
       for(const k of topics){
         const link='main [data-read="'+k+'"]';
         assert.equal(await p.locator(link).count(),1);
@@ -177,7 +177,7 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       if(mobile)await language('es');
       const keys=await book.locator('#readerIndex button[data-topic]').evaluateAll(els=>els.map(e=>e.dataset.topic));
       const urls=new Set();
-      assert.equal(keys.length,23);
+      assert.equal(keys.length,24);
       for(const k of keys){
         await turn(k);await fit();await visibleArt();
         const first=await page.locator('.caseText').innerText();
@@ -192,13 +192,13 @@ run(async({newPage,enter,screen,begin,click,base})=>{
           await center('.caseExample');await shot('example-'+k);
         }
       }
-      assert.equal(urls.size,138);
+      assert.equal(urls.size,147);
       assert.ok(requests.every(url=>url.startsWith(base+'/')));
       await center('.caseSources');await shot('references');
       if(mobile)await language('en');
       await close();
       assert.deepEqual(await record(p),earned);
-      console.log(kind,'• 23 topics, 46 illustrated examples, 138 distinct source links, responsive guide and no off-site requests passed.');
+      console.log(kind,'• 24 topics, 48 illustrated examples, 147 distinct source links, responsive guide and no off-site requests passed.');
     }catch(e){
       await screen(p,kind+'-failed-library');
       // The standalone guide has no game toast. Never mask the failure

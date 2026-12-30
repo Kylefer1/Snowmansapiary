@@ -1,7 +1,9 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {woodGrain,random,sheet} from '../hive-art.js';
+import {articulateWorker} from './worker-legs.js?v=1-18';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
 import {colony} from '../hive-bees.js?v=touch1';
+import {pelletColors} from './pollen-watch.js?v=1-18';
 import {activeGuard} from './gate-ecology.js?v=1-18';
 import {opening,scuffs} from './gate-traffic.js?v=1-18';
 import {antTrail,yellowjacket} from './gate-visitors.js?v=1-18';
@@ -158,8 +160,10 @@ function moving(world,high){
   for(const pack of [walking,flight,hanging]){
     pack.detail(high);world.add(pack.group);
   }
-  const pigment=mat(0xff9219,{roughness:.92});
+  const pigment=mat(0xffffff,{roughness:.92}),tints=pelletColors.map(hex=>hex?new T.Color(hex):null);
   const baskets=repeated(world,new T.SphereGeometry(1,10,6),pigment,48);
+  // Enable instanced colors on first render, including a quiet entrance.
+  baskets.mesh.setColorAt(0,tints[1]);
   const pad=sheet(96,96),ctx=pad.getContext('2d'),g=ctx.createRadialGradient(48,48,3,48,48,47);
   g.addColorStop(0,'#301404a8');g.addColorStop(1,'#33160a00');ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
   const shadow=repeated(world,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
@@ -185,6 +189,7 @@ function moving(world,high){
         const c=Math.cos(a),s=Math.sin(a);
         for(const d of [-1,1]){
           const r=1.74*c-d*3.01*s,u=1.74*s+d*3.01*c;
+          baskets.mesh.setColorAt(baskets.mesh.count,tints[q.load]);
           baskets.add(x+r,y-1.11+(at==='air' ? .29*u : 0),z-u,1.32,.94,.93,0,a);
         }
       }
@@ -193,6 +198,7 @@ function moving(world,high){
     }
     if(f.wasp)shadow.add(f.wasp.x+5,.27,f.wasp.z+1,19,13,1,-Math.PI/2,0,f.wasp.a);
     count(walking,nw);count(flight,na);count(hanging,nb);
+    baskets.mesh.instanceColor.needsUpdate=true;
     baskets.mesh.instanceMatrix.needsUpdate=shadow.mesh.instanceMatrix.needsUpdate=true;
     wasp(f.wasp);ants(f.ants,t);
   };
@@ -233,7 +239,7 @@ export function threeEntrance(canvas,h,high){
     if(display){display.removeFromParent();disposeTree(display)}
     display=group(studies);subject=key;
     if(key==='worker'){
-      const {bee,animate}=largeBeeHD(0);
+      const {bee,animate}=articulateWorker(largeBeeHD(0),high);
       bee.scale.setScalar(13/3.96);display.add(bee);animate(.64);
     }else if(key==='wasp')yellowjacket(display,true)({study:true,x:0,y:0,z:0,a:0,phase:.72});
     else antTrail(display,true)([{x:0,y:0,z:0,a:0}],.28);

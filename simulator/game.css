@@ -506,6 +506,13 @@ form[data-form=levelStand] .actions{margin:0}
 .studyPin:after{content:'';position:absolute;left:50%;top:50%;height:4px;width:4px;border-radius:50%;transform:translate(-50%,-50%);background:#ffe18a;box-shadow:0 0 0 1px #291900de}
 @media(max-width:420px){.lensParts button,.ageStrip button{min-height:44px;font-size:.81rem}}
 
+.loadPanel{border-top:1px solid var(--line);margin-block:16px;scroll-margin-top:9px;padding-top:7px}
+.loadSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:7px;margin:7px 0 10px}
+.loadSteps button,.loadPlay{font-size:.86rem;min-width:0;padding:8px 9px;min-height:45px;overflow-wrap:anywhere;line-height:1.2}
+.loadPlay{width:100%}
+.loadReading{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.loadReading strong{display:block;font-size:.89rem;margin-bottom:4px}
+.loadPanel .lessonLink{margin-bottom:8px}
 .faceReport{margin:0 0 16px;padding:0 12px 10px;border:1px solid var(--line);border-radius:13px;background:var(--cream)}
 .faceReport:not([open]){padding-bottom:0}
 .faceReport summary{font-size:.87rem;padding-block:11px}
@@ -529,6 +536,7 @@ form[data-form=levelStand] .actions{margin:0}
   #inspect .visitHead{padding-right:114px}
   #inspect .visitHead h2{min-height:1.4rem}
 }
+#inspect .modelStatus{max-width:calc(100% - 120px)}
 #inspect .ruler{display:flex;justify-content:center;white-space:nowrap}
 #inspect .ruler.short{justify-content:flex-end}
 #inspect .ruler[hidden]{display:none}

@@ -234,6 +234,15 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='pollen'){
+    g.day=46;g.hours=10;h.honey=540;h.pollen=25;h.adult=adults(24000);h.mites=.55;
+    for(const weather of ['rain','dearth']){
+      g.weather=weather;g.weatherUntil=g.day+3;
+      manage(g,{type:'outside',key:'record'});advance(g,3,false);
+    }
+    g.weather='sun';g.weatherUntil=g.day+3;
+    log(g,'Rain, a dry interval and clear weather. Compare two dated groups in the outside notebook, then record today’s arrivals before opening the hive.',h,'watch');
+  }
   if(key==='keeper'){
     g.day=93;g.hours=10;g.weather='dearth';g.weatherUntil=g.day+6;
     g.difficulty='realistic';g.confidence=66;g.gear.gauntlets=1;

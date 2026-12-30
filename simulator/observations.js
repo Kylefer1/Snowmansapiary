@@ -1,3 +1,4 @@
+import {pollenPlate,pollenScale} from './pollen-plate.js?v=1-18';
 import {rimPlate,lidPlate,spiderPlate} from './jump-plate.js?v=1-18';
 import {cellClue,isCupFace} from './queens.js?v=1-18';
 import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-18';
@@ -87,6 +88,7 @@ export function illustrated(canvas){
           c.beginPath();c.ellipse(d*23,-105,26,37,0,0,Math.PI*2);c.fillStyle='#993729';c.fill();
         }
       }
+      else if(subject===3&&state.detail===3){pollenPlate(c,state.loadTime);pins[3]={x:cx,y:cy,i:3}}
       else if(subject===6||subject>=9)drawSection(c,subject,state.study,!!frame?.cup?.full);
       else {
         flatBee(c,0,0,subject===3?268:290,0,subject===4);
@@ -133,7 +135,7 @@ export function illustrated(canvas){
       else if(state.spider||state.trace==='traces'){c.save();c.translate(-106,36);lidPlate(c,490/fieldWidth,state.trace);c.restore();mark(-106,36,5)}
     }
     c.restore();
-    const unit=subject===3?268/13:subject===4?345/17:subject===8?290/15:
+    const unit=subject===3&&state.detail===3?pollenScale(state.loadTime):subject===3?268/13:subject===4?345/17:subject===8?290/15:
       subject>=9?160/5.3*(state.study===4?.8:1):subject===6?13:subject!==null?414/species[subject].span:490/fieldWidth;
     return {marks:projected,pins,grip,scale:k*(subject===null&&state.rim?.68:unit)};
   }

@@ -1,5 +1,6 @@
 // A distinct illustrated view for tablets, graphics resets and devices
 // without WebGL. It shares the same animal paths and projected hit areas.
+import {pelletColors} from './pollen-watch.js?v=1-18';
 import {drawDiagram} from './gate-plate.js?v=1-18';
 import {noise} from './core.js?v=1-18';
 import {scuffs} from './gate-traffic.js?v=1-18';
@@ -104,7 +105,7 @@ export function flatEntrance(canvas,h){
         line({x:v,y:d*2.6},{x:v+u*.44,y:d*(fly?3.25:4)},dark,.28);
       }
       line({x:-4,y:0},{x:-6.3,y:1.1*d},dark,.24);line({x:-6.3,y:1.1*d},{x:-6.9,y:2*d},dark,.18);
-      if(q.load)ellipse(1.48,d*2.9,1.35,.87,'#f8821b',d*.36);
+      if(q.load)ellipse(1.48,d*2.9,1.35,.87,pelletColors[q.load],d*.36);
     }
     ellipse(2.93,0,3.5,1.84,dark);
     if(!ant){

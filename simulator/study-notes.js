@@ -1,6 +1,7 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
+import {inventory} from './pollen-watch.js?v=1-18';
 import {check,choice,amount,hive,sky} from './core.js?v=1-18';
 
 export const shelves={
@@ -17,6 +18,7 @@ export const index={
   gap:{group:'brood',kind:'visit',title:"When will new eggs appear?"},
   swarm:{group:'door',kind:'gate',title:"Where will the swarm go?"},
   robbing:{group:'door',kind:'gate',title:"Busy entrance or a raid?"},
+  pollen:{group:'door',kind:'loads',title:"What do loaded legs tell us?"},
   dearth:{group:'season',kind:'weather',title:"Flowers with little nectar"},
   water:{group:'door',kind:'gate',title:"A beard of bees in the heat"},
   winter:{group:'season',kind:'sample',title:"The workers that see spring"},
@@ -37,6 +39,7 @@ export const index={
 };
 import {decisions,encounters} from './lid.js?v=1-18';
 const recordBounds={
+  loads:[[0,12],[0,12],[0,12],[0,12],[0,12],[0,5],[0,3]],
   kit:[[0,2],[2,80],[0,1],[0,1],[0,1],[0,3],[0,1],[0,1]],
   coverage:[[1,10],[0,1],[0,2],[0,1728],[0,3000]],
   lid:[[0,3],[0,3],[0,30],[0,30],[0,7],[0,7]],
@@ -93,6 +96,12 @@ export function reference(g,key){
       return r?observed(r,[encounters.indexOf(r.kind),1+decisions.indexOf(r.decision),
         r.bees,r.flies,r.recentBees,r.recentFlies]):null;
     }
+    case 'loads':{
+      const r=h?.wild?.observed.find(x=>x.day<=today&&x.arrivals);
+      if(!r)return null;
+      const {count}=inventory(r.arrivals);
+      return observed(r,[...count,modesById.indexOf(r.mode),traffic.indexOf(r.traffic)]);
+    }
     case 'gate':{
       const r=h?.wild?.observed[0];
       return r?observed(r,[r.temp,r.wind,traffic.indexOf(r.traffic),modesById.indexOf(r.mode)]):null;
@@ -146,7 +155,7 @@ export function verifyPins(g){
     int(r.when,0,r.day);int(r.stand,0,g.serial);
     // Existing jumper pins carry the four values from entrance observations.
     const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
-    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit'].includes(kind);
+    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);
@@ -160,6 +169,11 @@ export function verifyPins(g){
     }
     if(kind==='lid'){
       const f=r.values[5];ok((a!==3||!b)&&c+d<=30&&e+f<=7&&e<=c&&f<=d&&c+d-e-f<=23);
+    }
+    if(kind==='loads'){
+      const total=a+b+c+d+e;
+      const mode=r.values[5],traffic=r.values[6];
+      ok(total<=[0,4,8,12][traffic]&&(!(mode===0||mode===2)||!total));
     }
     if(kind==='kit')ok(!a||c&&d&&!e);
     if(kind==='brand')ok(!c||b);

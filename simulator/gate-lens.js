@@ -1,5 +1,6 @@
 // Optional comparison plates for animals actually visible at a live stand.
 // The anatomy pins use the local axes of the models, in illustrative mm.
+import {positions} from './pellet-poses.js?v=1-18';
 import {studyParts} from './field-lens.js?v=1-18';
 import {esc,button as b,row,tag} from './ui.js?v=1-18';
 export const lenses={
@@ -17,7 +18,7 @@ export const lenses={
     ['Rear segment','The rounded section behind the narrow waist is the gaster. A wingless forager like this is a worker.',-1.39,.18,.56]
   ]},
   worker:{name:'Worker honey bee',length:13,span:24,parts:studyParts(3,[]).map((pair,i)=>{
-    const q=[[-1.32,.23,.637],[-2.238,.767,.393],[1.11,.656,-1.925],[1.046,-.721,1.215],[-.347,.655,.11],[.22+2.045*.58,.097,.51]][i];
+    const q=[[-1.32,.23,.637],[-2.238,.767,.393],[1.11,.656,-1.925],positions(0).pellet,[-.347,.655,.11],[.22+2.045*.58,.097,.51]][i];
     return [...pair,...q.map(x=>x*13/3.96)];
   })}
 };

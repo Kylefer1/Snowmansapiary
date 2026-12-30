@@ -1,3 +1,4 @@
+import {watchLine,incoming} from './pollen-ui.js?v=1-18';
 import {lessonLink} from './reader.js?v=1-18';
 import {fieldControls} from './gate-lens.js?v=1-18';
 import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-18';
@@ -32,7 +33,7 @@ export function traceBook(h,open=false){
   return fold('Landing board • '+v.observed.length,v.observed.map(r=>
     line(stamp(r.day,true)+' • '+r.temp+'°F • '+r.weather,r.signs.map(k=>visitorNames[k]).join(' • ')+
       '<br><small>'+[r.traffic,r.reduced?'Reduced':'Full width',r.guard?'Mouse guard':'',r.screen?'Robbing screen':'',
-        r.water?'Water station':'',r.shade?'Shade cloth':''].filter(Boolean).join(' • ')+'</small>')).join(''),open);
+        r.water?'Water station':'',r.shade?'Shade cloth':''].filter(Boolean).join(' • ')+'</small>'+watchLine(r))).join(''),open);
 }
 function yardTools(g,h){
   const v=h.wild;
@@ -116,5 +117,5 @@ export function setObservation(parent,report,selected,h){
     b('outside',same?'Saved in journal':'Record observation','record','primary',same?'disabled':'');
   parent.innerHTML=`<div class="gateIntro">${tag(report.example?'Practice view':'Current entrance',report.example?'warn':'')}${result}</div>
     <div class="gateSigns">${report.signs.map((k,i)=>signButton(k,k===selected,i)).join('')}</div>
-    <article class="reading">${selected==='bird'?birdCard:''}<h3>${esc(title)}</h3><p>${esc(copy)}</p>${lessonLink(selected==='fan'?'water':selected==='spider'?'spider':'robbing')}</article>${fieldControls(report,selected)}`;
+    <article class="reading">${selected==='bird'?birdCard:''}<h3>${esc(title)}</h3><p>${esc(copy)}</p>${lessonLink(selected==='fan'?'water':selected==='spider'?'spider':'robbing')}</article>${fieldControls(report,selected)}${incoming(report)}`;
 }

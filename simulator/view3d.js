@@ -1,5 +1,6 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {colony,largeBee} from '../hive-bees.js?v=touch1';
+import {articulateWorker} from './worker-legs.js?v=1-18';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
 import {waxField} from './wax-field.js?v=1-18';
 import {crowdLimit,onComb} from './frame-motion.js?v=1-18';
@@ -209,6 +210,7 @@ export function threeView(canvas,h,high){
         m.material=surface;
       }
     }
+    if(!n)articulateWorker(body,high);
     return macroBees[n]=body;
   }
   for(let i=0;i<3;i++){
@@ -410,7 +412,15 @@ export function threeView(canvas,h,high){
       if(cup.visible)marks.push({pos:V(),base:cup,index:6});
       for(const p of data.pests)marks.push({pos:V((p.site.x-.5)*W,(.5-p.site.y)*H,.107),base:face,index:p.index});
     }
-    if(inLab&&macroBee)macroBee.animate?.(t);
+    if(inLab&&macroBee){
+      if(s.subject===3){
+        const lesson=s.detail===3;
+        if(lesson)macroBee.bee.rotation.set(0,0,0);
+        else macroBee.bee.rotation.set(.24,-.3,0);
+        macroBee.pose(lesson?s.loadTime:0,lesson);
+      }
+      macroBee.animate?.(t);
+    }
     if(s.subject===7)flyStudy.flap(t*6);
     if(prey)prey.bee.visible=false;
     groundShade.visible=visitor.root.visible=thread.visible=false;

@@ -8,6 +8,15 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  hindAtlas:["USDA • Hind leg and pollen press","https://www.ars.usda.gov/ARSUserFiles/20220500/AtlasoftheHoneybee.pdf#page=128","agency"],
+  corbicula:["Pollen baskets in worker bees","https://pmc.ncbi.nlm.nih.gov/articles/PMC3917345/","study"],
+  peel:["A filmed pellet removal study","https://hu.gatech.edu/wp-content/uploads/2021/09/Hu21-pollen.pdf","study"],
+  unload:["Hive video • See films S12 and S13","https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0247323","study"],
+  pollenColor:["Plant identity and load color","https://pmc.ncbi.nlm.nih.gov/articles/PMC10083439/","study"],
+  pollenNeed:["Foragers, stores and open brood","https://pubmed.ncbi.nlm.nih.gov/10640370/","study"],
+  resin:["Foragers also transport resin","https://pmc.ncbi.nlm.nih.gov/articles/PMC6364881/","study"],
+  arrivals:["Incoming workers and weather in Ireland","https://pmc.ncbi.nlm.nih.gov/articles/PMC10038957/","study"],
+  protein:["Florida • How pollen supports a colony","https://ask.ifas.ufl.edu/publication/in868","guide"],
   antennal:["Antenna response to alarm odors","https://experts.illinois.edu/en/publications/alarm-pheromone-perception-in-honey-bees-is-decreased-by-smoke-hy/","study"],
   groups:["Smoke and a group response","https://www.nature.com/articles/s41598-019-51223-8","study"],
   anatomy:["Worker sting anatomy","https://pmc.ncbi.nlm.nih.gov/articles/PMC10359947/","study"],
@@ -344,6 +353,42 @@ export const topics={
         "Probing and fighting",
         "Workers struggle at the opening and others probe the box seams. A nearby feeder has leaked during a dearth.",
         "Robbing is plausible. In the game compare cleanup and protection with leaving an exposed source. Follow worker losses and food over several days."
+      ]
+    ]
+  },
+  "pollen": {
+    "tags": "entrance legs tibia hind basket corbicula pollen pellet pack brush rake press unloading color forage flight food brood pollen resin puerta pata tibia corbícula carga polen cepillo prensa descarga color alimento vuelo cría propóleo resina",
+    "refs": [
+      "hindAtlas",
+      "corbicula",
+      "peel",
+      "unload",
+      "pollenColor",
+      "pollenNeed",
+      "resin",
+      "arrivals",
+      "protein"
+    ],
+    "adjacent": [
+      "brood",
+      "dearth",
+      "water"
+    ],
+    "signal": "Two workers arrive with yellow lumps. One disappears behind a guard. Several show no obvious load. What did the colony gain?",
+    "read": "A worker sweeps pollen into brushes on her hind feet. A rake on the opposite leg transfers it to a press. The joint packs pollen onto the shallow outer basket. Back at the comb, a middle leg peels the pellet off. Workers then push pollen deeper into the cell.",
+    "limit": "A yellow load is consistent with pollen. Different plants can give similar colors. A basket can also carry resin. Nectar and water travel inside the bee. A short watch cannot establish a flower species, queen status or food reserves.",
+    "compare": "Count the approaches with a clear view of the legs. Keep blocked views separate. Compare another flight day, the local bloom and dated frame observations. Young brood and stored pollen both influence how much pollen a colony seeks.",
+    "model": "The leg shapes and sequence follow published observations. The opened cell, simultaneous strokes and timing simplify the motion. The game chooses a small group of arrivals using local flight, bloom and colony demand. The pictures carry no extra food.",
+    "choices": [
+      [
+        "At the door",
+        "Four workers approach. Two have gold loads, one is obscured and one has no obvious load.",
+        "You could judge three approaches and saw two loaded workers. The fourth gave no clear view. The color does not identify the flower."
+      ],
+      [
+        "Inside the cell",
+        "A worker braces at the rim. A pellet has left one leg. Another worker can pack the load into the cell.",
+        "The outside basket, inside brush and pollen press have different jobs. A pellet arriving at the entrance has yet to become stored food for the colony."
       ]
     ]
   },

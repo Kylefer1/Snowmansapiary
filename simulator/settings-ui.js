@@ -1,9 +1,9 @@
-import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-5';
-import {hive,stamp,date,dollars} from './core.js?v=1-5';
-import {brood,workers} from './colony.js?v=1-5';
-import {SLOTS} from './vault.js?v=1-5';
-import {siteTitles,hiveTitles} from './yard-ui.js?v=1-5';
-import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-5';
+import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-6';
+import {hive,stamp,date,dollars} from './core.js?v=1-6';
+import {brood,workers} from './colony.js?v=1-6';
+import {SLOTS} from './vault.js?v=1-6';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=1-6';
+import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-6';
 export const pretty=slot=>slot==='developer'?'Developer save':'Campaign '+slot.at(-1);
 const dev=(k,txt,v='',kind='')=>b('developer',txt,k,kind,`data-value="${esc(v)}"`);
 const mapTitles=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,v.name||v.title]));

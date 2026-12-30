@@ -1,8 +1,8 @@
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
 // to the existing worker and food accounts, with no harvest credit.
-import {FEEDERS} from './data.js?v=1-5';
-import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-5';
+import {FEEDERS} from './data.js?v=1-6';
+import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-6';
 
 export const visitorNames={
   worker:'Returning worker',circuit:'Orientation flights',rush:'Nectar traffic',

@@ -1,9 +1,9 @@
-import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-5';
-import {settlement} from './ground.js?v=1-5';
-import {drainDay} from './extraction.js?v=1-5';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-5';
-import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js?v=1-5';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-5';
+import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-6';
+import {settlement} from './ground.js?v=1-6';
+import {drainDay} from './extraction.js?v=1-6';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-6';
+import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js?v=1-6';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-6';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);

@@ -1,15 +1,15 @@
-import {outsideModes,visitorNames} from './gate-ecology.js?v=1-5';
-import {faultDay} from './counter-service.js?v=1-5';
-import {checkWork} from './visit-work.js?v=1-5';
-import {validateReport} from './face-log.js?v=1-5';
-import {buyers,freight} from './buyers.js?v=1-5';
-import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-5';
-import {methods} from './extraction.js?v=1-5';
-import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-5';
-import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-5';
-import {check,amount,choice,label,sum} from './core.js?v=1-5';
-import {fresh} from './engine.js?v=1-5';
-import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-5';
+import {outsideModes,visitorNames} from './gate-ecology.js?v=1-6';
+import {faultDay} from './counter-service.js?v=1-6';
+import {checkWork} from './visit-work.js?v=1-6';
+import {validateReport} from './face-log.js?v=1-6';
+import {buyers,freight} from './buyers.js?v=1-6';
+import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-6';
+import {methods} from './extraction.js?v=1-6';
+import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-6';
+import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-6';
+import {check,amount,choice,label,sum} from './core.js?v=1-6';
+import {fresh} from './engine.js?v=1-6';
+import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-6';
 
 export const DB='snowmans-apiary.simulator.v1';
 export const SLOTS=['campaign-1','campaign-2','campaign-3','developer'];

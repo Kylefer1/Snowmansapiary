@@ -1,15 +1,15 @@
-import {exteriorValue} from './gate-ecology.js?v=1-5';
+import {exteriorValue} from './gate-ecology.js?v=1-6';
 import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookValue,retailDay,retailShift,
-  claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-5';
-import {receivable,runDeliveries} from './buyers.js?v=1-5';
-import {resetGround,setLevel} from './ground.js?v=1-5';
-import {drainResale} from './extraction.js?v=1-5';
-import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-5';
-import {acceptedOz} from './lots.js?v=1-5';
-import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-5';
-import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-5';
-import {attend} from './apiary.js?v=1-5';
-import {jarOz,jarCount} from './honey.js?v=1-5';
+  claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-6';
+import {receivable,runDeliveries} from './buyers.js?v=1-6';
+import {resetGround,setLevel} from './ground.js?v=1-6';
+import {drainResale} from './extraction.js?v=1-6';
+import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-6';
+import {acceptedOz} from './lots.js?v=1-6';
+import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-6';
+import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-6';
+import {attend} from './apiary.js?v=1-6';
+import {jarOz,jarCount} from './honey.js?v=1-6';
 
 export const conflict=name=>/clover bend|prairie sun|blue creek/i.test(name);
 export const slug=g=>g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'my-yard';

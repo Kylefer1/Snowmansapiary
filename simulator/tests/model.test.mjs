@@ -1,3 +1,7 @@
+import {cross,pitch} from '../ground.js';
+import {harvestPlan,drainReason,installReason} from '../extraction.js';
+import {partPlan,defective,partGate,fitIssues,superRoom} from '../woodware.js';
+import {room,capacity} from '../colony.js';
 import {monthPlan} from '../calendar.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -490,7 +494,7 @@ test('Scheduled loan principal, interest, due dates and final payment reconcile 
   assert.equal(g.loan,null);check(g);
 });
 
-test('Earn a staffed shop, credit and a fresh business from a normal $400 yard',()=>{
+function earnedCounter(){
   const g=begin({seed:6,key:'patched',name:'Prairie Row'});act(g,'openShop');
   for(let d=0;d<185;d++){
     if(d===10&&g.cash>=7500)care(g,'provision');
@@ -507,6 +511,10 @@ test('Earn a staffed shop, credit and a fresh business from a normal $400 yard',
     }
     advance(g,1,false);if(d%30===0)check(g);
   }
+  return g;
+}
+test('Earn a staffed shop, credit and a fresh business from a normal $400 yard',()=>{
+  const g=earnedCounter();
   assert.ok(g.staff.count===1&&g.shop.sales>700&&g.income>g.expenses);
   assert.ok(g.loan?.balance>0&&!g.loan.missed);assert.equal(g.marketSales,0);
   assert.equal(g.ledger.filter(t=>t.type==='developer').length,0);
@@ -653,4 +661,217 @@ test('Workshop reserves incoming capacity and a lab unlock cannot create a phant
   for(const extra of [{departed:-1},{outsideDeparted:1},{departed:2,outsideDeparted:3}]){
     assert.throws(()=>validate({...g,...extra}));
   }
+});
+
+const shallow={key:'super',vendor:'coop',width:8,depth:'shallow',wood:'cypress',foundation:'guide',finish:true,qty:3};
+test('The parts bench bills freight once, checks every joint, recovers defects and protects filled supers',()=>{
+  const g=begin({key:'patched',seed:2}),h=hive(g);
+  const plan=partPlan({...shallow,type:'orderPart'},g);
+  assert.equal(plan.cost,10406);assert.equal(plan.spec.unit,3352);
+  const earlier=copy(g);act(g,'orderPart',shallow);
+  assert.equal(g.cash,3494);assert.equal(g.orders.length,1);check(g);
+  const invalid=copy(g);invalid.orders[0].unit+=100;assert.throws(()=>validate(invalid));
+  const next=decode(encode(g));advance(g,2);advance(next,2);assert.deepEqual(g,next);
+  assert.equal(g.orders.length,0);
+  const [p,bad,other]=g.spares;
+  assert.deepEqual(g.spares.map(defective),[false,true,false]);
+  assert.equal(bad.condition,100);assert.equal(bad.gap,93);
+  assert.throws(()=>transition(g,{type:'part',key:'return',id:p.id}),/defective/);
+  act(g,'part',{key:'return',id:bad.id});assert.equal(g.cash,6846);
+  assert.equal(earlier.cash-g.cash,3352*2+350);assert.equal(g.income,0);
+  assert.throws(()=>transition(g,{type:'part',key:'return',id:bad.id}),/No such/);
+  const before=room(h);
+  act(g,'part',{key:'install',id:p.id});
+  assert.equal(g.spares.length,1);assert.equal(h.parts.super.depth,'shallow');
+  assert.equal(h.parts.super.drawn,8);assert.equal(h.parts.super.age,0);assert.equal(g.hours,9);
+  assert.equal(g.log.filter(x=>/fitted. Condition/.test(x.text)).length,1);
+  assert.ok(room(h)>before);const fitted=room(h);
+  advance(g,28,false);assert.equal(h.parts.super.age,28);assert.equal(h.parts.super.drawn,62);assert.ok(room(h)>fitted);
+  assert.ok(h.crop>0&&h.crop<=superRoom(h));assert.ok(h.parts.super.finish<100);
+  assert.throws(()=>transition(g,{type:'part',key:'install',id:other.id}),/still holds/);
+  assert.equal(g.spares.length,1);assert.equal(g.harvested,0);check(g);
+  assert.throws(()=>transition(g,{type:'care',key:'refinish'}),/No unfinished/);
+  advance(g,7,false);assert.ok(h.parts.super.finish<95);
+  care(g,'refinish');assert.equal(h.parts.super.finish,100);assert.equal(g.cash,6196);check(g);
+});
+test('A storm delays freight once. Original orders from the first beta keep their paid terms.',()=>{
+  const g=begin({seed:21,key:'patched'});act(g,'orderPart',shallow);
+  const prior=copy(g),old=prior.orders[0];
+  for(const k of ['unit','wood','finish','depth','foundation'])delete old[k];
+  prior.version=2;const saved=decode(JSON.stringify(prior));
+  const cash=g.cash;advance(g,2,false);advance(saved,2,false);
+  assert.equal(g.orders[0].late,true);assert.equal(g.orders[0].due,3);assert.equal(g.spares.length,0);assert.equal(g.cash,cash);
+  assert.equal(saved.version,3);assert.equal(saved.spares.length,3);
+  assert.equal(saved.spares[0].depth,'medium');assert.equal(saved.spares[0].paid,3800);assert.equal(saved.spares[0].drawn,undefined);
+  const restored=decode(encode(g));advance(restored,3,false);advance(g,3,false);assert.deepEqual(g,restored);
+  assert.equal(g.cash,cash);assert.equal(g.orders.length,0);assert.equal(g.spares.length,3);check(g);
+});
+test('Workshop fit, deferred comb growth, incompatible depths, rework and warranty gates survive reload',()=>{
+  const g=begin({seed:2,key:'patched'});
+  act(g,'orderPart',shallow);advance(g,2,false);const h=hive(g),bad=g.spares[1];
+  const refit=copy(g);act(refit,'part',{key:'refit',id:bad.id});
+  assert.equal(refit.cash,g.cash-275);assert.equal(refit.hours,9);assert.equal(refit.spares[1].gap,75);
+  assert.equal(refit.spares[1].returnBy,-1);assert.throws(()=>transition(refit,{type:'part',key:'return',id:bad.id}),/defective/);check(refit);
+  const wrong={...bad,depth:'deep'};
+  assert.match(partGate(h,wrong,0),/mismatch/);
+  for(const o of [{depth:'deep'},{gap:180},{drawn:110},{wood:'rubber'},{foundation:'unknown'}]){
+    const broken=copy(g);Object.assign(broken.spares[1],o);assert.throws(()=>validate(broken));
+  }
+  act(g,'part',{id:bad.id,key:'install'});assert.equal(fitIssues(h).wide,1);
+  const dry=sandbox(g,now);
+  dev(dry,'weather','dearth',{days:14});const age=h.parts.super.drawn;
+  advance(dry,10,false);assert.equal(hive(dry).parts.super.drawn,age);
+  advance(g,20,false);assert.ok(h.parts.super.bridge>0);assert.ok(h.parts.super.drawn>age);
+  care(g,'square');assert.equal(h.parts.super.gap,75);assert.equal(fitIssues(h).sticky,0);check(g);
+  const build=begin();act(build,'build',{key:'expansion',wood:'pine',width:10,foundation:'wax',finish:true});
+  assert.equal(build.hours,2);assert.equal(build.cash,7900-2304);
+  const c=hive(build),oldFood=c.honey,target=capacity(c);act(build,'part',{key:'install',id:build.spares[0].id});
+  assert.ok(capacity(c)>target);assert.equal(c.honey,oldFood);assert.equal(c.parts.expansion.drawn,46);check(build);
+  c.feed=80;c.feeder='top';assert.throws(()=>transition(build,{type:'feeder',key:'open'}),/cannot hold/);
+});
+
+test('Five eight-pound extraction runs charge once, reconcile wax, strain, time, comb and leakage',()=>{
+  const cases=[['club',744,2,2,0],['hand',177,3,2,0],['press',351,4,6,0],['powered',248,1,2,0],['drain',165,1,0,12]];
+  for(const [method,fee,work,wax,spill] of cases){
+    const g=scenario('harvest',now),h=hive(g);
+    if(method==='powered')g.gear.extractor=1;
+    const old=copy(g),q=harvestPlan(g,h,method,8);
+    assert.equal(q.fee,fee);assert.equal(q.spill,spill);assert.deepEqual(g,old);
+    act(g,'harvest',{qty:8,method});
+    assert.equal(g.ledger.length,old.ledger.length+1);assert.equal(g.cash,old.cash-fee);
+    assert.equal(g.lastExtraction.transaction,g.ledger[0].id);
+    assert.equal(g.bulk,128-spill);assert.equal(g.discarded,spill);assert.equal(g.harvested,128);
+    assert.equal(g.bulkCost,fee);assert.equal(g.wax,wax);assert.equal(g.hours,old.hours-work);
+    assert.equal(h.honey,old.hives[0].honey-128);assert.equal(h.crop,old.hives[0].crop-128);
+    assert.equal(h.parts.super.drawn,method==='press'?87:undefined);check(g);
+    for(const change of [{fee:1},{net:5},{transaction:0},{work:7}]){
+      const fault=copy(g);Object.assign(fault.lastExtraction,change);assert.throws(()=>validate(fault));
+    }
+    if(method==='drain'){
+      assert.equal(h.drain.spilled,12);assert.equal(h.drain.runs,7);assert.equal(h.spill,.42);
+      const after=encode(g);
+      assert.throws(()=>transition(g,{type:'harvest',method,qty:1}),/Clean/);
+      assert.equal(encode(g),after);
+      act(g,'drain',{key:'clean'});assert.match(drainReason(g,h),/servicing/);
+      act(g,'drain',{key:'restore'});assert.equal(h.drain.wear,100);assert.equal(h.drain.grain,28);
+      assert.equal(harvestPlan(g,h,method,4).spill,0);check(g);
+    }
+    dev(g,'inventory',0,{wax:0,spares:1});assert.equal(g.lastExtraction,undefined);check(g);
+  }
+});
+test('Collector acceptance depends on the flow and cannot bypass a visit, holds, weather, grain or the reserve',()=>{
+  const g=scenario('spring',now);dev(g,'cash',50000);
+  const h=hive(g);assert.match(installReason(h),/excluder/);
+  care(g,'excluder');act(g,'drain',{key:'fit'});assert.equal(g.cash,10300);assert.equal(g.hours,2);
+  const dry=copy(g);dev(dry,'weather','dearth',{days:31});advance(dry,28,false);
+  assert.equal(hive(dry).drain.acceptance,0);advance(g,28,false);assert.equal(h.drain.acceptance,93);
+  assert.throws(()=>transition(g,{type:'harvest',method:'drain',qty:1}),/Inspect/);
+  visit(g);h.hold=3;
+  assert.throws(()=>transition(g,{type:'harvest',method:'drain',qty:1}),/hold/);
+  h.hold=0;const smaller=copy(g);hive(smaller).honey=400;
+  assert.throws(()=>transition(smaller,{type:'harvest',method:'drain',qty:1}),/winter/);
+  for(const weather of ['freeze','rain','wind']){
+    const wet=copy(g);dev(wet,'weather',weather,{days:3});
+    assert.throws(()=>transition(wet,{type:'harvest',method:'drain',qty:1,accept:true}),/conditions/);
+  }
+  h.drain.grain=76;assert.match(drainReason(g,h),/Granulation/);
+  const present=h.honey,stock=h.crop;
+  act(g,'drain',{key:'remove'});assert.equal(h.honey,present);assert.equal(h.crop,stock);assert.equal(g.cash,10300+14630);
+  assert.throws(()=>transition(g,{type:'drain',key:'remove'}),/No module/);
+  assert.throws(()=>transition(g,{type:'drain',key:'fit'}),/free of crop/);check(g);
+});
+test('Conventional harvest still works after granulation and a pressed super needs new comb',()=>{
+  const g=scenario('harvest',now),h=hive(g);
+  h.drain.grain=100;
+  assert.throws(()=>transition(g,{type:'harvest',method:'drain',qty:8}),/Granulation/);
+  const cold=copy(g);
+  act(g,'harvest',{method:'press',qty:8});act(g,'advance',{days:1});
+  act(g,'harvest',{method:'press',qty:8});assert.ok(h.parts.super.drawn<83);
+  assert.match(drainReason(g,h),/rebuilt/);
+  const then=h.parts.super.drawn;advance(g,10,false);assert.ok(h.parts.super.drawn>then);check(g);
+  act(cold,'harvest',{method:'hand',qty:8});assert.equal(cold.bulk,128);assert.equal(cold.quality,98);
+  assert.equal(hive(cold).drain.grain,100);check(cold);
+  const solo=begin();assert.throws(()=>transition(solo,{type:'harvest',method:'powered',qty:1}),/Buy or fit/);
+});
+
+test('Five annual statements, paid-off debt and a compacted shop ledger match monthly reloads',()=>{
+  const g=earnedCounter();let replay=decode(encode(g));
+  for(let t=0;t<60;t++){
+    advance(g,30,false);advance(replay,30,false);
+    replay=decode(encode(replay));
+  }
+  assert.deepEqual(g,replay);assert.equal(g.annual.length,5);
+  assert.ok(g.annual.every(year=>year.operating>0));
+  assert.equal(g.loan,null);assert.equal(g.staff.arrears,0);
+  assert.ok(g.shop.sales>10000&&g.shop.plans[0].orders>100);
+  assert.ok(g.ledgerCarry.sales>0&&g.ledgerCarry.expenses>0);
+  assert.equal(g.ledger.length,850);
+  assert.equal(g.cash,g.broughtForward+sum(g.ledger.map(x=>x.cents)));
+  assert.equal(g.income,g.ledgerCarry.sales+sum(g.ledger.filter(x=>x.type==='sales').map(x=>x.cents)));
+  assert.equal(g.expenses,g.ledgerCarry.expenses-sum(g.ledger.filter(x=>x.type==='expense').map(x=>x.cents)));
+  console.log('Five closed years • units',g.shop.sales,'balance',g.cash,'income',g.income,'expenses',g.expenses,'cents');
+});
+test('An unmanaged 201-colony operation faces losses, unpaid bills and a bounded save across two winters',()=>{
+  let g=scenario('commercial',now);const h0=g.hives.length;
+  assert.equal(h0,201);
+  for(let m=1;m<=26;m++){
+    advance(g,28,false);g=decode(encode(g),'developer');
+    if(m===13)assert.ok(active(g).length>0&&active(g).length<h0);
+  }
+  assert.equal(g.hives.length,h0);assert.ok(g.staff.arrears>0&&g.sites.some(x=>x.arrears>0));
+  assert.ok(g.hives.some(x=>x.dead&&x.notes.length>0));
+  assert.ok(encode(g).length<2000000);
+});
+test('Lot work has a real day-one price. Rain and runoff differ on identical wet plots',()=>{
+  const base=begin({plot:0}),leveled=begin({plot:0,prep:'level'}),protectedLot=begin({plot:0,prep:'drains'});
+  assert.deepEqual([base.cash,base.hours,leveled.cash,leveled.hours,protectedLot.cash,protectedLot.hours],[7900,6,7600,4,6200,1]);
+  assert.equal(protectedLot.expenses,1700);
+  assert.equal(base.expenses,0);
+  assert.equal(protectedLot.sites[0].improved.gravel,1);
+  assert.throws(()=>transition(protectedLot,{type:'improve',key:'gravel'}),/completed/);
+  const empty=fresh({seed:713},now),old=copy(empty);
+  assert.throws(()=>transition(empty,{type:'start',name:'Out of reach',key:'prime',stand:'metal',plot:2,prep:'drains'}),/more/);
+  assert.deepEqual(empty,old);
+  for(const g of [base,leveled,protectedLot]){
+    g.lab=true;dev(g,'weather','rain',{days:28});advance(g,8,false);check(g);
+  }
+  const [wet,damp,dry]=[base,leveled,protectedLot].map(hive);
+  assert.ok(wet.tilt>2.9&&damp.tilt<1&&dry.tilt<.06);
+  assert.ok(wet.wear<dry.wear&&wet.puddle>1&&dry.puddle===0);
+  assert.ok(wet.damp>damp.damp);
+  assert.ok(base.log.some(r=>r.text.includes('collecting by the feet')));
+});
+test('Signed slopes persist through manual adjustments, travel and changing foundations. Occupied stands stay put',()=>{
+  const g=begin(),h=hive(g);
+  const bees=workers(h),stores=food(h);
+  act(g,'shift',{key:'0'});assert.equal(g.cash,7100);assert.equal(g.hours,3);
+  assert.equal(cross(h),-1.8);assert.equal(pitch(h),-1.1);
+  assert.equal(workers(h),bees);assert.equal(food(h),stores);
+  assert.throws(()=>transition(g,{type:'shift',key:0}),/occupied/);
+  assert.throws(()=>transition(g,{type:'levelStand',cross:-121,pitch:5}),/whole number/);
+  act(g,'levelStand',{cross:-3,pitch:5});
+  assert.deepEqual([g.cash,g.hours,cross(h),pitch(h)],[6800,1,-.3,.5]);
+  assert.throws(()=>transition(g,{type:'levelStand',cross:-3,pitch:5}),/already/);
+  advance(g,1);act(g,'stand',{key:'timber'});assert.equal(cross(h),.28);assert.equal(pitch(h),.5);
+  check(g);
+  for(const [key,v]of [['downhill',4],['puddle',20],['pitch',6.1]]){
+    const bad=copy(g);hive(bad)[key]=v;assert.throws(()=>validate(bad));
+  }
+  const extra=begin();cash(extra,28900,'Test fixture','capital');act(extra,'buy',{key:'spare'});act(extra,'nuc');
+  assert.throws(()=>transition(extra,{type:'shift',key:1}),/occupied/);
+});
+test('Seeded short gusts affect exposed sites. Straps, shelter and the flight screen change the result',()=>{
+  const exposed=begin({plot:3}),sheltered=begin({plot:1}),screen=copy(exposed),strapped=copy(exposed);
+  act(screen,'improve',{key:'hedge'});
+  hive(strapped).parts.strap={width:10,condition:99,depth:'strap',age:0};
+  for(const g of [exposed,sheltered,screen,strapped]){
+    g.day=68;assert.ok(sky(g,69).gust>=32);advance(g,1);
+  }
+  assert.ok(hive(exposed).tilt>hive(screen).tilt+.3);
+  assert.ok(exposed.log.some(x=>x.text.includes('mph gust')));
+  assert.equal(hive(screen).tilt,hive(strapped).tilt);
+  assert.ok(hive(sheltered).tilt<.7);
+  assert.equal(screen.log.filter(x=>x.text.includes('mph gust')).length,0);
+  const a=copy(strapped);a.lab=true;dev(a,'weather','wind',{days:1});
+  assert.equal(sky(a).gust,41);
 });

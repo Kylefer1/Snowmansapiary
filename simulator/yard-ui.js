@@ -1,12 +1,14 @@
-import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js';
-import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,clamp,sum,countLabel} from './core.js';
-import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js';
-import {planner,recentReport} from './calendar.js';
-import {offerPrice} from './apiary.js';
-import {trendView} from './trends.js';
-import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js';
-import {allJars} from './honey.js';
-import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=lang1';
+import {PREP} from './ground.js?v=1-2';
+import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-2';
+import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-2';
+import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-2';
+import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-2';
+import {planner,recentReport} from './calendar.js?v=1-2';
+import {offerPrice} from './apiary.js?v=1-2';
+import {trendView} from './trends.js?v=1-2';
+import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-2';
+import {allJars} from './honey.js?v=1-2';
+import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-2';
 
 export const siteTitles=g=>Object.fromEntries(g.sites.map(l=>[l.key,SITES[l.key].name]));
 export const hiveTitles=g=>Object.fromEntries(g.hives.filter(h=>h.site===g.location).map(h=>[h.id,h.name+(h.dead?' • lost':'')]));
@@ -15,14 +17,16 @@ export function landscape(g,u){
   return `<div class="landscape ${!g.started?'preview':''}"><canvas id="yard" aria-label="Painted Kansas apiary with hives, surrounding fields, a road, wildflowers, trees and nearby houses."></canvas><div id="stands"></div>
     <div class="sceneLabel">${icon('pin',16)}${g.started?SITES[g.location].name:'Liberal, Kansas'} <i></i> ${season(g.started?g.day:u.intro?u.firstDay||0:0)}</div>
     ${!g.started?`<div class="sceneTitle"><small>Snowman’s Apiary</small><h1 translate="no" data-player-copy>Beekeeping<br>Simulator<span>.</span></h1></div>
-      <span class="previewNote">${u.intro===2?'Stand preview • '+PLOTS[u.plot][0]:'Southwest Kansas • Your future backyard'}</span>`:
+      <span class="previewNote">${u.intro===2?'Stand preview • '+STANDS[u.stand].name:'Southwest Kansas • Your future backyard'}</span>`:
     `<div class="skyLabel">${weatherIcon(w.name)}<strong>${w.temp}°F</strong>${w.name}</div>
     <span class="previewNote">${playerCopy(g.name)} <i></i> ${countAt(g,g.location)} of ${SITES[g.location].cap} stands</span>`}
   </div>`;
 }
 export function startView(g,u){
   const d=PROFILES[u.difficulty],offer=OFFERS[u.offer];
-  const total=offerPrice({...g,difficulty:u.difficulty},u.offer,u.refit)+STANDS[u.stand].cents;
+  const prep=PREP[u.prep],stand=STANDS[u.stand];
+  const total=offerPrice({...g,difficulty:u.difficulty},u.offer,u.refit)+stand.cents+prep.price;
+  const effort=2+stand.hours+prep.hours;
   const welcome=`<div class="introTop">${tag('New campaign')}<span class="wallet">${icon('cash')} ${dollars(g.cash)}</span></div>
     <h2>${g.endowment?'Begin another chapter.':'Start with $400.'}</h2>
     <p>${g.endowment?'Your buyout proceeds can fund a new yard.':'Your own backyard, one used hive and a promise. From here on, the bees and the business pay their way.'}</p>
@@ -51,21 +55,22 @@ export function startView(g,u){
   const setup=`<div class="introTop">${b('introBack',icon('back')+' Offers','1','plain')}${tag(offer.name)}</div>
     ${lead('Home lot • four stands','Choose your spot','The wind comes from the west. Keep access clear and watch how the ground settles.')}
     <form data-form="purchase">
-    ${select('plot','Location on the lawn',Object.fromEntries(PLOTS.map((p,i)=>[i,p[0]])),u.plot)}
-    ${hint(PLOTS[u.plot][1]+' • '+PLOTS[u.plot][2]+'° initial cross-slope.')}
+    ${survey(u)}
     <fieldset><legend>Foundation</legend><div class="offers">${Object.entries(STANDS).map(([k,o])=>`<button type="button" data-action="stand" data-key="${k}" aria-pressed="${u.stand===k}" class="offer ${u.stand===k?'picked':''}"><span>${o.name}<small>${o.hours} h • ${({ground:'Moisture and contact risk',blocks:'Heavy, broad ant access',timber:'Elevated, weathers slowly',metal:'Narrow feet, adjustable'})[k]}</small></span><strong>${dollars(o.cents)}</strong></button>`).join('')}</div></fieldset>
-    ${list([['Kit + stand',dollars(total)],['Cash left',dollars(g.cash-total)]])}
-    ${submit('Buy & settle the hive '+icon('arrow'),'wide primary big')}
+    ${preparation(u)}
+    ${list([['Setup time',effort+' of '+g.hours+' h'],['Hours left',g.hours-effort+' h'],['Kit, base & prep',dollars(total)],['Cash left',dollars(g.cash-total)]])}
+    ${total>g.cash?hint('Choose a different kit, base or ground plan to save '+dollars(total-g.cash)+'.',true):submit('Buy & settle the hive '+icon('arrow'),'wide primary big')}
     </form>`;
   return `<div class="intro">${landscape(g,u)}<div class="startPane">${[welcome,sale,setup][u.intro]}</div></div>`;
 }
 export function calendar(g,u){
-  const w=sky(g),next=marketIn(g.day),flowers=w.blooms;
+  const w=sky(g),next=marketIn(g.day),flowers=w.blooms,week=forecast(g),gusts=week.find(p=>p.gust>=32);
   return `<section class="calendar"><div class="sectionHead"><h3>Seven-day outlook</h3>${tag(next===1?'Market tomorrow':next?'Market in '+next+' days':g.lastMarket===g.day?'Market complete':'Market today','gold')}</div>
-    <div class="forecast">${forecast(g).map((p,i)=>`<div class="${i===0?'today':''}" title="${p.name} • ±${p.uncertainty}°F"><small>${i===0?'Today':stamp(p.day).slice(0,3)}</small>${weatherIcon(p.name)}<strong>${p.temp}°</strong><small>${p.name}</small></div>`).join('')}</div>
+    <div class="forecast">${week.map((p,i)=>`<div class="${i===0?'today':''}" title="${p.name} • ±${p.uncertainty}°F"><small>${i===0?'Today':stamp(p.day).slice(0,3)}</small>${weatherIcon(p.name)}<strong>${p.temp}°</strong><small>${p.name}</small></div>`).join('')}</div>
     <p class="bloom"><strong>${w.flow<.55?'Lean forage':'In bloom'}</strong> ${flowers.join(', ')||'No significant bloom'} ${w.drought?'• drought limits nectar':''}</p>
+    ${gusts?hint('Gust risk • '+stamp(gusts.day)+'. Check exposed stands for movement. A flight screen or strap can help.'):''}
     ${planner(g,u)}${recentReport(g)}
-    ${fold('Weather & season notes',list([['Wind',w.wind+' mph'],['Humidity',w.humidity+'%'],['Daylight',w.light+' h'],['Flight',w.flight>.65?'Good':w.flight?'Limited':'Quiet']])+hint('Forecasts get less certain farther out. Spring favors buildup and swarming. Check flow and food through summer. Plan mite monitoring and stores before fall. Watch entrances and moisture in winter.'))}
+    ${fold('Weather & season notes',list([['Wind',w.wind+' mph'],['Peak gust',w.gust+' mph'],['Humidity',w.humidity+'%'],['Daylight',w.light+' h'],['Flight',w.flight>.65?'Good':w.flight?'Limited':'Quiet']])+hint('Forecasts get less certain farther out. Spring favors buildup and swarming. Check flow and food through summer. Plan mite monitoring and stores before fall. Watch entrances and moisture in winter.'))}
     </section>`;
 }
 function guidance(g,h){
@@ -161,12 +166,13 @@ function spaceOptions(h){
 function terrain(g,h){
   const l=site(g),p=SITES[l.key],plot=PLOTS[h.plot%4];
   return lead('Site plan',esc(plot[0]),esc(plot[1]))+
-  `<div class="level"><i style="left:${clamp(49+h.tilt*6,4,93)}%"></i></div>`+
-  list([['Cross-slope',h.tilt.toFixed(1)+'° →'],['Stand',STANDS[h.stand].name],['Stand wear',Math.round(100-h.wear)+'%'],['Estimated load',Math.round(standLoad(h))+' / '+STANDS[h.stand].limit+' lb']])+
+  levelView(h)+
+  list([['Stand',STANDS[h.stand].name],['Stand wear',Math.round(100-h.wear)+'%'],['Estimated load',Math.round(standLoad(h))+' / '+STANDS[h.stand].limit+' lb']])+
   (standLoad(h)>STANDS[h.stand].limit?hint('Above the stand rating. Watch for settlement and consider a stronger base.',true):'')+
   fold('Box capacity & load',spaceOptions(h))+
-  row(care('level','Level • $3'),care('repair','Repair • $11'),care('trim','Trim grass'),care('barrier','Ant barriers • $4.50'))+
+  row(care('level','Quick level • $3 / 2 h'),care('repair','Repair • $11'),care('trim','Trim grass'),care('barrier','Ant barriers • $4.50'))+
   hint('Cross-slope is measured side to side. Rain settles soft soil. Grass can bridge a barrier. Watch broad block contacts after spills.')+
+  relocate(g,h)+
   fold('Change the foundation',hint('Replace the current base and level the stack. The old stand and ant barriers are retired. An access path saves an hour.')+
     Object.entries(STANDS).filter(([k])=>k!==h.stand).map(([k,p])=>line(p.name,p.limit+' lb rating • '+(p.hours+(l.improved.access?1:2))+' h',b('stand',dollars(p.cents),k))).join(''))+
   fold('Lot improvements',list([['Acreage',p.acres],['Stands',countAt(g,l.key)+' / '+p.cap],['Neighbor pressure',Math.round(l.nuisance)+' / 100'],['Forage range',p.range+' mi']])+Object.entries(IMPROVEMENTS).map(([k,[title,price,time,copy]])=>line(title,copy+' '+time+' h.',l.improved[k]?tag('Done'):b('improve',price?dollars(price):'Visit',k))).join(''),true);

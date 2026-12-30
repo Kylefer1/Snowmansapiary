@@ -26,7 +26,8 @@ run(async({newPage,screen,enter,click,form,begin,base,build})=>{
   async function season(mobile){
     const prefix=mobile?'phone-':'pc-',p=await newPage(mobile);
     try{
-      await enter(p);await noOverflow(p);
+      if(mobile)await p.emulateMedia({colorScheme:'dark'});
+      await enter(p);await noOverflow(p);assert.equal(await p.locator('html').getAttribute('data-theme'),mobile?'dark':'light');
       await p.evaluate(()=>{localStorage.setItem('queen.test.compatibility','preserve');localStorage.setItem('apiary.test.compatibility','preserve')});
       await begin(p);await noOverflow(p);
       assert.equal((await record(p)).g.cash,7900);

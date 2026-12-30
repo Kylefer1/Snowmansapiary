@@ -1,11 +1,12 @@
-import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js';
-import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js';
-import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,depart,spiderHunt} from './colony.js';
-import {manage,receive,addHive} from './apiary.js';
-import {visitingSwarm} from './recovery.js';
-import {honey,jarPrice,sellDay} from './honey.js';
-import {runRoute,installLot} from './operations.js';
-import {tradeDay,business,notice,scam,capacity} from './business.js';
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-2';
+import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-2';
+import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-2';
+import {manage,receive,addHive} from './apiary.js?v=1-2';
+import {superRoom,delayed} from './woodware.js?v=1-2';
+import {visitingSwarm} from './recovery.js?v=1-2';
+import {honey,jarPrice,sellDay} from './honey.js?v=1-2';
+import {runRoute,installLot} from './operations.js?v=1-2';
+import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-2';
 
 export function fresh(options={},now=Date.now()){
   const difficulty=choice(options.difficulty||'standard',PROFILES);
@@ -64,7 +65,7 @@ function step(g){
   }
   g.swarms=g.swarms.filter(s=>g.day<=s.until);
   if(g.swarmWatch)visitingSwarm(g);
-  for(const o of g.orders.filter(o=>o.due===g.day))receive(g,o);
+  for(const o of g.orders.filter(o=>o.due===g.day))if(!delayed(g,o,w))receive(g,o);
   g.orders=g.orders.filter(o=>o.due>g.day);
   tradeDay(g,w);sellDay(g,w);
   if(prior.flow>=.55&&w.flow<.55&&w.temp>55)log(g,'Bloom has thinned. Check accessible food and watch for fighting at entrances.',null,'field');
@@ -101,9 +102,9 @@ export function syncClock(g,now){
   g.returnNote={day:g.day,from:start,ref,summary,news:highlights,suggestion};
   log(g,summary,null,'return');return summary;
 }
-const honeyActions=new Set(['harvest','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','wholesale','fulfill']);
+const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','wholesale','fulfill']);
 const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
-const affectedReadings=new Set(['care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate']);
+const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate']);
 export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
   // Record the visible effect of a split, intervention or change in the test
@@ -201,6 +202,15 @@ export function scenario(key,now=Date.now()){
     advance(g,1,false);
     log(g,'A weaker colony has no queen. Review both records under Health before deciding between a new queen and consolidation.',h,'care');
   }
+  if(key==='harvest'){
+    g.day=92;g.weather='sun';g.weatherUntil=g.day+8;
+    cash(g,60500,'Equipment trial funds','developer');g.gear.handCrank=1;
+    h.adult=adults(27900);h.honey=1440;h.crop=560;
+    h.parts.excluder={width:10,depth:'grid',age:95,condition:89};
+    h.drain={acceptance:93,grain:28,wear:26,residue:false,runs:6,spilled:0};
+    h.reading=observe(g,h);h.inspections=1;h.history=[h.reading];
+    log(g,'The worn drain unit may leak. Review the yield before choosing a method, or service it first.',h,'harvest');
+  }
   if(key==='pests'){h.mites=6.5;h.beetles=6;h.moth=4;h.ants=3;h.spider=true}
   if(['shop','office','commercial'].includes(key)){
     cash(g,1600000,'Developer scenario funds','developer');g.reputation=37;
@@ -271,7 +281,7 @@ function labAction(g,a){
       delete h.superCells;h.eggs.fill(0);const b=amount(a.brood,0,52000);
       h.eggs=h.eggs.map((_,i)=>Math.floor(b/21)+(i<b%21?1:0));h.drones.fill(0);
       h.queen=choice(a.queen,['laying','virgin','absent','raising']);h.queenDue=['virgin','raising'].includes(h.queen)?g.day+8:0;
-      h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(920,h.honey):0;h.feed=amount(a.feed,0,100)*16;
+      h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(superRoom(h),h.honey):0;h.feed=amount(a.feed,0,100)*16;
       h.mites=amount(a.mites,0,450)/10;h.viral=amount(a.viral,0,60)/10;
       h.beetles=amount(a.beetles,0,12);h.moth=amount(a.moth,0,12);
       h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;
@@ -310,7 +320,7 @@ function labAction(g,a){
       break;
     case 'inventory':{
       const oz=amount(n,0,100000)*16;
-      g.harvested+=oz-g.bulk;g.bulk=oz;g.bulkCost=0;g.quality=98;g.wax=amount(a.wax,0,100000);g.gear.spare=amount(a.spares,0,1000);break;
+      delete g.lastExtraction;g.harvested+=oz-g.bulk;g.bulk=oz;g.bulkCost=0;g.quality=98;g.wax=amount(a.wax,0,100000);g.gear.spare=amount(a.spares,0,1000);break;
     }
     case 'property':choice(n,SITES);if(!g.sites.some(l=>l.key===n))g.sites.push(land(n));if(n==='range')g.gear.truck=1;break;
     case 'scale':commercial(g,amount(n,1,1000));break;

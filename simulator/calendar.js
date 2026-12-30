@@ -1,6 +1,6 @@
-import {DAY,EPOCH,MONTHS,WEEK,BLOOMS} from './data.js';
-import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js';
-import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js';
+import {DAY,EPOCH,MONTHS,WEEK,BLOOMS} from './data.js?v=1-2';
+import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-2';
+import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-2';
 
 // Derived appointments only. Opening a calendar never enqueues or pays anything.
 export function monthPlan(g,offset=0){

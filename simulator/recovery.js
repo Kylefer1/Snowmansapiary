@@ -1,6 +1,6 @@
-import {STANDS,PARTS,FEEDERS} from './data.js';
-import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js';
-import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js';
+import {STANDS,PARTS,FEEDERS} from './data.js?v=1-2';
+import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-2';
+import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-2';
 
 // An optional neighborhood report, entirely inside the game. A visiting
 // cluster enters once, with its own cohort record and no donor in this yard.
@@ -32,6 +32,7 @@ export function combineCheck(g,donor){
   if(pair.some(h=>h.sample.count>=7||h.viral>.6||h.mites>3.7||h.moth>2||h.beetles>3))return 'The simulated review flagged health concerns. Keep the two colonies separate.';
   if(!queenReady(home)||!home.reading.eggs||workers(home)<6500)return 'Select a stronger receiving colony with a laying queen and recent egg evidence first.';
   if(donor.queen!=='absent'||donor.reading.eggs||workers(donor)>12500||workers(donor)>=workers(home))return 'Only a weaker colony confirmed queenless by the game can join this hive. A brood gap alone is inconclusive.';
+  if(donor.drain)return 'Remove the smaller hive’s collection unit before consolidating.';
   if(upperBrood(donor))return 'The smaller hive still has brood on honey frames.';
   if(donor.feed&&(!home.feeder||donor.feed+home.feed>FEEDERS[home.feeder][2]))return 'There is too little feeder capacity for the additional supplement.';
   if(donor.honey+home.honey>capacity(home)-Math.ceil(brood(donor)/135)||donor.nectar+home.nectar>150||home.pollen+donor.pollen>146)return 'There is too little space for all the food. Add capacity or check back after stores change.';

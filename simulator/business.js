@@ -1,8 +1,10 @@
-import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js';
-import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js';
-import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js';
-import {attend} from './apiary.js';
-import {jarOz,jarCount} from './honey.js';
+import {resetGround,setLevel} from './ground.js?v=1-2';
+import {drainResale} from './extraction.js?v=1-2';
+import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-2';
+import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-2';
+import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-2';
+import {attend} from './apiary.js?v=1-2';
+import {jarOz,jarCount} from './honey.js?v=1-2';
 
 export const conflict=name=>/clover bend|prairie sun|blue creek/i.test(name);
 export const slug=g=>g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'my-yard';
@@ -13,10 +15,11 @@ export const inventoryValue=g=>sum(g.shop.stock.map(o=>o.qty*o.cost));
 export const riskDiscount=g=>Math.min(.58,g.hives.filter(h=>h.dead||h.quarantine||h.rob).length/Math.max(1,g.hives.length)*.4+(g.staff.arrears?.18:0)+(g.loan?.missed?.12:0));
 export function assets(g){
   const gear=sum(Object.keys(g.gear).map(k=>GEAR[k][1]*g.gear[k]));
-  const bees=sum(g.hives.map(h=>(h.dead?0:9500)+sum(Object.entries(h.parts).map(([k,p])=>Math.floor(PARTS[k][1]*p.condition/150)))));
+  const bees=sum(g.hives.map(h=>(h.dead?0:9500)+(h.drain?drainResale(h.drain):0)+sum(Object.entries(h.parts).map(([k,p])=>Math.floor(PARTS[k][1]*p.condition/150)))));
+  const spares=sum(g.spares.map(p=>Math.floor(Math.min(PARTS[p.key][1],p.paid)*p.condition/205)));
   const landValue=sum(g.sites.filter(l=>l.key!=='orchard').map(l=>l.value));
   const packages=sum(g.packs.map(p=>p.unit*p.qty));
-  return Math.floor(gear*.55+bees+landValue*.85+inventoryValue(g)+packages+(g.bulk+jarOz(g))*38);
+  return Math.floor(gear*.55+bees+spares+landValue*.85+inventoryValue(g)+packages+(g.bulk+jarOz(g))*38);
 }
 export const liabilities=g=>(g.loan?.balance||0)+g.staff.arrears+sum(g.sites.map(s=>s.arrears))+g.shop.arrears;
 export function buyout(g){
@@ -242,7 +245,7 @@ export function business(g,a){
       const used=new Set(g.hives.filter(x=>x.site===k).map(x=>x.plot));
       let i=0;while(used.has(i))i++;
       hours(g,2);cash(g,-(800+SITES[k].miles*(g.gear.truck?35:85)),'Move '+h.name);
-      h.site=g.location=k;h.plot=i;h.stress+=.45;log(g,'Moved to '+SITES[k].name+'.',h,'yard');return 'Hive relocated.';
+      h.site=g.location=k;resetGround(h,i);h.stress+=.45;log(g,'Moved to '+SITES[k].name+'.',h,'yard');return 'Hive relocated.';
     }
     case 'loan':{
       const t=terms(g);
@@ -400,7 +403,7 @@ export function tradeDay(g,w){
     for(let i=0;i<n;i++){
       const h=living[(g.day*work+i)%living.length];
       h.snow=h.spill=0;h.weeds=Math.min(h.weeds,24);if(h.rob)h.reduced=true;
-      if(h.tilt>2.6)h.tilt=1;
+      if(h.tilt>2.6)setLevel(h,1);
     }
     g.staff.last=n;g.staff.used=n;
   }else g.staff.last=0;

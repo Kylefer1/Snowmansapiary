@@ -1,21 +1,26 @@
-import {PROFILES,SITES,STOCK,VENDORS,PARTS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js';
-import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,active,clamp,marketIn,countLabel} from './core.js';
-import {fresh,scenario,sandbox,nextEnterprise} from './engine.js';
-import {runAction} from './runner.js';
-import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js';
-import {inspect} from './inspect.js?v=lang1';
-import {paintYard} from './yard.js';
-import {plan,travel} from './operations.js';
-import {combineCheck,mergeFee,mergeHours} from './recovery.js';
-import {buyout,shopQuote} from './business.js';
-import {equipmentCost} from './apiary.js';
-import {showProof,bindStudio} from './labels.js?v=lang1';
-import {reviewReading} from './trends.js';
-import {packCost,cashPackCost,marketCost,forecastDemand,extractCost} from './honey.js';
-import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=lang1';
-import {startView,apiary} from './yard-ui.js?v=lang1';
-import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=lang1';
-import {developer,saves,pretty} from './settings-ui.js?v=lang1';
+import {moveHours,moveCost} from './ground.js?v=1-2';
+import {updateLevel,levelDetails} from './ground-ui.js?v=1-2';
+import {PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-2';
+import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-2';
+import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-2';
+import {runAction} from './runner.js?v=1-2';
+import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-2';
+import {inspect} from './inspect.js?v=1-2';
+import {paintYard} from './yard.js?v=1-2';
+import {plan,travel} from './operations.js?v=1-2';
+import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-2';
+import {buyout,shopQuote} from './business.js?v=1-2';
+import {partPlan} from './woodware.js?v=1-2';
+import {reviewPart} from './craft-ui.js?v=1-2';
+import {showProof,bindStudio} from './labels.js?v=1-2';
+import {reviewReading} from './trends.js?v=1-2';
+import {harvestPlan} from './extraction.js?v=1-2';
+import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-2';
+import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-2';
+import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-2';
+import {startView,apiary} from './yard-ui.js?v=1-2';
+import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-2';
+import {developer,saves,pretty} from './settings-ui.js?v=1-2';
 
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
@@ -23,7 +28,7 @@ let g=fresh(),rev=0,slot='campaign-1',lastCampaign=slot,vault=null,channel=null,
 let animEnd=null,observer=null,toastEnd=0,automatic=0,audio=null,drone=null,ambientGain=null;
 const tabs={yard:'Apiary',work:'Workshop',honey:'Honey house',market:'Market',office:'Business',journal:'Journal'};
 const pages={yard:apiary,work:workshop,honey:honeyHouse,market:marketView,office,journal,save:saves,developer};
-const u={page:'yard',section:'home',intro:0,name:g.name,offer:'field',plot:1,stand:'blocks',refit:false,difficulty:g.difficulty,seed:g.seed,mode:'season',strict:false,sideTrade:true,size:16,vault:false,slot,meta:{}};
+const u={page:'yard',section:'home',intro:0,name:g.name,offer:'field',plot:1,stand:'blocks',prep:'found',refit:false,difficulty:g.difficulty,seed:g.seed,mode:'season',strict:false,sideTrade:true,size:16,vault:false,slot,meta:{}};
 function tell(text,warning=false){
   if(!text)return;
   clearTimeout(toastEnd);toast.className=warning?'on warning':'on';toast.textContent=text;
@@ -98,11 +103,11 @@ function mountLandscape(){
   const box=$('#stands');
   function render(){
     animEnd?.();
-    const visible=!g.started&&u.intro?{...g,day:u.firstDay||0,stand:u.stand,offer:u.offer}:g;
+    const visible=!g.started&&u.intro?{...g,day:u.firstDay||0,stand:u.stand,prep:u.prep,offer:u.offer}:g;
     animEnd=paintYard(canvas,visible,marks=>{
       box.innerHTML=marks.map(({h,x,y,label})=>{
         if(!g.started&&u.intro!==2)return '';
-        return b(g.started?'select':'plot',g.started?hiveName(label):esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
+        return b(g.started?'select':'focusPlot',g.started?hiveName(label):esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
       }).join('');
     },u.plot);
   }
@@ -134,8 +139,11 @@ function repaint(reset=false){
   }else window.scrollTo({top:0,behavior:'instant'});
   if($('.navTabs'))$('.navTabs').scrollLeft=scroll;
   if($('.tabs'))$('.tabs').scrollLeft=subScroll;
-  foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
+  foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><span>Beta ${esc($('meta[name=simulator-build]').content)}</span><a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
   mountLandscape();ambience();
+}
+function clearReceipt(){
+  if(!toast.classList.contains('warning')){clearTimeout(toastEnd);toast.className=''}
 }
 function halt(){
   clearInterval(automatic);automatic=0;
@@ -144,6 +152,7 @@ function meta(row){return row?{name:row.name,day:row.day,rev:row.rev}:null}
 async function getMeta(){
   if(!vault)return;
   for(const k of SLOTS)u.meta[k]=meta(await vault.get(k));
+  u.hasLegacy=!!await vault.get(slot+':legacy');
 }
 async function storeGame(game,backup=false,target=slot,expected=rev){
   check(!blocked||target!==slot||(recoverable&&backup==='recovery'),'Load the latest save first.');
@@ -182,7 +191,7 @@ async function loadSlot(target,go=true){
   slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
   if(!g.lab)lastCampaign=slot;
   try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
-  Object.assign(u,{slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,align:false,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
+  Object.assign(u,{slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
   await catchUp();repaint(true);
 }
 async function action(a,backup=false){
@@ -233,7 +242,7 @@ async function restore(key){
   await storeGame(r.game,recoverable?'recovery':false);u.page='save';repaint();tell('Snapshot restored.');
 }
 async function jump(page,section='home'){
-  halt();
+  halt();clearReceipt();
   if(page==='save'||page==='developer')await getMeta();
   u.page=page;u.section=section;repaint(true);
 }
@@ -244,14 +253,20 @@ async function clicked(el){
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
   if(k==='section'){
-    u.section=key;repaint();
+    clearReceipt();u.section=key;repaint();
     if(innerWidth<860&&u.page==='yard')$('.workspace')?.scrollIntoView({block:'start'});
     return;
   }
   if(k==='introBack'){u.intro=+key;repaint(true);return}
   if(!g.started&&(k==='offer'||k==='stand')){u[k]=key;repaint();return}
   if(k==='toPlot'){u.intro=2;repaint(true);return}
-  if(k==='plot')return;
+  if(k==='plot'){u.plot=+key;repaint();return}
+  if(k==='focusPlot'){$('[name=plot]')?.focus();return}
+  if(k==='centerLevel'){updateLevel(el.form,key);return}
+  if(k==='shift'){
+    if(!await confirmChoice('Move to '+PLOTS[key][0]+'?',PLOTS[key][1]+'. '+dollars(moveCost)+' and '+moveHours(site(g))+' work hours. The stand will take on the new slope. Guards need time to settle.','Move hive'))return;
+    return action({type:k,key},true);
+  }
   if(k==='inspect')return visit();
   if(k==='metric'){u.metric=key;repaint();return}
   if(k==='month'){u.offset=clamp((u.offset||0)+Number(key),0,11);u.pickedDay=null;repaint();return}
@@ -277,6 +292,11 @@ async function clicked(el){
   }
   if(k==='load')return loadSlot(key);
   if(k==='backup'){check(!blocked,'Load a valid game before backing up.');check(vault&&rev,'Start a local save first.');await vault.backup(slot,rev);tell('Recovery snapshot saved.');return}
+  if(k==='legacy'){
+    const prior=await vault?.get(slot+':legacy');
+    check(prior,'No original pre-update save here.');
+    return download(prior.raw,slot+'-original');
+  }
   if(k==='export'){
     const target=key||slot;
     const raw=target===slot&&!recoverable?encode(g):(await vault?.get(target))?.raw;check(raw,'The save is empty.');return download(raw,target);
@@ -304,6 +324,7 @@ async function clicked(el){
     return action({type:'developer',key:'date',value:day});
   }
   const confirm={
+    drain:k==='drain'?drainConfirm(g,key):null,
     resell:['Sell equipment?',GEAR[key]?.[0]+' will be removed from the workshop.'],
     sellBusiness:['Accept buyout?',dollars(buyout(g))+' plus cash. Your current business will close.'],
     retire:['Retire this career?','The journal stays available. Continuing requires another save.'],
@@ -313,6 +334,7 @@ async function clicked(el){
     stand:['Move to '+STANDS[key]?.name+'?',dollars(STANDS[key]?.cents||0)+' for the new foundation. The old base and any fitted barriers will be retired.'],
     requeen:['Introduce a new queen?',(QUEENS[key]?.[0]||'')+' • '+dollars(QUEENS[key]?.[1]||0)+'. This replaces the current queen or developing successor. Acceptance can fail.'],
     sellQueen:['Sell the laying queen?','The selected colony loses its queen and six workers. Its own successor may fail. Allow $6 for delivery, with $44 paid by the buyer.'],
+    part:key==='refit'?['Refit this spare?','Spend $2.75 and one work hour. A modified part can no longer be returned.']:key==='install'?['Install this component?','Allow one hour plus any travel. The old component goes into spare parts. The new one can no longer be returned.']:key==='sell'?['Sell this component?','The spare leaves inventory at its listed used value.']:null,
     putAway:['Store the extra box?','This takes two work hours. The box stays in your spare inventory.'],
     split:['Split this colony?','This transfers workers, brood and stores. The successor queen can fail.'],
     bees:['Sell a starter?','Workers, brood and food leave the donor permanently.'],
@@ -336,7 +358,12 @@ async function submitted(form){
   if(key==='intro'){
     Object.assign(u,{name:a.name,difficulty:a.difficulty,seed:+a.seed,mode:a.mode,align:a.align,firstDay:a.mode==='calendar'&&a.align?localSeasonDay():0,strict:a.strict,sideTrade:a.sideTrade,intro:1});repaint(true);return;
   }
-  if(key==='purchase')return action({type:'newCareer',key:u.offer,stand:u.stand,plot:u.plot,difficulty:u.difficulty,name:u.name,seed:u.seed,mode:u.mode,align:u.align,strict:u.strict,sideTrade:u.sideTrade,refit:u.refit});
+  if(key==='purchase')return action({type:'newCareer',key:u.offer,stand:u.stand,plot:u.plot,prep:u.prep,difficulty:u.difficulty,name:u.name,seed:u.seed,mode:u.mode,align:u.align,strict:u.strict,sideTrade:u.sideTrade,refit:u.refit});
+  if(key==='levelStand'){
+    const t=travel(g,g.location);
+    if(!await confirmChoice('Adjust '+hive(g).name+'?',levelDetails(form)+' Allow '+dollars(300+t.cost)+' and '+(2+t.hours)+' work hours including travel.','Adjust base'))return;
+    return action(a,true);
+  }
   if(key==='warp')return action({type:'developer',key:'date',value:(Date.parse(a.date+'T00:00:00Z')-EPOCH)/DAY});
   if(key==='developer'){
     if(a.money!==undefined)a.value=Math.round(a.money*100);
@@ -366,15 +393,23 @@ async function submitted(form){
     if(!await confirmChoice('Send the crew?',countLabel(q.stops.length,'visit')+' • '+countLabel(q.hrs,'crew hour')+' • '+dollars(q.fee)+' including travel.'+(q.crop?' Expected extraction '+q.crop+' lb.':''),'Dispatch'))return;
   }
   if(key==='installLot')charge=24700*a.qty+travel(g,g.location).cost;
-  if(key==='orderPart')charge=equipmentCost(a.key,a.vendor,+a.qty);
+  if(key==='orderPart'||key==='build'){
+    const q=partPlan(a,g);
+    const detail=countLabel(q.spec.qty,'unit')+' • '+q.line+'. '+q.when+'. '+(key==='build'?'Materials only. Skill affects the final fit.':'Includes $3.50 freight. Check each part when it arrives.');
+    if(!await confirmChoice('Confirm '+dollars(q.cost)+'?',detail,key==='build'?'Build part':'Place order'))return;
+  }
   if(key==='supplies')charge=shopQuote(g,a.key,a.vendor,+a.qty)*a.qty+500;
-  if(key==='harvest')charge=extractCost(g,+a.qty*16)+travel(g,g.location).cost;
+  if(key==='harvest'){
+    const h=hive(g),p=harvestPlan(g,h,a.method,a.qty);
+    check(!p.issue,p.issue);
+    if(!await confirmChoice('Review '+h.name+' harvest',planText(g,h,p),'Extract honey'))return;
+    return action(a,true);
+  }
   if(key==='jars')charge=cashPackCost(+a.size,a.key)*a.qty;
   if(key==='move')charge=800+SITES[a.key].miles*(g.gear.truck?35:85);
-  if(key==='build')charge=Math.round(PARTS[a.key][1]*.56);
   if(key==='registry'&&a.key==='file')charge=35000;
   if(charge!==null){
-    const note=key==='harvest'?' • '+a.qty+' lb from '+hive(g)?.name+(travel(g,g.location).cost?' including travel':''):key==='jars'?' • '+countLabel(a.qty,'packaging set'):key==='supplies'?' • '+countLabel(a.qty,'unit')+' with freight':'';
+    const note=key==='jars'?' • '+countLabel(a.qty,'packaging set'):key==='supplies'?' • '+countLabel(a.qty,'unit')+' with freight':'';
     if(!await confirmChoice('Confirm '+dollars(charge)+'?',pretty(slot)+note+'. Only simulated funds will be used.','Confirm'))return;
   }
   return action(a);
@@ -390,9 +425,13 @@ async function uploaded(file){
   await storeGame(next,recoverable&&target===slot?'recovery':true,target,expected);await loadSlot(target);tell('Validated import complete.');
 }
 function updateInput(e){
+  clearReceipt();
   if(e.target.id==='readingPicker')return reviewReading(e.target);
   const form=e.target.form;if(!form)return;
   const a=data(form),k=form.dataset.form;
+  if(k==='levelStand')return updateLevel(form);
+  if(k==='harvest')return updateHarvest(g,form,e.target.name);
+  if(k==='orderPart'||k==='build')return reviewPart(g,form,{...a,type:k});
   if(k==='combine'){
     const donor=g.hives.find(h=>h.id===+a.id);
     $('#mergeReason').textContent=combineCheck(g,donor)||'Eligible for a simulated review and transfer.';
@@ -417,7 +456,9 @@ main.addEventListener('submit',e=>{e.preventDefault();if(!locked)submitted(e.tar
 main.addEventListener('input',updateInput);
 main.addEventListener('change',e=>{
   const el=e.target;
-  if(el.name==='plot'){u.plot=+el.value;repaint()}
+  if(['plot','prep'].includes(el.name)){
+    u[el.name]=el.name==='plot'?+el.value:el.value;repaint();$('[name='+el.name+']')?.focus({preventScroll:true});
+  }
   if(el.name==='refit'){u.refit=el.checked;repaint()}
   if(el.name==='jumpHive'||el.name==='location'){
     const section=u.section,page=u.page;

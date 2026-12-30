@@ -167,6 +167,7 @@ select{padding-right:4px}
 .workspace .tabs{justify-content:space-between;gap:0}
 .workspace .tabs button{padding-inline:10px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0}
+.stats>div:last-child:nth-child(odd){grid-column:1/-1}
 .stats>div{background:#f8f9f0;padding:12px 14px}
 .stats dt{font-size:.77rem;color:var(--muted);font-weight:600}
 .stats dd{font-size:1rem;font-weight:680;font-variant-numeric:tabular-nums;margin:3px 0 0}
@@ -437,3 +438,37 @@ dialog::backdrop{background:#0d261ed4;backdrop-filter:blur(3px)}
 .smokerInfo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:.82rem;margin:9px 0}
 .smokerInfo label{display:flex;align-items:center;gap:6px;font-size:inherit;margin:0}
 .smokerInfo meter{width:60px;max-width:100%;height:13px;margin:0}
+
+/* Woodware and fit checks */
+[data-fit][hidden]{display:none}
+[data-fit]{min-width:0;display:grid;gap:9px}
+.quote{display:block;line-height:1.5;color:var(--ink);font-weight:600;font-size:.88rem;padding:12px;background:var(--soft);border-radius:12px;overflow-wrap:anywhere}
+.piece{padding:5px 0 9px;border-bottom:1px solid var(--line)}
+.piece>.line{border:0;padding-bottom:5px}
+.fitGauge{display:grid;grid-template-columns:auto minmax(72px,1fr);align-items:center;gap:3px 9px;font-size:.84rem;padding:8px 10px;background:var(--soft);border-radius:8px}
+.fitGauge svg{display:block;width:100%;height:auto;max-width:160px;color:var(--ink)}
+.fitGauge small{grid-column:1/-1;font-size:.83rem;color:var(--muted)}
+
+:is([data-form=orderPart],[data-form=build]) .fields{grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr))}
+
+.quote.risky{color:var(--warn);border:1px solid currentColor}
+
+/* Lawn survey and the level use real buttons and native sliders. */
+.lotPreview{display:grid;gap:9px}
+.lotPreview strong,.lotPreview small{font-size:.88rem;display:block}
+.survey{isolation:isolate;position:relative;width:100%;min-width:0;overflow:hidden;aspect-ratio:2.65;min-height:120px;max-height:196px;border-radius:13px;border:1px solid #768b5f;background:#a4bd78}
+.survey svg{display:block;position:absolute;inset:0}
+.survey button.plotMarker{position:absolute;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;translate:-50% -50%;transform:none;border-radius:50%;font-weight:800;border:2px solid #fff9df;box-shadow:0 3px 6px #2c3a2e73;background:#fffcf0;color:#223d36}
+.survey button.plotMarker[aria-pressed=true]{background:#153e35;color:#ffefa5;border:3px solid #f7c553;opacity:1}
+.survey button.plotMarker[aria-pressed=false]:disabled{background:#393d3c;color:#f0f0e9;opacity:.74}
+.survey button.plotMarker:focus-visible:enabled{box-shadow:0 0 0 3px #1d3931,0 0 0 6px #fff0a6;outline:none;background:#fdd766;color:#133c30}
+.spirit{position:relative;display:grid;gap:5px}
+.spirit label,.spirit small{display:flex;justify-content:space-between;gap:2px 8px;flex-wrap:wrap}
+.spirit input[type=range]{box-sizing:border-box;display:block;padding:0;min-height:38px;height:38px;border:0;margin:0;width:100%;background:transparent;cursor:ew-resize;accent-color:var(--pine)}
+.spirit output{font-variant-numeric:tabular-nums}
+.spirit .level{box-shadow:inset 0 3px 5px #2a442d42;border-radius:16px}
+.spirit .level i{transform:translateX(-50%);background:linear-gradient(#fffee1,#e1ee8e);box-shadow:0 1px 1px #3568387a}
+form[data-form=levelStand] .actions{margin:0}
+[data-form=purchase] select{font-size:.9rem}
+@media(hover:hover){.survey button.plotMarker:hover:enabled:not([aria-pressed=true]){background:#fdd766;color:#133c30}}
+@media(max-width:360px){.survey button.plotMarker{min-width:40px;min-height:40px}}

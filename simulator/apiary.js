@@ -1,8 +1,10 @@
-import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js';
-import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js';
-import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js';
+import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-2';
+import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-2';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-2';
 
-import {combine} from './recovery.js';
+import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-2';
+import {adjust,prepare,setLevel,shift} from './ground.js?v=1-2';
+import {combine} from './recovery.js?v=1-2';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
 export const available=(g,k)=>Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!g.hives.some(h=>h.site===k&&h.plot===i));
@@ -21,17 +23,9 @@ export function attend(g,h){
     hours(g,p.miles>20?2:1);g.routes[h.site]=g.day;
   }
 }
-export function equipmentCost(k,vendor,qty){
-  return Math.round(PARTS[k][1]*VENDORS[vendor][1])*qty+350;
-}
 export function receive(g,o){
-  const v=VENDORS[o.vendor];
-  for(let i=0;i<o.qty;i++){
-    const condition=Math.min(100,Math.max(20,Math.round(v[3]+(roll(g,{id:o.id},i)-.55)*35-(roll(g,{id:o.id},i+100)<.12?45:0))));
-    g.spares.push({id:id(g),key:o.key,condition,width:o.width,depth:PARTS[o.key][2],age:0,
-      paid:Math.round(PARTS[o.key][1]*v[1]),vendor:o.vendor,returnBy:g.day+({coop:14,mill:30,surplus:-1})[o.vendor]});
-  }
-  message(g,'parts@mill.example','Parts delivered',o.qty+' × '+PARTS[o.key][0]+'. Check width, finish and return terms in the workshop.');
+  for(let i=0;i<o.qty;i++)g.spares.push(makePart(g,o,i,id(g)));
+  message(g,'parts@mill.example','Parts delivered',VENDORS[o.vendor][0]+' • '+o.qty+' × '+namedPart(o.key,o)+'. Check fit, finish and return terms in the workshop.');
 }
 function makeTransfer(g,h,swarm){
   const plot=available(g,g.location)[0];
@@ -66,7 +60,7 @@ function inspection(g,h,a){
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
   const technique=1-Math.min(.44,g.skill*.023);
   const smokeAge=amount(a.smokeAge??0,0,duration),effect=smokeState(smoke,smokeAge);
-  const agitation=effect.factor;
+  const agitation=effect.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1));
   const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*(w.flow<.45?1.28:1);
   h.stress=Math.min(7,h.stress+disruption);
   let losses=a.rough?Math.round((3+roll(g,h,h.inspections+230)*17)*disruption*(g.gear.suit?1.05:1)):0;
@@ -136,6 +130,7 @@ export function manage(g,a){
       cash(g,-offerPrice(g,key,a.refit),'Mae’s '+offer.name.toLowerCase().replace(/^the /,'')+' • bees, tools, veil & woodware','asset');
       if(STANDS[base].cents)cash(g,-STANDS[base].cents,STANDS[base].name,'asset');
       const first=colony(g,{...offer,condition:key==='mismatch'?65:offer.condition},plot,base);
+      prepare(g,first,l,a.prep??'found');
       if(key==='prime')first.feeder='top';
       if(g.founded!==undefined){
         const j=yday(g.day);
@@ -200,33 +195,45 @@ export function manage(g,a){
     }
     case 'fuel':cash(g,-200,'Smoker fuel');g.fuel+=12;return '12 fuel units added.';
     case 'mentor':cash(g,-1250,'Helper for a recovery break');g.helpUntil=g.day+2;return 'Mae will cover visits for three simulated days.';
-    case 'orderPart':{
-      choice(key,PARTS);const vendor=choice(a.vendor,VENDORS),width=choice(+a.width,[8,10]),qty=amount(a.qty,1,40);
-      check(g.spares.length+sum(g.orders.map(x=>x.qty))+qty<=150,'Make room in the workshop first.');
-      check(!(vendor==='surplus'&&roll(g,null,157)<.16),'Surplus stock sold out today. Try the co-op.');
-      cash(g,-equipmentCost(key,vendor,qty),VENDORS[vendor][0]+' • '+qty+' × '+PARTS[key][0]+' with freight','asset');
-      const o={id:id(g),key,vendor,width,qty,due:g.day+VENDORS[vendor][2]+(g.difficulty==='realistic'?2:0)};
-      g.orders.push(o);return 'Order placed. Delivery in '+countLabel(o.due-g.day,'game day')+'.';
-    }
-    case 'build':{
-      choice(key,PARTS);check(g.spares.length+sum(g.orders.map(o=>o.qty))<150,'The workshop is full, including incoming parts.');hours(g,3);
-      const price=Math.round(PARTS[key][1]*.56);cash(g,-price,'Workshop materials • '+PARTS[key][0],'asset');
-      g.spares.push({id:id(g),key,condition:Math.min(98,66+g.skill),width:choice(+a.width,[8,10]),depth:PARTS[key][2],age:0,paid:price,vendor:'self',returnBy:-1});
-      return 'New part built. Check fit before installation.';
+    case 'orderPart':case 'build':{
+      const {spec,cost,time,line}=partPlan(a,g);
+      check(g.spares.length+sum(g.orders.map(x=>x.qty))+spec.qty<=150,'The workshop is full, including incoming parts.');
+      if(a.type==='build'){
+        hours(g,time);cash(g,-cost,'Workshop materials • '+line,'asset');
+        const uid=id(g),part=makePart(g,{...spec,id:uid},0,uid);
+        g.spares.push(part);
+        return 'Built '+namedPart(key,part)+'. Check the fit in Spare parts.';
+      }
+      check(!(spec.vendor==='surplus'&&roll(g,null,157)<.16),'Surplus stock sold out today. Try the co-op.');
+      cash(g,-cost,VENDORS[spec.vendor][0]+' • '+spec.qty+' × '+line+' with freight','asset');
+      g.orders.push({id:id(g),...spec,due:g.day+time});
+      return 'Order placed. Expected in '+countLabel(time,'game day')+'.';
     }
     case 'part':{
       const i=g.spares.findIndex(x=>x.id===+a.id),part=g.spares[i];check(part,'No such part.');
+      if(key==='refit'){
+        check(repairable(part),'This spare does not need refitting.');
+        hours(g,1);cash(g,-275,'Straighten and refit • '+namedPart(part.key,part));
+        part.gap=75;part.resin=part.bridge=0;part.returnBy=-1;
+        return 'Spare refitted. Modified parts are final sale.';
+      }
       if(key==='return'){
-        check(part.returnBy>=g.day&&part.condition<65,'Only defective goods inside the return window qualify.');
+        check(part.returnBy>=g.day&&defective(part),'Only defective goods inside the return window qualify.');
         cash(g,part.paid,'Defect returned, excluding shipping','asset');
       }else if(key==='sell')cash(g,Math.floor(Math.min(PARTS[part.key][1],part.paid)*part.condition/205),'Spare part resale','asset');
       else{
+        choice(key,['install']);
         attend(g,h);hours(g,1);check(!h.quarantine,'Movement hold. Request a brood review before changing equipment.');
-        check(part.width===h.width&&part.depth===PARTS[part.key][2],'Width or depth mismatch. No part installed.');
-        const old=h.parts[part.key];
+        const issue=partGate(h,part,upperBrood(h));check(!issue,issue);
+        const old=h.parts[part.key],target={...h,parts:{...h.parts,[part.key]:part}};
+        if(['frames','expansion','super'].includes(part.key)){
+          check(h.honey<=capacity(target),'Stores would not fit on the available comb. Choose a larger or drawn box.');
+          check(!old||room(target)>=room(h)||workers(h)+.45*brood(h)<=room(target),'Too little drawn comb for this population.');
+        }
+        if(part.key==='excluder')check(h.parts.super,'Add a honey super first.');
         if(old)g.spares.push({...old,id:id(g),key:part.key,vendor:'used',paid:Math.min(old.paid??PARTS[part.key][1],PARTS[part.key][1]),returnBy:-1});
         h.parts[part.key]={...part,returnBy:-1};if(part.key==='cover')h.leak=part.condition<55;
-        log(g,PARTS[part.key][0]+' fitted. Condition '+Math.round(part.condition)+'%.',h,'yard');
+        log(g,namedPart(part.key,part)+' fitted. Condition '+Math.round(part.condition)+'%.',h,'yard');
       }
       g.spares.splice(i,1);return 'Workshop inventory updated.';
     }
@@ -256,6 +263,8 @@ export function manage(g,a){
     default: break;
   }
   attend(g,h);
+  if(a.type==='shift')return shift(g,h,l,key);
+  if(a.type==='levelStand')return adjust(g,h,a);
   if(a.type==='inspection')return inspection(g,h,a);
   if(a.type==='requeen'){
     const selected=choice(key,QUEENS),option=QUEENS[selected];
@@ -270,14 +279,14 @@ export function manage(g,a){
     check(!h.quarantine,'Wait for the brood review before moving equipment.');
     const time=target.hours+(l.improved.access?1:2);
     hours(g,time);if(target.cents)cash(g,-target.cents,'Change base • '+target.name,'asset');
-    h.stand=name;h.wear=100;h.barrier=false;h.tilt=.28;h.stress+=.28;
+    h.stand=name;h.wear=100;h.barrier=false;setLevel(h,.28);h.stress+=.28;
     log(g,'Stack shifted to '+target.name+'. The old base was retired and ant barriers need refitting.',h,'yard');
     return 'Stand replaced and checked in '+time+' hours.';
   }
   if(a.type==='putAway'){
     check(h.parts.expansion,'This hive has a single deep.');
     check(!h.quarantine&&g.spares.length+sum(g.orders.map(o=>o.qty))<150,'Check the movement hold and workshop space.');
-    check(workers(h)<16500&&brood(h)<8000&&h.honey<=h.width*70+(h.parts.super?920:0)-Math.floor(brood(h)/135),'The remaining boxes cannot safely hold this colony and its food.');
+    check(workers(h)<16500&&brood(h)<8000&&h.honey<=capacity({...h,parts:{...h.parts,expansion:null}}),'The remaining boxes cannot safely hold this colony and its food.');
     hours(g,2);
     const part=h.parts.expansion;
     g.spares.push({...part,id:id(g),key:'expansion',vendor:'used',paid:part.paid??3650,returnBy:-1});
@@ -294,7 +303,7 @@ export function manage(g,a){
     log(g,action,h,'wildlife');return action;
   }
   if(a.type==='feeder'){
-    const f=FEEDERS[choice(key,FEEDERS)];check(h.feeder!==key,'That feeder is installed.');
+    const f=FEEDERS[choice(key,FEEDERS)];check(h.feeder!==key,'That feeder is installed.');check(h.feed<=f[2],'This feeder cannot hold the remaining food. Wait until stores fit.');
     hours(g,1);cash(g,-f[1],f[0],'asset');h.feeder=key;h.fouling=0;h.spill=0;
     log(g,f[0]+' installed. '+f[4],h,'care');return f[0]+' installed.';
   }
@@ -323,9 +332,20 @@ export function manage(g,a){
   check(a.type==='care','Unknown yard action.');
   const jobs={
     review:['Request a fictional brood review',0,1,()=>check(requestReview(g,h),'Only one review is needed for a suspect colony.')],
-    level:['Level stand',300,2,()=>{h.tilt=.15;h.wear=100}],
+    level:['Level stand',300,2,()=>{setLevel(h)}],
     trim:['Clear vegetation and spills',0,1,()=>{h.weeds=h.spill=h.fouling=0;h.ants*=.35}],
     barrier:['Fit physical ant barriers',450,1,()=>{check(!h.barrier,'Already fitted.');h.barrier=true}],
+    refinish:['Renew exterior finish',650,2,()=>{
+      const wood=Object.values(h.parts).filter(p=>p.wood&&p.finish<95);
+      check(wood.length,'No unfinished or worn exterior panels on this stand.');
+      for(const p of wood)p.finish=100;
+    }],
+    square:['Ease sticky joints and correct spacers',750,2,()=>{
+      const all=Object.values(h.parts).filter(p=>p.gap!==undefined&&(repairable(p)||p.resin||p.bridge));
+      check(all.length,'No sticky or uneven parts need attention.');
+      for(const p of all){p.gap=75;p.bridge=p.resin=0}
+      h.stress+=.11;
+    }],
     repair:['Repair joints and seal wood',1100,2,()=>{h.leak=false;for(const p of Object.values(h.parts))p.condition=Math.max(p.condition,Math.min(94,p.condition+32))}],
     reduce:['Reduce entrance and clear spills',0,1,()=>{h.reduced=true;h.spill=0;h.rob*=.4}],
     open:['Restore full entrance',0,1,()=>{h.reduced=false}],
@@ -360,7 +380,7 @@ export function manage(g,a){
     provision:['Season care package',5500,3,()=>{
       check(!h.provisioned||g.day-h.provisioned>280,'Only one package per season.');
       h.provisioned=g.day+1;h.barrier=true;h.insulated=true;h.parts.guard={width:h.width,condition:99,depth:'guard',age:0};
-      h.vent='quilt';h.feeder='top';h.leak=false;h.weeds=h.spill=0;h.tilt=.15;
+      h.vent='quilt';h.feeder='top';h.leak=false;h.weeds=h.spill=0;setLevel(h);
     }]
   };
   const [name,price,time,apply]=jobs[choice(key,jobs)];hours(g,time);

@@ -111,7 +111,7 @@ run(async({newPage,screen,enter,click,form,begin,base,browser})=>{
     console.log('No page overflow at 14 widths from 320 to 1440. Landscape phone inspection passed.');
   }
   async function commercial(p){
-    let workerCount=0;p.on('worker',w=>{if(w.url().endsWith('/simulation-worker.js'))workerCount++});
+    let workerCount=0;p.on('worker',w=>{if(new URL(w.url()).pathname.endsWith('/simulation-worker.js'))workerCount++});
     await enter(p);await begin(p);const original=await record(p);await open(p,lab);
     await changed(p,()=>click(p,'scenario','commercial'),lab);
     await open(p,'office');await click(p,'section','sites');

@@ -1,7 +1,7 @@
 // Units are cents, ounces, people-hours, simulated days and degrees F.
 // All prices, risk indices and thresholds are balancing assumptions unless
 // otherwise identified in SOURCES.md. No treatment represents a dosage.
-export const VERSION = 2;
+export const VERSION = 3;
 export const DAY = 86400000;
 export const EPOCH = Date.UTC(2027, 3, 1);
 export const PROFILES = {
@@ -57,6 +57,7 @@ export const GEAR = {
   rest:['Frame rest & brush',1900,'Reduces handling stress.'],
   precision:['Fine hive tool',1300,'Separates sticky joints more gently.'],
   vaporizer:['Oxalic acid vaporizer',15000,'Unlocks a supervised simulation only. No real-world procedure.'],
+  handCrank:['Hand extractor',24800,'Twelve pounds per run. Low cleaning cost, three work hours, reusable comb.'],
   extractor:['Powered extractor',85000,'96 lb per run. Cleaning and power still cost money.'],
   canopy:['Canopy, table & sign',9600,'Skip the $5 equipment rental per market.'],
   inkjet:['Inkjet label printer',5800,'Starts with 40 labels. Refill ink and sheets together and service after 200 prints.'],
@@ -106,5 +107,5 @@ export const EVENTS = {
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 export const SEASONS = ['Winter','Spring','Summer','Fall'];
-export const DEV_SEEDS = { spring:713, dry:408, swarm:122, winter:902, pests:500, shop:606, commercial:730, office:480, recovery:331 };
+export const DEV_SEEDS = { spring:713, dry:408, swarm:122, winter:902, pests:500, shop:606, commercial:730, office:480, recovery:331, harvest:452 };
 export const PEG = {worker:21,drone:24,queen:16,egg:3,workerCap:9};

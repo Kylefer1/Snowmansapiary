@@ -22,11 +22,20 @@ A monitor becomes available after three gentle inspection days or a market sale.
 
 Use the header sun or moon, or choose **Saves & settings → Match device**. The palette applies immediately across slots in this browser. Playback speed, graphics, sound, motion and guidance are saved per slot. The illustrated mode uses the same frame evidence. Audio is off initially and requires an interaction. No background music plays.
 
+## Equipment, stands and extraction
+
+Use the four buttons on the lawn plan or choose a numbered location. **Ground** shows both signed slopes, standing water, load and wear. Use a quick level, preview an adjustment with native sliders, or move an occupied hive to an open home stand. Recheck after heavy rain. A flight screen or strap can protect exposed stacks in gusts.
+
+In **Workshop → Parts & orders**, compare width, depth, wood, starter and finish. Freight is charged once per order. A high grade cannot guarantee a good fit. Inspect delivered stock before the return deadline. Refitting ends the return option. Even a good fit needs time for the bees to draw the comb.
+
+Use **Honey house → Compare extraction costs** for an eight-pound comparison. Choose a method and amount to see net yield, time, cost, remaining floral food and possible losses. The in-hive collector is an optional fictional device with no real mechanism. Try its worn-seal scenario on a test save.
+
 ## Save safety
 
 - Three campaigns and one developer save live in IndexedDB on the current browser origin. Old Snowman's games have their own state. The simulator never enumerates, clears or imports their slots.
 - Export before moving between the local preview, production, another device, browser or private window. Open an empty campaign at the destination before importing a campaign file. A developer file always targets the developer slot. Replacements require confirmation. Use fictional names and notes, since an export includes them.
 - The previous action, a manual backup and a pre-change copy are separate. A damaged primary remains available for download. Recover through **Saves & settings → Restore a local snapshot**. If another tab saved first, load its revision before making changes. With blocked browser storage, play in memory and export before leaving.
+- The first write over an earlier public save keeps the original separately. Download it through **Restore a local snapshot → Export pre-update save** for the earlier release. A new save file needs the newer game. Keep both exports before rolling back.
 - No account or cloud recovery exists. Clearing site data removes the local slots. A local JSON file is editable by its owner. The separation between play and testing is for avoiding accidents, with no claim of tamper resistance or competitive scores.
 
 ## Developer Options • beta testing controls
@@ -50,6 +59,7 @@ Open `http://127.0.0.1:8020/games.html` and choose **Beekeeping Simulator • Be
 Run the checks from the repository root. Use a current Node release with the built-in test runner. The browser scripts expect Playwright on Node's package path and installed Chrome. Use an isolated development environment for those dependencies.
 
 ```sh
+node simulator/tests/release-assets.mjs
 node --test --test-isolation=none --test-reporter=spec simulator/tests/model.test.mjs
 node simulator/tests/site.cjs
 node simulator/tests/play.cjs
@@ -59,10 +69,16 @@ node simulator/tests/appearance.cjs
 node simulator/tests/monitoring.cjs
 node simulator/tests/handling.cjs
 node simulator/tests/recovery.cjs
+node simulator/tests/workshop.cjs
+node simulator/tests/harvest.cjs
+node simulator/tests/terrain.cjs
+node simulator/tests/language.cjs
 node simulator/tests/upgrades.cjs
 ```
 
-The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files.
+Before a release, set the version in `tests/release-assets.mjs` and run `node simulator/tests/release-assets.mjs --write` once. The script pins the local module graph, worker, styles and entry scripts to one cache key. It leaves shared site files and URLs untouched. The usual check above is read-only.
+
+The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export.
 
 Each browser script starts a loopback server by default, uses fresh headless contexts, and writes visual evidence in a sibling `simulator-evidence` directory outside the site. `SIM_BROWSER` chooses a Chromium channel. `SIM_CASE` selects one named case in the play, enterprise, handling or regression suite. `SIM_PUBLIC=1` exercises the deployed site. `SIM_PREVIEW=1` targets the author's loopback preview on port 48473. Never set both. The public checks use local browser state and read-only site requests. They perform no external transactions.
 
@@ -72,6 +88,8 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
+| `es-workshop.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `honey.js`, `business.js`, `operations.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |
 | `app.js`, `ui.js`, `*-ui.js`, `labels.js`, `calendar.js`, `trends.js` | Input, accessible controls, calendar projections, pricing and label artwork |
@@ -86,4 +104,4 @@ See [data dictionary](DATA.md), [evidence and tuning](SOURCES.md), [verification
 
 ## Release and rollback
 
-Include `simulator/` and the added card in `games.html` only. Compare the card against the latest main and verify that removing it gives the original page byte for byte. Recheck the shared viewer imports and old Games routes. Revert the latest simulator update to return to its predecessor. For complete removal, revert simulator-only updates newest first, then revert [the original entry and files](https://github.com/Kylefer1/Snowmansapiary/commit/0ffb24964f637221b033abf11beb8943f4b49c9a). If another site change has touched the same page, keep its edits and remove only the simulator card. Do not delete browser storage or reset branch history. Recheck Games and prior game links after a rollback.
+Release updates under `simulator/` only. The first release added the Games card. Preserve the existing Games page, its shared language files and concurrent site work. Compare the release tree with current main before publishing. Recheck the shared viewer imports and old Games routes. Revert the latest simulator update to return to its predecessor. For complete removal, revert simulator-only updates newest first, then revert [the original entry and files](https://github.com/Kylefer1/Snowmansapiary/commit/0ffb24964f637221b033abf11beb8943f4b49c9a). If another site change has touched the same page, keep its edits and remove only the simulator card. Do not delete browser storage or reset branch history. Recheck Games and prior game links after a rollback.

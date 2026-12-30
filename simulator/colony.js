@@ -1,17 +1,21 @@
-import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js';
+import {settlement} from './ground.js?v=1-2';
+import {drainDay} from './extraction.js?v=1-2';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-2';
+import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js?v=1-2';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-2';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);
 export const food=h=>h.honey+h.feed;
 export const strength=h=>workers(h)+h.males;
-export const room=h=>h.width*(2900+(h.parts.expansion?2080:0))+(h.parts.super?12800:0)-(h.feeder==='frame'?1850:0);
-export const pressure=h=>(workers(h)+brood(h)*.45+h.honey*4)/room(h);
-export const capacity=h=>Math.max(240,h.width*(70+(h.parts.expansion?43:0))+(h.parts.super?920:0)-Math.floor(brood(h)/135));
+export const deepRoom=h=>h.width*(2900*built(h.parts.frames)+(h.parts.expansion?2080*built(h.parts.expansion):0));
+export const room=h=>deepRoom(h)+Math.round(12800*superRoom(h)/920)-(h.feeder==='frame'?1850:0);
+export const pressure=h=>(workers(h)+brood(h)*.45+h.honey*4)/Math.max(1,room(h));
+export const capacity=h=>Math.max(240,Math.floor(h.width*(70*built(h.parts.frames)+(h.parts.expansion?43*built(h.parts.expansion):0)))+superRoom(h)-Math.floor(brood(h)/135));
 export const queenReady=h=>h.queen==='laying'&&!h.breakDays;
 // superCells is a location tag on existing worker cohorts. Never add it to brood().
 export const upperBrood=h=>h.superCells?sum(h.superCells):0;
-export const reservedFrames=h=>upperBrood(h)?Math.min(h.crop,Math.ceil(920*2/h.width)):0;
+export const reservedFrames=h=>upperBrood(h)?Math.min(h.crop,Math.ceil(superRoom(h)*2/h.width)):0;
 export const harvestable=h=>!h.dead&&h.parts.super&&h.hold<=0&&!h.quarantine?Math.max(0,Math.min(h.crop-reservedFrames(h),h.honey-240)):0;
 export const recommended=h=>Math.max(0,Math.min(harvestable(h),h.honey-960));
 const stack=(n,days)=>Array.from({length:days},(_,i)=>Math.floor(n/days)+(i<n%days?1:0));
@@ -122,7 +126,7 @@ function pests(g,h,w,risk,other){
   h.beetles=clamp(h.beetles+(warm?(unguarded*.27+.024)*bug:-.05)-(1-unguarded)*.03,0,12);
   h.moth=clamp(h.moth+(warm&&unguarded>.32?unguarded*.17:-.06),0,12);
   if(h.beetles>6||h.moth>5){h.parts.frames.condition=Math.max(0,h.parts.frames.condition-.33);h.nectar=Math.max(0,h.nectar-3)}
-  const leak=h.leak||h.tilt>3||h.parts.cover.condition<30;
+  const leak=h.leak||h.tilt>3||h.parts.cover.condition<30||fitIssues(h).exposed;
   h.spill=clamp(h.spill-.07,0,2);
   if(h.feeder&&h.feed){
     const f=FEEDERS[h.feeder];
@@ -162,29 +166,25 @@ export function smokeState(uses,age=0){
   if(uses>=3)return {label:'Overused',cover:0,heat,factor:1.7};
   return {label:cover===0?'Dispersed':cover<1?'Fading':'Drifting',cover,heat,factor:1-.28*cover};
 }
-export const standLoad=h=>65+food(h)/16+(h.parts.super?25:0)+(h.parts.expansion?34:0);
+export const standLoad=h=>65+food(h)/16+superMass(h.parts.super)+(h.parts.expansion?34:0);
 function ground(g,h,w,land){
   const stand=STANDS[h.stand],imp=land.improved;
   const load=standLoad(h);
   const overload=load>stand.limit;
-  if(w.wet||overload)h.tilt=clamp(h.tilt+stand.settle*(imp.gravel?.014:.057)*(overload?1.9:1),0,12);
-  h.weeds=clamp(h.weeds+(w.temp>55?.57:-.35),0,100);
-  h.wear=Math.max(0,h.wear-(w.wet?.17:.025)*(h.stand==='metal'?.45:1));
-  if(w.wind>26&&!h.parts.strap&&!imp.hedge)h.tilt+=.32;
+  const runoff=settlement(g,h,w,imp,overload);
   if(h.tilt>3&&roll(g,h,22)<.045)log(g,'The stack leans downhill. Gaps have opened around the cover.',h,'yard');
   if(h.plot%4===3&&!imp.hedge&&roll(g,h,62)<.053){
     h.stress+=.15;if(roll(g,h,63)<.26)log(g,'A truck rattled by the road corner. Guard activity rose briefly.',h,'yard');
   }
-  if(g.day%7===0){
-    for(const p of Object.values(h.parts)){
-      p.age+=7;p.condition=Math.max(0,p.condition-.18-(h.stand==='ground'?.34:0)-(h.damp>1?.49:0));
-    }
+  for(const p of Object.values(h.parts)){
+    p.age++;
+    if(g.day%7===0)p.condition=Math.max(0,p.condition-.18-(h.stand==='ground'?.34:0)-(h.damp>1?.49:0));
   }
   if(w.snow)h.snow+=1.5+roll(g,h,6)*3;
   else if(w.temp>33)h.snow=Math.max(0,h.snow-(w.temp-32)*.39);
   const blocked=h.snow>=3,clear=!blocked||h.vent==='upper';
   const trapped=blocked&&h.vent==='standard';
-  const moisture=(trapped?.27:blocked&&!clear?.06:-.14)+(h.leak&&w.wet?.17:0)+(w.temp<41&&w.humidity>62?.064:0);
+  const moisture=runoff+(trapped?.27:blocked&&!clear?.06:-.14)+((h.leak||fitIssues(h).exposed)&&w.wet?.17:0)+(w.temp<41&&w.humidity>62?.064:0);
   h.damp=clamp(h.damp+moisture-(h.vent==='quilt'?.18:0),0,6);
   if(blocked&&w.snow&&h.snow<7)log(g,'Snow is banked against the lower entrance. Check airflow and moisture from outside.',h,'winter');
   if(w.temp<34&&!h.parts.guard&&roll(g,h,113)<.003){eat(h,16);log(g,'Chewed comb and mouse tracks near the entrance. Some stores are gone.',h,'wildlife')}
@@ -245,9 +245,9 @@ function locateBrood(g,h){
   // A crowded deep can push brood into two middle frames of the super.
   // A grid affects future laying only. Current brood emerges on its usual clock.
   if(!h.parts.super){delete h.superCells;return}
-  const crowded=clamp((brood(h)/(h.width*(2900+(h.parts.expansion?2080:0)))-.79)*2);
+  const crowded=clamp((brood(h)/Math.max(1,deepRoom(h))-.79)*2);
   const grid=h.parts.excluder;
-  const open=!grid||grid.condition<30;
+  const open=(!grid||grid.condition<30)&&built(h.parts.super)>.55;
   const newPatch=open&&h.eggs[0]&&roll(g,h,436)<crowded*.075?Math.ceil(h.eggs[0]*.21):0;
   if(!newPatch&&!h.superCells)return;
   const upper=h.superCells??Array(PEG.worker).fill(0);
@@ -307,14 +307,15 @@ export function liveDay(g,h,w,land,density,other,risk){
   const excess=clamp((density/place.cap-.55)*.59);
   const habitat=imp.blooms&&g.day>=imp.blooms+35?.19:0;
   const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09);
-  const gain=flight*(1-excess)*place.nectar*PLOTS[h.plot%4][3]/(1+place.range*.08);
+  const building=woodDay(g,h,w);
+  const gain=flight*(1-excess)*(1-building)*place.nectar*PLOTS[h.plot%4][3]/(1+place.range*.08);
   const forage=h.adult[3]+h.adult[4]*.06;
   h.forage=Math.max(0,Math.round(forage*.00215*gain*(w.flow+habitat)*(h.trip>0&&h.trip>=g.day?.69:1)));
   h.pollen=Math.min(146,h.pollen+Math.round((w.pollen+habitat)*gain*forage*.00105));
   h.nectar+=h.forage;
   // Only incoming floral nectar enters the ripening pool. Feed is consumed separately.
   const ripe=Math.min(Math.max(0,capacity(h)-h.honey),Math.floor(h.nectar*(w.wet?.18:.46)));
-  h.honey+=ripe;if(h.parts.super&&!h.hold)h.crop=Math.min(920,h.honey,h.crop+ripe);h.ripened+=ripe;h.nectar=Math.min(150,h.nectar-ripe);
+  h.honey+=ripe;if(h.parts.super&&!h.hold)h.crop=Math.min(Math.max(superRoom(h),h.crop),h.honey,h.crop+ripe);h.ripened+=ripe;h.nectar=Math.min(150,h.nectar-ripe);
   const cluster=clamp((12.4-w.light)/1.65);
   const maintenance=(n+h.males)*(.00031-.00022*cluster+.00014*heat);
   const need=Math.max(1,Math.round(maintenance+brood(h)*.00035+chill*.8+exposure*12+cold*1.65));
@@ -341,6 +342,7 @@ export function liveDay(g,h,w,land,density,other,risk){
     if(h.cells===4)log(g,'Traffic backs up at the entrance. Look for crowded comb and developing queen cells.',h,'warning');
     if(h.cells>=7&&w.flight>.45&&roll(g,h,89)<h.swarmRisk*risk)depart(g,h);
   }else h.cells=0;
+  if(h.drain)drainDay(g,h,w);
   if(h.monitor&&!h.monitor.broken&&h.monitor.battery>0)telemetry(g,h,w);
 }
 export function telemetry(g,h,w=sky(g)){
@@ -354,7 +356,7 @@ export function telemetry(g,h,w=sky(g)){
   const free=h.snow<3||h.vent==='upper';
   const flight=free?w.flight*clamp(1-h.stress*.19):0;
   const traffic=Math.round(100*clamp((h.adult[3]/14500+h.rob*.13)*flight));
-  const mass=Math.round((food(h)+h.nectar)/16)+38+(h.parts.super?17:0)+(h.parts.expansion?34:0);
+  const mass=Math.round((food(h)+h.nectar)/16)+38+(h.parts.super?(h.parts.super.depth==='shallow'?11:17):0)+(h.parts.expansion?34:0);
   const temp=Math.round(w.temp*.28+67-h.damp),humidity=Math.round(38+w.humidity*.2+h.damp*4);
   const series=s.series??=[];
   while(series.length&&series.at(-1)[0]>=g.day)series.pop();
@@ -370,6 +372,7 @@ export function entrance(h,w){
   if(h.quarantine)lines.push(h.review?'An inspector is reviewing the brood concern.':'Movement hold. Open Health for a brood review.');
   if(h.ants>1)lines.push('Ants on the stand.');
   if(h.damp>1)lines.push('Moisture under the rim.');
+  if(h.puddle>=1)lines.push('Water pooling around the base.');
   if(h.tilt>3)lines.push('The stack is leaning.');
   if(h.stress>1)lines.push('Guards still agitated.');
   if(h.viral>.6)lines.push('Some workers have distorted wings.');

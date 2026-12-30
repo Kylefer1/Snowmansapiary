@@ -1,12 +1,14 @@
-import {PARTS,GEAR,VENDORS,STOCK,SITES,EVENTS,PROFILES} from './data.js';
-import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt,sum,countLabel} from './core.js';
-import {jobs,routeCapacity,travel,plan} from './operations.js';
-import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js';
-import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,inventoryValue,shopQuote} from './business.js';
-import {sizes,jarCount,jarOz,allJars,packCost,marketCost,extractCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js';
-import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=lang1';
-import {studio,compareLabels} from './labels.js?v=lang1';
-import {siteTitles,hiveTitles} from './yard-ui.js?v=lang1';
+import {harvestForm,harvestOptions} from './harvest-ui.js?v=1-2';
+import {workshopParts,onStand} from './craft-ui.js?v=1-2';
+import {GEAR,VENDORS,STOCK,SITES,EVENTS,PROFILES} from './data.js?v=1-2';
+import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt,sum,countLabel} from './core.js?v=1-2';
+import {jobs,routeCapacity,travel,plan} from './operations.js?v=1-2';
+import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js?v=1-2';
+import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,inventoryValue,shopQuote} from './business.js?v=1-2';
+import {sizes,jarCount,jarOz,allJars,packCost,marketCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js?v=1-2';
+import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=1-2';
+import {studio,compareLabels} from './labels.js?v=1-2';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=1-2';
 
 const cols=(...items)=>`<div class="columns">${items.join('')}</div>`;
 const split=(left,right)=>`<div class="split">${left}${right}</div>`;
@@ -14,8 +16,6 @@ const page=(k,title,copy,content)=>`<section class="page">${lead(k,title,copy)}$
 const mapping=(o,fn)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,fn(v,k)]));
 const vendorNames=mapping(VENDORS,([s,,days])=>s+' • '+days+'d base');
 const stockNames=mapping(STOCK,([s])=>s);
-const componentNames=mapping(PARTS,([s])=>s);
-const widths={8:'8 frames',10:'10 frames'};
 const sizeNames=Object.fromEntries(sizes.map(n=>[n,n+' oz']));
 const qty=(n=1,max=100,title='Quantity')=>number('qty',title,n,1,max);
 const price=(n=12)=>number('price','Price per jar • $',n,1,75,.01);
@@ -28,13 +28,8 @@ export function workshop(g,u){
   const h=hive(g);
   const tools=box('Shared equipment',Object.entries(GEAR).map(([k,[name,cost,desc]])=>line(name,desc+(g.gear[k]?' Owned × '+g.gear[k]+'.':''),row(!g.gear[k]||k==='spare'?b('buy',dollars(cost),k):'',g.gear[k]?b('resell','Sell '+dollars(Math.floor(cost*.46)),k,'quiet'):''))).join('')+
     line('Smoker fuel',countLabel(g.fuel,'unit')+' in stock',b('fuel','12 for $2')));
-  const parts=box('Source compatible parts',form('orderPart',fields(select('key','Part',componentNames,'super'),select('width','Width',widths,h?.width||10))+fields(select('vendor','Supplier',vendorNames,'coop'),qty(1,40))+
-    hint('Freight $3.50 per order. Realistic adds two days. See the full quote before confirming.'),'Review order')+
-    fold('Grade & return policy',Object.entries(VENDORS).map(([k,[name,mult,days,grade,copy]])=>line(name,copy+' Grade target '+grade+' • '+Math.round(mult*100)+'% list price.')).join('')+Object.entries(PARTS).map(([k,[name,cost,depth]])=>line(name,depth+' • '+dollars(cost))).join(''))+
-    fold('Build in the workshop',form('build',fields(select('key','Part',componentNames,'frames'),select('width','Width',widths,h?.width||10))+hint('Materials cost 56% of list. Takes 3 h. Better skill improves finish.'),'Build one part'))+
-    (g.orders.length?fold('In transit',g.orders.map(o=>line(PARTS[o.key][0]+' × '+o.qty,stamp(o.due)+' • '+o.width+' frames')).join(''),true):''));
-  const store=box('Spare parts',g.spares.length?g.spares.map(o=>line(PARTS[o.key][0],o.width+' frames • '+o.condition+'% condition • '+esc(o.vendor),row(actionId('part','install',o.id,'Fit'),actionId('part','sell',o.id,'Sell'),o.condition<65&&o.returnBy>=g.day?actionId('part','return',o.id,'Return'):''))).join(''):hint('No loose parts. Kits for new colonies are kept with shared equipment.'));
-  const current=box('On the stand',jump(g)+(h?Object.entries(h.parts).map(([k,p])=>line(PARTS[k][0],p.width+' frames • '+p.depth+' • '+countLabel(p.age,'day'),tag(Math.round(p.condition)+'%',p.condition<55?'warn':''))).join('')+row(!h.parts.super?b('care','Matching super • $38','super'):'',h.parts.expansion?b('putAway','Store second deep'):b('care','Second deep • $36.50','expansion'),b('care','Seal joints • $11','repair')):hint('No selected hive.')));
+  const {parts,store}=u.section==='parts'?workshopParts(g,h):{};
+  const current=box('On the stand',jump(g)+(h&&!h.dead?onStand(g,h)+row(!h.parts.super?b('care','Matching super • $38','super'):'',h.parts.expansion?b('putAway','Store second deep'):b('care','Second deep • $36.50','expansion'),b('care','Seal joints • $11','repair')):hint('No living colony selected.')));
   return page('Equipment & repairs','Workshop','Own the tools once. Check the frame count and depth before fitting parts.',
     tabs({home:'Gear',parts:'Parts & orders',shop:'Equipment shop'},u.section)+
     (u.section==='parts'?cols(parts,store,current):u.section==='shop'?equipmentShop(g):split(tools,`<div>${tradeWork(g)}${current}</div>`)));
@@ -65,8 +60,8 @@ function crop(g,h){
     (recent?list([['Ripened floral honey',weight(h.honey)],['Feed • never sold',weight(h.feed)],['Above 60 lb plan',safe+' lb'],['Available with risk',max+' lb']]):hint('A recent frame check is needed before weighing the crop.'))+
     (recent&&reservedFrames(h)?hint('Brood in the super. The two center frames stay on the hive. Available weight already excludes them.',true):'')+
     (h.hold||h.quarantine?hint('Harvest on hold. Review your treatment and disease notes.',true):!recent?b('inspect','Inspect now','','primary'):!h.parts.super?b('care','Add super • $38','super'):!max?hint('Leave at least 15 lb in this scenario. A year without a surplus is possible.'):
-      form('harvest',qty(Math.min(10,safe||max),Math.min(max,g.gear.extractor?96:24),'Pounds to extract')+hint('Keep a planning reserve of 60 lb. Taking more increases risk. Conditions vary by region and season.')+tick('accept','I accept the risk of dipping into winter stores.'),'Review extraction'))+
-    hint(g.gear.extractor?'Powered extractor • $2 cleaning plus 6¢ per pound.':'Shared extractor, sieve and food buckets • $6 rental plus 18¢ per pound. Up to 24 lb per run.'));
+      harvestForm(g,h))+
+    harvestOptions(g,h));
 }
 function proof(g,u){
   return box('Label studio',`<div id="jarPreview">${jar(g.name,g.art,g.ink,u.size,g.motif)}</div>`+

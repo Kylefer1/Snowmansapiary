@@ -1,6 +1,6 @@
 # Save and simulation data dictionary
 
-Schema 2. The static client owns one game object per slot. Numeric currency is integer US cents. Weights are ounces unless a field below specifies otherwise. Time in the world is measured in whole simulated days. All rates, bounds and prices in this file describe the game. [Evidence and tuning](SOURCES.md) separates observations from assumptions.
+Schema 3. The static client owns one game object per slot. Numeric currency is integer US cents. Weights are ounces unless a field below specifies otherwise. Time in the world is measured in whole simulated days. All rates, bounds and prices in this file describe the game. [Evidence and tuning](SOURCES.md) separates observations from assumptions.
 
 ## Identity, isolation and replay
 
@@ -47,6 +47,17 @@ Ledger rows, hives, swarms, lots, letters, reviews and accepted orders have incr
 
 **Evidence.** `reading` and the last twelve `history` items capture visit time, findings, coverage, face numbers, box layers and an optional 24 × 10 illustration encoded as cell categories 0–5. Outside-only visits do not confer central brood findings. `monitor.readout` includes date, estimated range, mass in pounds, °F, humidity and change. Battery and damage can leave stale readings. `notes`, `log` and `archive` preserve a bounded history and the reason for each recorded loss. A full state export contains the hidden quantities too.
 
+## Ground, parts and extraction
+
+| Key | Meaning and invariant |
+| --- | --- |
+| `plot`, `tilt`, `downhill`, `pitch`, `puddle` | No two stacks share a site and index. The four home positions have individual grades. Tilt is absolute cross-slope in degrees, with a rightward or leftward low end given by +1 or −1. Adjustment input uses tenths. Positive pitch means entrance low. Bounds are ±12° across and ±6° front to rear. Puddle is a surface-water index 0–5. Missing readings use the site profile or previous leveling. |
+| `PREP` and `site.improved.gravel` | Clearing and leveling cost $3 and two hours. Lot drainage costs $14 and three hours extra and remains when moving. Setup also consumes two placement hours and the selected stand's labor. Settling uses the support, overload, water, condition and drainage. A screen or strap buffers wind movement. |
+| `orders` and `spares` | Delivery deadlines are game days. New orders store unit cents, quantity 1–40, dimensions, optional wood, starter and finish. Each has one freight expense. A weather delay can occur once. Up to 150 loose and pending pieces. Ordered parts receive separate IDs, fit, condition and return dates. Past orders without new attributes use their earlier paid terms. |
+| `parts.*` | Width 8 or 10. A honey super can be medium or shallow. Other components keep their catalog depths. A `gap` unit represents 0.1 mm. An uneven spare can be refitted to 75 before installation. Finish, condition, resin, wax bridging and drawn area range from 0 to 100. New comb takes forage effort. Empty space is usable in proportion to area drawn. Compression of an older super records its original storage ceiling for later regrowth. |
+| `drain` | An optional fictional collector needs a compatible super and grid, with no crop or brood at fitting. Acceptance, grain and seal wear determine whether a run is possible and how much spills. Wear is the percentage of seal condition remaining. Residue blocks another run. A clean unit may be sold. |
+| `lastExtraction`, `harvested`, `discarded` | Receipt includes the ledger transaction ID, hive, method, date, processing charge, work hours before travel, wax recovered in ounces, gross ounces, spill and net. Every run takes the gross amount from both eligible crop and stores. Net enters bulk stock. Loss enters discarded stock. Thus harvested = bulk + ounces in filled jars + sold ounces + discarded. Test inventory overrides clear the prior receipt. |
+
 ## Business and products
 
 | Record | Rules |
@@ -64,6 +75,6 @@ Ledger rows, hives, swarms, lots, letters, reviews and accepted orders have incr
 
 ## Durability contract
 
-IndexedDB `snowmans-apiary.simulator.v1` has a `slots` store. The database version and save schema are independent. A row contains revision, raw JSON and a small display index. `campaign-1` through `campaign-3` and `developer` share no balances. Suffixes `:previous`, `:backup`, `:safety` and `:damaged` distinguish snapshots. A single transaction reads the current revision, checks the caller's expected value, stores any snapshots and writes the new primary. BroadcastChannel is an early warning. The transactional check still works without it.
+IndexedDB `snowmans-apiary.simulator.v1` has a `slots` store. The database version and save schema are independent. A row contains revision, raw JSON and a small display index. `campaign-1` through `campaign-3` and `developer` share no balances. Suffixes `:previous`, `:backup`, `:safety`, `:legacy` and `:damaged` distinguish snapshots. A single transaction reads the current revision, checks the caller's expected value, stores any snapshots and writes the new primary. BroadcastChannel is an early warning. The transactional check still works without it.
 
-Schema 2 accepts earlier public snapshots without trend, handling or visitor fields. Optional notifications may be blocked without disabling the database. Version 1 imports fill preferences, legacy ledger and crop defaults on a copy. Future versions are refused. The save parser bounds sizes, nesting, numeric values and lists, checks types, options, spatial collisions, several cross-record references, transaction totals and inventory balance. It does not authenticate a file's author. Export size is bounded for import at 18 MiB. Keep a separate export for long careers. Device preference keys end in `.theme`, `.active` and `.campaign`. The game has no save synchronization endpoint.
+Schema 3 reads schemas 1 and 2 on a copy. Earlier components keep their fit and existing drawn area. Older observations may lack trend, handling or visitor fields. Before the first write to an earlier public slot, its original bytes are stored separately at `:legacy`. The first write and this backup share one transaction. Optional notifications may be blocked without disabling the database. Version 1 imports fill preferences, legacy ledger and crop defaults on a copy. Future versions are refused. The save parser bounds sizes, nesting, numeric values and lists, checks types, options, spatial collisions, several cross-record references, transaction totals and inventory balance. It does not authenticate a file's author. Export size is bounded for import at 18 MiB. Keep a separate export for long careers. Device preference keys end in `.theme`, `.active` and `.campaign`. The game has no save synchronization endpoint.

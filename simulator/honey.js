@@ -1,7 +1,8 @@
-import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js';
-import {harvestable,recommended} from './colony.js';
-import {attend} from './apiary.js';
-import {GEAR} from './data.js';
+import {preferred,drawCharge,harvestPlan,finishExtraction,serviceDrain} from './extraction.js?v=1-2';
+import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js?v=1-2';
+import {harvestable,recommended} from './colony.js?v=1-2';
+import {attend} from './apiary.js?v=1-2';
+import {GEAR} from './data.js?v=1-2';
 
 export const sizes=[8,16,32];
 export const jarCost={8:54,16:68,32:94};
@@ -26,7 +27,7 @@ export const marketCost=g=>(g.gear.canopy?0:500)+700+(g.gear.truck?200:300);
 export const packCost=(size,kind)=>jarCost[size]+16+labelCost[kind];
 export const cashPackCost=(size,kind)=>packCost(size,kind)-(['thermal','inkjet'].includes(kind)?labelCost[kind]:0);
 export const orderQty=g=>g.gear.warehouse?500:96;
-export function extractCost(g,n){return g.gear.extractor?200+Math.ceil(n/16)*6:600+Math.ceil(n/16)*18}
+export function extractCost(g,n){return drawCharge(preferred(g),n)}
 export function forecastDemand(g,size,price){
   const w=sky(g),target=jarPrice[size];
   return Math.max(0,Math.floor((9+Math.min(26,g.loyal/3)+Math.min(12,g.reputation*.12))*
@@ -72,21 +73,21 @@ export function market(g,a,delegated=false,seller=0){
 export function honey(g,a){
   const h=hive(g),key=a.key;
   switch(a.type){
+    case 'drain':attend(g,h);return serviceDrain(g,h,key);
     case 'harvest':{
       attend(g,h);
-      const n=amount(a.qty,1,g.gear.extractor?96:24)*16;
+      const plan=harvestPlan(g,h,a.method,a.qty),{n,fee,net}=plan;check(!plan.issue,plan.issue);
       check(h.parts.super,'Add a matching super before taking a crop.');
       check(h.reading&&g.day-h.reading.day<=21,'Inspect the frames first. The most recent visit must be within 21 game days.');
       check(!h.hold&&!h.quarantine,'The crop is on hold. Check your journal.');
       check(n<=harvestable(h),'There is not enough ripened floral honey above the minimum holdback.');
       check(n<=recommended(h)||a.accept,'That dips into the winter planning reserve. Reduce the amount or explicitly accept the risk.');
-      const fee=extractCost(g,n);hours(g,g.gear.extractor?1:2);cash(g,-fee,(g.gear.extractor?'Extraction • cleaning and power':'Extraction • club rental, straining and storage'));
-      const quality=Math.round(Math.max(40,98-h.beetles*3-h.damp*3-(h.parts.frames.condition<50?9:0)));
-      g.quality=Math.round((g.quality*g.bulk+quality*n)/(g.bulk+n));g.bulk+=n;g.bulkCost+=fee;
-      h.honey-=n;h.crop-=n;h.harvested+=n;g.harvested+=n;g.cappings+=n;
-      g.wax+=Math.floor(g.cappings/60);g.cappings%=60;
-      award(g,'harvest');
-      const msg=weight(n)+' extracted. '+weight(h.honey)+' floral stores remain, plus '+weight(h.feed)+' supplemental food.';
+      hours(g,plan.work);cash(g,-fee,'Extraction • '+plan.name+' and supplies');
+      const quality=Math.round(Math.max(40,98-h.beetles*3-h.damp*3-(h.parts.frames.condition<50?9:0)-(plan.spill?4:0)));
+      g.quality=Math.round((g.quality*g.bulk+quality*net)/(g.bulk+net));g.bulk+=net;g.bulkCost+=fee;
+      h.honey-=n;h.crop-=n;h.harvested+=n;g.harvested+=n;g.discarded+=plan.spill;
+      finishExtraction(g,h,plan);award(g,'harvest');
+      const msg=plan.name+' • '+weight(net)+' to storage. '+(plan.spill?plan.spill+' oz lost to leaks. ':'')+weight(h.honey)+' floral stores remain, plus '+weight(h.feed)+' supplemental food.';
       log(g,msg,h,'harvest');return msg;
     }
     case 'brand':{

@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.2
+
+- Survey four home stands, compare installation hours, pay to level a base or add drainage, and move a hive to an open stand. Adjust both axes with live bubble levels. Standing water, gusts and uneven loads can change the result. The painted yard shows ground conditions and passing neighbors.
+- Order or build shallow and medium supers and compatible components. Inspect each unit for fit and wear, choose wood, finish and comb starter, track freight and return a defect or refit it. See newly drawn comb become usable over time.
+- Compare five extraction methods before committing. Account for equipment, travel, labor, recovered wax, spills, rebuilding and the reserve left behind. Try **Harvest with worn seals** in Developer Options.
+- Read earlier local saves and protect their original files on first write. A separate export remains available alongside normal backups. Preserve the site’s English and Spanish switch and add local strings for these controls.
+- Regression coverage includes both previous public versions, the first season, supplier and harvest accounting, ground work, accessibility and switching language with forms and dialogs open.
+
 ## December 30, 2026 • Beta 1.1
 
 - Lift a numbered frame directly in the open 3D hive. Drag the gold grip, tap or use the keyboard. A partial lift settles back. The journal now records time, handling, simulated smoke, stings and worker losses.

@@ -1,8 +1,8 @@
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=lang1';
-import {clamp,hive,sky} from './core.js';
-import {entrance,smokeState} from './colony.js';
-import {frameGrip} from './lift-control.js?v=lang1';
-import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-2';
+import {clamp,hive,sky} from './core.js?v=1-2';
+import {entrance,smokeState} from './colony.js?v=1-2';
+import {frameGrip} from './lift-control.js?v=1-2';
+import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js?v=1-2';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
@@ -10,7 +10,7 @@ const description=['Approach from the yard. Choose how to lift the cover.','Set 
 export async function inspect(g,commit,buzz){
   const h=hive(g),w=sky(g),dialog=document.querySelector('#inspect');
   const abort=new AbortController(),signal=abort.signal;
-  const boxes={body:'Lower deep',expansion:'Upper deep',super:'Honey super'};
+  const boxes={body:'Lower deep',expansion:'Upper deep',super:h.parts.super?.depth==='shallow'?'Shallow super':'Honey super'};
   const s={stage:'closed',layer:'body',subject:null,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,replay:0,hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
     pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
   let camera=null,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
@@ -70,6 +70,8 @@ export async function inspect(g,commit,buzz){
       }
       if(index===2){
         const present=[...frame.pests.map(p=>p.index),...(frame.queen?[4]:[]),3];
+        const wood=h.parts[s.layer==='body'?'frames':s.layer];
+        if(wood?.drawn!==undefined)html+=hint(wood.drawn+'% of the new comb is drawn. '+(wood.drawn<100?'Building wax takes time and a good flow.':'These frames can carry a full load.'));
         html+=tag(boxes[s.layer])+(frame.upper?hint('Brood on a honey frame. Leave the two center frames for the bees.',true):'');
         html+=row(act('flip',icon('flip')+'Flip frame','primary'),act('return','Set frame back'));
         html+=`<p class="kicker">Look closer</p>`+row(...present.map(i=>act('species'+i,species[i].name,'small')));
@@ -250,7 +252,7 @@ export async function inspect(g,commit,buzz){
   try{
     if(g.settings.quality==='flat')scene=illustrated(canvas);
     else{
-      const {threeView}=await import('./view3d.js');
+      const {threeView}=await import('./view3d.js?v=1-2');
       if(closing)return;
       scene=threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&innerWidth>720&&navigator.hardwareConcurrency>=4));
     }

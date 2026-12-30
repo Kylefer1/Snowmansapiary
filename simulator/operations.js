@@ -1,11 +1,11 @@
 // Optional crew routes spend actual worker capacity, use the same individual
 // actions as a manual visit, and never infer mite burden from hidden values.
-import {SITES,OFFERS} from './data.js';
-import {check,choice,amount,sky,site,stamp,hive,log,roll,profile,dollars,cash,hours,sum,id,award} from './core.js';
-import {workers,colony,food,harvestable,recommended,observe,brood} from './colony.js';
-import {manage,addHive,available,attend} from './apiary.js';
-import {honey,extractCost} from './honey.js';
-import {capacity} from './business.js';
+import {SITES,OFFERS} from './data.js?v=1-2';
+import {check,choice,amount,sky,site,stamp,hive,log,roll,profile,dollars,cash,hours,sum,id,award} from './core.js?v=1-2';
+import {workers,colony,food,harvestable,recommended,observe,brood} from './colony.js?v=1-2';
+import {manage,addHive,available,attend} from './apiary.js?v=1-2';
+import {honey,extractCost} from './honey.js?v=1-2';
+import {capacity} from './business.js?v=1-2';
 
 export const jobs={
   survey:'Careful frame checks',

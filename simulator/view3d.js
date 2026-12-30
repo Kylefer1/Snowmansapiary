@@ -6,8 +6,8 @@ import {broodSurface} from '../hive-brood.js?v=health1';
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm} from '../hive-pests.js?v=health1';
 import {woodGrain,beePose,cellAt,random} from '../hive-art.js';
-import {species} from './observations.js';
-import {clamp} from './core.js';
+import {species} from './observations.js?v=1-2';
+import {clamp} from './core.js?v=1-2';
 
 const V=(...v)=>new T.Vector3(...v);
 function group(parent){const g=new T.Group();parent.add(g);return g}
@@ -143,7 +143,7 @@ export function threeView(canvas,h,high){
   cube(stack,dark,0,-1.06,0,4.13,.29,3.24);
   const boxes=[],rack=group(stack),green=mat(0x80bcae,{map:wood});
   let top=-.92;
-  for(const [name,height,m] of [['body',1.48,paint],['expansion',1.48,green],['super',.99,honey]]){
+  for(const [name,height,m] of [['body',1.48,paint],['expansion',1.48,green],['super',h.parts.super?.depth==='shallow'?.77:.99,honey]]){
     if(!h.parts[name])continue;
     const walls=group(stack),y=top+height/2;
     for(const side of [-1,1]){
@@ -270,7 +270,7 @@ export function threeView(canvas,h,high){
     const exposed=s.stage==='closed'?top:(boxes.find(o=>o.name===s.layer)?.top??top);
     for(const box of boxes)box.walls.visible=box.top<=exposed;
     const baseY=(.9-exposed)*.48,slot=bars[s.frame-1];
-    const depth=s.layer==='super'?.81:1.32;
+    const depth=s.layer==='super'?(h.parts.super.depth==='shallow'?.59:.81):1.32;
     const pull=clamp(s.pull||0)*depth;
     stack.position.y=baseY-(inTransit?progress*5.8:0);
     rack.position.y=exposed-.91;

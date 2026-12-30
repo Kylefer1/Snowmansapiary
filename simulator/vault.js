@@ -1,7 +1,9 @@
-import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js';
-import {check,amount,choice,label,sum} from './core.js';
-import {fresh} from './engine.js';
-import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js';
+import {methods} from './extraction.js?v=1-2';
+import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-2';
+import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-2';
+import {check,amount,choice,label,sum} from './core.js?v=1-2';
+import {fresh} from './engine.js?v=1-2';
+import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-2';
 
 export const DB='snowmans-apiary.simulator.v1';
 export const SLOTS=['campaign-1','campaign-2','campaign-3','developer'];
@@ -37,7 +39,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid(raw.version===1||raw.version===VERSION,'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -45,15 +47,45 @@ export function migrate(raw){
     g.settings={...fresh({},0).settings,...g.settings};
     g.archive??=[];g.broughtForward??=0;g.lab??=false;g.infinite??=false;
     for(const h of g.hives??[])h.crop??=0;
-    g.version=VERSION;
   }
+  // Version 2 boxes retain their original fit and drawn comb.
+  // Only an explicit build, order or installation adds the new fields.
+  g.version=VERSION;
   return g;
+}
+function partFields(p,key,onOrder=false){
+  if(p.originalRoom!==undefined){
+    valid(key==='super'&&p.foundation!==undefined&&p.depth!==undefined);
+    if(p.depth==='shallow')valid(p.originalRoom===65*p.width);
+    else choice(p.originalRoom,[92*p.width,920]);
+  }
+  if(p.depth!==undefined)valid(validDepth(key,p.depth),'Invalid component depth.');
+  if(p.wood!==undefined){
+    valid(exterior(key),'Wood choice on a non-exterior part.');
+    choice(p.wood,woods);
+    if(onOrder)flags(p,['finish']);else scalar(p.finish,0,100);
+  }else valid(p.finish===undefined,'Unexpected finish.');
+  if(p.foundation!==undefined){
+    valid(framed(key),'Foundation requires frames.');choice(p.foundation,starters);
+    if(!onOrder)integer(p.drawn,1,100);
+  }else valid(p.drawn===undefined,'Invalid comb progress.');
+  if(p.gap!==undefined){valid(framed(key)||exterior(key));integer(p.gap,35,115)}
+  for(const k of ['resin','bridge'])if(p[k]!==undefined){valid(p.gap!==undefined);scalar(p[k],0,100)}
+  if(p.paid!==undefined)integer(p.paid,0,1000000);
+  if(onOrder&&p.unit!==undefined){
+    if(p.late!==undefined)flags(p,['late']);
+    const q=partPlan({...p,type:'orderPart'},{difficulty:'standard'});
+    valid(p.unit===q.spec.unit&&p.depth===q.spec.depth,'The pending order price or component size is invalid.');
+  }
 }
 function checkHive(h,sites,plots){
   obj(h);integer(h.id,1);text(h.name,50);text(h.dead);
   valid(sites.has(h.site),'Hive has no site.');integer(h.plot,0,SITES[h.site].cap-1);
   const pos=h.site+'-'+h.plot;valid(!plots.has(pos),'Two hives occupy the same stand.');plots.add(pos);
   choice(h.width,[8,10]);choice(h.stand,STANDS);choice(h.queen,['absent','laying','raising','virgin']);choice(h.vent,['quilt','upper','standard']);
+  if(h.downhill!==undefined)choice(h.downhill,[-1,1]);
+  if(h.pitch!==undefined)scalar(h.pitch,-6,6);
+  if(h.puddle!==undefined)scalar(h.puddle,0,5);
   if(h.visitor!==undefined)flags(h,['visitor']);
   if(h.feeder!==null)choice(h.feeder,FEEDERS);
   for(const [key,n] of [['adult',5],['eggs',21],['drones',24]]){
@@ -65,11 +97,17 @@ function checkHive(h,sites,plots){
   list(h.prey,50);for(const row of h.prey){list(row,2);integer(row[0]);choice(row[1],['bee','fly'])}
   enums(h.parts,PARTS);
   for(const k of ['board','body','frames','cover'])valid(Object.hasOwn(h.parts,k),'Missing structural hive part.');
-  for(const [k,p] of Object.entries(h.parts)){valid(p.width===h.width&&p.depth===PARTS[k][2],'Incompatible hive parts.');scalar(p.condition,0,100);integer(p.age)}
+  for(const [k,p] of Object.entries(h.parts)){valid(p.width===h.width&&validDepth(k,p.depth),'Incompatible hive parts.');scalar(p.condition,0,100);integer(p.age);partFields(p,k)}
   for(const k of ['queenDue','trip','installed','lastCold','visit','lastSwarm','routeDay'])integer(h[k],-36524);
   for(const k of ['males','honey','feed','nectar','lost','born','consumed','ripened','repeats','cells','spiderBees','spiderFlies'])integer(h[k]);
   flags(h,['wintered']);
   if(h.lastMethod)choice(h.lastMethod,TREATMENTS);
+  if(h.drain){
+    valid(h.width===10&&h.parts.super?.depth==='medium','Collection module needs a compatible honey super.');
+    const d=h.drain;flags(d,['residue']);
+    for(const k of ['wear','acceptance','grain'])integer(d[k],0,100);
+    integer(d.runs);integer(d.spilled);
+  }
   if(h.superCells){
     list(h.superCells,21);valid(h.parts.super&&h.superCells.length===21,'Brood without a compatible super.');
     h.superCells.forEach((v,i)=>integer(v,0,h.eggs[i]));
@@ -147,6 +185,15 @@ export function validate(g,slot){
   enums(g.routes,SITES);for(const d of Object.values(g.routes))integer(d);
   for(const d of Object.values(g.milestones))integer(d);
   integer(g.skill,0,30);integer(g.hours,0,10);integer(g.confidence,0,100);integer(g.reputation,0,100);integer(g.quality,0,100);
+  if(g.lastExtraction){
+    const r=g.lastExtraction;
+    integer(r.transaction,1,g.serial);integer(r.day);integer(r.hive,1,g.serial);choice(r.method,methods);integer(r.taken,16,methods[r.method].max*16);
+    integer(r.net,1,r.taken);integer(r.spill,0,r.taken);integer(r.work,1,5);integer(r.fee);integer(r.wax);
+    const charge=g.ledger.find(p=>p.id===r.transaction),m=methods[r.method];
+    if(charge)valid(charge.type==='expense'&&charge.cents===-r.fee&&charge.day===r.day,'Invalid extraction charge.');
+    valid(r.work===m.work&&r.fee===m.fee+m.rate*r.taken/16&&(r.method==='drain'||!r.spill),'Invalid extraction totals.');
+    valid(r.taken%16===0&&r.net+r.spill===r.taken&&r.spill<=g.discarded&&r.taken<=g.harvested,'Inconsistent harvest receipt.');
+  }
   if(g.receipt){
     const r=g.receipt;
     choice(r.size,sizes);integer(r.day);integer(r.price,100,7500);integer(r.stock,1);integer(r.sales,0,r.stock);
@@ -192,8 +239,8 @@ export function validate(g,slot){
   }
   valid(g.harvested===g.bulk+jarOz(g)+g.soldOz+g.discarded,'Honey inventory does not reconcile.');
   for(const p of g.batches){integer(p.day);integer(p.quality,0,100)}
-  for(const p of g.spares){choice(p.vendor,[...Object.keys(VENDORS),'self','used']);integer(p.returnBy,-36524);integer(p.age)}
-  for(const o of [...g.orders,...g.spares]){unique(o);choice(o.key,PARTS);choice(o.width,[8,10]);if(o.qty!==undefined){integer(o.qty,1,40);choice(o.vendor,VENDORS);integer(o.due,-36500)}else{scalar(o.condition,0,100);integer(o.paid)}}
+  for(const p of g.spares){choice(p.key,PARTS);valid(validDepth(p.key,p.depth));partFields(p,p.key);choice(p.vendor,[...Object.keys(VENDORS),'self','used']);integer(p.returnBy,-36524);integer(p.age)}
+  for(const o of [...g.orders,...g.spares]){unique(o);choice(o.key,PARTS);choice(o.width,[8,10]);if(o.qty!==undefined){integer(o.qty,1,40);choice(o.vendor,VENDORS);integer(o.due,-36500);partFields(o,o.key,true)}else{scalar(o.condition,0,100);integer(o.paid)}}
   if(g.staff.used!==undefined)integer(g.staff.used,0,2000);
   flags(g.shop,['open']);integer(g.shop.sales);integer(g.shop.last,-1);integer(g.staff.last);
   list(g.shop.stock,70);integer(g.shop.arrears);integer(g.staff.count,0,100);integer(g.staff.arrears);integer(g.staff.level,0,4);choice(g.staff.task,['none','shop','yard']);
@@ -252,7 +299,7 @@ export class Vault{
   async commit(slot,game,expected,backup=false){
     const raw=JSON.stringify(validate(game,slot));
     valid(raw.length<=MAX_FILE,'Save exceeded the size limit. Export before continuing.');
-    const row={rev:expected+1,raw,updated:Date.now(),name:game.name,day:game.day,lab:game.lab};
+    const row={rev:expected+1,raw,schema:VERSION,updated:Date.now(),name:game.name,day:game.day,lab:game.lab};
     // Every change is a compare-and-swap in one cross-tab IndexedDB transaction.
     return new Promise((resolve,reject)=>{
       const tx=this.db.transaction('slots','readwrite'),store=tx.objectStore('slots'),read=store.get(slot);
@@ -261,6 +308,14 @@ export class Vault{
         const previous=read.result;
         if((previous?.rev??0)!==expected){problem=new Conflict();tx.abort();return}
         if(previous){
+          // The very first write on a prior public slot keeps the original
+          // bytes separately. Loading a file alone never initiates a rewrite.
+          if(backup!=='recovery'&&!previous.schema){
+            try{
+              const schema=JSON.parse(previous.raw).version;
+              if(schema===1||schema===2)store.put(previous,slot+':legacy');
+            }catch{/* A damaged primary has its own route below. */}
+          }
           if(backup==='recovery')store.put(previous,slot+':damaged');
           else {store.put(previous,slot+':previous');if(backup)store.put(previous,slot+':safety')}
         }

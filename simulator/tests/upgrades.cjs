@@ -4,7 +4,7 @@ const run=require('./harness.cjs');
 const {record,changed}=require('./browser-utils.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const first='0ffb24964f637221b033abf11beb8943f4b49c9a';
+const first=process.env.SIM_EARLIER==='1.1'?'13bf79961ef43a9c9f375922235c1da4af6ed871':'0ffb24964f637221b033abf11beb8943f4b49c9a';
 run(async({newPage,screen,enter,click,begin,root})=>{
   const git=(...args)=>execFileSync('git',args,{cwd:root});
   const historical=new Map();
@@ -45,7 +45,9 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await tab('developer');await changed(p,()=>click(p,'fork'),lab);
     await dev('unlock');await dev('infinite');await dev('step',7);
     const original=await record(p,lab);
-    assert.equal(original.g.hives[0].monitor.series,undefined);
+    const initialRows=original.g.hives[0].monitor.series?.length||0;
+    assert.equal(initialRows,process.env.SIM_EARLIER==='1.1'?8:0);
+    assert.equal(original.g.version,2);
     await tab('save');const a=await file('campaign-1'),b=await file(lab);
     await p.unroute(path);
     // Losing the optional notification channel must not disable IndexedDB.
@@ -53,23 +55,29 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await p.reload();await p.locator('.labBar').waitFor();
     assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
     assert.deepEqual(await record(p,lab),original);assert.deepEqual(await record(p),career);
-    await tab('yard');await click(p,'section','monitor');await p.getByText(/A new trend starts/).waitFor();
+    await tab('yard');await click(p,'section','monitor');if(initialRows)await p.locator('#readingPicker').waitFor();else await p.getByText(/A new trend starts/).waitFor();
     await tab('developer');const stepped=await dev('step',7);
-    assert.equal(stepped.hives[0].monitor.series.length,7);
+    assert.equal(stepped.hives[0].monitor.series.length,initialRows+7);
+    assert.equal(stepped.version,3);
+    assert.deepEqual(await record(p,lab+':legacy'),original);
+    await tab('save');await p.getByText('Restore a local snapshot').click();
+    const [legacy]=await Promise.all([p.waitForEvent('download'),click(p,'legacy')]);
+    assert.deepEqual(fs.readFileSync(await legacy.path()),b.buffer);
     assert.equal(stepped.day,original.g.day+7);assert.ok(stepped.infinite);
     await click(p,'campaign');await p.locator('#yard').waitFor();
     assert.deepEqual(await record(p),career);
     await tab('save');await click(p,'load','campaign-2');
     await p.locator('form[data-form=intro]').waitFor();
     const copy=await restore(a,'campaign-2');
-    assert.deepEqual(copy,{...career.g,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
+    assert.deepEqual(copy,{...career.g,version:3,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
     const labCopy=await restore(b,lab);
-    assert.deepEqual(labCopy,{...original.g,clock:labCopy.clock});
+    assert.deepEqual(labCopy,{...original.g,version:3,clock:labCopy.clock});
     assert.deepEqual((await record(p,'developer:safety')).g,stepped);
     assert.deepEqual(await record(p),career);
     assert.deepEqual((await record(p,'campaign-2')).g,copy);
     await p.reload();await p.locator('.labBar').waitFor();
     assert.deepEqual((await record(p,lab)).g,labCopy);
+    assert.deepEqual(await record(p,lab+':legacy'),original);
     console.log('Original public campaign and developer files, in-place upgrade, manual import, theme and storage without BroadcastChannel passed.');
   }catch(e){await screen(p,'failed-upgrade');throw e}
   finally{await p.context().close()}

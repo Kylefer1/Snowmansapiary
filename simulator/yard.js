@@ -1,7 +1,8 @@
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
-import {season,sky,noise} from './core.js';
-import {PLOTS,OFFERS} from './data.js';
+import {cross,pitch} from './ground.js?v=1-2';
+import {season,sky,noise} from './core.js?v=1-2';
+import {PLOTS,OFFERS} from './data.js?v=1-2';
 
 const PI=Math.PI;
 export function layout(g,preview=1){
@@ -10,7 +11,7 @@ export function layout(g,preview=1){
   const slots=lot.filter(h=>Math.floor(h.plot/8)===page);
   if(!g.started){
     const kit=OFFERS[g.offer]||OFFERS.field;
-    slots.push({id:0,plot:preview,stand:g.stand||'blocks',parts:{super:!!kit.super},width:kit.width});
+    slots.push({id:0,plot:preview,tilt:g.prep&&g.prep!=='found'?.15:PLOTS[preview][2],stand:g.stand||'blocks',parts:{super:!!kit.super},width:kit.width});
   }
   return slots.map(h=>{
     const i=h.plot%8;
@@ -151,7 +152,7 @@ export function paintYard(canvas,g,update,preview=1){
   }
   for(let i=0;i<W;i+=9)oval(i,431+rnd()*4,4+rnd()*9,1+rnd()*(imp.hedge?47:8),snow?'#e4e6d8':leaves[1+Math.floor(rnd()*3)]);
   tree(-12,465,1.44*m);tree(W+38,445,1.57*m);
-  if(imp.gravel)for(let i=0;i<720;i++){const x=W*(.11+rnd()*.78);oval(x,465+rnd()*135,1+rnd()*6,2+rnd()*2,rnd()<.5?'#93836799':'#f8ddb18a')}
+  if(imp.gravel||!g.started&&g.prep==='drains')for(let i=0;i<720;i++){const x=W*(.11+rnd()*.78);oval(x,465+rnd()*135,1+rnd()*6,2+rnd()*2,rnd()<.5?'#93836799':'#f8ddb18a')}
   if(imp.water)group(W*.333,604,m,()=>{
     oval(11,2,41,6,'#182c2838');rect(-6,-56,12,56,'#937355');rect(-18,-4,36,5,'#aa8d67');
     oval(0,-56,40,13,'#78624c');oval(0,-61,42,11,'#edcd8c');oval(0,-62,37,8,'#71abc0');oval(-7,-65,18,1,'#fff1cb');
@@ -194,12 +195,18 @@ export function paintYard(canvas,g,update,preview=1){
   function drawHive(o){
     const {x,y,scale:s,h}=o;
     group(x*W,y*H,m*s,()=>{
-      c.rotate(Math.min(.105,(h.tilt||0)*.012));
+      if(h.puddle>.2&&!snow){
+        const r=Math.min(1,h.puddle*.56);
+        oval(-42,8,64*r,10*r,'#82aabaad');oval(-3,6,70*r,13*r,'#78a2a798');
+        oval(-45,9,27*r,1.6*r,'#d1efdf');oval(-72,4,14*r,1.2*r,'#d1efdf');
+      }
+      c.rotate(Math.max(-.14,Math.min(.14,cross(h)*.01745)));
       oval(21,4,124,18,'#30413140',-.055);oval(14,0,98,10,'#263d3250');
       const stand=h.stand;
       if(stand!=='ground'){
         for(const side of [-1,1]){
           const d=side*50;
+          if(h.barrier)oval(d+2,1,stand==='blocks'?28:19,5,'#cc9a44');
           if(stand==='blocks'){
             poly('#686b60',d+12,-23,d+42,-35,d+42,-13,d+12,0);
             rect(d-20,-23,32,23,'#a9a993');rect(d-17,-19,11,13,'#62665c');rect(d-3,-19,11,13,'#62665c');
@@ -209,14 +216,21 @@ export function paintYard(canvas,g,update,preview=1){
         }
       }
       c.translate(0,stand==='ground'?23:stand==='blocks'?0:-13);
+      c.save();
+      c.scale(1,1+pitch(h)*.012);
       rect(-79,-33,145,10,'#956132');
       poly('#dfb67b',-79,-33,-43,-52,102,-52,66,-33);
       rect(-71,-40,130,8,'#3d2f22');
+      c.restore();
       const dark=h.dead,box=dark?'#a79877':'#f9efd3',edge=dark?'#756651':'#cbb681';
       paintedBox(-71,-97,s,34,box,edge,57);
       let top=-97;
       if(h.parts.expansion){top-=53;paintedBox(-71,top,s,34,dark?'#897e68':'#78b0a1',dark?'#695a4c':'#376f63',53)}
-      if(h.parts.super){top-=39;paintedBox(-71,top,s,34,dark?'#b29f76':'#f7c34c',dark?'#786749':'#cc8c30',39)}
+      if(h.parts.super){const height=h.parts.super.depth==='shallow'?30:39;top-=height;paintedBox(-71,top,s,34,dark?'#b29f76':'#f7c34c',dark?'#786749':'#cc8c30',height)}
+      if(h.drain){
+        rect(-30,top+5,48,17,'#34504b');rect(-27,top+8,42,11,'#f1ddaa');
+        for(let i=0;i<4;i++)rect(-24+10*i,top+9,6,9,h.drain.residue?'#bc6829':'#df9a36');
+      }
       if(h.feeder==='top'||h.feeder==='sealed'){top-=12;rect(-71,top,128,12,'#518576')}
       if(h.insulated){rect(-71,top,128,-41-top,'#416556ba');rect(-69,top+3,5,-48-top,'#a0b798')}
       rect(-77,top-11,140,13,'#55747a');
@@ -228,6 +242,13 @@ export function paintYard(canvas,g,update,preview=1){
       if(h.vent==='upper')oval(30,top+10,5,4,'#563d25');
       if(h.snow>2)oval(-10,-22,83,22,'#edeedf');
       if(h.feeder==='open'||h.feeder==='entrance'){rect(-61,-54,24,25,'#adcab8');rect(-64,-35,30,7,'#624a2f')}
+      if(h.weeds>44&&!snow){
+        for(const end of [-1,1])for(let i=0;i<13;i++){
+          const p=(50+i*2)*end,start=stand==='ground'?-20:stand==='blocks'?1:11;
+          const high=(h.weeds-30)*(.37+.48*noise(17,i,91));
+          poly(i%2?'#527139':'#7e923c',p-2,start,p+Math.sin(i)*11,start-high,p+2,start);
+        }
+      }
       if(h.ants>1)for(let i=0;i<16;i++)oval(-50+rnd()*5,-3-i*2.4,1,.8,'#3d2c1c');
       if(imp.shade){line(-93,-4,-93,-208,'#564336',5);line(104,-15,104,-218,'#564336',5);poly('#396f5dcc',-97,-205,101,-222,145,-253,-63,-233)}
     });
@@ -257,6 +278,35 @@ export function paintYard(canvas,g,update,preview=1){
   const swarms=g.swarms.filter(s=>s.site===g.location);
   let animation=0,last=-1000;
   const motion=g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function neighbor(t){
+    // On the public side of the fence. This is scenery, with no random draws.
+    const x=W+64-(t*19+W*.31)%(W+238),step=t*4.8;
+    if(x<-52||x>W+105)return;
+    group(x,394,.79*m,()=>{
+      c.lineCap='round';
+      const bounce=Math.abs(Math.cos(step))*2;
+      oval(1,0,17,3,'#21392d54');
+      for(const d of [-1,1]){
+        const p=d*Math.sin(step),k=7*p;
+        line(0,-21-bounce,-3+k*.65,-11, d===1?'#364956':'#293944',5);
+        line(-3+k*.65,-11,k,-2-Math.max(0,Math.cos(step)*d)*4,'#2a3f4c',4);
+        line(k-3,-1-Math.max(0,Math.cos(step)*d)*4,k+1,-1-Math.max(0,Math.cos(step)*d)*4,'#413830',3);
+      }
+      group(0,-bounce,1,()=>{
+        oval(1,-30,6,13,'#a34932',-.09);
+        oval(-1,-45,5,6,'#c99165');oval(.2,-48,5.7,4,'#394339');
+        line(-9,-47,1,-47,'#29423b',2);
+        line(1,-35,-1,-28,'#e48343',4);line(-1,-28,-10,-27,'#d79b76',3);
+        line(-10,-27,-33,-9,'#503c2f',1);
+      });
+      const dog=step*1.8;
+      oval(-36,0,16,2,'#21392d45');
+      for(const d of [-1,1])for(const dx of [-6,6])line(-36+dx,-7,-36+dx+d*Math.sin(dog+dx*.1)*4,-1,'#763f27',2);
+      oval(-36,-8,10,4.7,'#985533');oval(-46,-13,5,5,'#b26a36');
+      oval(-50,-12,4,2.6,'#eed2a3');oval(-46,-14,1.8,3.7,'#613721');oval(-48.5,-15,.8,.8,'#202b24');
+      line(-28,-8,-23,-14+Math.sin(dog)*3,'#945635',3);line(-43,-13,-44,-9,'#286459',2);
+    });
+  }
   c=ctx;
   function animate(ms){
     if(motion)animation=requestAnimationFrame(animate);
@@ -271,6 +321,7 @@ export function paintYard(canvas,g,update,preview=1){
         for(const dx of [-24,24]){oval(dx,-3,8,8,'#362e2a');oval(dx,-3,3.5,3.5,'#b8b8a7')}
       });
     }
+    if(yard&&g.started&&!storm&&w.temp>40&&w.temp<93)neighbor(t);
     for(const o of hives){
       const h=o.h,u=o.x*W,v=o.y*H;
       if(h.dead||w.flight<=.04||h.snow>3)continue;

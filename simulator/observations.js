@@ -1,7 +1,8 @@
 import {cases,flatPest,mm} from '../hive-pests.js?v=health1';
 import {combArt,beesOnFrame,beePose,flatBee,cellAt} from '../hive-art.js';
-import {clamp,noise,sum} from './core.js';
-import {workers,brood} from './colony.js';
+import {clamp,noise,sum} from './core.js?v=1-2';
+import {superRoom,built} from './woodware.js?v=1-2';
+import {workers,brood} from './colony.js?v=1-2';
 
 export const species=[
   ...cases.slice(0,3).map(x=>({name:x.title,size:x.size,body:x.lesson+' '+x.limits,features:x.parts.map(p=>p[0]).join(' · '),scale:x.scale,span:x.span})),
@@ -21,9 +22,11 @@ export function frameData(g,h,n,side,layer='body'){
   const ages=upper?h.superCells:h.superCells?h.eggs.map((x,i)=>x-h.superCells[i]):h.eggs;
   const outside=storage||center>.32,eggs=sum(ages.slice(0,3)),larva=sum(ages.slice(3,9)),capped=sum(ages.slice(9));
   const crowd=clamp(brood(h)/16000,.21,1);
-  const stores=layer==='super'?clamp(h.crop/920,0,.99):clamp(h.honey/850,.02,.96);
+  const formed=built(h.parts[layer==='body'?'frames':layer]);
+  const stores=layer==='super'?clamp(h.crop/Math.max(1,superRoom(h)),0,.99):clamp(h.honey/850,.02,.96);
   const comb=combArt((u,v,row,col)=>{
     const j=noise(seed,row,col),r=Math.hypot(u-.46-.06*side,(v-.59)*.58)+j*.043;
+    if(formed<1&&v>formed+(j-.5)*.05)return 5;
     if(j<(h.viral>.8?.14:.036))return 5;
     if(upper&&r<.16){
       if(eggs&&u<.46)return 0;

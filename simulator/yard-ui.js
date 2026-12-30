@@ -6,7 +6,7 @@ import {offerPrice} from './apiary.js';
 import {trendView} from './trends.js';
 import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js';
 import {allJars} from './honey.js';
-import {button as b,esc,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js';
+import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=lang1';
 
 export const siteTitles=g=>Object.fromEntries(g.sites.map(l=>[l.key,SITES[l.key].name]));
 export const hiveTitles=g=>Object.fromEntries(g.hives.filter(h=>h.site===g.location).map(h=>[h.id,h.name+(h.dead?' • lost':'')]));
@@ -14,10 +14,10 @@ export function landscape(g,u){
   const w=sky(g);
   return `<div class="landscape ${!g.started?'preview':''}"><canvas id="yard" aria-label="Painted Kansas apiary with hives, surrounding fields, a road, wildflowers, trees and nearby houses."></canvas><div id="stands"></div>
     <div class="sceneLabel">${icon('pin',16)}${g.started?SITES[g.location].name:'Liberal, Kansas'} <i></i> ${season(g.started?g.day:u.intro?u.firstDay||0:0)}</div>
-    ${!g.started?`<div class="sceneTitle"><small>Snowman’s Apiary</small><h1>Beekeeping<br>Simulator<span>.</span></h1></div>
+    ${!g.started?`<div class="sceneTitle"><small>Snowman’s Apiary</small><h1 translate="no" data-player-copy>Beekeeping<br>Simulator<span>.</span></h1></div>
       <span class="previewNote">${u.intro===2?'Stand preview • '+PLOTS[u.plot][0]:'Southwest Kansas • Your future backyard'}</span>`:
     `<div class="skyLabel">${weatherIcon(w.name)}<strong>${w.temp}°F</strong>${w.name}</div>
-    <span class="previewNote">${esc(g.name)} <i></i> ${countAt(g,g.location)} of ${SITES[g.location].cap} stands</span>`}
+    <span class="previewNote">${playerCopy(g.name)} <i></i> ${countAt(g,g.location)} of ${SITES[g.location].cap} stands</span>`}
   </div>`;
 }
 export function startView(g,u){
@@ -114,12 +114,12 @@ function recovery(g,h){
       hint('Review and supplies • '+dollars(mergeFee)+' + travel • '+mergeHours+' h. A sound empty kit and extra boxes can be salvaged. Accessories on the retired stand may be lost.'),'Review consolidation'),!!eligible);
 }
 function home(g,h){
-  if(h.dead)return lead('Vacated stand',esc(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));
+  if(h.dead)return lead('Vacated stand',hiveName(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));
   const w=sky(g),guide=g.settings.mentor;
   const human=h.reading;
   const swarm=clusterList(g);
   const next=h.quarantine?sub('health','Brood review'):h.reading?.pressure||h.cells>=4?sub('health','Review space'):g.bulk?nav('honey','Bottle honey'):allJars(g)?nav('market','Plan market'):recommended(h)>=16?nav('honey','Review surplus'):!h.sample?sub('health','Check health'):sub('site','Stand & site');
-  return `<div class="sectionHead"><h2>${esc(h.name)}</h2>${tag(h.width+' frames • '+(h.parts.expansion?'two deeps':'one deep')+(h.parts.super?' + super':''))}</div>
+  return `<div class="sectionHead"><h2>${hiveName(h.name)}</h2>${tag(h.width+' frames • '+(h.parts.expansion?'two deeps':'one deep')+(h.parts.super?' + super':''))}</div>
     <p>${esc(entrance(h,w))}</p>
     ${swarm}
     ${list([['Heft',food(h)<125?'Very light':food(h)<490?'Light':food(h)<900?'Moderate':'Heavy'],['Flight',!w.flight?'Quiet':h.adult[3]>5000?'Busy':'Steady'],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
@@ -197,7 +197,7 @@ function overview(g){
     hint('A new nuc, split or caught swarm needs a spare kit. Choose any stand below to visit it. The yard shows up to eight stands at once.')+
     (g.location==='yard'?fold('Neighborhood swarm reports',hint('Watch for a passing cluster in spring and early summer. Sightings are optional, never guaranteed, and appear only in this game. Your own swarms are tracked separately.')+
       row(b('swarmWatch',g.swarmWatch?'Stop reports':'Watch for swarms'),g.gear.net?tag('Carrier ready'):b('buy','Carrier • $16','net')),!!g.swarmWatch):'')+
-    fold('Priority observations',alerts.slice(0,12).map(h=>line(esc(h.name),esc(entrance(h,sky(g))),b('select','View',h.id))).join('')||hint('No urgent exterior signs.'),alerts.length>0)+
+    fold('Priority observations',alerts.slice(0,12).map(h=>line(hiveName(h.name),esc(entrance(h,sky(g))),b('select','View',h.id))).join('')||hint('No urgent exterior signs.'),alerts.length>0)+
     (here.length?select('jumpHive','Select a stand',hiveTitles(g),g.selected):'')+
     (here.length>8?hint('Use the stand selector to bring another group into view.'):'');
 }

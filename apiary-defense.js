@@ -52,7 +52,7 @@ async function setHD(enabled,remember=true){
   const generation=++hdGeneration;
   hdLoading=true;hdStatus('Loading the 3D apiary…');
   try{
-   const module=await import('./apiary-hd.js?v=field3');
+   const module=await import('./apiary-hd.js?v=field4');
    if(generation!==hdGeneration)return;
    if(!hdRequested){hdLoading=false;return;}
    const view=await module.createApiary(hdScene,portrait);
@@ -124,7 +124,7 @@ const sw=['bee','moth','beetle','hornet','worm','mouse','wasp','mite'].includes(
  ctx.drawImage(img,frame*sw,0,sw,img.naturalHeight,x,y,w,h);ctx.restore();
 }
 function round(x,y,w,h,r=8){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
-function text(t,x,y,size=16,color='#263d32',align='left'){ctx.fillStyle=color;ctx.font=`700 ${size}px system-ui`;ctx.textAlign=align;ctx.fillText(t,x,y);}
+function text(t,x,y,size=16,color='#263d32',align='left'){ctx.fillStyle=color;ctx.font=`700 ${size}px system-ui`;ctx.textAlign=align;ctx.fillText(globalThis.ApiaryLanguage?.text(t)??t,x,y);}
 function health(x,y,w,value,max){ctx.fillStyle='#233c37b8';round(x,y,w,7,3);ctx.fill();ctx.fillStyle=value/max>.35?'#587e49':'#bb6549';round(x,y,w*Math.max(0,value/max),7,3);ctx.fill();}
 function season(){return game.wave<13?'SPRING':game.wave<26?'SUMMER':game.wave<39?'AUTUMN':'WINTER';}
 const flowers=Array.from({length:7},(_,i)=>({x:410+i*90,y:535+i%2*22}));

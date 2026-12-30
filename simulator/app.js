@@ -3,19 +3,19 @@ import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,active,c
 import {fresh,scenario,sandbox,nextEnterprise} from './engine.js';
 import {runAction} from './runner.js';
 import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js';
-import {inspect} from './inspect.js';
+import {inspect} from './inspect.js?v=lang1';
 import {paintYard} from './yard.js';
 import {plan,travel} from './operations.js';
 import {combineCheck,mergeFee,mergeHours} from './recovery.js';
 import {buyout,shopQuote} from './business.js';
 import {equipmentCost} from './apiary.js';
-import {showProof,bindStudio} from './labels.js';
+import {showProof,bindStudio} from './labels.js?v=lang1';
 import {reviewReading} from './trends.js';
 import {packCost,cashPackCost,marketCost,forecastDemand,extractCost} from './honey.js';
-import {esc,icon,tag,nav,button as b,row} from './ui.js';
-import {startView,apiary} from './yard-ui.js';
-import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js';
-import {developer,saves,pretty} from './settings-ui.js';
+import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=lang1';
+import {startView,apiary} from './yard-ui.js?v=lang1';
+import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=lang1';
+import {developer,saves,pretty} from './settings-ui.js?v=lang1';
 
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
@@ -102,7 +102,7 @@ function mountLandscape(){
     animEnd=paintYard(canvas,visible,marks=>{
       box.innerHTML=marks.map(({h,x,y,label})=>{
         if(!g.started&&u.intro!==2)return '';
-        return b(g.started?'select':'plot',esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
+        return b(g.started?'select':'plot',g.started?hiveName(label):esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
       }).join('');
     },u.plot);
   }
@@ -116,8 +116,10 @@ function mountLandscape(){
 document.addEventListener('simulator-theme',()=>{
   if($('#yard')){animEnd?.();observer?.disconnect();mountLandscape()}
 });
+// Keep open folds across redraws even when the displayed captions change language.
+const captions=new WeakMap();
 function repaint(reset=false){
-  const previous=reset?[]:[...document.querySelectorAll('main details[open]')].map(x=>x.querySelector('summary')?.textContent);
+  const previous=reset?[]:[...document.querySelectorAll('main details[open]')].map(x=>captions.get(x)??x.querySelector('summary')?.textContent);
   const focused=document.activeElement?.dataset;
   const scroll=document.querySelector('.navTabs')?.scrollLeft||0;
   const subScroll=document.querySelector('.tabs')?.scrollLeft||0;
@@ -125,6 +127,7 @@ function repaint(reset=false){
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
   main.innerHTML=(g.started?timebar()+returnNote():'')+(intro?startView(g,u):pages[u.page](g,u));
+  main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
     if(focused?.action)Array.from(document.querySelectorAll('button[data-action]')).find(x=>x.dataset.action===focused.action&&x.dataset.key===focused.key&&x.dataset.id===focused.id)?.focus({preventScroll:true});

@@ -2,8 +2,8 @@ import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js';
 import {hive,stamp,date,dollars} from './core.js';
 import {brood,workers} from './colony.js';
 import {SLOTS} from './vault.js';
-import {siteTitles,hiveTitles} from './yard-ui.js';
-import {button as b,esc,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=lang1';
+import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=lang1';
 export const pretty=slot=>slot==='developer'?'Developer save':'Campaign '+slot.at(-1);
 const dev=(k,txt,v='',kind='')=>b('developer',txt,k,kind,`data-value="${esc(v)}"`);
 const mapTitles=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,v.name||v.title]));
@@ -12,7 +12,7 @@ export function saves(g,u){
   const slots=box('Local saves',hint('Stored in this browser on this device. Export a copy before clearing site data or moving devices.')+
     SLOTS.map(k=>{
       const r=u.meta[k];
-      return line(pretty(k)+(k===u.slot?' • Current':''),r?esc(r.name)+' • '+stamp(r.day,true):'Empty',row(
+      return line(pretty(k)+(k===u.slot?' • Current':''),r?playerCopy(r.name)+' • '+stamp(r.day,true):'Empty',row(
         r?b('load',k===u.slot?'Reload':'Open',k):k!=='developer'?b('load','New game',k):nav('developer','Create copy'),
         r?b('export','Export',k,'quiet'):'',r&&k!=='developer'?b('restart','Restart',k,'quiet'):''));
     }).join('')+

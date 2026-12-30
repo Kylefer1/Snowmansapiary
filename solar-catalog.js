@@ -48,7 +48,29 @@ if(Deep)for(const row of Deep.systems){
   starCatalog.push(star);starIndex.set(id,star);
 }
 function systemPlanets(id){const star=starIndex.get(id);if(!star)throw new RangeError('Choose a cataloged system.');return star.planets.map((p,i)=>{const angle=.5+i*1.1;return{...p,x:p.a*Math.cos(angle),y:p.a*Math.sin(angle),z:0,r:p.a};});}
-function catalogSearch(query,limit=12){const q=String(query).trim().toLocaleLowerCase();if(q.length<2)return[];const results=[];for(const id of parents)if(id.toLowerCase().includes(q))results.push({id,label:id+' · solar system',scene:'solar',parent:null,kind:'Planet'});for(const p of D.moons)if(p.id.toLowerCase().includes(q))results.push({id:p.id,label:p.id+' · '+p.parent,scene:'moons',parent:p.parent,kind:'Natural satellite'});for(const p of D.asteroids)if(p.id.toLowerCase().includes(q))results.push({id:p.id,label:p.id+' · solar system',scene:'solar',parent:null,kind:p.kind});for(const p of deepObjects)if((p.id+' '+p.catalog+' '+p.kind).toLocaleLowerCase().includes(q))results.push({id:p.id,label:p.id+' · '+p.catalog,scene:'cosmos',parent:null,kind:p.kind});for(const star of starCatalog){if(star.id.toLocaleLowerCase().includes(q))results.push({id:star.id,label:star.id+' · '+star.planets.length+' mapped planets',scene:'stars',parent:star.id,kind:'Planetary system'});for(const planet of star.planets)if(planet.id.toLocaleLowerCase().includes(q))results.push({id:planet.id,label:planet.id+' · '+star.id,scene:'system',parent:star.id,kind:'Exoplanet'});}const rank=id=>{const n=id.toLocaleLowerCase();return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:3;};return results.sort((a,b)=>rank(a.id)-rank(b.id)||a.id.length-b.id.length).slice(0,limit);}
+// Keep catalog keys stable. Accents and the language on the switch never change the destination.
+function catalogSearch(query,limit=12){
+  const fold=value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const q=fold(String(query).trim());
+  if(q.length<2)return[];
+  const results=[],aliases=new Map();
+  const words=id=>{
+    if(!aliases.has(id))aliases.set(id,[fold(id),fold(globalThis.ApiaryLanguage?.spanish(id)??id)]);
+    return aliases.get(id);
+  };
+  const matches=id=>words(id).some(n=>n.includes(q));
+  for(const id of parents)if(matches(id))results.push({id,label:id+' · solar system',scene:'solar',parent:null,kind:'Planet'});
+  for(const p of D.moons)if(matches(p.id))results.push({id:p.id,label:p.id+' · '+p.parent,scene:'moons',parent:p.parent,kind:'Natural satellite'});
+  for(const p of D.asteroids)if(matches(p.id))results.push({id:p.id,label:p.id+' · solar system',scene:'solar',parent:null,kind:p.kind});
+  for(const p of deepObjects)if(matches(p.id)||matches(p.kind)||fold(p.id+' '+p.catalog+' '+p.kind).includes(q))results.push({id:p.id,label:p.id+' · '+p.catalog,scene:'cosmos',parent:null,kind:p.kind});
+  for(const star of starCatalog){
+    if(star.id.toLowerCase().includes(q))results.push({id:star.id,label:star.id+' · '+star.planets.length+' mapped planets',scene:'stars',parent:star.id,kind:'Planetary system'});
+    for(const planet of star.planets)if(planet.id.toLowerCase().includes(q))results.push({id:planet.id,label:planet.id+' · '+star.id,scene:'system',parent:star.id,kind:'Exoplanet'});
+  }
+  const rank=n=>n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:3;
+  const score=id=>aliases.has(id)?Math.min(...words(id).map(rank)):rank(id.toLowerCase());
+  return results.sort((a,b)=>score(a.id)-score(b.id)||a.id.length-b.id.length).slice(0,limit);
+}
 function circle(r,samples=120){return Array.from({length:samples+1},(_,i)=>({x:r*Math.cos(i/samples*2*Math.PI),y:r*Math.sin(i/samples*2*Math.PI),z:0}));}
 function issSample(raw,now=new Date()){
   if(!raw||raw.id!==25544||raw.units!=='kilometers'||!Number.isFinite(raw.timestamp)||!Number.isFinite(raw.latitude)||!Number.isFinite(raw.longitude)||!Number.isFinite(raw.altitude)||!Number.isFinite(raw.velocity)||Math.abs(raw.latitude)>90||Math.abs(raw.longitude)>180||raw.altitude<100||raw.altitude>2000||raw.velocity<=0)throw new Error('The satellite service returned incomplete data.');

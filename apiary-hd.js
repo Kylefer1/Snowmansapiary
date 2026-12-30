@@ -295,7 +295,7 @@ function overlay({ctx:c,game:g,scale,aim,reduced,season,charging,charge},t,width
  function text(str,x,y,color='#fff8dc',size=font){
   c.font='750 '+size+'px system-ui';c.fillStyle=color;c.textAlign='center';
   c.lineWidth=3*stroke;c.lineJoin='round';c.strokeStyle='#122720dd';c.strokeText(str,x,y);
-  c.fillText(str,x,y);
+  c.fillText(globalThis.ApiaryLanguage?.text(str)??str,x,y);
  }
  function health(x,y,w,f,friend=false){
   const size=Math.max(friend?8:6,3.4/scale);

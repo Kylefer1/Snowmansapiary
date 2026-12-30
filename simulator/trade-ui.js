@@ -4,9 +4,9 @@ import {jobs,routeCapacity,travel,plan} from './operations.js';
 import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js';
 import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,inventoryValue,shopQuote} from './business.js';
 import {sizes,jarCount,jarOz,allJars,packCost,marketCost,extractCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js';
-import {button as b,esc,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js';
-import {studio,compareLabels} from './labels.js';
-import {siteTitles,hiveTitles} from './yard-ui.js';
+import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=lang1';
+import {studio,compareLabels} from './labels.js?v=lang1';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=lang1';
 
 const cols=(...items)=>`<div class="columns">${items.join('')}</div>`;
 const split=(left,right)=>`<div class="split">${left}${right}</div>`;
@@ -88,9 +88,9 @@ function packaging(g,u){
 export function honeyHouse(g,u){
   const h=hive(g);
   const lots=box('Bottling bench',list([['Bulk honey',weight(g.bulk)],['Lot quality',g.bulk?g.quality+' / 100':'—'],['Wax',g.wax+' oz'],['Sealed stock',countLabel(allJars(g),'jar')]])+
-    (g.packs.length?g.packs.map(p=>form('bottle',hidden('id',p.id)+qty(Math.min(p.qty,Math.max(1,Math.floor(g.bulk/p.size))),p.qty,esc(p.name)+' • '+p.qty+' × '+p.size+' oz available'),'Bottle lot '+p.id)).join(''):hint('Buy a complete packaging set for every jar you want to fill.'))+
+    (g.packs.length?g.packs.map(p=>form('bottle',hidden('id',p.id)+qty(Math.min(p.qty,Math.max(1,Math.floor(g.bulk/p.size))),p.qty,playerCopy(p.name)+' • '+p.qty+' × '+p.size+' oz available'),'Bottle lot '+p.id)).join(''):hint('Buy a complete packaging set for every jar you want to fill.'))+
     (g.quality<53?b('discard','Discard failed bulk lot','','danger'):'')+
-    (g.batches.length?fold('Sealed lots',g.batches.map(o=>line('Lot '+o.id+' • '+esc(o.name),o.qty+' × '+o.size+' oz • '+esc(o.art)+' • '+dollars(o.unit)+' each',fold('View label',jar(o.name,o.art,o.ink,o.size,o.motif)))).join(''),true)+nav('market','Go to market '+icon('arrow'),'primary'):''));
+    (g.batches.length?fold('Sealed lots',g.batches.map(o=>line('Lot '+o.id+' • '+playerCopy(o.name),o.qty+' × '+o.size+' oz • '+esc(o.art)+' • '+dollars(o.unit)+' each',fold('View label',jar(o.name,o.art,o.ink,o.size,o.motif)))).join(''),true)+nav('market','Go to market '+icon('arrow'),'primary'):''));
   return page('From comb to jar','Honey house','Check the frames, harvest a surplus, proof the label, then buy packaging and fill your jars.',
     cols(`<div>${crop(g,h)}${lots}</div>`,proof(g,u),packaging(g,u)));
 }
@@ -157,14 +157,14 @@ function properties(g){
 }
 function register(g){
   const m=g.mark;
-  const county=box('Name & permits',`<h3>${esc(g.name)}</h3>`+hint('All names, documents and deadlines stay inside this game. No legal services or real filings.')+
+  const county=box('Name & permits',`<h3>${playerCopy(g.name)}</h3>`+hint('All names, documents and deadlines stay inside this game. No legal services or real filings.')+
     row(b('registry','Search name','search'),b('registry','Record name • $35','register'))+
     (g.search===g.name?hint(conflict(g.name)?'Conflict with earlier fictional records.':'No exact local match. Similar marks may still exist.'):hint('Try a fictional conflict such as Clover Bend in the label studio.'))+
-    line('Trade name',esc(g.registered)||'No filing',nav('honey','Edit brand'))+
+    line('Trade name',(g.registered?playerCopy(g.registered):"")||'No filing',nav('honey','Edit brand'))+
     line('Market permit',g.permitUntil>=g.day?'Valid through '+stamp(g.permitUntil,true):'Required only on Realistic',b('registry','Renew • $12','permit')));
   const filing=box('Trademark register',hint('A mark identifies the source of goods. A name is separate from copyright in original artwork. Federal filing is optional in this simulation.')+
     (!m||['abandoned','refused'].includes(m.stage)?form('registry',fields(select('basis','Basis',{use:'In use • specimen',intent:'Intent to use'},'use'),select('goods','One class',{honey:'Honey',equipment:'Equipment'},'honey'))+hint('Application fees are spent even if the filing fails. An intent filing may require a later $150 statement of use.'),'File • $350','file'):
-      list([['Record','SIM-'+m.id],['Stage',esc(m.stage)],['Next date',stamp(m.due,true)],['Goods',esc(m.goods)],['Basis',esc(m.basis)],['Mark',esc(m.name)]])+
+      list([['Record','SIM-'+m.id],['Stage',esc(m.stage)],['Next date',stamp(m.due,true)],['Goods',esc(m.goods)],['Basis',esc(m.basis)],['Mark',playerCopy(m.name)]])+
       ({action:b('registry','Respond to office action','respond'),opposed:b('registry','Contest • $120','contest'),allowance:b('registry','Statement of use • $150','proof'),maintenance:b('registry','Maintain • $125','maintain'),publication:hint('A 30-day opposition window is running. Someone with a valid concern may object.'),registered:hint('Registered. Rights and maintenance can still be contested.')}[m.stage]||hint('Check your inbox as simulated time advances.'))+
       (m.stage!=='registered'?b('registry','Abandon filing','abandon','danger'):'')));
   const docs=box('Official documents',g.records.length?g.records.map(r=>line('SIM-'+r.serial+' • '+esc(r.title),stamp(r.day,true)+' • document #'+r.id+' • '+esc(r.stage))).join(''):hint('No official records yet. A demand that has no matching record deserves scrutiny.'));
@@ -181,7 +181,7 @@ function web(g){
   return cols(box('Fictional address',!w?form('web',input('name','Address ending in .example',slug(g),'maxlength="29" required')+select('host','One year of hosting',{basic:'Basic • $30',plus:'Plus • $72'},'basic')+hint('Basic hosting misses more inquiries. The store, domain and all orders are simulated locally.'),'Check & reserve','domain'):
     `<h3>${esc(w.domain)}</h3>`+list([['Plan',esc(w.host)],['Status',g.day<=w.until?'Active':'Expired'],['Renewal',stamp(w.until,true)]])+b('web','Renew • '+(w.host==='plus'?'$72':'$30'),'renew')),
   box('Build a storefront',!w?hint('Reserve a fictional address first.'):row(!w.page?b('web','Create landing page • 2 h','page'):tag('Page built'),w.page&&!w.photo?b('web','Add product picture • 1 h','photo'):'',w.page&&!w.shop?b('web','Add catalog • $45','shop'):'',w.shop?b('web','Promote • $24 / 30d','ads'):'')+hint('Your catalog opens after the first farmers market sale. Promotion, pictures and reputation affect orders. A lapsed domain stops new orders.')+nav('market','Check parcels')),
-  box('Site preview',w?.page?`<div class="sitePreview"><p class="kicker">${esc(w.domain)}</p><h3>${esc(g.name)}</h3>${w.photo?jar(g.name,g.art,g.ink,16,g.motif):''}<p>Local honey from the Kansas prairie</p>${w.shop?tag('Catalog open'):'Local inquiries'}</div>`:hint('Create a page to preview the fictional storefront.')));
+  box('Site preview',w?.page?`<div class="sitePreview"><p class="kicker">${esc(w.domain)}</p><h3>${playerCopy(g.name)}</h3>${w.photo?jar(g.name,g.art,g.ink,16,g.motif):''}<p>Local honey from the Kansas prairie</p>${w.shop?tag('Catalog open'):'Local inquiries'}</div>`:hint('Create a page to preview the fictional storefront.')));
 }
 export function office(g,u){
   const k=u.section;
@@ -216,7 +216,7 @@ export function journal(g,u){
   const achievements=Object.entries(EVENTS).filter(([k])=>Object.hasOwn(g.milestones,k));
   const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
     hint(sampleText(h))+notebook(h)+entries(h.notes):hint('No selected hive.'))+
-    (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(esc(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
+    (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
   const timeline=box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))));
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));
   return page(g.lab?'Developer copy':'Campaign records','Journal','Compare past visits, check cause and effect, and keep your own field notes.',cols(field,timeline,milestones));

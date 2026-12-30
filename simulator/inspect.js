@@ -1,7 +1,7 @@
-import {esc,icon,button,row,hint,tag} from './ui.js';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=lang1';
 import {clamp,hive,sky} from './core.js';
 import {entrance,smokeState} from './colony.js';
-import {frameGrip} from './lift-control.js';
+import {frameGrip} from './lift-control.js?v=lang1';
 import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js';
 
 const title=['Entrance','Open hive','Frame'];
@@ -18,7 +18,7 @@ export async function inspect(g,commit,buzz){
   const seen=new Set(),faces=new Set();
   let sketch=null,centralSeen=false,storageOnly=true,upperSeen=false;
   const layers=new Set();
-  dialog.innerHTML=`<div class="visit"><div class="visitHead"><div><p class="kicker">${esc(h.name)} • ${w.temp}°F • ${w.name}</p><h2 id="viewTitle">At the entrance</h2></div><span id="elapsed"></span>${act('finish',icon('close')+'<span>End visit</span>','close')}</div>
+  dialog.innerHTML=`<div class="visit"><div class="visitHead"><div><p class="kicker">${hiveName(h.name)} • ${w.temp}°F • ${w.name}</p><h2 id="viewTitle">At the entrance</h2></div><span id="elapsed"></span>${act('finish',icon('close')+'<span>End visit</span>','close')}</div>
   <div class="visitBody"><div class="stage"><canvas tabindex="0" aria-label="Hive model. Arrow keys turn. Plus and minus zoom. F flips the frame. R resets the view."></canvas><div class="modelStatus">Opening field kit…</div><div class="ruler"></div><div class="smoke" aria-hidden="true"></div>
   <div class="orbit">${act('left','↶','', 'aria-label="Turn left"')}${act('right','↷','','aria-label="Turn right"')}${act('out',icon('minus'),'','aria-label="Zoom out"')}${act('in',icon('plus'),'','aria-label="Zoom in"')}${act('pan','Pan')}${act('reset','Reset')}</div></div>
   <section class="visitPanel"><div id="viewTools"></div><div id="viewNote" role="status"></div></section></div></div>`;

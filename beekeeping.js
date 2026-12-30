@@ -21,10 +21,16 @@ if(search){
   const terms=Array.from(document.querySelectorAll('[data-term]'));
   const count=document.querySelector('#termCount');
   search.closest('.glossarySearch').hidden=false;
+  const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const english=terms.map(t=>fold(t.textContent));
+  let spanish=[];
   function filter(){
-    const query=search.value.trim().toLocaleLowerCase();let visible=0;
-    terms.forEach(t=>{t.hidden=!t.textContent.toLocaleLowerCase().includes(query);if(!t.hidden)visible++;});
+    if(document.documentElement.lang==='es')spanish=terms.map(t=>fold(t.textContent));
+    const query=fold(search.value.trim());let visible=0;
+    terms.forEach((t,i)=>{t.hidden=!(english[i].includes(query)||spanish[i]?.includes(query));if(!t.hidden)visible++;});
     count.textContent=visible?`${visible} of ${terms.length} terms shown`:'No matching terms. Try a shorter word or clear the search.';
   }
-  search.addEventListener('input',filter);filter();
+  search.addEventListener('input',filter);
+  document.addEventListener('apiarylanguagechange',filter);
+  filter();
 }

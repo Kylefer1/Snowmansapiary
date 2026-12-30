@@ -136,7 +136,10 @@ function checkCell(spot){
 function reportFile(){
  const doc=visitReport(trip,inspection()),link=document.createElement('a');
  link.download='Snowmans-Apiary-'+(trip?'summer':'spring')+'-practice.txt';
- const url=URL.createObjectURL(new Blob([doc.text],{type:'text/plain;charset=utf-8'}));
+ const lang=globalThis.ApiaryLanguage;
+ const content=lang?.language==='es'?doc.text.split('\n').map(line=>lang.text(line)).join('\n'):doc.text;
+ if(lang?.language==='es')link.download='Snowmans-Apiary-'+(trip?'verano':'primavera')+'-practica.txt';
+ const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
  link.href=url;document.body.append(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
@@ -845,9 +848,13 @@ function drawMarkers(){
  const x=target.x,y=target.y,w=stage.clientWidth,h=stage.clientHeight;
  if(pin){
    pin.hidden=x<0||y<0||x>w||y>h;
-   pin.style.left=x+'px';pin.style.top=y+'px';
+   // Keep the hotspot on the hive while a background tab is waiting to repaint at a new size.
+   pin.style.left=(100*x/w)+'%';pin.style.top=(100*y/h)+'%';
    const badge=pin.firstChild;
-   const half=pin.half??(pin.half=badge.offsetWidth/2+6);
+   // Watch the label as well as the screen. The language can change after this point was drawn.
+   if(pin.measured!==badge.textContent){pin.half=null;pin.measured=badge.textContent;}
+   if(!pin.half&&!pin.hidden)pin.half=badge.offsetWidth/2+6;
+   const half=pin.half||0;
    badge.style.marginLeft=(clamp(x,half,w-half)-x)+'px';
    pin.classList.toggle('below',y<86);
  }
@@ -857,6 +864,7 @@ function drawMarkers(){
  }
 }
 function resize(){
+ if(pin)pin.half=null;
  if(!viewer||!stage.clientWidth||!stage.clientHeight)return;
  viewer.resize(stage.clientWidth,stage.clientHeight);
  if(step===6&&!state.lesson&&state.part>=0)revealNote();
@@ -1016,6 +1024,10 @@ document.addEventListener('visibilitychange',resumeView);
 window.addEventListener('pageshow',resumeView);
 window.addEventListener('focus',resumeView);
 new ResizeObserver(resize).observe(stage);
+document.addEventListener('apiarylanguagechange',()=>{
+  if(pin)pin.half=null;
+  kick();
+});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{active=entries[entries.length-1].isIntersecting;if(active)kick();}).observe(stage);
 let model3D,modelFlat;
 async function switchRenderer(useFlat){

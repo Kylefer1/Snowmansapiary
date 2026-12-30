@@ -1,5 +1,8 @@
 import {dollars,stamp,clamp} from './core.js';
 export const esc=v=>String(v??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]));
+// User-entered labels and journal notes stay verbatim in either interface.
+export const playerCopy=s=>'<span data-player-copy translate="no">'+esc(s)+'</span>';
+export const hiveName=s=>/^Hive [0-9]+$/.test(s)?esc(s):playerCopy(s);
 const paths={
   yard:'M3 9h18v11H3zM2 9l2-5h16l2 5M4 14h16m-10-2h4m-4 5h4M5 20v2m14-2v2',
   work:'M14 7a5 5 0 0 0-6-5l3 3-3 3-3-3a5 5 0 0 0 6 6l9 10 2-2-9-10M3 21l6-6m6-9 3-3 3 3-3 3',
@@ -52,7 +55,7 @@ export const list=entries=>`<dl class="stats">${entries.map(([key,v])=>`<div><dt
 export const meter=(v,max=100)=>`<meter min="0" max="${max}" value="${clamp(v,0,max)}">${Math.round(v)}</meter>`;
 export const line=(title,extra,control='')=>`<div class="line"><div><strong>${title}</strong>${extra?'<small>'+extra+'</small>':''}</div>${control}</div>`;
 export const tabs=(items,selected)=>`<div class="tabs">${Object.entries(items).map(([k,v])=>button('section',v,k,k===selected?'active':'',k===selected?'aria-current="true"':'')).join('')}</div>`;
-export const entries=items=>items.length?`<ol class="notes">${items.map(x=>`<li><small>${stamp(x.day,true)} • ${esc(x.kind)}</small>${esc(x.text)}</li>`).join('')}</ol>`:hint('No entries yet.');
+export const entries=items=>items.length?`<ol class="notes">${items.map(x=>`<li><small>${stamp(x.day,true)} • ${esc(x.kind)}</small>${x.kind==='note'&&!/^.{1,18} is now called .{1,18}\.$/.test(x.text)?playerCopy(x.text):esc(x.text)}</li>`).join('')}</ol>`:hint('No entries yet.');
 export const portrait=`<svg viewBox="0 0 82 82" class="mae" aria-hidden="true"><circle cx="41" cy="41" r="40" fill="#f2ca78"/><path d="M9 63Q11 53 29 50H53Q71 53 73 63Q42 98 9 63" fill="#537859"/><path d="M18 39Q9 58 27 56L39 61L59 53Q74 55 61 33" fill="#eee2c5"/><path d="M34 48V58L41 67L50 57V48" fill="#aa603d"/><path d="M22 30Q22 56 41 57Q59 56 60 30Q41 19 22 30" fill="#d99059"/><path d="M20 29Q24 12 30 10Q41 5 54 11L62 29" fill="#9e592d"/><path d="M23 19L58 17L61 26L20 27" fill="#3d664d"/><ellipse cx="41" cy="28" rx="36" ry="7.4" fill="#b67138"/><path d="M6 28Q39 20 76 28Q68 31 41 29Q15 34 6 28" fill="#e6a85a"/><path d="M25 32Q16 45 26 54L20 53L16 43L18 33M57 32Q66 46 57 54L65 51L66 35" fill="#fcf0d6"/><g stroke="#4c3726" stroke-width="1.5" fill="none"><circle cx="32" cy="39" r="6"/><circle cx="50" cy="39" r="6"/><path d="M38 38H44M35 49Q41 54 47 49M28 39Q32 36 35 39M47 39Q50 36 53 39"/></g><path d="M27 55L40 65L31 70L22 57M54 55L41 65L51 70L61 57" fill="#ede4c9"/></svg>`;
 export const mentor=copy=>`<aside class="mentor">${portrait}<div><strong>Mae • Retiring beekeeper</strong><p>${copy}</p></div></aside>`;
 export const emblems={
@@ -68,5 +71,5 @@ export function emblem(art,motif){
   return '<path fill="currentColor" stroke="none" d="'+path+'"/>';
 }
 export function jar(name,art,ink,size=16,motif){
-  return `<div class="jar" style="--ink:${({Clover:'#365944',Indigo:'#344f71',Rust:'#98482c',Plum:'#693850'})[ink]||'#365944'}"><div class="lid"></div><div class="paper"><svg viewBox="0 0 64 64" width="39" height="39" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${emblem(art,motif)}</svg><strong>${esc(name)}</strong><span>Floral honey</span><small>NET WT ${size} OZ (${Math.round(size*28.3495)} g)</small><small>1 Fictional Lane • Prairie, KS</small></div></div>`;
+  return `<div class="jar" style="--ink:${({Clover:'#365944',Indigo:'#344f71',Rust:'#98482c',Plum:'#693850'})[ink]||'#365944'}"><div class="lid"></div><div class="paper"><svg viewBox="0 0 64 64" width="39" height="39" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">${emblem(art,motif)}</svg><strong data-player-copy translate="no">${esc(name)}</strong><span>Floral honey</span><small>NET WT ${size} OZ (${Math.round(size*28.3495)} g)</small><small>1 Fictional Lane • Prairie, KS</small></div></div>`;
 }

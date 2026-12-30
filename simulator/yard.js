@@ -1,8 +1,8 @@
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
-import {cross,pitch} from './ground.js?v=1-3';
-import {season,sky,noise} from './core.js?v=1-3';
-import {PLOTS,OFFERS} from './data.js?v=1-3';
+import {cross,pitch} from './ground.js?v=1-4';
+import {season,sky,noise} from './core.js?v=1-4';
+import {PLOTS,OFFERS} from './data.js?v=1-4';
 
 const PI=Math.PI;
 export function layout(g,preview=1){

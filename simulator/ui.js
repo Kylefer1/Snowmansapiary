@@ -1,4 +1,4 @@
-import {dollars,stamp,clamp} from './core.js?v=1-3';
+import {dollars,stamp,clamp} from './core.js?v=1-4';
 export const esc=v=>String(v??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]));
 // User-entered labels and journal notes stay verbatim in either interface.
 export const playerCopy=s=>'<span data-player-copy translate="no">'+esc(s)+'</span>';

@@ -1,13 +1,13 @@
-import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-3';
-import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-3';
-import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-3';
+import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-4';
+import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-4';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-4';
 
-import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-3';
-import {adjust,prepare,setLevel,shift} from './ground.js?v=1-3';
-import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-3';
-import {checkWork,cooledBrood,disruptionFactor} from './visit-work.js?v=1-3';
-import {evidence} from './face-log.js?v=1-3';
-import {combine} from './recovery.js?v=1-3';
+import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-4';
+import {adjust,prepare,setLevel,shift} from './ground.js?v=1-4';
+import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-4';
+import {checkWork,cooledBrood,disruptionFactor} from './visit-work.js?v=1-4';
+import {evidence} from './face-log.js?v=1-4';
+import {combine} from './recovery.js?v=1-4';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
 export const available=(g,k)=>Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!g.hives.some(h=>h.site===k&&h.plot===i));

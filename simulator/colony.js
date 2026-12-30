@@ -1,8 +1,8 @@
-import {settlement} from './ground.js?v=1-3';
-import {drainDay} from './extraction.js?v=1-3';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-3';
-import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js?v=1-3';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-3';
+import {settlement} from './ground.js?v=1-4';
+import {drainDay} from './extraction.js?v=1-4';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-4';
+import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js?v=1-4';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-4';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);

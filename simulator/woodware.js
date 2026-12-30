@@ -1,7 +1,7 @@
 // All prices, fit penalties, wear and labor are gameplay estimates.
 // Pine and cypress are exterior woods. Foundation refers to the comb only.
-import {PARTS,VENDORS} from './data.js?v=1-3';
-import {amount,choice,clamp,roll,log,countLabel,stamp} from './core.js?v=1-3';
+import {PARTS,VENDORS} from './data.js?v=1-4';
+import {amount,choice,clamp,roll,log,countLabel,stamp} from './core.js?v=1-4';
 
 export const woods={
   pine:{label:'Pine',mult:1,weather:1,note:'Low upfront cost. Watch the finish.'},

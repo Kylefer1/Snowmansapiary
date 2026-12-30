@@ -12,6 +12,15 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Read the entrance
+
+Open **Apiary → Health → Food & conflict → Entrance notebook**. The first section describes the selected stand. The examples in **Flight study** let you compare the same board with three kinds of traffic. Switch examples without changing time or saving an observation. A one-hour outdoor check adds a dated record and a visit to another property can carry travel costs. Use **Watch entrance** to look more closely. Record a mite sample separately.
+
+1. In **Developer Options**, load **Two stands in a dearth** and turn on **Pause for a new fight**. Record the entrance, advance 28 days, compare both hives and record again. The option watches every stand. A new fight can stop a Season advance or put Real time on vacation. Opening this notebook never sends a notification.
+2. Look at the cost of a protected feeder, a narrower entrance and a screen. Clear spilled food on the stand. Compare what happens a week later if you leave the yard alone. A narrower opening complicates cooling in heat. A guard inside a feeder and a screen at the door protect different places. Service worn barriers and check what is left before filling or emptying.
+3. A refill asks permission to keep an existing crop in the hive when appropriate. Extraction waits until the feeder is empty. Honey in the tank, packaged stock and revenue do not change. See [the evidence notes](SOURCES.md#reading-the-entrance) for the distinction between the game's conservative bookkeeping and the origin of real honey.
+4. **Test entrance pressure** in Developer Options sets guard effort, recruitment, fight intensity, spills and residue on the selected stand. Only the developer copy shows exact simulated loss and food accounts. Changes in insect traffic cannot identify who carried mites.
+
 ### Explore a winter in two ways
 
 **Health → Winter preparation → Winter notebook** is available all year. A shortcut appears in the yard on shorter days, at a blocked entrance and in Developer Options games.
@@ -163,6 +172,7 @@ node simulator/tests/swarm.cjs
 node simulator/tests/queen.cjs
 node simulator/tests/library.cjs
 node simulator/tests/winter.cjs
+node simulator/tests/robbing.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -190,6 +200,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `robbery.js`, `door-ui.js`, `door-art.js`, `door.css` | Feeder accounts, neighboring encounters, entrance observations, loss records, two-site isolation and flight studies |
 | `winter.js`, `winter-ui.js`, `winter-art.js`, `winter.css` | Weather history, winter recruitment and wear, access to existing food, obstruction, outside checks and a separate practice hive |
 | `queens.js`, `queen-ui.js`, `queen-art.js`, `queen.css` | Replacement, mating opportunity, notebook comparisons, cutaways and observation reminders |
 | `reader.js`, `library-*.js`, `study-notes.js`, `library.css` | Contextual questions, sketches, sources, historical comparison, optional pins and the independent field guide entry |

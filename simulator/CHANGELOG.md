@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.12
+
+- Added an Entrance notebook in English and Spanish. Compare eight outside observations, signs at neighboring stands and three illustrated examples. Optional pauses catch a new fight across sites in Season and Real time.
+- Connected dearth, spilled food and seams with robbing, guarding, recruitment, pressure at nearby hives and losses on both sides. A journal entry can now distinguish a shortage following theft from a cold cluster unable to reach food.
+- Distinguished a feeder guard from a robbing screen. Added maintenance, residue and drowning, separate mass accounts for stolen and spilled food, protection for fully inaccessible frozen liquid and an explicit harvest decision before refilling.
+- Added **Two stands in a dearth**, editable entrance conditions and a sandbox loss record. Seven new readings bring the Field library to 79 links, including two studies with different findings on mite movement.
+- Save schema 13 accepts versions 1–12. The entrance history and simulated losses start when observed or modeled. Past payments and readings are preserved.
+
 ## December 30, 2026 • Beta 1.11
 
 - Added the Winter notebook, a two-week food-access exercise, outside checks and an opt-in pause for ice and cold shortages. The notebook works in English and Spanish and follows appearance settings.

@@ -1,5 +1,24 @@
 # Beekeeping Simulator verification
 
+## Beta 1.12 • December 30, 2026
+
+The served 1.11 preview matched 106 plain and 98 versioned runtime addresses after normalization of line endings. Seven Chrome runs through Games checked the notebook, opening career, earlier saves, appearance, language, field library and existing links.
+
+The 1.12 candidate passed 170 Node 24 tests and 40 Chrome runs from 28 scripts. One hundred and twenty-seven files passed syntax checks. The following figures are from seeded simulation experiments on a synthetic Kansas calendar. They cannot estimate the probability, magnitude or timing of losses in actual yards.
+
+| Trial | Observed result |
+| --- | --- |
+| Signals through Games | Desktop keyboard and emulated touch profiles visited the entrance from Health. Three teaching drawings left the save intact. A real observation recorded loops followed by fighting. Advancing 28 days stopped on day two with 35 defender losses. Both stands could be examined, and neither acquired a mite sample from the fight. Checked Spanish and English at narrow widths. The developer loss account stayed hidden in campaign play. |
+| Replay of Two stands in a dearth | Both started with 440 oz of honey plus 32 oz of feed. At the day 13 reading, doing nothing had cost 1,540 defenders and left 35 oz of combined stores. Reducing, screening and fitting the protected feeder on day two cost $36.50, left $42.50 in cash and 420 oz of food with 45 defender losses. Acting at the start left 431 oz and zero defenders lost. |
+| 150 paired seeds, 14 days per run | Vulnerable hive in forced dearth. The exposed setup saw 147 fights. Cleaning alone saw 134, switching to a protected feeder and leaving the spill saw 117, fitting only the screen saw 104 and all three responses with a reduced entrance saw six. Total defender losses were 227,960, 188,027, 154,529, 8,323 and 105. Some defenses affected the severity more than the onset. |
+| Separate summer comparison | In a separate one-off trial with the ordinary field kit left alone for 168 days, seeds 1–150 gave four fights and 32 colony losses. The same seeds with a screen, reduced opening and cleanup at the start gave zero fights and 33 colony losses. Preventing a fight did not ensure adequate stores. In the much harsher forced-dearth experiment, 145 of 150 unprotected target colonies were gone at day 35. A shortage after recorded theft survived stand clearance in the archive. |
+| Food, worker and cash reconciliation | In a separate 14-day yellowjacket case, the 14 event rows accounted for 98 workers and 35 oz of food, distinct from 1,538 defender losses, 330 oz taken during raids and three drowned workers. The full feeder retained residue after stand cleanup. Servicing a worn screen cost $2.25 once. A protected feeder and a pound of feed charged $28 and $1.28 separately. Canceling the reserve prompt left all 560 oz of unextracted crop eligible. Confirming reserved it for the bees without changing the honey mass. |
+| Old saves and repeat actions | Replay through 1.11, fresh imports, forward and backward clocks, active and paused Real time, matching and shuffled stand order, independent properties and duplicate-day checks passed. Corrupt accounts, impossible observations, dates, IDs, bounds and extra private fields in a reading were rejected. A hard freeze first caused a 4 oz loss from a feeder with no liquid accessible. Fully inaccessible liquid now stops leaks, fouling and drowning together. |
+| Commercial years | The two-year ranch run without sample and review routes ended with zero colonies and 15,968 lb sold. The managed run ended with 57 colonies and 24,617 lb sold. These are demanding saved scenarios and the cases differ by the delegates' decisions. |
+| Performance | A separate Chrome profile installed and saved 1,001 hives in 492 ms. A 30-day advance, save and overview took 1068 ms. Timings depend on machine load. |
+
+The first bilingual browser run assumed heading case and then found an action behind a closed disclosure. The test now opens the feeder choices and checks visibility before pressing the button. Physical phones, assistive technology, Safari and Firefox remain unverified. Read [the field evidence and model limitations](../SOURCES.md#reading-the-entrance) alongside these cases.
+
 ## Beta 1.11 • December 30, 2026
 
 The 1.10 preview matched all 101 plain and 93 versioned addresses after line ending normalization. Seven Chrome runs started from that local preview and covered Games, the library, appearance, chained upgrades, first season, language and queen succession.

@@ -1,3 +1,4 @@
+import {faultDay} from './counter-service.js?v=1-4';
 import {checkWork} from './visit-work.js?v=1-4';
 import {validateReport} from './face-log.js?v=1-4';
 import {buyers,freight} from './buyers.js?v=1-4';
@@ -43,7 +44,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -297,6 +298,73 @@ function checkHive(h,sites,plots,day){
     }
   }
 }
+function checkCounter(g,unique){
+  const shop=g.shop,b=shop.service;
+  const grade=(v,floor=1)=>{integer(v,-100,100);valid(Math.abs(v)>=floor&&(v>0||v<=-60),'Invalid stock grade.')};
+  const policy=p=>{
+    choice(p.floor,[0,60,85]);choice(p.term,[0,14,30]);
+    valid(p.floor||!p.term,'Untested new stock cannot be warranted.');
+  };
+  for(const o of shop.stock){
+    unique(o);choice(o.key,STOCK);choice(o.vendor,[...Object.keys(VENDORS),'workshop']);
+    integer(o.qty,1,100);integer(o.cost,1,100000);integer(o.price,25,160000);integer(o.due,-36524);scalar(o.grade,0,100);
+    if(o.grades!==undefined){
+      list(o.grades,100);valid(b&&o.grades.length===o.qty&&o.due<=g.day,'Mismatch between lot and unit grades.');
+      for(const x of o.grades)grade(x);
+    }
+  }
+  if(b===undefined)return;
+  obj(b);valid(shop.open);policy(b);flags(b,['auto']);integer(b.days);integer(b.trust,0,100);integer(b.reserve,0,100000000);
+  list(b.active,600);list(b.receipts,32);list(b.jobs,32);
+  enums(b.credits,VENDORS);
+  for(const k of Object.keys(VENDORS))integer(b.credits[k]);
+  valid(!b.credits.surplus);
+  enums(b.vendors,[...Object.keys(VENDORS),'workshop']);
+  let tested=0,faulty=0;
+  for(const [key,v] of Object.entries(b.vendors)){
+    obj(v);integer(v.tested);integer(v.faulty,0,v.tested);integer(v.premium,0,v.tested-v.faulty);
+    tested+=v.tested;
+    if(key==='mill'||key==='coop')faulty+=v.faulty;
+  }
+  for(const k of ['stockIn','writtenOff','inspected','returned','repaired','refunded','replaced','serviced','covered','expired','creditEarned','creditUsed','serviceCost'])integer(b[k]);
+  integer(b.startSales,0,shop.sales);if(b.transferred!==undefined)integer(b.transferred);
+  const delivered=shop.sales-b.startSales,inside=sum(shop.stock.map(o=>o.qty));
+  valid(inside+delivered+b.writtenOff+b.returned+b.replaced===b.stockIn,'Counter inventory does not reconcile.');
+  valid(b.inspected===tested&&tested<=b.stockIn&&b.returned<=faulty&&b.repaired<=tested*2,'Grading history does not reconcile.');
+  valid(b.creditEarned-b.creditUsed===sum(Object.values(b.credits))&&b.creditEarned<=b.returned*100000,'Supplier credits do not reconcile.');
+  valid(b.covered<=delivered&&b.covered===b.active.length+b.expired+(b.transferred||0)+b.refunded+b.serviced+b.replaced,'Service history does not reconcile.');
+  valid(!g.retired||!b.active.length);
+  const receipts=new Map();
+  for(const r of b.receipts){
+    unique(r);integer(r.day,0,36524);flags(r,['staff']);integer(r.customers,1,16);policy(r);list(r.items,16);
+    let revenue=0,cost=0,units=0,returns=0,refits=0;
+    const lots=new Set();
+    for(const item of r.items){
+      integer(item.lot,1,r.id-1);valid(!lots.has(item.lot));lots.add(item.lot);
+      choice(item.key,STOCK);integer(item.qty,1,16);integer(item.price,25,160000);integer(item.cost,1,100000);
+      integer(item.returns,0,r.floor?0:1);integer(item.refits,0,item.qty-item.returns);
+      units+=item.qty-item.returns;returns+=item.returns;refits+=item.refits;
+      revenue+=(item.qty-item.returns)*item.price;cost+=item.qty*item.cost;
+    }
+    valid(r.customers>=units+returns&&r.units===units&&r.revenue===revenue&&r.cost===cost&&r.refits===refits&&r.returns===returns,'Invalid equipment receipt.');
+    receipts.set(r.id,r);
+  }
+  for(const c of b.active){
+    unique(c);integer(c.receipt,1,c.id-1);integer(c.lot,1,c.receipt-1);choice(c.key,STOCK);flags(c,['late']);
+    policy(c);valid(c.term);grade(c.quality,c.floor);integer(c.price,25,160000);integer(c.issued,0,b.days);
+    const age=b.days-c.issued,receipt=receipts.get(c.receipt);
+    if(receipt)valid(receipt.floor===c.floor&&receipt.term===c.term&&receipt.items.some(i=>i.key===c.key&&i.lot===c.lot&&i.price===c.price),'Coverage differs from receipt.');
+    valid(c.fault===faultDay(g.seed,c.id,c.term,c.quality),'Invalid service date.');
+    if(c.fault&&c.fault<=age)valid(c.opened===c.issued+c.fault&&c.late===(b.days-c.opened>10),'Invalid claim age.');
+    else valid(c.opened===undefined&&age<=c.term&&!c.late,'Invalid claim status.');
+  }
+  for(const j of b.jobs){
+    unique(j);integer(j.receipt,1,j.id-1);integer(j.day,0,36524);integer(j.time,1,3);
+    flags(j,['staff','late']);choice(j.method,['repair','replace','refund']);choice(j.key,STOCK);
+    integer(j.price,0,160000);valid((j.method==='replace')===(j.price===0)&&(!j.staff||j.method==='repair'));
+  }
+  valid(sum(b.jobs.map(j=>j.price))<=b.serviceCost&&b.jobs.length<=b.refunded+b.replaced+b.serviced);
+}
 export function validate(g,slot){
   inspectTree(g);shape(g,fresh({},0));
   valid(g.version===VERSION,'Version mismatch.');
@@ -395,7 +463,7 @@ export function validate(g,slot){
       text(p.wait,40);valid(!products.has(p.key),'Duplicate standing order.');products.add(p.key);
     }
   }
-  for(const o of g.shop.stock){unique(o);choice(o.key,STOCK);choice(o.vendor,[...Object.keys(VENDORS),'workshop']);integer(o.qty,1,100);integer(o.cost);integer(o.price);integer(o.due,-36500);scalar(o.grade,0,100)}
+  checkCounter(g,unique);
   for(const r of g.records){obj(r);integer(r.id,1,g.serial);text(r.title);integer(r.day);integer(r.serial)}
   for(const a of g.annual){integer(a.year,2027,2128);integer(a.operating,-1e13);integer(a.cash)}
   if(g.autoMarket){choice(g.autoMarket.size,sizes);integer(g.autoMarket.price,100,7500)}

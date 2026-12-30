@@ -10,10 +10,17 @@ const builds={
   '1.2':'c8cc464c983ab636e625e7a6cbd5bb2e74655c74',
   '1.3':'1a731c118d1cf08f6c9e583284f9d370b2a75ff6'
 };
+// Extra locally tested builds can be replayed before they have public IDs.
+// Example syntax for SIM_LOCAL_BUILDS is 1.4=<full Git SHA>,1.5=<full Git SHA>.
+for(const entry of (process.env.SIM_LOCAL_BUILDS||'').split(',').filter(Boolean)){
+  const match=/^(1\.\d+)=([a-f0-9]{40})$/.exec(entry);assert.ok(match);
+  assert.ok(!Object.hasOwn(builds,match[1]));builds[match[1]]=match[2];
+}
 const chain=process.env.SIM_EARLIER==='chain';
 const earlier=chain?'1.1':process.env.SIM_EARLIER||'1.0',first=builds[earlier];
 assert.ok(first&&/^[a-f0-9]{40}$/.test(first));
 run(async({newPage,screen,enter,click,begin,root})=>{
+  const {VERSION:current}=await import('../data.js');
   const git=(...args)=>execFileSync('git',args,{cwd:root});
   const historical=new Map();
   function readBuild(first){
@@ -56,26 +63,28 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     const career=await record(p);
     await tab('developer');await changed(p,()=>click(p,'fork'),lab);
     await dev('unlock');await dev('infinite');await dev('step',7);
-    let old,middle;
-    if(chain){
-      old=await record(p,lab);
-      readBuild(builds['1.2']);
+    const previous=[];
+    const checkPrior=async()=>{
+      for(const [index,row] of previous.entries()){
+        const key=index?':pre-v'+row.g.version:':legacy';
+        assert.deepEqual(await record(p,lab+key),row);
+      }
+    };
+    const labels=chain?Object.keys(builds).filter(k=>k!=='1.0'):[earlier];
+    const schema=k=>Math.max(2,Number(k.split('.')[1])+1);
+    for(const k of labels.slice(1)){
+      previous.push(await record(p,lab));
+      readBuild(builds[k]);
       await p.reload();await p.locator('.labBar').waitFor();
       await tab('developer');await dev('step',7);
-      assert.equal((await record(p,lab)).g.version,3);
-      assert.deepEqual(await record(p,lab+':legacy'),old);
-      middle=await record(p,lab);
-      readBuild(builds['1.3']);
-      await p.reload();await p.locator('.labBar').waitFor();
-      await tab('developer');await dev('step',7);
-      assert.equal((await record(p,lab)).g.version,4);
-      assert.deepEqual(await record(p,lab+':legacy'),old);
-      assert.deepEqual(await record(p,lab+':pre-v3'),middle);
+      assert.equal((await record(p,lab)).g.version,schema(k));
+      await checkPrior();
     }
     const original=await record(p,lab);
     const initialRows=original.g.hives[0].monitor.series?.length||0;
-    assert.equal(initialRows,chain?22:earlier==='1.0'?0:8);
-    assert.equal(original.g.version,chain||earlier==='1.3'?4:earlier==='1.2'?3:2);
+    assert.equal(initialRows,earlier==='1.0'?0:Math.min(31,1+labels.length*7));
+    assert.equal(original.g.version,schema(labels.at(-1)));
+    previous.push(original);
     await tab('save');const a=await file('campaign-1'),b=await file(lab);
     await p.unroute(path);
     // Losing the optional notification channel must not disable IndexedDB.
@@ -85,18 +94,13 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     assert.deepEqual(await record(p,lab),original);assert.deepEqual(await record(p),career);
     await tab('yard');await click(p,'section','monitor');if(initialRows)await p.locator('#readingPicker').waitFor();else await p.getByText(/A new trend starts/).waitFor();
     await tab('developer');const stepped=await dev('step',7);
-    assert.equal(stepped.hives[0].monitor.series.length,initialRows+7);
-    assert.equal(stepped.version,5);
-    assert.deepEqual(await record(p,lab+':legacy'),old||original);
-    if(chain){assert.deepEqual(await record(p,lab+':pre-v3'),middle);assert.deepEqual(await record(p,lab+':pre-v4'),original)}
+    assert.equal(stepped.hives[0].monitor.series.length,Math.min(31,initialRows+7));
+    assert.equal(stepped.version,current);
+    await checkPrior();
     await tab('save');await p.getByText('Restore a local snapshot').click();
-    const [legacy]=await Promise.all([p.waitForEvent('download'),chain?click(p,'prior','4'):click(p,'legacy')]);
-    assert.deepEqual(fs.readFileSync(await legacy.path()),b.buffer);
-    if(chain){
-      const [early]=await Promise.all([p.waitForEvent('download'),click(p,'legacy')]);
-      const [prior]=await Promise.all([p.waitForEvent('download'),click(p,'prior','3')]);
-      assert.deepEqual(fs.readFileSync(await early.path()),Buffer.from(JSON.stringify(old.g)));
-      assert.deepEqual(fs.readFileSync(await prior.path()),Buffer.from(JSON.stringify(middle.g)));
+    for(const [i,row] of previous.entries()){
+      const [dl]=await Promise.all([p.waitForEvent('download'),i?click(p,'prior',String(row.g.version)):click(p,'legacy')]);
+      assert.deepEqual(fs.readFileSync(await dl.path()),row===original?b.buffer:Buffer.from(JSON.stringify(row.g)));
     }
     assert.equal(stepped.day,original.g.day+7);assert.ok(stepped.infinite);
     await click(p,'campaign');await p.locator('#yard').waitFor();
@@ -104,17 +108,16 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await tab('save');await click(p,'load','campaign-2');
     await p.locator('form[data-form=intro]').waitFor();
     const copy=await restore(a,'campaign-2');
-    assert.deepEqual(copy,{...career.g,version:5,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
+    assert.deepEqual(copy,{...career.g,version:current,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
     const labCopy=await restore(b,lab);
-    assert.deepEqual(labCopy,{...original.g,version:5,clock:labCopy.clock});
+    assert.deepEqual(labCopy,{...original.g,version:current,clock:labCopy.clock});
     assert.deepEqual((await record(p,'developer:safety')).g,stepped);
     assert.deepEqual(await record(p),career);
     assert.deepEqual((await record(p,'campaign-2')).g,copy);
     await p.reload();await p.locator('.labBar').waitFor();
     assert.deepEqual((await record(p,lab)).g,labCopy);
-    assert.deepEqual(await record(p,lab+':legacy'),old||original);
-    if(chain){assert.deepEqual(await record(p,lab+':pre-v3'),middle);assert.deepEqual(await record(p,lab+':pre-v4'),original)}
-    console.log(chain?'1.1 through 1.3':earlier,'Original public campaign and developer files, in-place upgrade, manual import, theme and storage without BroadcastChannel passed.');
+    await checkPrior();
+    console.log(chain?labels.join(' to '):earlier,'Original campaign and developer files, in-place upgrade, manual import, theme and storage without BroadcastChannel passed.');
   }catch(e){await screen(p,'failed-upgrade');throw e}
   finally{await p.context().close()}
 }).catch(e=>{console.error(e);process.exitCode=1});

@@ -579,3 +579,30 @@ form[data-form=levelStand] .actions{margin:0}
   #inspect .orbit{bottom:5px;gap:1px}
   #inspect .orbit button{height:38px;min-height:38px;padding:0 5px}
 }
+/* Equipment counter. A mark stands for one unit still on the shelf. */
+.counterGrid .actions form,.ticketList .actions form{margin:0}
+/* Keep the shared language button in the reserved masthead area while
+   the player scrolls. Controls inside the two dialogs dock separately. */
+:root[data-apiary-page=simulator] body>#apiaryLanguage{position:absolute;min-height:44px}
+.claimBoard{margin-bottom:17px}
+.counterGrid form[data-form=price]{display:flex;flex-flow:row wrap;align-items:flex-end;gap:8px}
+.counterGrid form[data-form=price] label{flex:1 1 7rem;min-width:0}
+.counterGrid .actions button,.ticket .actions button,.stockBins button{min-height:44px}
+.binHead{display:inline-flex;max-width:100%;align-items:center;gap:7px;flex-wrap:wrap;vertical-align:middle;line-height:1.3}
+.shopArt{display:block;width:38px;color:var(--pine);flex:0 0 auto}
+.gradeTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:4px;margin-top:12px}
+.score{display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;height:25px;line-height:1;background:var(--soft);font-weight:800}
+.score.Select{background:var(--yellow);color:#382b12;border-color:#bb8735}
+.score.Fault{background:var(--cream);color:var(--red);border:2px solid currentColor}
+.score.Refit{border:1px dashed currentColor}
+.ticketList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.ticket{border-top:2px solid var(--line);min-width:0;padding-top:6px}
+.ticket .actions form{flex:auto}
+.ticket .actions button{width:100%}
+.counterGrid .stockBins summary{flex-wrap:wrap}
+.serviceAlert{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--cream);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:14px;padding:12px 18px;margin:12px 0;color:var(--warn)}
+@media(max-width:660px){
+  .counterGrid .stockBins summary{padding-block:15px}
+  .counterGrid .binHead{max-width:calc(100% - 20px)}
+  .shopHistory details details{padding-inline:4px}
+}

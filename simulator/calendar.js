@@ -1,3 +1,4 @@
+import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-4';
 import {buyers} from './buyers.js?v=1-4';
 import {DAY,EPOCH,MONTHS,WEEK,BLOOMS} from './data.js?v=1-4';
 import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-4';
@@ -21,6 +22,11 @@ export function monthPlan(g,offset=0){
   }
   for(const o of g.orders)add(o.due,'part-'+o.id,'Parts delivery • order '+o.id);
   for(const o of g.shop.stock)if(o.vendor!=='workshop'&&o.due>g.day)add(o.due,'stock-'+o.id,'Shop stock • lot '+o.id);
+  for(const o of g.shop.stock)if(o.grades){
+    const p=stockPlan(g,o);
+    if(p.refund)add(p.returnBy,'supplier-'+o.id,'Last supplier return • lot '+o.id);
+  }
+  for(const c of claims(g))if(!c.late)add(serviceChoices(g,c).due,'service-'+c.id,'Customer reply due • claim '+c.id);
   for(const d of g.agreements||[]){
     const cfg=buyers[d.key];
     for(let i=d.round;i<cfg.drops;i++){

@@ -1,3 +1,4 @@
+import {counterBoard,warrantyBooks} from './shop-ui.js?v=1-4';
 import {sighted,cupNames} from './face-log.js?v=1-4';
 import {cellNames} from './field-lens.js?v=1-4';
 import {buyerBoard,buyerIntro} from './buyers-ui.js?v=1-4';
@@ -10,7 +11,7 @@ import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt
 import {crewDesk,sampleBook} from './crew-ui.js?v=1-4';
 import {jobs,routeCapacity,travel,plan} from './operations.js?v=1-4';
 import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js?v=1-4';
-import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,inventoryValue,shopQuote} from './business.js?v=1-4';
+import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,shopQuote} from './business.js?v=1-4';
 import {sizes,jarCount,jarOz,allJars,packCost,marketCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js?v=1-4';
 import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=1-4';
 import {studio,compareLabels} from './labels.js?v=1-4';
@@ -52,12 +53,8 @@ function standing(g){
 function equipmentShop(g){
   const sh=g.shop;
   if(!sh.open)return box('A shop of your own',hint('Open a counter for $120. Monthly overhead is $18. You can assemble frames, carry inventory and set retail prices. Demand and warranty losses depend on quality, price and reputation.')+b('openShop','Open equipment counter • $120','','primary'))+tradeWork(g);
-  return cols(box('Trade inventory',list([['Saleable cost',dollars(inventoryValue(g))],['Units sold',sh.sales],['Rent due',dollars(sh.arrears)],['Reputation',g.reputation]])+
-    row(b('counter','Serve customers • 3 h','','primary'),b('craft','Build 5 frames • $10'))+
-    (sh.arrears?b('settleShop','Pay overdue rent'):'')+hint('One session per game day. Defective returns lose the unit and the sale. A trained retail helper can serve for you.')),
-  '<div>'+box('Wholesale suppliers',form('supplies',select('key','Product',stockNames,'frame')+fields(select('vendor','Supplier',vendorNames,'coop'),qty(5,100))+hint('Freight is $5 per lot. Orders of ten or more have a volume discount.'),'Review supplier order')+
-    fold('Today’s co-op prices',Object.entries(STOCK).map(([k,[name,,price]])=>line(name,dollars(shopQuote(g,k,'coop',1))+' each • '+dollars(price)+' typical retail')).join('')))+standing(g)+'</div>',
-  box('Lots & pricing',sh.stock.length?sh.stock.map(o=>fold(STOCK[o.key][0]+' × '+o.qty+' • '+(o.due>g.day?'Due '+stamp(o.due):'Ready'),hint('Grade '+o.grade+' • '+dollars(o.cost)+' cost per unit.')+form('price',hidden('id',o.id)+number('price','Retail • $',o.price/100,.25,1600,.01),'Update price'),true)).join(''):hint('Order stock or assemble a batch of frames.')));
+  return counterBoard(g,box('Wholesale suppliers',form('supplies',select('key','Product',stockNames,'frame')+fields(select('vendor','Supplier',vendorNames,'coop'),qty(5,100))+hint('Freight is $5 per lot. Orders of ten or more have a volume discount.'),'Review supplier order')+
+    fold('Today’s co-op prices',Object.entries(STOCK).map(([k,[name,,price]])=>line(name,dollars(shopQuote(g,k,'coop',1))+' each • '+dollars(price)+' typical retail')).join('')))+standing(g));
 }
 function crop(g,h){
   if(!h||h.dead)return box('No harvest available',jump(g)+nav('yard','Visit the apiary'));
@@ -128,7 +125,7 @@ function accounts(g){
     payments.map(r=>line(stamp(r.due,true)+' • '+dollars(r.interest+r.principal),dollars(r.principal)+' principal • '+dollars(r.interest)+' interest • '+dollars(r.balance)+' remaining')).join('')):'';
   const statement=box('Balance sheet',list([['Cash',dollars(g.cash)],['Estimated assets',dollars(assets(g))],['Unpaid invoices',dollars(receivable(g))],['Liabilities',dollars(liabilities(g))],['Equity',dollars(g.cash+assets(g)-liabilities(g))],['Sales to date',dollars(g.income)],['Operating costs',dollars(g.expenses)],['Operating surplus',dollars(net)],['Net cash movement',dollars(g.cash-(g.endowment||40000))]])+
     hint('Owner time is tracked in hours. Assets are estimated at game resale values. Operating surplus excludes capital purchases, principal and owner time. It is not a tax return.')+
-    fold('Annual results',g.annual.map(y=>line(y.year,dollars(y.operating)+' operating result • '+dollars(y.cash)+' closing cash')).join('')||hint('The books close on December 31.')));
+    warrantyBooks(g)+fold('Annual results',g.annual.map(y=>line(y.year,dollars(y.operating)+' operating result • '+dollars(y.cash)+' closing cash')).join('')||hint('The books close on December 31.')));
   const credit=box('Community lender',g.strict?hint('Self-funded pledge active. No borrowing.'):loan?list([['Outstanding',dollars(loan.balance)],['Payment',dollars(loan.payment)],['APR',Number((loan.rate*100).toFixed(2))+'%'],['Due',stamp(loan.next)],['Missed',loan.missed],['Months left',loan.months]])+
       row(b('rework','Request restructure'),b('payoff','Pay off'))+schedule:hint('Optional 24-month secured loan at 8.5% simulated APR, billed every 30 days. Three missed payments can force a sale of equipment or vacant land.',true)+
       (t.reason?hint(t.reason):list([['Offer',dollars(t.principal)],['Monthly',dollars(t.payment)]]))+b('loan',t.reason?'Request decision':'Accept secured loan')+schedule);

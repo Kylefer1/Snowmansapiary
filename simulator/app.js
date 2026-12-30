@@ -12,7 +12,9 @@ import {paintYard} from './yard.js?v=1-4';
 import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-4';
 import {plan,travel} from './operations.js?v=1-4';
 import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-4';
-import {buyout,shopQuote} from './business.js?v=1-4';
+import {counterQuestion,orderNote} from './shop-ui.js?v=1-4';
+import {claims,claimWindow,serviceReserve} from './counter-service.js?v=1-4';
+import {buyout,tradeQuote} from './business.js?v=1-4';
 import {partPlan} from './woodware.js?v=1-4';
 import {reviewPart} from './craft-ui.js?v=1-4';
 import {showProof,bindStudio} from './labels.js?v=1-4';
@@ -45,9 +47,23 @@ function confirmChoice(title,details,action='Continue'){
   if(dialog.open)return Promise.resolve(false);
   dialog.innerHTML=`<h2 id="question">${esc(title)}</h2><p>${esc(details)}</p><div class="actions"><button type="button" value="no">Cancel</button><button type="button" value="yes" class="primary">${esc(action)}</button></div>`;
   return new Promise(resolve=>{
-    const close=()=>{dialog.removeEventListener('close',close);resolve(dialog.returnValue==='yes')};
-    dialog.returnValue='no';dialog.addEventListener('close',close);
-    dialog.onclick=e=>{const button=e.target.closest('button');if(button)dialog.close(button.value)};dialog.showModal();
+    // A queued close event can arrive after the player has already opened
+    // the next confirmation. Resolve the actual click before reusing the dialog.
+    const finish=accepted=>{
+      dialog.removeEventListener('click',choose);
+      dialog.removeEventListener('cancel',cancel);
+      dialog.removeEventListener('close',close);
+      if(dialog.open)dialog.close(accepted?'yes':'no');
+      resolve(accepted);
+    };
+    const choose=e=>{const button=e.target.closest('button');if(button)finish(button.value==='yes')};
+    const cancel=e=>{e.preventDefault();finish(false)};
+    const close=()=>{if(!dialog.open)finish(false)};
+    dialog.returnValue='no';
+    dialog.addEventListener('click',choose);
+    dialog.addEventListener('cancel',cancel);
+    dialog.addEventListener('close',close);
+    dialog.showModal();
   });
 }
 function initAudio(){
@@ -90,6 +106,11 @@ function timebar(){
     <div class="timeActions">${g.retired?tag('Career closed','warn'):g.paused?b('pause',icon('play')+' End vacation','','primary'):
       (clock?row(b('advance','+1 day',1),b('advance','+7 days',7),b('advance','+28 days',28),b('run',automatic?icon('pause')+' Stop':icon('play')+' Run','','primary')):tag('1 day per 24 h'))+
       b('pause',icon('pause')+'<span>Vacation</span>','','quiet','aria-label="Vacation pause"')}</div></div>`;
+}
+function shopAlert(){
+  if(u.page==='work'&&u.section==='shop')return '';
+  const n=claims(g).length;
+  return n?`<div class="serviceAlert"><strong>${countLabel(n,'open claim')}</strong>${b('reviewShop','Review customer claims')}</div>`:'';
 }
 function returnNote(){
   const r=g.returnNote;
@@ -134,7 +155,7 @@ function repaint(reset=false){
   animEnd?.();observer?.disconnect();animEnd=null;observer=null;
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
-  main.innerHTML=(g.started?timebar()+returnNote():'')+(intro?startView(g,u):pages[u.page](g,u));
+  main.innerHTML=(g.started?timebar()+returnNote()+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
   main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
@@ -257,6 +278,7 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='reviewShop')return jump('work','shop');
   if(k==='section'){
     clearReceipt();u.section=key;repaint();
     if(innerWidth<860&&u.page==='yard')$('.workspace')?.scrollIntoView({block:'start'});
@@ -300,7 +322,7 @@ async function clicked(el){
       try{
         const day=g.day;
         await action({type:'advance',days:1});
-        if(g.day===day||!marketIn(g.day)||g.swarms.length||g.log.some(x=>x.day===g.day&&['loss','warning'].includes(x.kind))){halt();repaint();tell('Time stopped for a market or care window.')}
+        if(g.day===day||claimWindow(g)||!marketIn(g.day)||g.swarms.length||g.log.some(x=>x.day===g.day&&['loss','warning'].includes(x.kind))){halt();repaint();tell('Time stopped for a market or care window.')}
       }catch(e){handleError(e)}
     },({slow:2100,regular:1150,fast:430})[g.settings.speed]||1150);repaint();return;
   }
@@ -347,7 +369,7 @@ async function clicked(el){
     drain:k==='drain'?drainConfirm(g,key):null,
     resell:['Sell equipment?',GEAR[key]?.[0]+' will be removed from the workshop.'],
     sellBusiness:['Accept buyout?',dollars(buyout(g))+' plus cash. Your current business will close.'],
-    retire:['Retire this career?','The journal stays available. Continuing requires another save.'],
+    retire:['Retire this career?',(serviceReserve(g)?'Transfer remaining warranties for '+dollars(serviceReserve(g))+'. ':'')+'The journal stays available. Continuing requires another save.'],
     sellLand:['Close property?','The site will be released at its current used value, less arrears.'],
     land:['Acquire site?',SITES[key]?.name+' • '+dollars(SITES[key]?.price||0)+' now, plus '+dollars(SITES[key]?.upkeep||0)+' every 30 days.'],
     retireBox:['Clear this equipment?','The colony will be archived and the stand freed.'],
@@ -401,9 +423,15 @@ async function submitted(form){
     if(!await confirmChoice('Consolidate into '+home.name+'?',details,'Consolidate'))return;
     return action(a,true);
   }
+  if(['bench','service','shopPolicy','supplies'].includes(key)){
+    if(key==='shopPolicy')a.reserve=Math.round(a.reserve*100);
+    const q=key==='supplies'?orderNote(g,a):counterQuestion(g,a);
+    if(q&&!await confirmChoice(...q))return;
+    return action(a,!!q);
+  }
   if(key==='restock'){
     a.limit=Math.round(a.limit*100);a.reserve=Math.round(a.reserve*100);
-    const estimate=shopQuote(g,a.key,a.vendor,+a.qty)*a.qty+500;
+    const estimate=tradeQuote(g,a.key,a.vendor,+a.qty).charge;
     const note=STOCK[a.key][0]+' • '+countLabel(a.qty,'unit')+' when '+a.low+' or fewer remain. Today’s quote is '+dollars(estimate)+' including freight. Each order can spend up to '+dollars(a.limit)+' and must leave '+dollars(a.reserve)+' in cash. Daily checks continue in real time until canceled.';
     if(!await confirmChoice('Enable simulated reorders?',note,'Enable'))return;
   }
@@ -425,7 +453,6 @@ async function submitted(form){
     const detail=countLabel(q.spec.qty,'unit')+' • '+q.line+'. '+q.when+'. '+(key==='build'?'Materials only. Skill affects the final fit.':'Includes $3.50 freight. Check each part when it arrives.');
     if(!await confirmChoice('Confirm '+dollars(q.cost)+'?',detail,key==='build'?'Build part':'Place order'))return;
   }
-  if(key==='supplies')charge=shopQuote(g,a.key,a.vendor,+a.qty)*a.qty+500;
   if(key==='harvest'){
     const h=hive(g),p=harvestPlan(g,h,a.method,a.qty);
     check(!p.issue,p.issue);
@@ -436,7 +463,7 @@ async function submitted(form){
   if(key==='move')charge=800+SITES[a.key].miles*(g.gear.truck?35:85);
   if(key==='registry'&&a.key==='file')charge=35000;
   if(charge!==null){
-    const note=key==='jars'?' • '+countLabel(a.qty,'packaging set'):key==='supplies'?' • '+countLabel(a.qty,'unit')+' with freight':'';
+    const note=key==='jars'?' • '+countLabel(a.qty,'packaging set'):'';
     if(!await confirmChoice('Confirm '+dollars(charge)+'?',pretty(slot)+note+'. Only simulated funds will be used.','Confirm'))return;
   }
   return action(a);

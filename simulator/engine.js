@@ -1,3 +1,4 @@
+import {claimWindow,claims} from './counter-service.js?v=1-4';
 import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-4';
 import {storeAction} from './lots.js?v=1-4';
 import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-4';
@@ -77,7 +78,7 @@ export function advance(g,days,stop=true){
   days=amount(days,1,366);
   for(let i=0;i<days;i++){
     const before=g.serial,losses=g.hives.filter(h=>h.dead).length;step(g);
-    if(stop&&(attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
+    if(stop&&(claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
   }
 }
 // Calendar catch-up never runs inside a render. Write the resulting state and
@@ -99,6 +100,7 @@ export function syncClock(g,now){
     g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
     g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
     updates.some(x=>x.kind==='loss')?'Open the journal to review what happened. A cleared stand can hold another colony.':
+    claims(g).length?'Open Equipment shop to review customer claims.':
     attention(g)?'A delivery deadline is close. Review the contract and open tank in Market.':
     g.webOrders.length?'There are orders waiting in Market. Check stock and shipping.':
     'Check entrance activity and the forecast before deciding whether to open a box.';
@@ -106,7 +108,7 @@ export function syncClock(g,now){
   log(g,summary,null,'return');return summary;
 }
 const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','fulfill']);
-const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
+const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','shopPolicy','bench','service','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
 const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate']);
 export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
@@ -222,7 +224,7 @@ export function scenario(key,now=Date.now()){
     log(g,'The worn drain unit may leak. Review the yield before choosing a method, or service it first.',h,'harvest');
   }
   if(key==='pests'){h.mites=6.5;h.beetles=6;h.moth=4;h.ants=3;h.spider=true}
-  if(['shop','office','commercial','delivery'].includes(key)){
+  if(['shop','office','commercial','delivery','returns'].includes(key)){
     cash(g,1600000,'Developer scenario funds','developer');g.reputation=37;
     g.proof=true;g.marketSales=22;g.income=0;g.skill=8;
   }
@@ -235,6 +237,13 @@ export function scenario(key,now=Date.now()){
     log(g,'Two buyer scores, two lots. Check the open tank in Honey house and visit Market to compare delivery terms.',null,'market');
   }
   if(key==='office'){g.search=g.name;business(g,{type:'registry',key:'file',basis:'use',goods:'honey'});g.mark.stage='action';g.mark.due=g.day+90;notice(g,'Clarification requested','Resolve the description in the registry.')}
+  if(key==='returns'){
+    business(g,{type:'openShop'});
+    business(g,{type:'supplies',key:'feeder',qty:15,vendor:'coop'});
+    business(g,{type:'shopPolicy',floor:60,term:30,reserve:12000});
+    advance(g,2,false);
+    log(g,'A feeder order arrived. Check the lot before selling. Compare supplier returns, repairs and the cost of a warranty.',null,'shop');
+  }
   if(key==='shop'){business(g,{type:'openShop'});business(g,{type:'craft'});business(g,{type:'hire'});g.staff.task='shop'}
   if(key==='commercial'){commercial(g,200);g.staff.count=7;g.staff.level=2;g.gear.extractor=1;g.gear.warehouse=1}
   log(g,'Seeded test • '+key,null,'developer');return g;
@@ -282,7 +291,10 @@ function labAction(g,a){
       }
       for(const part of g.spares)shift(part,'returnBy');
       if(diff<0){g.directDay=g.shop.last=-1;g.routes={};delete g.routeHistory;delete g.returnNote}
-      for(const x of [...g.orders,...g.shop.stock,g.mark,g.side])shift(x,'due');
+      for(const x of [...g.orders,g.mark,g.side])shift(x,'due');
+      // Retain days to delivery and days left for supplier returns,
+      // including lots received on day zero. Warranties use career age.
+      for(const lot of g.shop.stock)lot.due=Math.max(-36524,lot.due+diff);
       for(const x of [...g.swarms,...g.webOrders,g.web])shift(x,'until');
       for(const x of g.swarms)x.day=clamp(x.day+diff,0,day);
       // A jump must not qualify a young firm for credit or reset the 30-day payroll cycle.

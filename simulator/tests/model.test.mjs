@@ -1,3 +1,4 @@
+import {shopCredit,stockPlan,canServe,serviceDebt,serviceReserve,serviceChoices,claims,readyUnits} from '../counter-service.js';
 import {planFace,faceBudget} from '../comb-plan.js';
 import {cellGrid,readCell,fieldWidth,pitchMM,shapeKey} from '../frame-surface.js';
 import {frameCrowd,onComb,crowdLimit} from '../frame-motion.js';
@@ -19,7 +20,7 @@ import {careerDays,localSeasonDay,hive,sky,sum,active,marketIn,cash,profile,stam
 import {upperBrood,reservedFrames,food,workers,brood,strength,adults,harvestable,pressure,standLoad,depart,fail,spiderHunt} from '../colony.js';
 import {encode,decode,validate} from '../vault.js';
 import {printingCost,cashPackCost,jarCount,jarOz,packCost,extractCost,marketCost} from '../honey.js';
-import {amortization,terms,buyout,tradeDay} from '../business.js';
+import {amortization,terms,buyout,tradeDay,liabilities,assets,tradeQuote} from '../business.js';
 import {DAY,DEV_SEEDS,SITES} from '../data.js';
 
 const now=Date.UTC(2027,2,8);
@@ -710,7 +711,7 @@ test('A storm delays freight once. Original orders from the first beta keep thei
   prior.version=2;const saved=decode(JSON.stringify(prior));
   const cash=g.cash;advance(g,2,false);advance(saved,2,false);
   assert.equal(g.orders[0].late,true);assert.equal(g.orders[0].due,3);assert.equal(g.spares.length,0);assert.equal(g.cash,cash);
-  assert.equal(saved.version,5);assert.equal(saved.spares.length,3);
+  assert.equal(saved.version,6);assert.equal(saved.spares.length,3);
   assert.equal(saved.spares[0].depth,'medium');assert.equal(saved.spares[0].paid,3800);assert.equal(saved.spares[0].drawn,undefined);
   const restored=decode(encode(g));advance(restored,3,false);advance(g,3,false);assert.deepEqual(g,restored);
   assert.equal(g.cash,cash);assert.equal(g.orders.length,0);assert.equal(g.spares.length,3);check(g);
@@ -1224,7 +1225,7 @@ test('Frame notebook distinguishes boxes, selected specimens and actual visible 
   }
   const old=copy(g);old.version=4;
   for(const r of [hive(old).reading,...hive(old).history])delete r.records;
-  const prior=decode(JSON.stringify(old),'campaign-1');assert.equal(prior.version,5);
+  const prior=decode(JSON.stringify(old),'campaign-1');assert.equal(prior.version,6);
   assert.equal(hive(prior).reading.records,undefined);check(prior);
 });
 test('Cold exposure affects only uncared-for cohorts, with matched weather and a separate upper queue',()=>{
@@ -1381,4 +1382,172 @@ test('Young, open and capped worker brood occupy only their share across both fa
     assert.equal(planFace(h,'body',n,0,496).comb.spots.some(s=>s.what===4),false);
     assert.equal(planFace(h,'super',n,0,496).comb.spots.some(s=>s.what===4),true);
   }
+});
+
+const inspectLot=(g,key,o=g.shop.stock[0])=>act(g,'bench',{key,id:o.id});
+const answerClaim=(g,key,c=claims(g)[0])=>act(g,'service',{key,id:c.id});
+function warrantyRun(){
+  const g=scenario('returns',now);
+  inspectLot(g,'inspect');inspectLot(g,'return');act(g,'counter');
+  check(g);return g;
+}
+test('Retail grades conserve units. Credits reduce invoices from one vendor without generating cash or income',()=>{
+  const g=scenario('returns',now),o=g.shop.stock[0];
+  const baseline=encode(g),value=assets(g),cashStart=g.cash;
+  assert.ok(!canServe(g));assert.throws(()=>transition(g,{type:'counter'}),/Check delivered/);
+  assert.throws(()=>transition(g,{type:'shopPolicy',floor:0,term:30}));
+  assert.equal(encode(g),baseline);
+  inspectLot(g,'inspect');assert.deepEqual([o.qty,readyUnits(g,o),stockPlan(g,o).top,stockPlan(g,o).flawed],[15,12,10,3]);
+  assert.ok(assets(g)<value);assert.equal(stockPlan(g,o).refund,2721);
+  assert.ok(monthPlan(g).events.some(e=>e.day===16&&e.id==='supplier-'+o.id));
+  const twin=decode(baseline);advance(twin,7,false);inspectLot(twin,'inspect');
+  assert.deepEqual(twin.shop.stock[0].grades,o.grades);
+  assert.throws(()=>transition(g,{type:'bench',key:'inspect',id:o.id}),/already graded/);
+  inspectLot(g,'return');assert.equal(o.qty,12);assert.equal(assets(g),value);
+  assert.equal(g.cash,cashStart);assert.equal(shopCredit(g),2721);assert.equal(g.income,0);
+  const saved=encode(g);
+  assert.throws(()=>transition(g,{type:'bench',key:'return',id:o.id}),/eligible supplier/);
+  assert.equal(encode(g),saved);
+  assert.equal(tradeQuote(g,'box','mill',4).credit,0);
+  const small=tradeQuote(g,'frame','coop',1);assert.equal(small.charge,500);
+  act(g,'supplies',{key:'frame',vendor:'coop',qty:1});assert.equal(shopCredit(g),2721-small.goods);
+  const q=tradeQuote(g,'box','coop',4);assert.equal(q.credit,2721-small.goods);
+  act(g,'supplies',{key:'box',vendor:'coop',qty:4});
+  assert.equal(g.cash,cashStart-small.charge-q.charge);assert.equal(g.shop.service.creditUsed,2721);
+  assert.equal(tradeQuote(g,'box','coop',4).credit,0);assert.equal(g.income,0);check(g);
+});
+test('Retail policy holds lower grades. Repairing changes the resale grade and consumes labor and parts',()=>{
+  const g=scenario('returns',now),o=g.shop.stock[0],start=g.cash;
+  inspectLot(g,'inspect');act(g,'shopPolicy',{floor:85,term:14});
+  const first=stockPlan(g,o);assert.equal(first.held,5);assert.equal(first.bench,4);
+  inspectLot(g,'refit');assert.equal(g.cash,start-first.cost);assert.equal(g.hours,8);
+  assert.equal(stockPlan(g,o).reworked,4);assert.equal(readyUnits(g,o),14);
+  inspectLot(g,'refit');assert.equal(stockPlan(g,o).refund,0);
+  assert.equal(readyUnits(g,o),o.qty);assert.equal(g.shop.service.repaired,5);
+  act(g,'counter');const d=g.shop.service;
+  assert.ok(d.active.every(c=>Math.abs(c.quality)>=85&&c.term===14));
+  assert.equal(d.receipts[0].refits+stockPlan(g,o).reworked,5);
+  check(g);
+  const late=scenario('returns',now);advance(late,15,false);inspectLot(late,'inspect');
+  assert.equal(stockPlan(late,late.shop.stock[0]).refund,0);check(late);
+});
+test('Retail claim pauses, exchange, repair, cash refund, transfer and exact receipts survive a reload',()=>{
+  const start=warrantyRun(),b=start.shop.service,r=b.receipts[0];
+  assert.equal(r.units,6);assert.equal(r.revenue,10800);assert.equal(r.cost,5442);assert.equal(r.term,30);
+  assert.equal(serviceReserve(start),648);assert.equal(claims(start).length,0);
+  act(start,'shopPolicy',{floor:0,term:0});assert.equal(b.active[0].term,30);
+  advance(start,28);assert.equal(start.day,3);
+  const first=claims(start)[0];
+  assert.equal(claims(start).length,1);assert.equal(liabilities(start),1800);
+  assert.ok(monthPlan(start).events.some(e=>e.day===13&&e.id==='service-'+first.id));
+  const before=encode(start),money=start.cash;
+  assert.throws(()=>transition(start,{type:'sellBusiness'}),/claims/);
+  assert.throws(()=>transition(start,{type:'retire'}),/Settle/);
+  const refund=decode(before);
+  answerClaim(refund,'refund');
+  assert.equal(money-refund.cash,1800);assert.equal(refund.shop.stock[0].qty,6);
+  assert.equal(refund.shop.service.refunded,1);assert.equal(serviceDebt(refund),0);
+  const paid=decode(encode(refund));
+  assert.throws(()=>transition(paid,{type:'service',key:'refund',id:first.id}),/already closed/);
+  assert.equal(encode(paid),encode(refund));
+  const g=decode(before);answerClaim(g,'replace');
+  assert.equal(g.cash,money);assert.equal(g.shop.stock[0].qty,5);assert.equal(g.shop.service.replaced,1);
+  advance(g,7);assert.equal(g.day,6);assert.equal(claims(g).length,1);
+  answerClaim(g,'repair');assert.equal(money-g.cash,219);
+  assert.equal(g.shop.service.serviced,1);assert.equal(g.shop.service.serviceCost,219);
+  assert.equal(serviceReserve(g),432);
+  const close=copy(g);act(close,'retire');check(close);
+  assert.equal(g.cash-close.cash,432);assert.equal(close.shop.service.transferred,4);
+  advance(g,31,false);assert.equal(g.shop.service.expired,4);
+  assert.equal(serviceReserve(g),0);assert.equal(claims(g).length,0);
+  check(g);
+});
+test('Retail calendar holds unspent time at a claim and final response day. Date jumps do not age coverage',()=>{
+  const g=warrantyRun();g.mode='calendar';
+  syncClock(g,now+33*DAY);assert.equal(g.day,3);assert.equal(claims(g).length,1);
+  assert.match(g.returnNote.suggestion,/Equipment shop/);
+  const saved=encode(g),t=decode(saved);
+  syncClock(t,now+33*DAY);assert.equal(encode(t),saved);
+  syncClock(t,now+60*DAY);assert.equal(t.day,6);assert.equal(claims(t).length,2);
+  syncClock(t,now+84*DAY);assert.equal(t.day,13);assert.ok(!claims(t)[0].late);
+  const day=t.shop.service.days,trust=t.shop.service.trust;
+  dev(t,'date',35700);dev(t,'date',0);assert.equal(t.shop.service.days,day);
+  assert.equal(serviceChoices(t,claims(t)[0]).due,0);assert.ok(!claims(t)[0].late);check(t);
+  advance(t,1,false);assert.ok(claims(t)[0].late);assert.equal(t.shop.service.trust,trust-7);
+  advance(t,1,false);assert.equal(t.shop.service.trust,trust-7);
+  answerClaim(t,'repair');assert.equal(t.shop.service.trust,trust-6);
+  check(t);
+});
+
+test('Retail staff protect the repair float, use real hours, respect arrears and discharge each customer once',()=>{
+  const g=warrantyRun();act(g,'hire');act(g,'assignment',{key:'shop'});
+  act(g,'shopPolicy',{floor:85,term:0,auto:true,reserve:g.cash});
+  const base=copy(g),first=g.cash;
+  advance(g,1,false);
+  assert.equal(g.staff.used,3);assert.equal(g.shop.service.serviced,0);assert.ok(g.cash>=first);
+  assert.equal(claims(g).length,1);
+  const t=copy(base);t.staff.arrears=100;advance(t,1,false);
+  assert.equal(t.staff.used,0);assert.equal(claims(t).length,1);check(t);
+  const ready=copy(base);act(ready,'shopPolicy',{floor:60,term:0,auto:true,reserve:10000});
+  advance(ready,1,false);
+  assert.equal(ready.staff.used,4);assert.equal(ready.shop.service.serviced,1);
+  assert.ok(ready.shop.service.jobs[0].staff);assert.equal(ready.shop.service.serviceCost,219);
+  assert.equal(claims(ready).length,0);assert.equal(ready.shop.service.receipts[0].staff,true);
+  const after=decode(encode(ready));advance(after,1,false);assert.equal(after.shop.service.serviced,1);
+  check(after);
+  const low=copy(t);dev(low,'cash',0);const raw=encode(low);
+  for(const key of ['repair','refund'])assert.throws(()=>transition(low,{type:'service',key,id:claims(low)[0].id}),/need/);
+  assert.equal(encode(low),raw);answerClaim(low,'replace');assert.equal(low.cash,0);check(low);
+});
+test('Retail automatic orders use actual credits and spending limits. A second order cannot duplicate the voucher',()=>{
+  const g=warrantyRun();const price=tradeQuote({...g,day:3},'feeder','coop',10);
+  act(g,'restock',{key:'feeder',vendor:'coop',qty:10,low:10,limit:price.charge,reserve:0});
+  const funds=g.cash;advance(g,1,false);const plan=g.shop.plans[0];
+  assert.equal(plan.orders,1);assert.equal(plan.paid,price.charge);assert.equal(funds-g.cash,price.charge);
+  assert.equal(g.shop.service.creditUsed,2721);assert.equal(shopCredit(g),0);check(g);
+  const next=decode(encode(g));advance(next,2,false);
+  assert.equal(next.shop.plans[0].orders,1);assert.equal(next.shop.service.creditUsed,2721);
+  assert.equal(next.shop.stock.length,2);check(next);
+});
+test('Retail save rejects fabricated credits, duplicate tickets, changed grades, bad stock and receipts',()=>{
+  const g=warrantyRun();advance(g,1,false);
+  for(const change of [
+    (d,o)=>o.grades.pop(),(d,o)=>o.grades[0]=-2,d=>d.stockIn++,d=>d.active[0].fault++,
+    d=>d.active[0].id=d.active[1].id,d=>d.active[0].opened--,d=>d.active[0].price++,
+    d=>d.covered++,d=>d.credits.coop++,d=>d.vendors.coop.faulty--,d=>d.receipts[0].cost++,
+    d=>d.receipts[0].items[0].qty++,d=>d.term=35,d=>d.trust=118
+  ]){
+    const bad=copy(g);change(bad.shop.service,bad.shop.stock[0]);
+    assert.throws(()=>decode(JSON.stringify(bad)));
+  }
+  const old=scenario('shop',now);old.version=5;
+  const freshFile=decode(JSON.stringify(old),'developer');
+  assert.equal(freshFile.version,6);
+  assert.deepEqual(freshFile.shop,old.shop);advance(freshFile,1,false);
+  assert.ok(freshFile.shop.sales);assert.equal(freshFile.shop.service,undefined);
+  check(freshFile);
+});
+test('Retail operates for five years on earned income, with a finite service history and cash and stock in balance',()=>{
+  const g=earnedCounter(),initial=g.cash;
+  act(g,'shopPolicy',{term:30,floor:60,auto:true,reserve:12000});
+  for(let i=0;i<5*365;i++){
+    advance(g,1,false);
+    if(i%7===0){
+      for(const lot of g.shop.stock.slice())if(g.hours&&stockPlan(g,lot).refund)inspectLot(g,'return',lot);
+      if(claims(g).length&&g.hours>3&&g.cash>12000)answerClaim(g,'repair');
+    }
+    if(i%90===0)check(g);
+  }
+  const d=g.shop.service;
+  assert.ok(g.cash>initial&&g.shop.sales>10000&&d.serviced>500&&d.covered>10000);
+  assert.equal(liabilities(g),0);assert.equal(g.shop.arrears,0);assert.equal(g.staff.arrears,0);
+  assert.equal(g.lab,false);assert.equal(g.infinite,false);assert.equal(g.marketSales,0);
+  assert.ok(d.creditUsed&&d.creditUsed+d.credits.coop===d.creditEarned);
+  assert.equal(d.jobs.length,32);assert.equal(d.receipts.length,32);assert.ok(encode(g).length<500000);
+  const value=buyout(g),reserve=serviceReserve(g);
+  assert.ok(value>0&&reserve>0);
+  const clone=copy(g);act(clone,'sellBusiness');
+  assert.equal(clone.exitValue,g.cash+value);assert.equal(clone.shop.service.transferred,d.active.length);
+  assert.equal(nextEnterprise(clone,now).cash,clone.exitValue);check(clone);check(g);
+  console.log('Retail at day',g.day,'sales',g.shop.sales,'repairs',d.serviced,'covered',d.covered,'credits',d.creditUsed,'cash',g.cash,'cents.');
 });

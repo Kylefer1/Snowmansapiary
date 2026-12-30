@@ -2,6 +2,7 @@
 
 ## December 30, 2026 • Beta 1.2
 
+- If the 3D download takes time, open the illustrated hive immediately or wait for automatic fallback. The lid controls appear as soon as the scene is ready.
 - Survey four home stands, compare installation hours, pay to level a base or add drainage, and move a hive to an open stand. Adjust both axes with live bubble levels. Standing water, gusts and uneven loads can change the result. The painted yard shows ground conditions and passing neighbors.
 - Order or build shallow and medium supers and compatible components. Inspect each unit for fit and wear, choose wood, finish and comb starter, track freight and return a defect or refit it. See newly drawn comb become usable over time.
 - Compare five extraction methods before committing. Account for equipment, travel, labor, recovered wax, spills, rebuilding and the reserve left behind. Try **Harvest with worn seals** in Developer Options.

@@ -5,6 +5,8 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "Loading the 3D model. You can inspect the same hive in the illustrated view.": "Cargando el modelo 3D. Puedes revisar la misma colmena en la vista ilustrada.",
+    "Use illustrated view now": "Usar la vista ilustrada ahora",
     "Level": "A nivel",
     "left low": "lado izquierdo más bajo",
     "front low": "frente más bajo",

@@ -7,7 +7,7 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 ## Start a career
 
 1. Choose Season to play at your pace or Real time to follow elapsed 24-hour periods. Either works with Easy, Standard or Realistic. Real time offers a start in the current Kansas season. The default first spring begins April 1, 2027 on the game calendar. Pause for vacation at any time.
-2. Compare offers, select a site and stand, then inspect the entrance. Open gently, loosen the bars with the tool, select a number and lift a central frame. Drag up on the gold grip in 3D or press **Lift**. A partial drag settles back. Rotate by dragging or use arrows. Pinch, scroll or use the zoom buttons. F flips a frame, R resets the camera, and Escape steps back. Tap an insect or choose its name, then return to the same frame. Check the journal after closing.
+2. Compare offers, select a site and stand, then inspect the entrance. Open gently, loosen the bars with the tool, select a number and lift a central frame. Drag up on the gold grip in 3D or press **Lift**. A partial drag settles back. Rotate by dragging or use arrows. Pinch, scroll or use the zoom buttons. F flips a frame, R resets the camera, and Escape steps back. Tap an insect or choose its name, then return to the same frame. Check the journal after closing. While the 3D scene loads, you can close without starting a visit or switch immediately to the illustrated scene. A delayed scene falls back automatically.
 3. Follow the outlook and open **Season calendar** for appointments. Food, mating weather, available comb, stress and pests affect the next visit. A colony can survive with no saleable crop. The field notes include a worked first-year budget.
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
@@ -68,6 +68,7 @@ node simulator/tests/enterprise.cjs
 node simulator/tests/appearance.cjs
 node simulator/tests/monitoring.cjs
 node simulator/tests/handling.cjs
+node simulator/tests/cold.cjs
 node simulator/tests/recovery.cjs
 node simulator/tests/workshop.cjs
 node simulator/tests/harvest.cjs

@@ -248,18 +248,35 @@ export async function inspect(g,commit,buzz){
     if(s.rim)reset();preview=null;s.pull=0;const old=canvas;canvas=old.cloneNode(false);old.replaceWith(canvas);scene=illustrated(canvas);
     if(frame)scene.setFrame(frame);$('.modelStatus').textContent=scene.mode+' • reduced graphics';
   }
-  refresh();
+  // The scene loads lazily. Leave End visit and the immediate illustrated
+  // alternative usable, without displaying a lid control that drops clicks.
+  const stage=$('.stage'),orbit=$('.orbit');
+  stage.setAttribute('aria-busy','true');orbit.hidden=true;canvas.tabIndex=-1;
+  $('#viewNote').textContent=message;
+  let timeout;
   try{
     if(g.settings.quality==='flat')scene=illustrated(canvas);
     else{
-      const {threeView}=await import('./view3d.js?v=1-2');
+      $('#viewTools').innerHTML=hint('Loading the 3D model. You can inspect the same hive in the illustrated view.')+
+        act('flatNow','Use illustrated view now');
+      const skip=new Promise(resolve=>{
+        const useFlat=()=>resolve(null);
+        $('[data-key="flatNow"]').addEventListener('click',useFlat,{once:true,signal});
+        signal.addEventListener('abort',useFlat,{once:true});
+        timeout=setTimeout(useFlat,7500);
+      });
+      const model=await Promise.race([import('./view3d.js?v=1-2'),skip]);
       if(closing)return;
-      scene=threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&innerWidth>720&&navigator.hardwareConcurrency>=4));
+      scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&innerWidth>720&&navigator.hardwareConcurrency>=4)):illustrated(canvas);
     }
     $('.modelStatus').textContent=scene.mode;
-  }catch{fallback()}
+  }catch{
+    if(closing)return;
+    fallback();
+  }finally{clearTimeout(timeout)}
   if(closing)return;
-  bind();
+  stage.removeAttribute('aria-busy');orbit.hidden=false;canvas.tabIndex=0;
+  bind();refresh();
   function draw(ms){
     request=requestAnimationFrame(draw);
     if(document.hidden||(!dirty&&(!s.motion||ms-last<1000/26)))return;

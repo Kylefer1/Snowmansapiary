@@ -325,6 +325,28 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='miteDesk'){
+    const h=hive(g);check(h&&!h.dead,'Select a living hive.');
+    Object.assign(u,{miteTile:4,miteMark:false,sheetId:null,miteExample:0,miteRound:0});
+    return jump('yard','miteDesk');
+  }
+  if((k==='care'&&key==='countTray')||k==='pickSheet'){
+    if(k==='care')await action({type:'care',key});
+    u.sheetId=k==='care'?null:+key;u.miteTile=4;u.miteMark=false;
+    repaint();
+    const card=document.querySelector('.trayStudy');
+    card?.querySelector('[data-action=tile][aria-pressed=true]')?.focus({preventScroll:true});
+    card?.scrollIntoView({block:'start'});
+    return;
+  }
+  if(['tile','miteMark','miteExample','miteRepeat','miteReset'].includes(k)){
+    if(k==='tile')u.miteTile=+key;
+    if(k==='miteMark')u.miteMark=!u.miteMark;
+    if(k==='miteExample'){u.miteExample=+key;u.miteRound=0}
+    if(k==='miteRepeat')u.miteRound=((u.miteRound||0)+1)%10000;
+    if(k==='miteReset')u.miteRound=0;
+    repaint();return;
+  }
   if(['doorStand','doorDesk','fightVisit'].includes(k)){
     if(k!=='doorDesk'&&+key!==g.selected)await action({type:'select',id:+key});
     const h=hive(g);check(h&&!h.dead,'Select a living hive.');

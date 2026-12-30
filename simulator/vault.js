@@ -1,3 +1,4 @@
+import {samples} from './mites.js?v=1-12';
 import {guardable,accounting} from './robbery.js?v=1-12';
 import {verifyPins} from './study-notes.js?v=1-12';
 import {outcomes} from './scouts.js?v=1-12';
@@ -49,7 +50,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -94,7 +95,8 @@ function partFields(p,key,onOrder=false){
   }
 }
 function checkSample(s,until){
-  obj(s);integer(s.day,0,until);integer(s.count,0,300);
+  enums(s,['id','day','count','used','crew','inProgress','delegated','method','managed']);
+  integer(s.day,0,until);integer(s.count,0,300);
   for(const key of ['used','crew','inProgress','delegated'])if(s[key]!==undefined)flags(s,[key]);
   if(s.method!==undefined){
     choice(s.method,TREATMENTS);integer(s.managed,s.day,Math.min(s.day+16,until));
@@ -390,6 +392,27 @@ function checkSuccession(g,h,refs){
   const src=q.seed;obj(src);choice(src.family,['open',...Object.keys(QUEENS)]);integer(src.depth,1,999);
   scalar(src.behavior,.3,2);scalar(src.selection,0,1);scalar(src.output,.5,1.4);
 }
+function checkDrawer(h,unique,today){
+  const v=h.miteTray;if(v===undefined)return;
+  enums(v,['notes','live']);list(v.notes,samples.view);
+  let latest=today;
+  const verify=(r,active)=>{
+    enums(r,['id','start','days','count','full','ants','debris','managed',active?'elapsed':'day']);
+    unique(r);flags(r,['full','ants','debris','managed']);
+    choice(r.days,samples.periods);integer(r.start,0,latest);
+    const span=active?r.elapsed:r.days;
+    if(active){
+      integer(span,0,r.days);
+      valid(!h.dead&&span===Math.min(today-r.start,r.days),'Invalid collection window.');
+    }else integer(r.day,r.start+r.days,latest);
+    integer(r.count,0,samples.limit*span);
+    valid(r.full?r.count>=samples.limit:r.count<=(samples.limit-1)*span,'Inconsistent tray count.');
+    valid(span||!(r.ants||r.debris||r.managed),'The sheet was empty at installation.');
+    latest=r.start;
+  };
+  if(v.live!==undefined)verify(v.live,true);
+  for(const r of v.notes)verify(r,false);
+}
 function checkConflict(h,unique,day){
   scalar(h.rob,0,5);scalar(h.fouling,0,1);
   const v=h.conflict;
@@ -673,7 +696,10 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);if(h.review)unique(h.review)}
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);
+    if(h.sample?.id!==undefined)unique(h.sample);
+    for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
+    if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
   if(g.pauseOnFight!==undefined)flags(g,['pauseOnFight']);

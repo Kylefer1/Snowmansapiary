@@ -96,7 +96,7 @@ function compareMites(h){
     hint('One field study found mite surges as weakening colonies were robbed. Another linked mite growth with visits from other hives without finding the same evidence for one particular route.')+
     hint('This game allows several possible outcomes during contact. A new sample estimates burden on adults. Even two samples cannot tell you how mites arrived.')+
     (prior.length?`<ol class="doorWeather">${prior.map(r=>`<li><time>${stamp(r.day)}</time><strong>${r.count} / 300</strong></li>`).join('')}</ol>`:hint('No past adult samples are available for comparison.'))+
-    row(sub('health','Health & stores'),lessonLink('mites')),'doorMites');
+    row(sub('health','Health & stores'),b('miteDesk','Sampling bench'),lessonLink('mites')),'doorMites');
 }
 function totals(h){
   const v=h.conflict;if(!v)return hint('The first feeding or encounter starts the local record.');

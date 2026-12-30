@@ -86,18 +86,30 @@ export const papers={
   robContact:["Peck and Seeley • Mites and robbing","https://pubmed.ncbi.nlm.nih.gov/31226130/","study"],
   robVisitors:["Visitors and changes in mite burden","https://pubmed.ncbi.nlm.nih.gov/33782493/","study"],
   tray:["Mississippi State • Feeders and drowning","https://extension.msstate.edu/sites/default/files/publications/P3594_web.pdf#page=12","guide"],
-  honestCrop:["Extension • Syrup in harvest supers","https://ask.extension.org/kb/faq.php?id=938971","guide"]
+  honestCrop:["Extension • Syrup in harvest supers","https://ask.extension.org/kb/faq.php?id=938971","guide"],
+  wManual:["WOAH • Interference on mite trays","https://www.woah.org/fileadmin/Home/eng/Health_standards/tahm/3.02.07_VARROOSIS.pdf#page=7","agency"],
+  fieldTray:["Pietropaoli et al. • Two field tests","https://www.mdpi.com/2076-3417/11/10/4458","study"],
+  emergence:["Lobb and Martin • Emergence and mite fall","https://www.apidologie.org/articles/apido/pdf/1997/05/Apidologie_0044-8435_1997_28_6_ART0004.pdf#page=1","study"],
+  phases:["UF/IFAS • Varroa life cycle","https://ask.ifas.ufl.edu/publication/in855","guide"],
+  labelCheck:["U.S. EPA • Approval and resistance","https://www.epa.gov/pollinator-protection/epa-registered-pesticide-products-approved-use-against-varroa-mites-bee-hives","agency"],
+  counting:["NIST • The Poisson count model","https://www.itl.nist.gov/div898/handbook/eda/section3/eda366j.htm","agency"]
 };
 export const topics={
   "mites": {
-    "tags": "varroa parasite adult nurse sampling mite cap count test treatment varroa parásito nodriza muestreo ácaros opérculo tratamiento",
+    "tags": "varroa parasite adult nurse sampling mite cap count test treatment varroa parásito nodriza muestreo ácaros opérculo tratamiento natural fall sticky board drawer insert sheet debris emergence ant counting population bandeja caída lámina recuento cajón residuos emergencia hormigas",
     "refs": [
       "ifasCount",
       "lee",
+      "wManual",
+      "fieldTray",
+      "emergence",
+      "phases",
       "psMite",
       "epa",
+      "labelCheck",
       "robContact",
-      "robVisitors"
+      "robVisitors",
+      "counting"
     ],
     "adjacent": [
       "winter",
@@ -107,8 +119,8 @@ export const topics={
     "signal": "A reddish oval rides on a worker. You found a mite. How many others did you miss?",
     "read": "Varroa mites feed on bees. Adult females enter brood cells before capping and reproduce under the cap. An adult-bee sample describes mites found on the sampled adults. It misses mites in sealed brood.",
     "limit": "A zero count can occur even when mites are present. The age mix of workers, the amount of brood and the timing of sampling all matter. A count of mites per 100 adults is different from a percentage of bees carrying mites.",
-    "compare": "Record a sample and compare its date with brood, management and entrance observations. Colonies exchange visitors. A change in a later count does not tell you by itself whether mites arrived, reproduced or were sampled differently.",
-    "model": "Each game sample represents 300 adults. Its error, 16-day review window, costs and management gates are fictional. This exercise gives no treatment threshold or dosing advice.",
+    "compare": "Record an adult sample and its date. Compare brood, management and visits from neighboring colonies. A collection tray measures fallen mites per day. Emerging brood can change the fall. Ants can remove mites and debris can hide them. Neither a change in the count nor a fight identifies the source.",
+    "model": "The game draws a count on 300 adults. The bench uses a Poisson example to explore chance. Field samples can vary in additional ways. Game costs, collection periods and the 16-day decision window are fictional. No treatment or dose is recommended.",
     "choices": [
       [
         "No count yet",

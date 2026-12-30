@@ -1,3 +1,4 @@
+import {trayDay,clearTray,sealed} from './mites.js?v=1-12';
 import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-12';
 import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-12';
 import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-12';
@@ -84,7 +85,7 @@ export function fail(g,h,why){
   if(h.dead)return;
   resetQueens(h);delete h.eggCheck;
   if(h.arrival){recordArrival(g,h,'lost');h.pending=0}
-  h.dead=why;h.deathDay=g.day;
+  h.dead=why;h.deathDay=g.day;clearTray(h,false);
   h.lost+=strength(h);h.broodLost+=brood(h);h.adult.fill(0);h.eggs.fill(0);h.drones.fill(0);
   delete h.superCells;h.queen='absent';h.queenDue=0;h.review=null;h.males=0;h.course=null;h.foraging=0;
   log(g,`Colony lost. ${why} The box remains. Review its journal before restocking.`,h,'loss');
@@ -111,13 +112,14 @@ export function spiderHunt(g,h,prey){
 }
 function pests(g,h,w,risk,network){
   const n=workers(h),unguarded=clamp(1-n/(h.parts.super?15000:8600));
+  const management=h.course?.key;
   const before=h.mites, broodFactor=clamp(brood(h)/11000);
   const selection=workerSelection(h);
   h.mites=clamp(h.mites+(h.mites+.08)*((.012-.0038*selection)*broodFactor-.002),.015,45);
   if(h.course){
     const t=h.course;
     // Fictional pressure points, never percentages of clinical efficacy.
-    const shield=t.key==='oxalic'&&sum(h.eggs.slice(9))>250;
+    const shield=t.key==='oxalic'&&sealed(h)>250;
     const relief=t.key==='break'?(t.days<7?.18:.025):t.key==='oxalic'?(shield?.04:.73):(.27/(1+h.repeats*.45));
     h.mites=Math.max(.04,h.mites-relief*(.74+roll(g,h,41)*.46));
     if(--t.days===0){h.course=null;log(g,'Management window ended. A fresh sample is the only way to check the result.',h,'care')}
@@ -140,6 +142,7 @@ function pests(g,h,w,risk,network){
   if(ants<1&&h.ants>=1)log(g,'A line of ants reaches the landing board. Look for spills, wide contacts and grass bridges.',h,'yard');
   if(h.ants>3&&unguarded>.35&&g.day%3===0)eat(h,2,2,2,true);
   robberyDay(g,h,w,risk,unguarded,leak,network,lose);
+  if(h.miteTray?.live)trayDay(g,h,management);
   if(!h.spider&&warm&&roll(g,h,45)<.005)h.spider=true;
   if(h.spider){
     const hunt=roll(g,h,42);

@@ -1,0 +1,62 @@
+.miteDesk{overflow-wrap:anywhere}
+.miteDesk .card{margin:0}
+.miteGrid,.miteGrid>div{display:grid;align-items:start;gap:18px;min-width:0}
+.miteGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.miteGrid>div{grid-template-columns:minmax(0,1fr)}
+.miteGrid .card{min-width:0}
+.miteGrid .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.miteGrid .stats dd{font-variant-numeric:tabular-nums;line-height:1.25}
+.miteGrid button,.miteGrid summary{min-height:44px}
+.miteDesk .actions{margin-block:12px}
+.miteDesk .line small>span{display:block;margin:4px 0}
+.miteHistory,.trayKeys,.miteBars{list-style:none;margin:10px 0;padding:0}
+.miteHistory li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.miteHistory li small{display:block;margin-top:4px;color:var(--muted)}
+.miteHistory li time{font-weight:700}
+.miteValue{text-align:end;font-variant-numeric:tabular-nums}
+.trayContext{border-top:1px solid var(--line);margin-top:18px;padding-top:4px}
+.trayContext h4{margin:14px 0 4px}
+.trayContext h4+p{font-size:.85rem;font-weight:700;margin-top:0}
+.trayContext .miteValue small{max-width:25ch}
+.miteModes,.miteBars,.trayTime{display:flex;align-items:stretch;gap:6px;margin:14px 0}
+.trayTime i{background:var(--line);border-radius:5px;height:10px;flex:1}
+.trayTime .filled{background:var(--pine)}
+[data-theme=dark] .trayTime .filled{background:#7cc6a1}
+.miteModes button{flex:1;padding:6px 4px;font-size:.93rem}
+.miteModes button[aria-pressed=true]{color:white;background:var(--forest);border-color:var(--forest)}
+[data-theme=dark] .miteModes button[aria-pressed=true]{color:#173b31;background:#a1e0bc}
+.miteModes span{display:block;font-weight:500;font-size:.83rem}
+.miteBars{border-bottom:2px solid var(--line);height:100px;gap:2px}
+.miteBars li{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.8rem;line-height:1.08;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.miteBars i{display:block;background:#3a735b;width:78%;border-radius:5px 5px 0 0;margin-top:3px}
+[data-theme=dark] .miteBars i{background:#90d5b4}
+.trayStudy{scroll-margin-block-start:16px}
+.trayDefs{position:absolute;overflow:hidden}
+.trayGallery{display:grid;grid-template-columns:minmax(150px,4fr) minmax(0,5fr);gap:10px;align-items:start;margin-block:16px}
+.traySheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:4px;background:#81542a;border:1px solid #553718;border-radius:7px}
+.traySheet button{position:relative;background:#ffe9b4!important;min-width:44px;border:0;border-radius:2px;display:block;padding:0;box-shadow:none}
+.traySheet button:focus-visible{outline:3px solid #245bd8;outline-offset:1px;z-index:1}
+.traySheet button[aria-pressed=true]::after{content:"";position:absolute;inset:0;border:3px solid #126451;border-radius:3px}
+.traySheet button>span{position:absolute;bottom:1px;left:1px;color:#fff;font-variant-numeric:tabular-nums;font-size:.7rem;line-height:1.4;padding:0 3px;background:#5c4024;border-radius:0 4px 0 0}
+.traySheet button[aria-pressed=true]>span{background:#126451}
+.traySheet svg,.trayLarge svg{display:block;width:100%;height:auto}
+.trayLarge{margin:0}
+.trayLarge svg{border-radius:7px;border:2px solid #b89463}
+.trayLarge figcaption{display:flex;justify-content:space-between;gap:6px;font-size:.85rem;line-height:1.2;margin-top:6px}
+.trayKeys{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center}
+.trayKeys li{display:flex;align-items:center;gap:5px;font-size:.88rem}
+.trayKeys svg{width:27px;height:27px;border:1px solid #aa8153;border-radius:9px;background:#fff1cb}
+@media(max-width:920px){
+  .miteGrid{grid-template-columns:minmax(0,1fr)}
+  .miteGrid>div{display:contents}
+  .paperStatus{order:1}
+  .trayStudy{order:2}
+  .mitePractice{order:3}
+}
+@media(max-width:440px){
+  .trayGallery{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .traySheet{width:89%;max-width:235px}
+  .trayLarge{width:100%;max-width:315px}
+  .miteBars{gap:1px}
+  .miteBars li{font-size:.7rem}
+}

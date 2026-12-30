@@ -3,6 +3,14 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "WOAH • Interference on mite trays": "OMSA • Interferencias en la bandeja",
+    "Pietropaoli et al. • Two field tests": "Pietropaoli y cols. • Dos pruebas de campo",
+    "Lobb and Martin • Emergence and mite fall": "Lobb y Martin • Emergencia y caída de ácaros",
+    "UF/IFAS • Varroa life cycle": "UF/IFAS • Ciclo de vida de Varroa",
+    "U.S. EPA • Approval and resistance": "EPA de EE. UU. • Autorización y resistencia",
+    "NIST • The Poisson count model": "NIST • Modelo de conteo de Poisson",
+    "Record an adult sample and its date. Compare brood, management and visits from neighboring colonies. A collection tray measures fallen mites per day. Emerging brood can change the fall. Ants can remove mites and debris can hide them. Neither a change in the count nor a fight identifies the source.": "Anota una muestra de adultas con su fecha. Compárala con la cría, el manejo y las visitas de otras colonias. Una bandeja mide ácaros caídos por día. La emergencia de la cría puede cambiar la caída. Las hormigas pueden llevarse ácaros y los residuos pueden ocultarlos. Ni un cambio en el recuento ni una pelea identifican su origen.",
+    "The game draws a count on 300 adults. The bench uses a Poisson example to explore chance. Field samples can vary in additional ways. Game costs, collection periods and the 16-day decision window are fictional. No treatment or dose is recommended.": "El juego simula un recuento en 300 adultas. La mesa usa un ejemplo de Poisson para explorar el azar. Las muestras reales pueden variar por otros motivos. Los costos, los plazos de recolección y los 16 días para decidir son ficticios. No se recomienda un tratamiento ni una dosis.",
     "What does a mite count mean?": "¿Qué significa un recuento de ácaros?",
     "A patch of empty cells": "Una zona de celdas vacías",
     "Two queens in one hive?": "¿Dos reinas en una colmena?",

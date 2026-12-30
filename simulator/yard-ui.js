@@ -1,3 +1,4 @@
+import {miteDesk,benchButton} from './mite-ui.js?v=1-12';
 import {doorDesk} from './door-ui.js?v=1-12';
 import {winterDesk} from './winter-ui.js?v=1-12';
 import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-12';
@@ -139,7 +140,7 @@ function health(g,h){
   return lead('Health & stores','Read the signs')+hint('One visible mite cannot establish the burden. A simulated adult sample gives a noisy estimate. No real-world treatment instructions.')+
   (h.quarantine?box('Brood review',hint('Irregular brood can have several causes. This fictional movement hold also stops bee sales, parts transfers and harvest. Mite treatments cannot clear it.',true)+(h.review?hint('Inspector reply expected '+stamp(h.review.due)+'.'):care('review','Request inspection • 1 h','primary'))):'')+
   box('Mite notebook',`<p>${sampleText(h)}</p>${sample?tag((sample.day===g.day?'Today':countLabel(g.day-sample.day,'day')+' old')+(sample.used?' • used':'')):''}${h.course?hint('Management in progress • '+countLabel(h.course.days,'day')+' left.'):''}${row(care('sample','Sample • $3','primary'),care('clean','Clean up • $5'))}`+
-    lessonLink('mites')+fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
+    benchButton(h)+lessonLink('mites')+fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
   box('Food & conflict',row(b('doorDesk','Entrance notebook','','primary'))+list([['Supplement',weight(h.feed)],['Feeder',h.feeder?FEEDERS[h.feeder][0]:'None'],['Entrance',h.reduced?'Reduced':'Open'],['Spills',h.spill>.12?'Sticky':'Clear']])+
     (h.feeder?form('feed',number('qty','Pounds to add • capacity '+FEEDERS[h.feeder][2]/16+' lb',1,1,8),'Refill • '+(h.feeder==='solid'?'$2.40':'$1.28')+' / lb'):'')+
     row(care('reduce','Guard entrance'),care('open','Open up'),care('trim','Clear spills'),h.feed?care('emptyFeed','Empty feeder • 1 h','quiet'):'')+
@@ -210,6 +211,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='miteDesk'&&h&&!h.dead)return miteDesk(g,h,u);
   if(u.section==='doorDesk'&&h&&!h.dead)return doorDesk(g,h,u);
   if(u.section==='winterDesk'&&h&&!h.dead)return winterDesk(g,h,u);
   if(u.section==='queenDesk'&&h&&!h.dead)return queenDesk(g,h,u);

@@ -1,3 +1,4 @@
+import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-12';
 import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-12';
 import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-12';
 import {follow,queenFeatures} from './queens.js?v=1-12';
@@ -455,10 +456,14 @@ export function manage(g,a){
     winter:['Fit insulation',1700,2,()=>{check(!h.insulated,'Already insulated.');h.insulated=true}],
     upper:['Add an upper entrance',550,1,()=>{check(h.vent!=='upper','Already installed.');h.vent='upper'}],
     quilt:['Fit a moisture quilt',850,1,()=>{check(h.vent!=='quilt','Already installed.');h.vent='quilt'}],
+    drawer:['Fit sampling drawer',samples.install,1,()=>fitDrawer(h)],
+    shortTray:['Start a three-day tray',samples.insert,1,()=>beginTray(g,h,3)],
+    longTray:['Start a seven-day tray',samples.insert,1,()=>beginTray(g,h,7)],
+    countTray:['Read the collection tray',0,1,()=>readTray(g,h)],
     sample:['Simulated adult-bee sample',300,1,()=>{
       check(!h.sample||h.sample.day<g.day,'You already sampled today.');
       check(workers(h)>=1800,'Too few workers to sample.');
-      const count=Math.max(0,Math.round(3*h.mites+(roll(g,h,24)-.5)*Math.sqrt(12*h.mites)));
+      const count=adultDraw(g,h);
       noteSample(g,h,count,a.crew);h.stress+=.19;
     }],
     monitor:['Install monitor',10900,1,()=>{
@@ -487,7 +492,7 @@ export function manage(g,a){
     }]
   };
   const [name,price,time,apply]=jobs[choice(key,jobs)];hours(g,time);
-  apply();if(price)cash(g,-price,name,['super','expansion','excluder','monitor','winter'].includes(key)?'asset':'expense');
+  apply();if(price)cash(g,-price,name,['super','expansion','excluder','monitor','winter','drawer'].includes(key)?'asset':'expense');
   const desc=key==='sample'?sampleText(h):name+(price?' • '+dollars(price):'');
   log(g,desc,h,key==='sample'?'sample':'care');return desc+'.';
 }

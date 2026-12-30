@@ -2,6 +2,7 @@
 // observations, without sorting by the private mite or virus indices.
 import {TREATMENTS} from './data.js?v=1-12';
 import {choice,amount,sum,sky,id} from './core.js?v=1-12';
+import {sealed} from './mites.js?v=1-12';
 import {queenReady} from './colony.js?v=1-12';
 
 export function managementGate(g,h,key,w=sky(g)){
@@ -13,7 +14,7 @@ export function managementGate(g,h,key,w=sky(g)){
   if(h.course)return 'A management window is already in progress.';
   if(h.sample.inProgress)return 'Sample again after the active management window ends.';
   if(key==='break'&&!queenReady(h))return 'A brood break requires a laying queen.';
-  if(key==='oxalic'&&(!g.gear.vaporizer||sum(h.eggs.slice(9))>=1250))return 'This scenario requires equipment and little capped brood.';
+  if(key==='oxalic'&&(!g.gear.vaporizer||sealed(h)>=1250))return 'This scenario requires equipment and little capped brood.';
   if(key==='rotation'&&(w.temp<52||w.temp>84||w.snow))return 'Outside this fictional management window.';
   return '';
 }
@@ -45,7 +46,7 @@ export function fileSample(h){
 }
 export function noteSample(g,h,count,crew){
   fileSample(h);
-  h.sample={day:g.day,count,used:false,crew:!!crew,inProgress:!!h.course};
+  h.sample={id:id(g),day:g.day,count,used:false,crew:!!crew,inProgress:!!h.course};
 }
 export function recordCare(g,h,key,crew){
   Object.assign(h.sample,{used:true,method:key,managed:g.day,delegated:!!crew});

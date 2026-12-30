@@ -1,3 +1,7 @@
+import {samples,drawCount,adultMean,adultDraw,sealed,repeatLesson,trayReady,trayDay,beginTray,fitDrawer,perDay,trayIssues} from '../mites.js';
+import {trayLayout,sectionArt,sectionName} from '../tray-art.js';
+import {miteDesk,sameWindow} from '../mite-ui.js';
+import {noise as practiceNoise} from '../core.js';
 import {accounting,contest,doorSigns,fightWatch,feederDay,robberyDay,yardTraffic,finishTraffic,setupFight,trialFeed} from '../robbery.js';
 import {lose as dropWorker,eat as takeFood} from '../colony.js';
 import {doorDesk,doorControls} from '../door-ui.js';
@@ -2808,7 +2812,10 @@ test('Winter cohort timing follows several cues, past exposure follows workers a
   const base={long:15000,reserve:'usual',door:'snow',damage:0,moisture:0};
   dev(fresh,'winterState',0,base);
   for(const g of [fresh,old]){care(g,'sample');check(g)}
-  assert.deepEqual(hive(fresh).sample,hive(old).sample);
+  const {id:freshID,...freshSample}=hive(fresh).sample,{id:oldID,...oldSample}=hive(old).sample;
+  // The extra winter adjustment in fresh consumes an event ID, not another draw.
+  assert.equal(freshID,oldID+1);
+  assert.deepEqual(freshSample,oldSample);
   assert.equal(hive(fresh).mites,hive(old).mites);
   assert.deepEqual(winterSigns(hive(fresh),sky(fresh)),winterSigns(hive(old),sky(old)));
   const a=workers(hive(fresh));
@@ -3139,4 +3146,198 @@ test('Matched yard trials separate sanitation, protected feeding and screen effe
   assert.ok(tray.contacts>0&&tray.travelers>0&&tray.honey>0);
   assert.ok(inside.leak<tray.leak&&inside.fights>0);
   assert.ok(all.loss<tray.loss&&all.left>tray.left&&all.honey<tray.honey);
+});
+test('The paired view uses retained dates and inspected faces without inferring events when a sheet is read late',()=>{
+  const g=scenario('tray',now),h=hive(g);
+  care(g,'sample');advance(g,1,false);
+  care(g,'drawer');care(g,'shortTray');
+  const t=g.day;
+  visit(g,{records:[{layer:'body',frame:4,side:1,types:4,seen:0,cup:0}]});
+  care(g,'sample');advance(g,3,false);care(g,'sample');
+  advance(g,1,false);care(g,'sample');visit(g);
+  advance(g,7,false);care(g,'countTray');check(g);
+  const r=h.miteTray.notes[0],records=sameWindow(h,r);
+  assert.equal(r.day,t+11);assert.equal(r.start,t);
+  assert.deepEqual(records.workers.map(x=>x.day),[t+3,t]);
+  assert.deepEqual(records.frames.map(x=>x.day),[t]);
+  const paired=arg=>miteDesk(g,arg,{sheetId:r.id}).split('<section class="trayContext">')[1].split('</section>')[0];
+  assert.match(paired(h),/Capped brood on a lifted face/);
+  const blind=copy(h);blind.eggs.fill(0);blind.mites=40;blind.drones.fill(0);blind.viral=3;
+  assert.equal(paired(h),paired(blind));
+  const lost=copy(h);lost.history=[];lost.previousSamples=[];lost.reading=null;
+  assert.match(paired(lost),/No brood nest check/);assert.match(paired(lost),/No adult check/);
+  assert.doesNotMatch(miteDesk(g,h,{sheetId:0}),/trayContext/);
+});
+test('The adult counter can miss low burdens and reproduces its chosen count distribution over many independent draws',()=>{
+  assert.equal(drawCount(0,.8),0);assert.equal(drawCount(.75,.47),0);
+  assert.equal(drawCount(.75,.48),1);assert.equal(drawCount(168,.9999999,56),56);
+  const size=8192,metrics=[];
+  for(const mean of [.75,3,4.5,12,54,164]){
+    let total=0,squares=0,zeros=0;
+    for(let i=0;i<size;i++){
+      const x=drawCount(mean,practiceNoise(1774,i,817));assert.ok(x>=0&&Number.isInteger(x));
+      total+=x;squares+=x*x;if(!x)zeros++;
+    }
+    const observed=total/size,variance=squares/size-observed**2;
+    assert.ok(Math.abs(variance-mean)<mean*.065);
+    assert.ok(Math.abs(observed-mean)<.018*Math.sqrt(mean));
+    assert.ok(Math.abs(zeros/size-Math.exp(-mean))<.011);
+    metrics.push([mean,+observed.toFixed(3),zeros]);
+  }
+  console.log('Mite count model • expected mean, simulated mean, zero draws out of 8192',metrics);
+});
+test('Chance and visible evidence remain separate. Practice gives a fresh repeatable group without touching a campaign',()=>{
+  const g=begin(),h=hive(g),before=encode(g),first=repeatLesson(0);
+  assert.equal(first.zeros,8);assert.equal(first.draws.length,16);
+  assert.deepEqual(first,repeatLesson(0,0));assert.notDeepEqual(first,repeatLesson(0,1));
+  const p=miteDesk(g,h,{});assert.match(p,/Practice sheet/);assert.match(p,/8 \/ 16/);
+  assert.match(p,/47\.2%/);assert.doesNotMatch(p,/undefined|NaN|Infinity|Filed observation/);
+  for(const id of [0,1,2]){
+    const view=miteDesk(g,h,{miteTile:8,miteMark:true,miteExample:id,miteRound:2});
+    assert.equal(view.match(/data-action="tile"/g).length,9);
+    assert.equal(view.match(/id="tOval"/g).length,1);
+    assert.match(view,/Marked here/);assert.match(view,/C3/);
+    for(const [,k] of view.matchAll(/(?:href="#|url[(]#)(t[A-Z][a-zA-Z]+)/g))assert.ok(view.includes('id="'+k+'"'));
+  }
+  assert.equal(encode(g),before);assert.equal(h.sample,null);
+});
+test('Sealed drone and worker brood influence exposure and management. Super tags never count extra brood',()=>{
+  const g=scenario('pests',now),h=hive(g);h.eggs.fill(0);h.drones.fill(0);
+  const open=adultMean(h);h.eggs[8]=6800;assert.equal(adultMean(h),open);
+  h.eggs[9]=8700;h.drones[9]=1000;const covered=adultMean(h);
+  assert.ok(covered<open);assert.equal(sealed(h),8700);
+  h.superCells=h.eggs.map(n=>Math.floor(n/2));assert.equal(adultMean(h),covered);
+  delete h.superCells;h.eggs.fill(0);h.drones.fill(0);h.drones[10]=1300;
+  const v=adultDraw(g,h);care(g,'sample');assert.equal(h.sample.count,v);g.gear.vaporizer=1;
+  assert.equal(sealed(h),1300);assert.match(managementGate(g,h,'oxalic'),/brood/);
+  h.drones[10]=0;assert.equal(managementGate(g,h,'oxalic'),'');
+  assert.equal(h.sample.count,v);
+});
+test('A paid sampling drawer changes assets once. Thin paper has an expense and the reading is an outside visit',()=>{
+  const g=begin(),h=hive(g),net=assets(g),cash=g.cash,work=g.hours,energy=h.stress;
+  assert.throws(()=>transition(g,{type:'care',key:'shortTray'}),/drawer/);
+  care(g,'drawer');assert.equal(assets(g),net+450);assert.equal(g.cash,cash-900);
+  assert.throws(()=>transition(g,{type:'care',key:'drawer'}),/fitted/);
+  care(g,'shortTray');assert.equal(g.hours,work-2);assert.equal(g.cash,cash-1025);
+  assert.equal(g.ledger[0].type,'expense');assert.equal(g.ledger[1].type,'asset');
+  assert.equal(h.stress,energy);assert.equal(h.inspections,0);const ref=h.miteTray.live.id;
+  const blank=encode(g);
+  for(const key of ['countTray','shortTray','longTray'])assert.throws(()=>transition(g,{type:'care',key}));
+  assert.equal(encode(g),blank);advance(g,2,false);assert.ok(!trayReady(h));check(g);
+  assert.throws(()=>transition(g,{type:'care',key:'countTray'}),/completed/);
+  const resume=decode(encode(g));advance(g,1,false);advance(resume,1,false);assert.deepEqual(g,resume);
+  assert.ok(trayReady(h));const frozen=copy(h.miteTray.live);advance(g,17,false);
+  assert.deepEqual(h.miteTray.live,frozen);assert.equal(h.notes.filter(r=>r.text.includes('window has closed')).length,1);
+  const remain=g.hours,amount=g.cash;care(g,'countTray');
+  assert.equal(g.cash,amount);assert.equal(g.hours,remain-1);assert.equal(h.stress,0);
+  assert.equal(h.miteTray.notes[0].id,ref);assert.equal(h.miteTray.notes[0].day,g.day);
+  assert.equal(h.sample,null);assert.equal(sampleState(g,h),'none');
+  assert.match(managementGate(g,h,'break'),/new mite sample/);
+  assert.throws(()=>transition(g,{type:'care',key:'countTray'}));check(g);
+});
+test('The tray cannot double-collect after reopening or while paused. Controls can rewind calendar experiments',()=>{
+  const g=scenario('tray',now),h=hive(g);care(g,'drawer');care(g,'longTray');
+  g.mode='calendar';g.paused=true;syncClock(g,now+10*DAY);assert.equal(h.miteTray.live.elapsed,0);
+  g.paused=false;syncClock(g,now+15*DAY);assert.equal(h.miteTray.live.elapsed,5);
+  const mid=decode(encode(g));syncClock(g,now+17*DAY);syncClock(mid,now+17*DAY);assert.deepEqual(g,mid);
+  assert.ok(trayReady(h));const final=encode(g);
+  syncClock(g,now+17*DAY);syncClock(g,now-7*DAY);assert.equal(encode(g),final);
+  care(g,'countTray');const prior=copy(h.miteTray.notes);
+  care(g,'shortTray');dev(g,'date',182);assert.ok(!h.miteTray.live);assert.deepEqual(h.miteTray.notes,prior);
+  dev(g,'date',0);assert.deepEqual(h.miteTray.notes,[]);check(g);
+});
+test('Mite tray encounters register management overlap across the last course day without borrowing a later adult count',()=>{
+  const g=scenario('pests',now),h=hive(g);
+  dev(g,'weather','sun',{days:30});care(g,'sample');const saved=h.sample.id;act(g,'treat',{key:'rotation'});
+  advance(g,13,false);care(g,'drawer');care(g,'shortTray');
+  assert.equal(h.course.days,1);advance(g,3,false);care(g,'countTray');
+  const r=h.miteTray.notes[0];assert.ok(r.managed);assert.ok(trayIssues(r).includes('Management overlap'));
+  assert.equal(sampleState(g,h),'follow');assert.equal(h.sample.id,saved);assert.ok(h.sample.used);
+  assert.throws(()=>transition(g,{type:'treat',key:'rotation'}),/new mite sample/);
+  const savedTray=copy(r);care(g,'sample');assert.equal(h.previousSamples[0].id,saved);assert.notEqual(h.sample.id,saved);
+  assert.deepEqual(h.miteTray.notes[0],savedTray);check(g);
+});
+test('Every count including a crowded sheet maps to the same visible number of distinct mites',()=>{
+  for(let n=0;n<=392;n++){
+    const r={start:85,id:n+400,days:7,ants:true,debris:true,count:n};
+    const layout=trayLayout(r);assert.equal(layout.length,9);
+    assert.deepEqual(layout,trayLayout(copy(r)));assert.equal(sum(layout.map(c=>c.length)),n);
+    const letters=[];
+    for(const [i,group] of layout.entries()){
+      letters.push(sectionName(i));assert.equal(new Set(group).size,group.length);
+      assert.ok(group.every(pos=>pos>=0&&pos<56));
+      const picture=marks=>sectionArt(r,layout,i,marks);
+      assert.equal((picture(false).match(/href="#tOval"/g)||[]).length,group.length);
+      assert.equal((picture(true).match(/<circle /g)||[]).length,group.length);
+      assert.doesNotMatch(picture(true),/NaN|undefined/);
+    }
+    assert.deepEqual(letters,['A1','A2','A3','B1','B2','B3','C1','C2','C3']);
+  }
+  assert.equal(perDay({count:27,days:3,full:false}),'9.0');
+  assert.equal(perDay({count:145,days:7,full:true}),'≥ 20.7');
+  assert.equal(perDay({count:146,days:7,full:true}),'≥ 20.8');
+  assert.equal(perDay({count:146,days:7,full:false}),'20.9');
+});
+test('Ant interference can reduce the reading without reducing the underlying burden. A wave of brood can change the fall',()=>{
+  const totals={};
+  for(const name of ['clean','ants','debris','emergence','overlap']){
+    const tally=totals[name]={visible:0,antNotes:0,dirtyNotes:0,management:0};
+    for(let seed=1;seed<=256;seed++){
+      const h={id:7,mites:3,adult:adults(16500),eggs:Array(21).fill(0),drones:Array(24).fill(0),
+        ants:name==='ants'?4:0,moth:name==='debris'?12:0,rob:0,hold:0,notes:[]};
+      h.eggs[name==='emergence'?20:12]=980;
+      const g={seed,day:0,serial:9,log:[],hives:[h]};
+      fitDrawer(h);beginTray(g,h,7);
+      for(g.day=1;g.day<=7;g.day++){
+        trayDay(g,h,name==='overlap'?'rotation':null);
+        const before=h.miteTray.live.count;trayDay(g,h,null);assert.equal(h.miteTray.live.count,before);
+      }
+      const v=h.miteTray.live;assert.equal(h.mites,3);assert.ok(!v.full&&v.elapsed===7);
+      tally.visible+=v.count;tally.antNotes+=+v.ants;tally.dirtyNotes+=+v.debris;tally.management+=+v.managed;
+    }
+  }
+  const {clean,ants,debris,emergence,overlap}=totals;
+  assert.ok(ants.visible<clean.visible&&debris.visible<clean.visible);
+  assert.ok(ants.antNotes>250&&clean.antNotes===0&&debris.dirtyNotes>clean.dirtyNotes);
+  assert.ok(emergence.visible>clean.visible&&overlap.visible>clean.visible);
+  assert.equal(overlap.management,256);assert.equal(clean.management,0);
+  console.log('Paired mite trays •',JSON.stringify(totals));
+});
+test('The same seeded yard can be compared before and after cleaning. Older sheets cannot change a new result',()=>{
+  const g=scenario('tray',now),clean=copy(g);
+  care(clean,'trim');care(clean,'barrier');
+  for(const a of [g,clean]){
+    care(a,'drawer');care(a,'shortTray');advance(a,3,false);care(a,'countTray');
+    care(a,'sample');check(a);
+  }
+  const first=hive(g),second=hive(clean);
+  const n=first.miteTray.notes[0],m=second.miteTray.notes[0];
+  assert.ok(n.ants&&!m.ants);assert.ok(n.count<m.count);
+  assert.equal(first.sample.count,second.sample.count);
+  console.log('Ant comparison •',n.count,m.count,first.sample.count);
+  const view=miteDesk(g,first,{sheetId:n.id});assert.match(view,/Ant tracks/);assert.match(view,/Filed observation/);
+  assert.match(miteDesk(g,first,{sheetId:0}),/Practice sheet/);
+  const money=g.cash;
+  for(let i=0;i<10;i++){care(g,'shortTray');advance(g,3,false);care(g,'countTray')}
+  assert.equal(first.miteTray.notes.length,8);assert.ok(!first.miteTray.notes.includes(n));
+  assert.equal(g.cash,money-1250);check(g);
+});
+test('Only valid tray windows and worker observations can resume. Historical saves keep their original numbers',()=>{
+  const g=scenario('tray',now);care(g,'sample');
+  const old=copy(g);old.version=13;delete hive(old).sample.id;
+  const migrated=decode(JSON.stringify(old));assert.equal(hive(migrated).sample.count,hive(old).sample.count);
+  assert.equal(hive(migrated).miteTray,undefined);assert.equal(migrated.cash,old.cash);check(migrated);
+  care(g,'drawer');care(g,'shortTray');advance(g,3,false);care(g,'countTray');
+  care(g,'longTray');advance(g,1,false);care(g,'sample');check(g);
+  for(const edit of [
+    (v,h)=>h.sample.underCaps=5,(v,h)=>h.previousSamples[0].hiddenLoad=81,
+    (v,h)=>v.live.id=h.sample.id,(v,h)=>v.live.id=h.previousSamples[0].id,v=>v.live.elapsed=7,v=>v.live.days=4,
+    v=>v.live.count=-1,v=>v.live.count=57,v=>v.live.start++,v=>v.live.full=true,v=>v.live.antRate=0,
+    v=>v.notes[0].day++,v=>v.notes[0].start++,v=>v.notes[0].count=200,v=>v.notes[0].ants='yes',
+    v=>v.notes[0].hiddenLoad=2,v=>v.notes.push(copy(v.notes[0])),v=>v.notes[0].id=v.live.id]){
+    const bad=copy(g);edit(hive(bad).miteTray,hive(bad));assert.throws(()=>decode(JSON.stringify(bad)));
+  }
+  const raw=encode(g),victim=hive(g);fail(g,victim,'Test loss.');
+  assert.equal(victim.miteTray.live,undefined);assert.equal(victim.miteTray.notes.length,1);check(g);
+  assert.equal(hive(decode(raw)).miteTray.live.elapsed,1);
 });

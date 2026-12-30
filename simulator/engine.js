@@ -1,3 +1,4 @@
+import {clearTray} from './mites.js?v=1-12';
 import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-12';
 import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-12';
 import {writeReading} from './study-notes.js?v=1-12';
@@ -257,6 +258,13 @@ export function scenario(key,now=Date.now()){
     g.day=73;g.weather='sun';g.weatherUntil=g.day+4;
     log(g,'Young workers are taking short flights in good weather. Watch the landing board before opening the hive.',h,'watch');
   }
+  if(key==='tray'){
+    g.day=62;g.weather='sun';g.weatherUntil=g.day+18;g.hours=10;
+    h.adult=adults(18600);h.honey=620;h.pollen=83;h.mites=2.8;
+    h.eggs=h.eggs.map((_,i)=>i>16?1030:355);h.drones.fill(12);
+    h.ants=2.2;h.weeds=56;
+    log(g,'Ants are crossing the stand as a wave of workers emerges. Compare one collection now with a replay after clearing the approach.',h,'care');
+  }
   if(key==='raids'){
     g.day=137;g.weather='dearth';g.weatherUntil=g.day+18;g.hours=10;
     h.adult=adults(4600);h.honey=440;h.feeder='open';h.feed=32;h.spill=.82;
@@ -368,6 +376,7 @@ function labAction(g,a){
         if(h.exchange&&diff)h.exchange.warped=true;
         if(h.trip<=day)h.trip=0;
         h.lastSwarm=clamp(h.lastSwarm+diff,-999,day);
+        if(diff)clearTray(h,diff<0);
         if(diff&&h.cold)delete h.cold.alert;
         if(diff&&h.conflict){delete h.conflict.alert;delete h.conflict.lastTaken}
         if(diff&&h.monitor&&!h.dead){
@@ -410,7 +419,7 @@ function labAction(g,a){
       break;
     }
     case 'colony':{
-      check(h,'Select a hive.');resetQueens(h);delete h.eggCheck;h.dead='';h.deathDay=null;h.starved=0;
+      check(h,'Select a hive.');resetQueens(h);delete h.eggCheck;h.dead='';h.deathDay=null;h.starved=0;clearTray(h,true);
       if(h.cold){h.cold.debt=h.cold.scar=h.cold.stalled=h.cold.draw=0}
       h.adult=adults(amount(a.workers,500,95000));h.males=amount(a.males,0,6000);
       delete h.superCells;h.eggs.fill(0);const b=amount(a.brood,0,52000);

@@ -97,7 +97,7 @@ function flightBriefing(origin='characters',id='migration'){
  flightOrigin=origin;menuScreen=id;viewKey=id;game=null;
  mapButton.hidden=true;$('#runHud').hidden=true;$('#pause').disabled=true;
  document.body.className='menu';
- if(wagon)beginDialog('Bonus level  ·  Snowman','Moonlight Move','Pull the hive across the moonlit yard. Get it to the flowering trees before the mosquitoes wreck the wagon.');
+ if(wagon)beginDialog('Bonus level  ·  Snowman','Moonlight Move','Wax moths are after the hive. Pull it across the moonlit yard to the flowering trees.');
  else beginDialog('Bonus flight  ·  Queen Bee','Hive Migration','Leave the cluster on the branch and bring your swarm to a new hive across Willow Creek.');
  document.body.classList.remove('modal');
  const panel=element('div',undefined,'flightBrief'+(wagon?' nightBrief':''));
@@ -108,7 +108,7 @@ function flightBriefing(origin='characters',id='migration'){
  if(wagon){
    row('Steer the wagon','You walk right automatically. Drag up or down, move your mouse, or use the arrow keys. Right speeds up and left slows down. The wagon follows your turns.');
    row('Catch fireflies','Every 5 fireflies earn 1 beeswax. Every 10 restore up to 10 hive health and light a shield for 4 seconds. Earn 1 beeswax at each quarter and 12 on arrival.');
-   row('Watch for dives','You throw automatically. Use the aim stick to favor a direction. A red line warns of a dive. Wait for it to launch, then steer the hive out of its way.');
+   row('Watch for dives','You throw automatically. Use the aim stick to pick a direction. When a red line appears, wait for the dive, then dodge. More moths fly near the pond.');
  }else{
    row('Steer the queen','Fly right automatically. Drag up or down, move your mouse, or use WASD or the arrows. Right speeds you up. Left slows you down.');
    row('Follow the gold','Every 5 gold markers earn 1 beeswax. Every 10 add a guard and heal up to 8 health. Earn 1 more beeswax at each quarter of the route.');
@@ -195,7 +195,7 @@ function flightEnd(won){
 }
 function pauseFlight(){
  const wagon=game.wagon,name=game.stageInfo.name,mode=wagon?'ride':'flight';
- const hint=wagon?'Steer the wagon through the fireflies and dodge the diving mosquitoes.':'Steer up or down through the gold. Your guards will intercept the attackers.';
+ const hint=wagon?'Catch fireflies and dodge the wax moths. A few mosquitoes are out here too.':'Steer up or down through the gold. Your guards will intercept the attackers.';
  beginDialog(name+'  ·  '+Math.floor(game.progress*100)+'%',wagon?'Parked in the yard':'The swarm is waiting',hint+' You keep the beeswax you’ve earned if you leave.');
  function resume(){pause();canvas.focus({preventScroll:true});}
  actions(action('Resume '+mode,resume,true),action('Leave '+mode,()=>{

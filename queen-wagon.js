@@ -60,10 +60,11 @@ class Wagon extends Game{
      const leg=Math.min(3,Math.floor(this.progress*4));
      if(this.leg!==leg){
        this.leg=leg;this._event('checkpoint',q.x,q.y);
-       this.announce(['','Past the windmill','Watch the pond','Head for the blossoms'][leg]+'  ·  +1 beeswax');
+       if(leg===2)this.announce('You watch the pond and earn one beeswax.',3.4);
+       else this.announce((leg===1?'Past the windmill':'Head for the blossoms')+'  ·  +1 beeswax');
      }
      this._catchLights();
-     if(q.x>=this.nextAttack&&distanceLeft>700)this._mosquitoes();
+     if(q.x>=this.nextAttack&&distanceLeft>700)this._raid();
      this._defend(dt);
      this._dive(dt);
      if(q.hp<=0){q.hp=0;this.state='lost';return;}
@@ -94,7 +95,7 @@ class Wagon extends Game{
      this._event('trail',m.x,m.y,{guard:boost,bonus:this.collected%5===0});
    }
  }
- _mosquitoes(){
+ _raid(){
    const q=this.queen,n=++this.raid;
    const count=2+Number(this.leg>0)+Number(n%3===0)+Number(this.leg>1)+Number(this.leg===2&&n%2===0);
    const side=n%2?1:-1;
@@ -102,7 +103,8 @@ class Wagon extends Game{
      const x=q.x+268+this._range(0,42)+i*22;
      const y=clamp(this._range(-74,74)+side*(i%2?68:-68),-138,138);
      const heavy=i===0&&n%3===0;
-     this.enemies.push({id:this._nextId++,x,y,px:x,py:y,type:'mosquito',heavy,
+     const id=this._nextId++,type=id%5?'waxMoth':'mosquito';
+     this.enemies.push({id,x,y,px:x,py:y,type,heavy,
        hp:heavy?2:1,phase:this._range(0,TAU),angle:Math.PI,
        size:heavy?1.26:1,age:0,hit:0,swoop:0,windup:0,delay:i*.28,
        flank:i%2===0?side:-side,offset:60+this._range(0,66),vx:0,vy:0});
@@ -141,7 +143,7 @@ class Wagon extends Game{
          bug.hit=.15;bug.hp=Math.max(0,bug.hp-(bug===e&&rank>=2?2:1));
          this.spark(bug.x,bug.y,'#dbf8ff',bug.hp?4:10);
          if(!bug.hp)this.kills++;
-         this._event(bug.hp?'sting':'kill',bug.x,bug.y,{enemyType:'mosquito',tiny:true});
+         this._event(bug.hp?'sting':'kill',bug.x,bug.y,{enemyType:bug.type,tiny:true});
        }
      }
    }
@@ -173,10 +175,10 @@ class Wagon extends Game{
      if(e.windup)e.angle=Math.atan2(c.y-e.y,c.x-e.x);
      else e.angle=Math.atan2(e.y-e.py,e.x-e.px-dt*q.vx);
      if(this.shield>0&&distance(e,c)<59){
-       e.hp=0;this.kills++;this.spark(e.x,e.y,'#fcff98',12);this._event('kill',e.x,e.y,{tiny:true});
+       e.hp=0;this.kills++;this.spark(e.x,e.y,'#fcff98',12);this._event('kill',e.x,e.y,{enemyType:e.type,tiny:true});
      }else if(e.swoop&&distance(e,c)<32){
        e.hp=0;
-       this.damageTaken+=this._hurtPlayer(e.heavy?15:11,'mosquito');
+       this.damageTaken+=this._hurtPlayer(e.heavy?15:11,e.type);
        this.spark(e.x,e.y,'#ff976b',11);
      }
    }

@@ -307,6 +307,73 @@ function snowman(c,x,y,t,distance,throwing,angle,still){
  stroke(c,-8,0,-25,7,'#633e34',4);disc(c,-25,7,5.5,4.6,'#d54435');stroke(c,-21,3,-19,8,'#ffb353',2);
  c.restore();
 }
+// The paired, grey forewings fold over paler fan-shaped hindwings.
+// Paint each wing once at 4x, then articulate the two pairs independently.
+function waxWing(heavy,hind){
+ return tile(128,112,(c)=>{
+   c.scale(4,4);c.translate(22,25);
+   const rim=heavy?'#ffe5ac':'#fff0d9';
+   c.beginPath();c.moveTo(1,1);
+   if(hind){
+     c.bezierCurveTo(-1,-6,-5,-12,-12,-15);
+     c.bezierCurveTo(-19,-15,-21,-6,-15,-3);
+     c.quadraticCurveTo(-10,0,1,1);
+   }else{
+     c.bezierCurveTo(3,-3,7,-18,5,-22);
+     c.quadraticCurveTo(2,-20,-3,-21);
+     c.quadraticCurveTo(-7,-21,-9,-17);
+     c.bezierCurveTo(-10,-12,-2,-1,1,1);
+   }
+   c.closePath();
+   c.fillStyle=hind?fade(c,-14,0,[[0,'#fff2d8'],[.42,'#c5b8ad'],[1,'#584339']]):
+     fade(c,-22,0,[[0,rim],[.14,heavy?'#c57b48':'#a29089'],[.58,heavy?'#ebaa69':'#d6ccc4'],[1,'#55403c']]);
+   c.fill();c.lineWidth=.8;c.strokeStyle=rim;c.stroke();
+   c.save();c.clip();
+   if(hind){
+     for(let j=0;j<7;j++)stroke(c,0,0,-9-j*2,-17+j*2.3,'#68585594',.42);
+   }else{
+     poly(c,heavy?'#8c4023':'#7b5142',0,1,-12,-14,-8,-24,-6,-17,-3,-15,-4,-13,-1,-10,-2,-8);
+     for(let j=0;j<5;j++)stroke(c,0,0,-9+j*3.2,-21,'#352a293d',.36);
+     const flecks=seeded(heavy?431:807);
+     for(let j=0;j<97;j++){
+       const a=flecks();
+       disc(c,15*flecks()-9,-21*flecks(),.13+a*.24,.25+a*.55,j%2?'#fff6e98c':'#422f295c',-.22);
+     }
+     for(const [x,y,h] of [[2.4,-15,1.2],[.6,-10,.88],[-4,-17,1.5],[-1,-18.8,.7],[-4.5,-12,.9]]){
+       disc(c,x,y,.53,h,'#382623',-.33);
+     }
+     stroke(c,3,-3,5,-22,'#ffffffb8',1);
+   }
+   c.restore();
+ });
+}
+function waxMoth(c,a,e,x,y,t,scale){
+ const wings=a.waxWings??=[waxWing(false,true),waxWing(false,false),waxWing(true,false)];
+ const fold=.5+.5*Math.sin(t*(e.swoop?37:27)+e.phase),left=Math.cos(e.angle)<0;
+ c.save();c.translate(x,y);c.scale((left?-1:1)*scale,scale);
+ c.rotate(Math.atan2(Math.sin(e.angle),Math.abs(Math.cos(e.angle)))*.84);
+ disc(c,-6,1.5,13,5,'#211b25b5');disc(c,-6,0,12,4.2,'#725042');
+ for(let i=0;i<5;i++)disc(c,-14+i*2.6,0,1.92,2.5+i*.37,i%2?'#ad8c6a':'#c1a386');
+ for(const sign of [-1,1]){
+   c.save();c.scale(1,sign);
+   stroke(c,7,-1,16,-8,'#f2cb99',.82);stroke(c,16,-8,20,-8,'#ffedbf',.65);
+   c.translate(2,0);c.scale(1,.38+.63*fold);
+   c.rotate(-.12-.4*(1-fold));
+   c.drawImage(wings[0],-22,-25,32,28);
+   c.rotate(.11+.18*fold);
+   c.drawImage(wings[e.heavy?2:1],-22,-25,32,28);
+   c.restore();
+ }
+ disc(c,2,0,7.7,4.8,e.hit?'#fff':e.heavy?'#ae4f25':'#6c5148');
+ disc(c,3,-.6,5,3.4,e.heavy?'#ffb158':'#ceb397');
+ disc(c,9,0,4.1,3.9,'#ae8869');
+ poly(c,'#ebd5b3',10,-2,16,0,10,2);
+ for(const d of [-1,1]){
+   disc(c,10,2.4*d,2,1.7,'#281a23');
+   disc(c,10.65,2.5*d,e.windup?1.65:.75,e.windup?1.25:.65,e.windup?'#ff673f':'#fff9dc');
+ }
+ c.restore();
+}
 function mosquito(c,e,x,y,t,scale){
  c.save();c.translate(x,y);
  const left=Math.cos(e.angle)<0,osc=Math.sin(e.phase+t*44);
@@ -366,19 +433,22 @@ function render(r,g,alpha,dt,gentle){
    for(const d of [-1,1])disc(c,m.x+4*s*d,yy-4*s,5.5*s,2.3*s,'#c9efdda0',d*-.79);
    disc(c,m.x,yy,4.3*s,5.8*s,'#ffe551');disc(c,m.x,yy-1,2.7*s,3.7*s,'#fffcd6');
  }
- for(const e of g.enemies)if(e.windup>0){
-   c.save();c.setLineDash([5,6]);stroke(c,e.x,e.y,X,Y,'#ff8161e8',2.5*pop);c.restore();
-   c.strokeStyle='#ff9c72';c.lineWidth=1.7*pop;
-   c.beginPath();c.arc(e.x,e.y,(21+e.windup*17)*pop,0,TAU);c.stroke();
- }
  const unhook=ease((g.settling-.28)/1.22);
  const manX=x+unhook*29,drawY=Y+unhook*24;
  stroke(c,X+27,Y+23,x-25,mix(y+7,drawY,unhook),'#151425',5);
  stroke(c,X+27,Y+21,x-25,mix(y+5,drawY,unhook),'#b59483',1.9);
  hive(c,X,Y,x/10,g.shield,q.inv>.34,t);
  snowman(c,manX,y,t,x,q.throwTime,q.angle,gentle||!!g.settling);
+ for(const e of g.enemies)if(e.windup>0){
+   c.save();stroke(c,e.x,e.y,X,Y,'#39112599',3*pop);c.setLineDash([5*pop,5*pop]);
+   stroke(c,e.x,e.y,X,Y,'#ff8a63',2.25*pop);c.restore();
+   c.strokeStyle='#ff9c72';c.lineWidth=1.7*pop;
+   c.beginPath();c.arc(e.x,e.y,(Math.max(21,e.size*20)+e.windup*17)*pop,0,TAU);c.stroke();
+ }
  for(const e of g.enemies){
-   mosquito(c,e,mix(e.px,e.x,alpha),mix(e.py,e.y,alpha),t,e.size*Math.max(1,.76/z));
+   const mx=mix(e.px,e.x,alpha),my=mix(e.py,e.y,alpha),ms=e.size*Math.max(1,.76/z);
+   if(e.type==='waxMoth')waxMoth(c,a,e,mx,my,t,ms);
+   else mosquito(c,e,mx,my,t,ms);
  }
  for(const b of g.shots){
    const bx=mix(b.px,b.x,alpha),by=mix(b.py,b.y,alpha);

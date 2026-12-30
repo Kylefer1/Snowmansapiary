@@ -91,9 +91,11 @@
     if((m=s.match(/^(\d+) growing days? to first possible bloom$/)))return m[1]+(+m[1]===1?' día de crecimiento':' días de crecimiento')+' para poder florecer';
     if((m=s.match(/^Condition (\d+ \/ 100)$/)))return 'Estado '+m[1];
     if((m=s.match(/^(\d+ \/ \d+) growing days$/)))return m[1]+' días de crecimiento';
-    if((m=s.match(/^(.+\.) (\$[\d.,]+|No fee) • (.+)$/)))return t(m[1])+' '+t(m[2])+' • '+t(m[3]);
-    if((m=s.match(/^(.+) – (.+)$/)))return t(m[1])+' – '+t(m[2]);
+    // Match calendar captions only. Supply agreements contain a date
+    // range inside a much longer, separately translated offer.
+    if((m=s.match(/^([A-Z][a-z]{2}) – ([A-Z][a-z]{2})$/)))return t(m[1])+' – '+t(m[2]);
+    if((m=s.match(/^([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}) – ([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2})$/)))return t(m[1])+' – '+t(m[2]);
     if((m=s.match(/^(.+) (\d+) h\.$/))&&extra[m[1]])return t(m[1])+' '+m[2]+' h.';
-    if(s.includes(' • ')&&s.split(' • ').some(k=>extra[k]))return s.split(' • ').map(t).join(' • ');
+    if(s.includes(' • ')&&s.split(' • ').some(k=>Object.hasOwn(extra,k)))return s.split(' • ').map(t).join(' • ');
   });
 })();

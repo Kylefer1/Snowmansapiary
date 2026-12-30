@@ -30,6 +30,8 @@ run(async({newPage,enter,click,begin,screen})=>{
         await p.locator('#apiaryLanguage').tap();await p.locator('html[lang=es]').waitFor();
         assert.match(await p.locator('#confirm').innerText(),/Panadería Wheat Ridge/);
         assert.match(await p.locator('#confirm').innerText(),/reputación/);
+        assert.match(await p.locator('#confirm').innerText(),/Primer plazo/);
+        assert.doesNotMatch(await p.locator('#confirm').innerText(),/First window|per delivery|Staff can/);
         assert.equal(await bakery.locator('[name=qty]').inputValue(),'40');
         await shot('es-agreement');
         await p.locator('#apiaryLanguage').tap();await p.locator('html[lang=en]').waitFor();

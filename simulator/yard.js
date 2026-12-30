@@ -1,11 +1,11 @@
-import {perchOf} from './scouts.js?v=1-14';
-import {fieldReport} from './flora.js?v=1-14';
+import {perchOf} from './scouts.js?v=1-15';
+import {fieldReport} from './flora.js?v=1-15';
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
-import {watchReport} from './gate-ecology.js?v=1-14';
-import {cross,pitch} from './ground.js?v=1-14';
-import {season,sky,noise} from './core.js?v=1-14';
-import {PLOTS,OFFERS} from './data.js?v=1-14';
+import {watchReport} from './gate-ecology.js?v=1-15';
+import {cross,pitch} from './ground.js?v=1-15';
+import {season,sky,noise} from './core.js?v=1-15';
+import {PLOTS,OFFERS} from './data.js?v=1-15';
 
 const PI=Math.PI;
 export function layout(g,preview=1){

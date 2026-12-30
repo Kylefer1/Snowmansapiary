@@ -1,7 +1,7 @@
 // Comparative illustrations, never a view of hidden biology. The style,
 // relative pose, development intervals and limitations are in SOURCES.md.
-import {PEG} from './data.js?v=1-14';
-import {noise} from './core.js?v=1-14';
+import {PEG} from './data.js?v=1-15';
+import {noise} from './core.js?v=1-15';
 
 export const castes=[
   {key:'queen',name:'Queen',cap:8,pupa:10,adult:PEG.queen,ink:'#b17a35'},

@@ -1,7 +1,7 @@
-import {PREP,GRADES,cross,pitch,moveCost,moveHours} from './ground.js?v=1-14';
-import {PLOTS} from './data.js?v=1-14';
-import {dollars,clamp,site} from './core.js?v=1-14';
-import {button as b,fold,hint,select,form,row,list} from './ui.js?v=1-14';
+import {PREP,GRADES,cross,pitch,moveCost,moveHours} from './ground.js?v=1-15';
+import {PLOTS} from './data.js?v=1-15';
+import {dollars,clamp,site} from './core.js?v=1-15';
+import {button as b,fold,hint,select,form,row,list} from './ui.js?v=1-15';
 
 const labels=Object.fromEntries(PLOTS.map((p,i)=>[i,(i+1)+' • '+p[0]]));
 const reading=(v,x)=>Math.abs(v)<.05?'Level':Math.abs(v).toFixed(1)+'° '+(x?v>0?'right low':'left low':v>0?'front low':'rear low');

@@ -1,7 +1,7 @@
 // All randomness is local to this date and seed. Forecasts never run a
 // colony, infer its losses, or consume the calendar's event stream.
-import {noise} from './noise.js?v=1-14';
-import {dryRatio,fromSignal,imposedDry,overrideAt,randomWeather,sky,skyBase,stationMode} from './atmosphere.js?v=1-14';
+import {noise} from './noise.js?v=1-15';
+import {dryRatio,fromSignal,imposedDry,overrideAt,randomWeather,sky,skyBase,stationMode} from './atmosphere.js?v=1-15';
 
 export const members=39;
 export const favorable=.5;

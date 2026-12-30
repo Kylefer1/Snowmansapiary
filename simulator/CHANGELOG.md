@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.17
+
+- Corrected the rough worker index to deep-frame equivalents across both faces. Preserved the original saved values. The independent brood index uses face equivalents.
+- Added a one-minute drawing choice for a lifted, unbrushed frame face. The Journal and Monitor open the same notebook. Five paired practice cases, a ten-section magnifier, whole-face answers, marked centers and paired totals work independently of the 3D renderer.
+- Added **Two views of the brood nest**, a dated Field library comparison, six reading links for this topic, English and Spanish controls and explicit filing. Practice and reveal-only views stay out of the hive record.
+- Fixed a delayed save lookup that could bring back a previous screen after a slot change. Added a keyboard regression using deliberately delayed metadata.
+- Schema 18 validates drawing identity, frame evidence and estimates. Existing campaigns and developer saves have no fabricated sketches.
+
 ## December 30, 2026 • Beta 1.16
 
 - Added daily evening scale readings, a reconstructed first light to evening path, a separate after-work reading and a comparison with the prior day. The older daily charts are preserved. Interrupted records leave gaps.

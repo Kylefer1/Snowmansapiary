@@ -12,6 +12,13 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Estimate workers on a frame
+
+1. Choose **Journal → Practice a worker count** or open the same exercise through **Apiary → Monitor**. Try **The same patch**. Enlarge any section to inspect the workers. Count each thorax center once. Estimate a whole side directly, fill all ten boxes and use their sum, or reveal the count without answering.
+2. Check **How to estimate** and the linked **Field library** before comparing a full deep with a shallow. An old journal label is corrected. The existing rough index refers to both sides together. Brood has a different unit.
+3. Open an actual inspection, lift a frame and choose **Sketch workers** before brushing. Flip to mark the other side. Close the hive. Each drawing costs one simulated minute during the visit. In Journal, check your estimate and choose **File estimate with visit** if desired. Revealing the count by itself never records an answer. The illustrations omit cell contents and do not reveal an exact colony population.
+4. **Developer Options → Two views of the brood nest** contains two visits with different traffic. Study the outer frame, the super and both central faces. Open the paired total after filing both sides. A saved library comparison keeps its own dated record even after the original expires.
+
 ### Read a hive scale
 
 1. Choose **Apiary → Monitor → Try the scale exercise**. This is free even before a monitor is unlocked. Compare **An evening drop** with the box left in place. Check both traces after work and open the interpretation.
@@ -213,6 +220,7 @@ node simulator/tests/mites.cjs
 node simulator/tests/jumper.cjs
 node simulator/tests/weather.cjs
 node simulator/tests/scale.cjs
+node simulator/tests/survey.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -240,6 +248,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `worker-survey.js`, `survey-plates.js`, `survey-paint.js`, `survey-ui.js`, `survey.css` | Worker observations, drawing geometry, original canvas illustrations, practice and persisted estimates |
 | `instruments.js`, `scale-ui.js`, `scale-art.js`, `scale.css` | Aggregate mass, evening readings and work log, daylight reconstruction, probe responses, examples and reference checks |
 | `noise.js`, `atmosphere.js`, `outlook.js`, `weather-ui.js`, `weather.css` | Keyed events, station tables, daylight, weather, probabilities, observations and forecast verification |
 | `lid.js`, `lid-ui.js`, `lid-signs.js`, `jumper.js`, `jump-motion.js`, `jump-plate.js`, `jumper.css` | Visitor observations, life under the lid, model, movement, board grain and illustrated study |

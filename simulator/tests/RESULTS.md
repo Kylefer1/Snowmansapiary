@@ -1,5 +1,22 @@
 # Beekeeping Simulator verification
 
+## Beta 1.17 • December 30, 2026
+
+The laptop preview of 1.16 matched 135 plain and 127 tagged resources. Fresh Chrome profiles reopened the preview through Games, checked the scale and display options, upgraded older slots in sequence, played the starter season and exercised Spanish and the library.
+
+The 1.17 candidate passed 231 Node tests, 50 Chrome runs from 33 browser scripts and the release checks for 133 tagged assets. Syntax checks covered 157 scripts and modules. [Observation notes](../SOURCES.md#estimating-adult-workers) give the source methods and explain the much narrower scope of the answer key.
+
+- A first rendering pass filled all 653 candidate positions of a sparse patch that had 379 workers. The revised layout draws a subset of the patch. A sweep of 360 drawings included 179,520 individually positioned symbols, empty drawings, single workers, all three frame depths and densities up to the drawing limit. Every ten-section sum matched its drawing. Another 504 allocations reconciled all home and flying workers with the original cohort without changing it.
+- The developer exercise recorded two visits five days apart. On the earlier visit the two central drawings contained 748 and 731 worker figures. On the later visit they contained 902 and 1,132. Doubling the later front side misses 230 of the 2,034 symbols. The outside and super drawings on the later date showed 385 and 105. These are answers to the synthetic pictures. The simulated population, weather and traffic also changed between visits.
+- Both keyboard and touch tests entered through Games. They filled ten sections, copied a total of 450 into the estimate, checked the +71 difference, inspected the answer dots and read all five practice pairs. In a real playthrough they opened a hive, drew both sides, recorded 333 and 444, checked the combined 777 estimate, pinned the evidence and reloaded. The brush moved workers. Only a previously marked face and the undisturbed super retained sketches after re-lifting the brushed frame. The test requested no external resources.
+- A sample two-sided manual visit added 570 characters to the export compared with identical face records without drawings. A later crew check, historical and missing records, backward developer date jump, duplicate submissions, wrong hive, broken mirror copies and malformed counts were tested. Practice never wrote the campaign. An archived pin survived the end of the 12-visit history.
+- A three-pixel decorative overhang found by the first layout test was removed. The 320 px touch run checked the shorter frame, magnifier and method page in Spanish. The forced no-WebGL case intentionally logs an unavailable context and renders the illustrated hive. The library reached 22 questions, 44 examples and 130 separate source URLs.
+- The apiary card retained an old singular frame-side label during the first portion of the browser run. The caption and both language checks were corrected. Thirteen browser runs were repeated after this correction.
+- A keyboard return to the campaign timed out in the entrance feeding test. Holding the catalog response in a separate test reproduced a stale page on both a campaign return and a switch away from Saves. The slot had changed correctly and neither file was damaged. The lab now presents its own controls immediately. Later navigation cancels older requests. A regression holds a real catalog read in a test profile and checks the returned yard, the journal, both slot contents and a subsequent normal visit to Saves. All browser runs were repeated after this fix.
+- The 1,001-hive Chrome fixture took 708 ms to create and save. Its 30-day advance, save and overview took 1274 ms. That fixture tests normal commercial aggregation, with worker illustrations drawn only on demand. It is not a bound on performance with a long archive for every hive.
+
+These checks do not establish accuracy in a field audit, train a professional inspector or validate a physical phone, screen reader, Firefox or Safari.
+
 ## Beta 1.16 • December 30, 2026
 
 The served 1.15 build matched 130 plain and 122 tagged requests after normalization. The local Games page, original season, weather, appearance, language, library and save upgrade chain all passed through the same loopback origin in fresh profiles.

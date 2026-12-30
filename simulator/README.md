@@ -12,6 +12,18 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Explore a winter in two ways
+
+**Health → Winter preparation → Winter notebook** is available all year. A shortcut appears in the yard on shorter days, at a blocked entrance and in Developer Options games.
+
+1. Compare **Food above**, **Across a gap**, **A mild break** and **Solid food**. Use the arrow controls to move through the two-week exercise. No time passes in your career. The row shows ounces consumed per day. Compare the amount left in the box with unmet demand. Only the solid example adds food.
+2. Select **Record outside check** to compare up to eight dated views of this stand without a frame inspection. Read the rim and lower entrance, compare the broad heft band and consider whether the weather might allow flight. These are clues. The stand does not report a hidden condition score.
+3. On a mild game day, rearrange existing honey or put an excluder in Workshop. A cover change replaces the previous cover configuration. After a storm, check for refreezing and a damp rim. A new upper opening can restore access and increase heat loss.
+4. Turn on **Pause at winter warnings** here or in Saves & settings to hold a Season advance at a new persistent restriction or a cold food shortage. In Real time this starts a vacation pause. It is optional and covers every site. Resume when ready. Skipped time is not replayed.
+5. In **Developer Options**, compare **Honey across a gap** with a second run using the solid rim. Try **Autumn left a mark** with the same worker count but a different earlier exposure field. Test controls redistribute workers and do not add food. No result changes the campaign.
+
+The [winter evidence notes](SOURCES.md#how-winter-works) separate the field and chamber studies, regional experience and illustrative costs. No diagram, temperature or outcome here can direct treatment of an actual hive.
+
 ### Learn from your own records
 
 Choose **Journal → Open field library**, or follow a question below an insect, cell or equipment record. Before the first purchase, the footer and standalone field guide offer the same material. Search in English or Spanish. The initial cases show different ways an observation might arise. The article explains the evidence, limits, possible next check and simplifications. Sources open only if selected.
@@ -150,6 +162,7 @@ node simulator/tests/field.cjs
 node simulator/tests/swarm.cjs
 node simulator/tests/queen.cjs
 node simulator/tests/library.cjs
+node simulator/tests/winter.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -177,6 +190,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `winter.js`, `winter-ui.js`, `winter-art.js`, `winter.css` | Weather history, winter recruitment and wear, access to existing food, obstruction, outside checks and a separate practice hive |
 | `queens.js`, `queen-ui.js`, `queen-art.js`, `queen.css` | Replacement, mating opportunity, notebook comparisons, cutaways and observation reminders |
 | `reader.js`, `library-*.js`, `study-notes.js`, `library.css` | Contextual questions, sketches, sources, historical comparison, optional pins and the independent field guide entry |
 | `scouts.js`, `swarm-ui.js`, `swarm-art.js`, `swarm.css` | Recruitment, catch decisions, outcomes, original landscape, route controls and review |

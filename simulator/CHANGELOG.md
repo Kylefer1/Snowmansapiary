@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.11
+
+- Added the Winter notebook, a two-week food-access exercise, outside checks and an opt-in pause for ice and cold shortages. The notebook works in English and Spanish and follows appearance settings.
+- Replaced the date-only boundaries of the winter-worker transition with a seasonal response to food, open brood, weather and earlier development conditions. Long-lived workers retain part of that history when they move.
+- Expanded winter dynamics with an accessible food patch, a shift in mild weather, a heating cost when the queen cannot follow workers through a grid, refreezing, persistent air restriction, cover choices and limited access to cold liquid feed.
+- Added warm-day arrangement and grid storage, restoration of the original cover and itemized disposal of supplement. Feeder changes no longer change the physical type of remaining food. A split takes honey and leaves the feeder at home.
+- Added two seeded winter cases and a developer control for prior exposure, winter-worker count, food placement, entrance obstruction and moisture. Extended the field library to 72 distinct reading links. Save schema 12 accepts versions 1–11.
+
 ## December 30, 2026 • Beta 1.10
 
 - Added an English and Spanish **Field library**. Twenty questions each have two illustrated cases, a discussion of evidence and uncertainty, the in-game assumptions and links to the relevant sources. Lessons open from the Journal, the guide and related game controls.

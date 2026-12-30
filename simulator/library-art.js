@@ -68,6 +68,19 @@ function jar(){
     B(-18,-6,36,19,cream,2)+P('M-6 4L0 -2L6 4L0 10Z',sage)+L('M-13 -13v31','#fffbea7d',2);
 }
 function studies(key,b){
+  if(key==='terms'){
+    const blue='#245e68',rust='#ad4c29';
+    const y=n=>132-n*.34;
+    const dot=(x,v,c)=>E(x,y(v),6,6,c)+E(x,y(v),2,2,cream);
+    const mark=(x,v,c,t)=>dot(x,v,c)+`<text x="${x}" y="${y(v)+(v<0?23:-12)}" text-anchor="middle" font-size="15" font-weight="700" fill="${c}">${t}</text>`;
+    const route=b?'H152V145.6H360V84.4':'H136V40.2H152V84.4';
+    const line=b?rust:blue;
+    return B(0,0,440,192,'#efe4c9')+B(12,9,416,174,'#fffaf0',8)+
+      B(30,132,380,41,'#fbe7d8',2)+n(22,i=>L('M'+(40+i*17)+' 23v143','#efe7d5',1))+
+      L('M30 132H410',ink,1.4)+L('M40 101.4'+route+'H399',line,4)+
+      mark(48,90,blue,'$90')+(b?mark(152,-40,rust,'−$40'):mark(136,270,blue,'$270'))+
+      mark(391,140,blue,'$140')+group(278,53,use('bee',0,0,.45,-16));
+  }
   if(key==='history'){
     if(!b){
       const frame=n(9,j=>n(18,i=>use((i*11+j*13)%7?'open':'wax',i*26+(j%2)*13,j*22)));

@@ -3,6 +3,23 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "What if the customer pays late?": "¿Y si el cliente paga tarde?",
+    "You sent the honey on Monday. The supplier needs payment on Friday. When will the customer’s money be available?": "Enviaste la miel el lunes. El proveedor necesita el pago el viernes. ¿Cuándo tendrás disponible el dinero del cliente?",
+    "A delivered order with a payment still to come is a receivable. A supplier bill you owe is a payable. A business can have enough assets to cover its debts and still lack cash on a particular day.": "Si ya entregaste el pedido y falta recibir el pago, tienes una cuenta por cobrar. La factura que debes a un proveedor es una cuenta por pagar. Un negocio puede tener suficientes activos para cubrir sus deudas y aun así quedarse sin efectivo un día concreto.",
+    "These examples leave out other costs and assume the customer eventually pays. A supplier can decline an extension. A delay can change whether wages, care or the next order can be covered.": "Estos ejemplos omiten otros gastos y suponen que el cliente terminará pagando. El proveedor puede rechazar una prórroga. Un retraso puede impedir que pagues al personal, atiendas a las abejas o hagas otro pedido.",
+    "Mark today’s available cash. Add only receipts you have a reason to expect. Subtract each payment on its date. Compare the lowest balance with the balance at the end of the month.": "Anota el efectivo disponible hoy. Suma solo los cobros que tengas motivos para esperar. Resta cada pago en su fecha y compara el saldo más bajo con el de fin de mes.",
+    "The simulation has 30-day supplier terms for eligible equipment businesses. It pays freight now. A preview can move receipts by 14 days or split one bill. Previewing never changes the agreements.": "La simulación ofrece un plazo de 30 días a las tiendas de equipo que cumplen los requisitos. El envío se paga hoy. Puedes simular un retraso de 14 días en los cobros o dividir una factura en dos pagos. La vista previa no modifica los acuerdos.",
+    "Receipt first": "Primero el cobro",
+    "You start with $90. The bakery pays $180 on day 6. Your supplier is due $130 on day 7. What remains?": "Tienes $90. La panadería paga $180 el día 6. Debes pagar $130 al proveedor el día 7. ¿Cuánto queda?",
+    "The balance rises to $270 and falls to $140. A delivery can create a claim on cash before any money arrives.": "El saldo sube a $270 y baja a $140. Entregar un pedido puede darte derecho a cobrar antes de que llegue el dinero.",
+    "Supplier first": "Primero el proveedor",
+    "The bakery pays the same $180 on day 20. Your $130 bill is still due on day 7. Could you pay it on time?": "La panadería paga los mismos $180 el día 20. La factura de $130 sigue venciendo el día 7. ¿Podrías pagarla a tiempo?",
+    "Day 7 is $40 short. The projection still ends at $140. An agreed $65 now and $65 on day 21 could work, but it would leave only $25 until the bakery pays. An agreement must be accepted before relying on it.": "El día 7 faltan $40, aunque la previsión termina con $140. Podría funcionar pagar $65 hoy y $65 el día 21, pero solo quedarían $25 hasta el cobro de la panadería. Hace falta que el proveedor acepte el acuerdo para poder contar con él.",
+    "Food business handbook • Trade credit": "Manual de empresas de alimentos • Crédito comercial",
+    "Minnesota Extension • Discussing a shortfall": "Extensión de Minnesota • Cómo hablar de un déficit",
+    "Minnesota Extension • Financial ratios": "Extensión de Minnesota • Indicadores financieros",
+    "Cornell • Accounts payable": "Cornell • Cuentas por pagar",
+    "Wisconsin Extension • Cash flow budgets": "Extensión de Wisconsin • Presupuestos de flujo de caja",
     "What happened to this colony?": "¿Qué le pasó a esta colonia?",
     "A quiet stand, torn cappings and silk across the comb. Were the visitors there before the bees dwindled? Which clue has a date?": "Una colmena silenciosa, opérculos rotos e hilos de seda sobre el panal. ¿Llegaron las visitantes antes de que disminuyera la población? ¿Qué indicio tiene fecha?",
     "Several pressures can act together. A colony can weaken before other bees take its food. Losing stores and defenders can also accelerate a decline. Wax moths can exploit unguarded comb after a colony dies.": "Pueden coincidir varios problemas. Una colonia puede debilitarse antes de que otras abejas roben sus reservas. Perder alimento y defensoras también puede acelerar el declive. Las polillas de la cera pueden aprovechar un panal sin vigilancia después de morir la colonia.",

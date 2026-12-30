@@ -15,6 +15,8 @@ import {reviewCatch} from './scouts.js?v=1-21';
 import {mountSwarm} from './swarm-art.js?v=1-21';
 import {quoteBed} from './habitat.js?v=1-21';
 import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-21';
+import {budgetStart,budgetChange,paymentQuestion,updateOrder,deferredQuote,supplierReminder} from './cash-ui.js?v=1-21';
+import {billWindow} from './supplier-bills.js?v=1-21';
 import {fightWatch,reserveNotice} from './robbery.js?v=1-21';
 import {coldWatch} from './winter.js?v=1-21';
 import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-21';
@@ -149,7 +151,7 @@ function returnNote(){
   if(!r||u.page!=='yard'||u.section!=='home'||r.day!==g.day)return '';
   const sighting=g.swarms.find(x=>x.id>r.ref&&x.site===g.location)||g.swarms.find(x=>x.id>r.ref);
   const held=r.suggestion.startsWith('A swarm arrived. Vacation pause is on.');
-  const showAdvice=(!r.suggestion.startsWith('Weather stop reached.')||g.paused&&atPlan(g))&&(!r.suggestion.startsWith('Fighting at the entrance. Vacation')||g.paused)&&(!r.suggestion.startsWith('Winter warning.')||g.paused)&&(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
+  const showAdvice=(!r.suggestion.startsWith('Weather stop reached.')||g.paused&&atPlan(g))&&(!r.suggestion.startsWith('Fighting at the entrance. Vacation')||g.paused)&&(!r.suggestion.startsWith('Winter warning.')||g.paused)&&(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Supplier payment in three days.')||g.paused&&billWindow(g))&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
   return `<aside class="returnNote card" aria-label="While away">
     <p class="kicker">Welcome back • ${stamp(r.from)} to ${stamp(r.day)}</p>
     <p>${esc(r.summary)}</p>
@@ -203,7 +205,7 @@ function repaint(reset=false){
   animEnd?.();observer?.disconnect();animEnd=null;observer=null;
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
-  main.innerHTML=(g.started?timebar()+returnNote()+weatherNotice(g)+fightNotice()+coldNotice()+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
+  main.innerHTML=(g.started?timebar()+returnNote()+weatherNotice(g)+fightNotice()+coldNotice()+supplierReminder(g,u)+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
   main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
@@ -288,13 +290,14 @@ async function action(a,backup=false){
   check(!locked&&!loading,'Saving your previous action.');locked=true;navigation++;
   try{
     const {game,result}=await runAction(g,a);
-    if(game.day!==g.day){u.pickedDay=null;u.offset=0}
+    if(game.day!==g.day){u.pickedDay=null;u.offset=0;u.budget=null}
+    if(a.type==='vendorBill'&&a.key!=='pause')u.budget=null;
     await storeGame(game,backup||a.type==='developer');
     if(['start','newCareer','select','location','split','combine','catch','nuc','retireBox'].includes(a.type)){
       u.page='yard';u.section='home';
     }
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
-    if(a.type==='advance'&&(atPlan(game)||coldWatch(game)||fightWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
+    if(a.type==='advance'&&(billWindow(game)||atPlan(game)||coldWatch(game)||fightWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
     if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home'}
     // Leave unfinished journal entries and market forms intact behind the reader.
     if(a.type==='pinReading'){
@@ -607,9 +610,37 @@ async function clicked(el){
     if(q.cost&&!await confirmChoice(q.title,q.help+' '+dollars(q.cost)+' • '+q.work+' h','Confirm'))return;
     return action({type:k,key},!!q.cost);
   }
+  if(k==='cashDesk'){
+    u.budget=budgetStart();await jump('office','budget');
+    const title=$('.budgetTop h3');
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
+    return;
+  }
+  if(k==='budgetControl'&&u.section==='budget'){
+    budgetChange(g,u,key,value);repaint();
+    if(key==='mark'){
+      const target=$('.budgetPlot [data-id="'+id+'"]');
+      target?.focus({preventScroll:true});
+      $('.budgetDay')?.scrollIntoView({block:'nearest'});
+    }
+    if(key==='preview'){
+      const heading=$('.budgetTop h3');
+      if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'})}
+    }
+    return;
+  }
+  if(k==='vendorBill'&&key!=='pause'){
+    const a={type:k,key,id:+id};
+    if(!await confirmChoice(...paymentQuestion(g,a)))return;
+    if(await action(a,true)){
+      const next=$('.budgetTop h3');
+      if(next){next.tabIndex=-1;next.focus({preventScroll:true});next.scrollIntoView({block:'start'})}
+    }
+    return;
+  }
   if(k==='reviewShop')return jump('work','shop');
   if(k==='section'){
-    clearReceipt();u.section=key;repaint();
+    clearReceipt();u.section=key;if(key==='budget')u.budget=budgetStart();repaint();
     if(innerWidth<860&&u.page==='yard')$('.workspace')?.scrollIntoView({block:'start'});
     return;
   }
@@ -651,6 +682,7 @@ async function clicked(el){
       try{
         const day=g.day;
         await action({type:'advance',days:1});
+        if(billWindow(g)){halt();repaint();tell('Supplier bill in three days. Check the cash calendar.');return}
         if(atPlan(g)){halt();repaint();tell('Weather stop reached. Check conditions before opening the hive.');return}
         if(g.day===day||claimWindow(g)||!marketIn(g.day)||g.swarms.length||g.log.some(x=>x.day===g.day&&['loss','warning'].includes(x.kind))){halt();repaint();tell('Time stopped for a market or care window.')}
       }catch(e){handleError(e)}
@@ -780,7 +812,7 @@ async function submitted(form){
   }
   if(['bench','service','shopPolicy','supplies'].includes(key)){
     if(key==='shopPolicy')a.reserve=Math.round(a.reserve*100);
-    const q=key==='supplies'?orderNote(g,a):counterQuestion(g,a);
+    const q=key==='supplies'?(a.payment==='terms'?deferredQuote(g,a):orderNote(g,a)):counterQuestion(g,a);
     if(q&&!await confirmChoice(...q))return;
     return action(a,!!q);
   }
@@ -842,6 +874,7 @@ function updateInput(e){
   if(e.target.id==='readingPicker')return reviewReading(e.target);
   const form=e.target.form;if(!form)return;
   const a=data(form),k=form.dataset.form;
+  if(k==='supplies')return updateOrder(g,form,a);
   if(k==='agreement'||k==='wholesale')return updateBuyer(g,form,a);
   if(k==='followUp')return updateFollowUp(g,form,e.target);
   if(k==='levelStand')return updateLevel(form);

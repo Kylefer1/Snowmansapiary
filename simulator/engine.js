@@ -26,6 +26,7 @@ import {superRoom,delayed} from './woodware.js?v=1-21';
 import {visitingSwarm} from './recovery.js?v=1-21';
 import {honey,jarPrice,sellDay} from './honey.js?v=1-21';
 import {runRoute,installLot} from './operations.js?v=1-21';
+import {newBook,outstanding,billWindow} from './supplier-bills.js?v=1-21';
 import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-21';
 
 export function fresh(options={},now=Date.now()){
@@ -45,7 +46,7 @@ export function fresh(options={},now=Date.now()){
     lastMarket:-1,marketSales:0,loyal:0,reputation:0,directDay:-1,receipt:null,autoMarket:null,
     staff:{count:0,task:'yard',level:0,last:0,arrears:0},shop:{open:false,last:-1,sales:0,stock:[],arrears:0},
     search:'',registered:'',permitUntil:-1,mark:null,records:[],mail:[],followup:-1,
-    web:null,webOrders:[],adsUntil:-1,loan:null,settings:{quality:'auto',speed:'regular',sound:false,ambient:false,motion:true,mentor:true}
+    web:null,webOrders:[],adsUntil:-1,loan:null,vendorBook:newBook(),settings:{quality:'auto',speed:'regular',sound:false,ambient:false,motion:true,mentor:true}
   };
   cash(g,40000,'Personal startup investment','capital');return g;
 }
@@ -55,7 +56,11 @@ function step(g){
     // Close December before booking any receipts or bills dated January 1.
     const net=g.income-g.expenses;
     g.annual.unshift({year:date(g.day-1).getUTCFullYear(),operating:net-g.openingProfit,cash:g.cash});
-    if(net>g.openingProfit)award(g,'profit');g.openingProfit=net;
+    // Do not count an unpaid supplier purchase as free operating profit.
+    const payable=outstanding(g),pending=payable-g.vendorBook.opening;
+    if(pending)g.annual[0].stockChange=pending;
+    if(net-g.openingProfit-pending>0)award(g,'profit');
+    g.vendorBook.opening=payable;g.openingProfit=net;
   }
   if(g.day>36524)throw new Error('This career has reached the century mark. Export the journal to start another.');
   g.hours=10;g.staff.used=0;g.confidence=Math.min(100,g.confidence+1);
@@ -98,7 +103,7 @@ export function advance(g,days,stop=true){
   days=amount(days,1,366);
   for(let i=0;i<days;i++){
     const before=g.serial,losses=g.hives.filter(h=>h.dead).length;step(g);
-    if(stop&&(atPlan(g)||coldWatch(g)||fightWatch(g)||claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
+    if(stop&&(billWindow(g)||atPlan(g)||coldWatch(g)||fightWatch(g)||claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
   }
 }
 // Calendar catch-up never runs inside a render. Write the resulting state and
@@ -113,13 +118,14 @@ export function syncClock(g,now){
   g.clock+=elapsed*DAY;
   const held=!!g.pauseOnSwarm&&g.swarms.some(s=>s.id>ref);
   const cold=coldWatch(g),fight=fightWatch(g);
-  if(held||cold||fight||atPlan(g))g.paused=true;
+  if(held||cold||fight||atPlan(g)||billWindow(g))g.paused=true;
   const news=g.log.filter(x=>x.id>ref).length;
   const summary=`While away, ${countLabel(g.day-start,'day')} passed. ${countLabel(news,'field and business note')}. Cash changed by ${((g.cash-before)/100).toFixed(2)} dollars.${elapsed>g.day-start?' Extra time was held for a care window.':''}`;
   const priorities=['loss','warning','queen','winter','care','landscape','market','milestone'];
   const updates=g.log.filter(x=>x.id>ref&&priorities.includes(x.kind)).sort((a,b)=>priorities.indexOf(a.kind)-priorities.indexOf(b.kind));
   const highlights=[...new Set(updates.map(x=>x.text))].slice(0,4);
   const suggestion=fight?'Fighting at the entrance. Vacation pause is on. Compare the affected stands before resuming.':cold?'Winter warning. Vacation pause is on. Check entrance access and food before you resume.':held?'A swarm arrived. Vacation pause is on. Review the sighting and resume when ready.':atPlan(g)?'Weather stop reached. Vacation pause is on. Open the weather notebook before resuming.':
+    billWindow(g)?'Supplier payment in three days. Vacation pause is on. Open the cash calendar before resuming.':
     g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
     g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
     g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
@@ -128,11 +134,15 @@ export function syncClock(g,now){
     attention(g)?'A delivery deadline is close. Review the contract and open tank in Market.':
     g.webOrders.length?'There are orders waiting in Market. Check stock and shipping.':
     'Check entrance activity and the forecast before deciding whether to open a box.';
-  g.returnNote={day:g.day,from:start,ref,summary,news:highlights,suggestion};
+  // A second deadline can be the reason the clock stopped even when a more
+  // urgent colony warning takes the first line in the return note.
+  if(attention(g)&&!suggestion.startsWith('A delivery deadline'))
+    highlights.unshift('A delivery deadline is close. Review the contract and open tank in Market.');
+  g.returnNote={day:g.day,from:start,ref,summary,news:highlights.slice(0,4),suggestion};
   log(g,summary,null,'return');return summary;
 }
 const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','fulfill']);
-const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','shopPolicy','bench','service','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
+const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','shopPolicy','bench','service','settleShop','vendorBill','pollinate','bees','sellQueen','retire','sellBusiness']);
 const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','drain','requeen','feed','protein','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate','giveBrood']);
 export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
@@ -193,7 +203,7 @@ function execute(g,a,now){
   }
   if(a.type==='advance'){
     check(g.mode==='season'&&!g.paused,'Resume Season mode for manual time controls.');
-    const from=g.day;advance(g,amount(a.days,1,31));if(fightWatch(g))return 'Fighting at the entrance. Check the affected stand before continuing.';if(coldWatch(g))return 'Winter warning. Check the affected stand before continuing.';if(atPlan(g))return 'Weather stop reached. Check conditions before opening the hive.';return `${countLabel(g.day-from,'day')} passed. ${stamp(g.day)}.`;
+    const from=g.day;advance(g,amount(a.days,1,31));if(fightWatch(g))return 'Fighting at the entrance. Check the affected stand before continuing.';if(coldWatch(g))return 'Winter warning. Check the affected stand before continuing.';if(billWindow(g))return 'Supplier bill in three days. Check the cash calendar.';if(atPlan(g))return 'Weather stop reached. Check conditions before opening the hive.';return `${countLabel(g.day-from,'day')} passed. ${stamp(g.day)}.`;
   }
   if(a.type==='start'||a.type==='bargain')return manage(g,a);
   check(g.started,'Choose your first hive.');
@@ -249,6 +259,24 @@ function gapLesson(g){
 export function teachingStand(seed){
   const now=Date.UTC(2027,7,13);
   return gapLesson(sandbox(fresh({seed},now),now));
+}
+function tradeLesson(g,now){
+  // Same starting stock as the delivery exercise. Qualify by buying,
+  // receiving and selling through the regular equipment counter.
+  const run=(type,props={})=>apply(g,{type,...props},now);
+  run('openShop');run('supplies',{key:'veil',vendor:'coop',qty:55});
+  for(let n=0;n<13;n++){
+    advance(g,1,false);
+    if(g.shop.stock.some(o=>o.due<=g.day&&o.qty))run('counter');
+  }
+  run('supplies',{key:'box',vendor:'coop',qty:7,payment:'terms'});
+  advance(g,19,false);
+  run('agreement',{key:'bakery',qty:80,auto:false});
+  advance(g,3,false);
+  run('contract',{key:'bakery',id:g.agreements[0].id,task:'ship'});
+  advance(g,1,false);
+  run('developer',{key:'cash',value:11000});
+  log(g,'Open the cash calendar. The bakery is expected to pay just before the supplier bill. Try delaying the receipt in Developer Options.',null,'shop');
 }
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
@@ -432,11 +460,11 @@ export function scenario(key,now=Date.now()){
     log(g,'A little hunter has caught a fly. Lift the lid and follow the movement along the rim.',h,'wildlife');
   }
   if(key==='pests'){h.mites=6.5;h.beetles=6;h.moth=4;h.ants=3;h.spider=true}
-  if(['shop','office','commercial','delivery','returns'].includes(key)){
+  if(['shop','office','commercial','delivery','terms','returns'].includes(key)){
     cash(g,1600000,'Developer scenario funds','developer');g.reputation=37;
     g.proof=true;g.marketSales=22;g.income=0;g.skill=8;
   }
-  if(key==='delivery'){
+  if(key==='delivery'||key==='terms'){
     g.day=90;g.hours=10;g.gear.truck=g.gear.warehouse=1;g.registered=g.name;
     g.staff.count=2;g.staff.level=1;g.staff.task='none';
     g.harvested=g.bulk=160*16;g.quality=72;g.bulkCost=6700;
@@ -444,6 +472,7 @@ export function scenario(key,now=Date.now()){
     g.bulk=420*16;g.harvested+=g.bulk;g.quality=92;g.bulkCost=22600;
     log(g,'Two buyer scores, two lots. Check the open tank in Honey house and visit Market to compare delivery terms.',null,'market');
   }
+  if(key==='terms')tradeLesson(g,now);
   if(key==='office'){g.search=g.name;business(g,{type:'registry',key:'file',basis:'use',goods:'honey'});g.mark.stage='action';g.mark.due=g.day+90;notice(g,'Clarification requested','Resolve the description in the registry.')}
   if(key==='returns'){
     business(g,{type:'openShop'});
@@ -621,6 +650,13 @@ function labAction(g,a){
     }
     case 'property':choice(n,SITES);if(!g.sites.some(l=>l.key===n))g.sites.push(land(n));if(n==='range')g.gear.truck=1;break;
     case 'scale':commercial(g,amount(n,1,1000));break;
+    case 'lateBuyer':{
+      const r=(g.wholesaleLog||[]).filter(o=>!o.payment).sort((a,b)=>a.due-b.due||a.id-b.id)[0];
+      check(r&&!r.testLate,'The next pending customer invoice is missing or already delayed.');
+      r.due+=14;r.testLate=true;
+      log(g,'Developer test. One customer payment moved back 14 days. The supplier due date did not change.',null,'developer');
+      break;
+    }
     case 'market':{
       if(g.lastMarket===g.day||date(g.day).getUTCDay()!==6)advance(g,(6-date(g.day).getUTCDay()+7)%7||7,false);
       g.hours=10;g.permitUntil=g.day+365;g.proof=true;g.harvested+=192;

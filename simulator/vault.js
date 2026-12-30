@@ -1,3 +1,4 @@
+import {newBook,verifyBills} from './supplier-bills.js?v=1-21';
 import {checkRecords} from './loss-record.js?v=1-21';
 import {checkDiet} from './nutrition.js?v=1-21';
 import {sampleOK} from './pollen-watch.js?v=1-21';
@@ -58,7 +59,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -75,6 +76,7 @@ export function migrate(raw){
   // Version 2 boxes retain their original fit and drawn comb.
   // Only an explicit build, order or installation adds the new fields.
   if(g.version<16){g.climate='prairie';g.outlooks=[];delete g.weatherStop}
+  if(g.version<23)g.vendorBook??=newBook();
   g.version=VERSION;
   return g;
 }
@@ -133,7 +135,7 @@ function checkSales(g,unique){
     }
   }
   if(g.wholesaleLog!==undefined){
-    list(g.wholesaleLog,28);
+    list(g.wholesaleLog,56);
     let sold=0,open=0,upper=g.serial+1;
     for(const r of g.wholesaleLog){
       obj(r);unique(r);valid(r.id<upper);upper=r.id;
@@ -147,7 +149,8 @@ function checkSales(g,unique){
         const event=r.deal+'-'+r.round;valid(!records.has(event),'Duplicate shipment.');records.add(event);
       }else valid(!r.deal&&!r.round&&!r.crew&&r.payment,'Invalid spot receipt.');
       valid(r.gross===r.rate*r.qty&&r.freight===freight(r.key,r.qty,r.truck)&&r.margin===r.gross-r.freight-r.cost,'Wholesale totals do not reconcile.');
-      integer(r.due,0,36538);
+      if(r.testLate!==undefined)valid(g.lab&&r.testLate===true&&cfg.delay>0,'Invalid test payment delay.');
+      integer(r.due,0,36538+(r.testLate?14:0));
       if(!g.lab)valid(r.due===r.day+cfg.delay,'Invoice due date changed.');
       const checkLedger=(id,cents,day,type)=>{
         valid(!charges.has(id),'Duplicate invoice payment.');charges.add(id);
@@ -160,12 +163,12 @@ function checkSales(g,unique){
         integer(r.paid,0,g.lab?36524:g.day);valid(r.payment>r.charge&&r.paid===r.due,'Invalid invoice payment.');
         checkLedger(r.payment,r.gross,r.paid,'sales');
       }else{
-        valid(!r.paid&&r.due>g.day&&r.due<=g.day+cfg.delay,'Invalid unpaid invoice.');
+        valid(!r.paid&&r.due>g.day&&r.due<=g.day+cfg.delay+(r.testLate?14:0),'Invalid unpaid invoice.');
         open++;
       }
       sold+=r.qty*16;
     }
-    valid(open<=4&&sold<=g.soldOz,'Invalid wholesale inventory.');
+    valid(open<=32&&g.wholesaleLog.length-open<=24&&sold<=g.soldOz,'Invalid wholesale inventory.');
   }
 }
 function checkLots(g,unique){
@@ -856,9 +859,9 @@ export function validate(g,slot){
       text(p.wait,40);valid(!products.has(p.key),'Duplicate standing order.');products.add(p.key);
     }
   }
-  checkCounter(g,unique);
+  checkCounter(g,unique);verifyBills(g,unique);
   for(const r of g.records){obj(r);integer(r.id,1,g.serial);text(r.title);integer(r.day);integer(r.serial)}
-  for(const a of g.annual){integer(a.year,2027,2128);integer(a.operating,-1e13);integer(a.cash)}
+  for(const a of g.annual){integer(a.year,2027,2128);integer(a.operating,-1e13);integer(a.cash);if(a.stockChange!==undefined)integer(a.stockChange,-120000,120000)}
   if(g.autoMarket){choice(g.autoMarket.size,sizes);integer(g.autoMarket.price,100,7500)}
   if(g.loan){unique(g.loan);flags(g.loan,['reworked']);integer(g.loan.balance,1);integer(g.loan.payment,1);integer(g.loan.next,-36500);integer(g.loan.months,1,36);integer(g.loan.missed);scalar(g.loan.rate,0,1)}
   for(const m of g.mail){unique(m);integer(m.day);flags(m,['verified']);text(m.from);valid(/^[a-z0-9-]+@[a-z0-9-]+\.example$/i.test(m.from),'Only fictional mailboxes are supported.');text(m.body);text(m.subject);integer(m.fee);text(m.result);choice(m.tag,['notice','unverified','record'])}

@@ -1,3 +1,4 @@
+import {cashCalendar,paymentInput,termsNote} from './cash-ui.js?v=1-21';
 import {caseLink,archiveLink,archiveInfo,caseDesk} from './loss-ui.js?v=1-21';
 import {surveyDesk,surveyEntry} from './survey-ui.js?v=1-21';
 import {lessonLink,libraryShelf} from './reader.js?v=1-21';
@@ -58,8 +59,8 @@ function standing(g){
 function equipmentShop(g){
   const sh=g.shop;
   if(!sh.open)return box('A shop of your own',hint('Open a counter for $120. Monthly overhead is $18. You can assemble frames, carry inventory and set retail prices. Demand and warranty losses depend on quality, price and reputation.')+b('openShop','Open equipment counter • $120','','primary'))+tradeWork(g);
-  return counterBoard(g,box('Wholesale suppliers',form('supplies',select('key','Product',stockNames,'frame')+fields(select('vendor','Supplier',vendorNames,'coop'),qty(5,100))+hint('Freight is $5 per lot. Orders of ten or more have a volume discount.'),'Review supplier order')+
-    fold('Today’s co-op prices',Object.entries(STOCK).map(([k,[name,,price]])=>line(name,dollars(shopQuote(g,k,'coop',1))+' each • '+dollars(price)+' typical retail')).join('')))+standing(g));
+  return counterBoard(g,box('Wholesale suppliers',form('supplies',select('key','Product',stockNames,'frame')+fields(select('vendor','Supplier',vendorNames,'coop'),qty(5,100))+paymentInput(g)+hint('Freight is $5 per lot. Orders of ten or more have a volume discount.'),'Review supplier order')+
+    row(b('cashDesk','Cash calendar'))+fold('Today’s co-op prices',Object.entries(STOCK).map(([k,[name,,price]])=>line(name,dollars(shopQuote(g,k,'coop',1))+' each • '+dollars(price)+' typical retail')).join('')))+standing(g));
 }
 function crop(g,h){
   if(!h||h.dead)return box('No harvest available',jump(g)+nav('yard','Visit the apiary'));
@@ -125,6 +126,7 @@ export function marketView(g,u){
     box('Web orders',g.webOrders.length?g.webOrders.map(o=>line('Order '+o.id+' • '+o.qty+' × 16 oz',dollars(o.price)+' each, '+dollars(o.shipping)+' postage. Due '+stamp(o.until),b('fulfill','Ship',o.id))).join(''):hint('No outstanding parcels. Open a fictional storefront from your business desk.')+nav('office','Business desk'));
   return page('Sales & contracts','Market','Your first honey customer comes from a local Saturday stall. The market runs on your game clock.',detail+cols(stall,`<div>${receipts}</div>`,`<div>${contracts}</div>`));
 }
+const titleChange=y=>'<span>After unpaid orders</span> '+dollars(y.operating-y.stockChange);
 function accounts(g){
   const t=terms(g),loan=g.loan,net=g.income-g.expenses;
   const payments=amortization(g);
@@ -133,7 +135,7 @@ function accounts(g){
     payments.map(r=>line(stamp(r.due,true)+' • '+dollars(r.interest+r.principal),dollars(r.principal)+' principal • '+dollars(r.interest)+' interest • '+dollars(r.balance)+' remaining')).join('')):'';
   const statement=box('Balance sheet',list([['Cash',dollars(g.cash)],['Estimated assets',dollars(assets(g))],['Unpaid invoices',dollars(receivable(g))],['Liabilities',dollars(liabilities(g))],['Equity',dollars(g.cash+assets(g)-liabilities(g))],['Sales to date',dollars(g.income)],['Operating costs',dollars(g.expenses)],['Operating surplus',dollars(net)],['Net cash movement',dollars(g.cash-(g.endowment||40000))]])+
     hint('Owner time is tracked in hours. Assets are estimated at game resale values. Operating surplus excludes capital purchases, principal and owner time. It is not a tax return.')+
-    warrantyBooks(g)+fold('Annual results',g.annual.map(y=>line(y.year,dollars(y.operating)+' operating result • '+dollars(y.cash)+' closing cash')).join('')||hint('The books close on December 31.')));
+    termsNote(g)+warrantyBooks(g)+fold('Annual results',g.annual.map(y=>line(y.year,dollars(y.operating)+' operating result • '+dollars(y.cash)+' closing cash'+(y.stockChange?' · '+titleChange(y):''))).join('')||hint('The books close on December 31.')));
   const credit=box('Community lender',g.strict?hint('Self-funded pledge active. No borrowing.'):loan?list([['Outstanding',dollars(loan.balance)],['Payment',dollars(loan.payment)],['APR',Number((loan.rate*100).toFixed(2))+'%'],['Due',stamp(loan.next)],['Missed',loan.missed],['Months left',loan.months]])+
       row(b('rework','Request restructure'),b('payoff','Pay off'))+schedule:hint('Optional 24-month secured loan at 8.5% simulated APR, billed every 30 days. Three missed payments can force a sale of equipment or vacant land.',true)+
       (t.reason?hint(t.reason):list([['Offer',dollars(t.principal)],['Monthly',dollars(t.payment)]]))+b('loan',t.reason?'Request decision':'Accept secured loan')+schedule);
@@ -195,9 +197,9 @@ function web(g){
 export function office(g,u){
   const k=u.section;
   return page('Accounts & operations','Business desk','All businesses, properties, documents, customers and payments are fictional.',
-    tabs({home:'Ledger',sites:'Land & team',crew:'Crew desk',register:'Registry',mail:'Inbox ('+g.mail.filter(m=>!m.result).length+')',web:'Website'},k)+
+    tabs({home:'Ledger',budget:'Cash calendar',sites:'Land & team',crew:'Crew desk',register:'Registry',mail:'Inbox ('+g.mail.filter(m=>!m.result).length+')',web:'Website'},k)+
     (k==='register'?lessonLink('brand'):k==='home'?lessonLink('debt'):'')+
-    (k==='sites'?properties(g):k==='crew'?crewDesk(g,jump(g)):k==='register'?register(g):k==='mail'?inbox(g):k==='web'?web(g):accounts(g)));
+    (k==='budget'?cashCalendar(g,u):k==='sites'?properties(g):k==='crew'?crewDesk(g,jump(g)):k==='register'?register(g):k==='mail'?inbox(g):k==='web'?web(g):accounts(g)));
 }
 function notebook(h){
   const history=h.history?.length?h.history:h.reading?[h.reading]:[];

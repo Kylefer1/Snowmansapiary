@@ -1,6 +1,8 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
+import {outstanding,openBills,dueIn} from './supplier-bills.js?v=1-21';
+import {receivable} from './buyers.js?v=1-21';
 import {observedGrids} from './face-log.js?v=1-21';
 import {inventory} from './pollen-watch.js?v=1-21';
 import {check,choice,amount,hive,sky} from './core.js?v=1-21';
@@ -36,6 +38,7 @@ export const index={
   space:{group:'brood',kind:'visit',title:"Space the bees can use"},
   honey:{group:'business',kind:'honey',title:"Which stores can I sell?"},
   stall:{group:'business',kind:'honey',title:"What did the stall earn?"},
+  terms:{group:'business',kind:'bills',title:"What if the customer pays late?"},
   debt:{group:'business',kind:'money',title:"Cash today, bills tomorrow"},
   brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"},
   weather:{group:'season',kind:'weather',title:"Does a wet forecast rule out flight?"}
@@ -55,6 +58,7 @@ const recordBounds={
   sensor:[[0,10000000],[0,10000000],[0,10000000],[0,1],[0,1000000],[-1,100]],
   weather:[[-40,140],[0,90],[0,100],[0,240]],
   honey:[[0,1e13],[0,1e13],[0,1e13]],
+  bills:[[0,1e13],[0,1e13],[0,120000],[0,2],[-1,44]],
   money:[[0,1e13],[0,1e13],[0,1e13],[0,1e13]],
   brand:[[0,1],[0,1],[0,1]]
 };
@@ -139,6 +143,10 @@ export function reference(g,key,sheet){
       return record([w.temp,w.wind,w.humidity,Math.round(w.light*10)]);
     }
     case 'honey':return record([g.bulk,g.batches.reduce((n,x)=>n+x.qty,0),g.marketSales]);
+    case 'bills':{
+      const due=openBills(g);
+      return record([g.cash,receivable(g),outstanding(g),due.length,due.length?Math.max(0,dueIn(g,due[0])):-1]);
+    }
     case 'money':return record([g.cash,g.income,g.expenses,g.loan?.balance||0]);
     case 'brand':return record([bit(g.registered),bit(g.mark),bit(g.mark?.stage==='registered')]);
   }
@@ -200,6 +208,7 @@ export function verifyPins(g){
       const mode=r.values[5],traffic=r.values[6];
       ok(total<=[0,4,8,12][traffic]&&(!(mode===0||mode===2)||!total));
     }
+    if(kind==='bills')ok((d===0?c===0&&e===-1:c>0&&e>=0)&&(!g.strict||!d));
     if(kind==='kit')ok(!a||c&&d&&!e);
     if(kind==='brand')ok(!c||b);
   }

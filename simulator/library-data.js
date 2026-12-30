@@ -8,6 +8,11 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  netGuide:["Food business handbook • Trade credit","https://dbia.wisc.edu/wp-content/uploads/2024/11/Start-Up-Handbook-Food-Beverage-Entrepreneurs.pdf#page=62","guide"],
+  talk:["Minnesota Extension • Discussing a shortfall","https://extension.umn.edu/community/family-and-wellness/managing-your-money/talking-with-creditors","guide"],
+  farmTerms:["Minnesota Extension • Financial ratios","https://extension.umn.edu/agriculture/farm-operations-and-systems/agricultural-business-management/farm-finance/ratios-and-measurements","guide"],
+  bills:["Cornell • Accounts payable","https://www.law.cornell.edu/wex/accounts_payable","guide"],
+  budgeting:["Wisconsin Extension • Cash flow budgets","https://farms.extension.wisc.edu/articles/cash-flow-budgeting/","guide"],
   deadouts:["BeeMD • Interpreting a dead colony","https://idtools.org/thebeemd/index.cfm?entityID=8379&packageID=1180","agency"],
   vacancy:["Georgia • Moths in unguarded comb","https://bees.caes.uga.edu/beekeeping-resources/honey-bee-disorders/honey-bee-disorders-non-infectious-diseases-and-pests.html","guide"],
   closure:["Massachusetts • Dead colony review","https://www.mass.gov/files/documents/2018/01/30/Managing%20Honey%20Bee%20Colony%20Dead-Outs.final_.pdf#page=1","agency"],
@@ -961,6 +966,40 @@ export const topics={
         "Two sales",
         "Only two jars sell at the same price and cost. You take the other eight home.",
         "The two sales contribute $12 toward $15. The trip lost $3 on this measure. The leftovers can still sell later. Their purchase has already used cash."
+      ]
+    ]
+  },
+  "terms": {
+    "title": "What if the customer pays late?",
+    "tags": "payables receivable invoice wholesale supplier terms working capital cash calendar forecast budget late balance settle bills extension timing trade credit proveedor cliente cobro vencimiento factura pago pendiente crédito comercial presupuesto calendario",
+    "refs": [
+      "netGuide",
+      "bills",
+      "budgeting",
+      "cashFlow",
+      "farmTerms",
+      "talk"
+    ],
+    "adjacent": [
+      "debt",
+      "stall",
+      "brand"
+    ],
+    "signal": "You sent the honey on Monday. The supplier needs payment on Friday. When will the customer’s money be available?",
+    "read": "A delivered order with a payment still to come is a receivable. A supplier bill you owe is a payable. A business can have enough assets to cover its debts and still lack cash on a particular day.",
+    "limit": "These examples leave out other costs and assume the customer eventually pays. A supplier can decline an extension. A delay can change whether wages, care or the next order can be covered.",
+    "compare": "Mark today’s available cash. Add only receipts you have a reason to expect. Subtract each payment on its date. Compare the lowest balance with the balance at the end of the month.",
+    "model": "The simulation has 30-day supplier terms for eligible equipment businesses. It pays freight now. A preview can move receipts by 14 days or split one bill. Previewing never changes the agreements.",
+    "choices": [
+      [
+        "Receipt first",
+        "You start with $90. The bakery pays $180 on day 6. Your supplier is due $130 on day 7. What remains?",
+        "The balance rises to $270 and falls to $140. A delivery can create a claim on cash before any money arrives."
+      ],
+      [
+        "Supplier first",
+        "The bakery pays the same $180 on day 20. Your $130 bill is still due on day 7. Could you pay it on time?",
+        "Day 7 is $40 short. The projection still ends at $140. An agreed $65 now and $65 on day 21 could work, but it would leave only $25 until the bakery pays. An agreement must be accepted before relying on it."
       ]
     ]
   },

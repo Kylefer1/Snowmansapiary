@@ -1,3 +1,6 @@
+import {project as project32} from '../cash-plan.js';
+import {billPlan as planBill,supplierOffer as offer32,balanceOf as balanceBill,outstanding as outstanding32,
+  serviceBills as service32,overdue as past32,billWindow as stop32,openBills as bills32} from '../supplier-bills.js';
 import {conditions as flags31,observed as knownRecords,woodCredit} from '../loss-record.js';
 import {examples as cases31,paths as options31,replay as lesson31,runPath} from '../loss-trial.js';
 import {caseDesk,openCase,caseControl} from '../loss-ui.js';
@@ -2585,7 +2588,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,26);
+  assert.equal(Object.keys(readingIndex).length,27);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2608,7 +2611,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,26);check(g);
+    assert.equal(g.studyPins.length,27);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2671,7 +2674,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the fifty-two examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the fifty-four examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2681,7 +2684,7 @@ test('Field library artwork paints each of the fifty-two examples with distinct,
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,52);
+  assert.equal(all.size,54);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3231,6 +3234,263 @@ test('Whole-visit pressure uses the recorded timeline. Waiting, closing and a ho
   assert.equal(signal.frames,0);assert.equal(hive(closed).reading,null);
   assert.equal(closed.fuel,11);assert.equal(closed.skill,0);
   assert.equal(workers(hive(closed))+signal.guardLost,prior);check(closed);
+});
+const invoiceAction=(g,key,id=g.vendorBook.rows[0]?.id)=>act(g,'vendorBill',{key,id});
+const onTerms=(g,key,qty,vendor='coop')=>act(g,'supplies',{key,qty,vendor,payment:'terms'});
+const setFunds=(g,n)=>dev(g,'cash',n);
+test('Supplier credit requires real trading, never overrides a pledge, and spends the freight exactly once',()=>{
+  const freshCase=begin({key:'patched'});
+  act(freshCase,'openShop');
+  const offer={type:'supplies',key:'frame',qty:10,vendor:'coop',payment:'terms'};
+  assert.throws(()=>transition(freshCase,offer),/90 days/);
+  const off=copy(freshCase);off.strict=true;
+  assert.throws(()=>transition(off,offer),/pledge/);
+  assert.throws(()=>transition(freshCase,{...offer,vendor:'surplus'}));
+  assert.throws(()=>transition(freshCase,{...offer,payment:'overdraft'}));
+  const g=earnedCounter();
+  assert.ok(!g.lab&&g.day>=90&&g.shop.sales>700);
+  const before=copy(g),cashQuote=tradeQuote(g,'tool','coop',12);
+  onTerms(g,'tool',12);const r=g.vendorBook.rows[0];
+  assert.equal(g.cash,before.cash-500);assert.equal(g.expenses,before.expenses+500);assert.equal(g.income,before.income);
+  assert.equal(r.lot,g.shop.stock.at(-1).id);assert.equal(r.freight,g.ledger[0].id);
+  assert.equal(balanceBill(r),cashQuote.goods);assert.equal(liabilities(g)-liabilities(before),cashQuote.goods);
+  assert.equal(offer32(g).used,cashQuote.goods);assert.equal(offer32(g).net,before.income-before.expenses-cashQuote.charge);
+  assert.throws(()=>transition(g,offer),/current bill/);
+  const alt=copy(before);
+  act(alt,'supplies',{key:'tool',qty:12,vendor:'coop'});
+  assert.equal(alt.cash,g.cash-balanceBill(r));
+  assert.equal(assets(g),assets(alt));assert.equal(g.cash+buyout(g),alt.cash+buyout(alt));
+  invoiceAction(g,'pay');assert.equal(g.cash,alt.cash);assert.equal(g.expenses,alt.expenses);
+  assert.equal(liabilities(g),liabilities(alt));assert.equal(buyout(g),buyout(alt));
+  assert.throws(()=>transition(g,{type:'vendorBill',id:r.id,key:'pay'}));
+  assert.equal(g.ledger.filter(e=>e.text==='Supplier freight #'+r.id).length,1);
+  assert.equal(g.ledger.filter(e=>e.type==='developer').length,0);check(g);
+});
+test('Cash calendar distinguishes the first deficit, lowest balance, settlement day and cash on hand',()=>{
+  const g=scenario('terms',now),initial=encode(g),r=g.vendorBook.rows[0];
+  assert.equal(g.day,126);assert.equal(g.cash,11000);assert.equal(g.shop.sales,48);assert.equal(receivable(g),37440);
+  assert.equal(r.qty,7);assert.equal(r.unit,2480);assert.equal(balanceBill(r),17360);
+  assert.equal(g.vendorBook.total,outstanding32(g));assert.equal(g.staff.count,2);
+  const normal=project32(g),late=project32(g,30,true),half=project32(g,30,true,r.id);
+  assert.equal(normal.start,g.cash);assert.equal(normal.end,9880);assert.equal(normal.shortDay,null);
+  assert.equal(normal.income,37440);assert.equal(normal.outgo,38560);
+  assert.deepEqual(normal.events.map(e=>[e.day,e.cents]),[[132,37440],[133,-17360],[150,-19400],[150,-1800]]);
+  assert.equal(late.shortDay,133);assert.equal(late.low,-6360);assert.equal(late.end,9880);
+  assert.equal(half.low,2320);assert.equal(half.shortDay,null);assert.equal(half.end,9880);
+  assert.deepEqual(half.events.map(e=>[e.day,e.cents]),[[126,-8680],[146,37440],[147,-8680],[150,-19400],[150,-1800]]);
+  for(const days of [30,60,90]){
+    const p=project32(g,days);
+    assert.equal(p.end,p.start+p.income-p.outgo);assert.equal(p.end,9880-(days/30-1)*21200);
+    assert.equal(p.daily.length,days+1);assert.equal(p.low,Math.min(...p.daily.map(t=>t.end),p.start));
+  }
+  assert.equal(encode(g),initial);
+  const v=readingRecord(g,'terms');assert.deepEqual(v.values,[11000,37440,17360,1,7]);
+  assert.deepEqual(monthPlan(g).events.find(e=>e.id==='payable-'+r.id)?.day,133);
+  advance(g,6,false);assert.equal(g.cash,48440);assert.equal(receivable(g),0);assert.equal(outstanding32(g),17360);
+  advance(g,1,false);assert.equal(g.cash,31080);assert.equal(outstanding32(g),0);
+  assert.equal(r.payments[0].age,133);assert.equal(r.payments[0].kind,'auto');
+  advance(g,23,false);assert.equal(g.cash,9880);assert.equal(liabilities(g),0);check(g);
+});
+test('Supplier arrangements after a late customer receipt preserve the invoice, freight, goods and customer identity',()=>{
+  const g=scenario('terms',now);dev(g,'lateBuyer');
+  const slip=g.wholesaleLog[0],r=g.vendorBook.rows[0],stock=copy(g.shop.stock);
+  assert.equal(slip.due,146);assert.equal(slip.testLate,true);
+  assert.throws(()=>transition(g,{type:'developer',key:'lateBuyer'}));
+  assert.equal(project32(g).low,-6360);assert.equal(planBill(g,r.id).now,8680);
+  const price=g.expenses;invoiceAction(g,'split');
+  assert.equal(g.cash,2320);assert.equal(g.expenses-price,8680);assert.equal(g.vendorBook.revised,1);
+  assert.equal(outstanding32(g),8680);assert.equal(g.vendorBook.paid,8680);assert.deepEqual(g.shop.stock,stock);
+  assert.equal(planBill(g,r.id).remaining,21);
+  assert.throws(()=>transition(g,{type:'vendorBill',key:'split',id:r.id}),/already/);
+  const loaded=decode(encode(g),'developer');
+  advance(g,20,false);advance(loaded,7,false);advance(loaded,13,false);assert.deepEqual(g,loaded);
+  assert.equal(g.cash,39760);assert.equal(receivable(g),0);assert.equal(slip.paid,146);assert.equal(r.payments.length,1);
+  assert.equal(g.ledger.filter(e=>e.id===slip.payment).length,1);
+  advance(g,1,false);assert.equal(g.cash,31080);assert.equal(g.vendorBook.missed,0);
+  assert.equal(g.vendorBook.paid,17360);assert.equal(g.vendorBook.total,17360);
+  assert.deepEqual(r.payments.map(p=>p.cents),[8680,8680]);
+  assert.ok(g.ledger.some(e=>e.id===r.freight&&e.cents===-500));
+  assert.equal(r.payments[1].tx,g.ledger[0].id);
+  const settled=encode(g);service32(g);assert.equal(encode(g),settled);check(g);
+});
+test('Unpaid stock pauses its own supplier. A second service attempt and a reload cannot repeat a missed charge',()=>{
+  const g=scenario('terms',now),r=g.vendorBook.rows[0];
+  dev(g,'lateBuyer');advance(g,7,false);
+  assert.equal(r.late.length,1);assert.equal(r.late[0].age,133);
+  assert.equal(g.reputation,46);assert.equal(g.cash,11000);assert.equal(outstanding32(g),17360);
+  assert.ok(past32(g));assert.ok(past32(g,'coop'));assert.ok(!past32(g,'mill'));
+  const last=encode(g);service32(g);assert.equal(encode(g),last);
+  const other=decode(last);
+  assert.throws(()=>transition(other,{type:'supplies',vendor:'coop',key:'frame',qty:1}),/overdue/);
+  assert.throws(()=>transition(other,{type:'supplies',vendor:'mill',key:'frame',qty:6,payment:'terms'}),/overdue/);
+  assert.throws(()=>transition(other,{type:'vendorBill',key:'pay',id:r.id}));
+  assert.equal(encode(other),last);act(other,'supplies',{vendor:'mill',key:'frame',qty:1});
+  assert.equal(outstanding32(other),17360);assert.ok(other.cash<11000);check(other);
+  advance(g,8,false);assert.equal(r.late.length,1);
+  assert.throws(()=>transition(g,{type:'vendorBill',id:r.id,key:'split'}),/closed/);
+  advance(g,5,false);assert.equal(g.cash,48440);assert.equal(r.payments.length,0);
+  invoiceAction(g,'pay');assert.equal(g.cash,31080);assert.equal(r.payments[0].kind,'pay');
+  assert.equal(g.vendorBook.missed,1);assert.equal(g.vendorBook.paid,17360);
+  assert.ok(!past32(g));assert.equal(bills32(g).length,0);
+  act(g,'supplies',{vendor:'coop',key:'frame',qty:1});check(g);
+});
+test('Bill arrangements preserve a prior missed date. A second miss is separate from the original shortfall',()=>{
+  const g=scenario('terms',now),r=g.vendorBook.rows[0];
+  dev(g,'lateBuyer');advance(g,14,false);assert.equal(planBill(g,r.id).remaining,-7);
+  invoiceAction(g,'split');assert.ok(!past32(g));assert.equal(g.cash,2320);
+  assert.equal(planBill(g,r.id).remaining,7);check(g);
+  advance(g,6,false);setFunds(g,0);advance(g,1,false);
+  assert.equal(g.vendorBook.missed,2);assert.equal(g.cash,0);
+  assert.deepEqual(r.late.map(e=>e.age),[133,147]);assert.equal(outstanding32(g),8680);check(g);
+  const h=decode(encode(g));setFunds(h,8680);invoiceAction(h,'pay');
+  assert.equal(h.cash,0);assert.equal(h.vendorBook.paid,17360);assert.equal(liabilities(h),0);
+  assert.equal(h.vendorBook.rows[0].payments.length,2);check(h);
+});
+test('Cash calendar holds the same decision date across device clock changes, split dates and the optional three-day pause',()=>{
+  for(const half of [false,true]){
+    const g=scenario('terms',now),r=g.vendorBook.rows[0];dev(g,'lateBuyer');
+    if(half)invoiceAction(g,'split');
+    act(g,'mode',{key:'calendar'});
+    const clock=g.clock,review=clock+43*DAY;
+    syncClock(g,review);assert.equal(g.day,half?144:130);assert.ok(g.paused&&stop32(g));
+    assert.match(g.returnNote.suggestion,/supplier/i);assert.equal(planBill(g,r.id).remaining,3);
+    const h=decode(encode(g));syncClock(h,clock);syncClock(h,review+16*DAY);
+    assert.equal(h.day,g.day);assert.equal(h.clock,review+16*DAY);
+    assert.equal(h.cash,g.cash);assert.equal(h.vendorBook.paid,half?8680:0);
+    act(h,'pause');syncClock(h,h.clock+3*DAY);
+    if(half){
+      // The independent delivery window ends the day before the revised bill.
+      assert.equal(h.day,146);assert.match([h.returnNote.suggestion,...h.returnNote.news].join(' '),/delivery/);
+      syncClock(h,h.clock+DAY);
+    }
+    assert.equal(h.day,g.day+3);check(h);
+    assert.equal(h.vendorBook.missed,half?0:1);assert.equal(h.vendorBook.paid,half?17360:0);
+  }
+  const h=scenario('terms',now);invoiceAction(h,'pause');act(h,'advance',{days:9});
+  assert.equal(h.day,135);assert.equal(h.vendorBook.paid,17360);check(h);
+});
+test('Shifted season dates preserve the exact days to pay on open invoices and early settlements',()=>{
+  for(const day of [0,40,274,510]){
+    const g=scenario('terms',now),r=g.vendorBook.rows[0];dev(g,'date',day);
+    assert.equal(careerDays(g),126);assert.equal(planBill(g,r.id).remaining,7);
+    assert.equal(g.wholesaleLog[0].due,day+6);
+    assert.equal(project32(g).events.find(e=>e.cents===-17360).day,day+7);
+    assert.ok([0,1].flatMap(n=>monthPlan(g,n).events).some(e=>e.id==='payable-'+r.id&&e.day===day+7));check(g);
+    advance(g,7,false);assert.equal(r.payments[0].age,133);assert.equal(outstanding32(g),0);check(g);
+  }
+});
+const recentShop=()=>{const h=scenario('terms',now);advance(h,30,false);return h};
+test('Supplier balance follows returned stock. A voucher only reduces the next order and never counts for another vendor',()=>{
+  const g=recentShop(),cashStart=g.cash,net=g.income,old=g.vendorBook.total;
+  assert.equal(offer32(g).left,17600);assert.equal(g.cash,9880);
+  assert.throws(()=>transition(g,{type:'supplies',vendor:'coop',key:'frame',qty:100,payment:'terms'}),/limit/);
+  onTerms(g,'tool',12);const r=g.vendorBook.rows[0],o=g.shop.stock.at(-1);
+  assert.equal(r.credit,0);assert.equal(r.lot,o.id);assert.equal(outstanding32(g),7284);
+  assert.equal(g.cash,cashStart-500);assert.equal(g.vendorBook.total-old,7284);
+  act(g,'shopPolicy',{floor:85,term:30});advance(g,o.due-g.day,false);
+  act(g,'bench',{key:'inspect',id:o.id});assert.equal(stockPlan(g,o).flawed,1);
+  act(g,'bench',{key:'return',id:o.id});assert.equal(o.qty,11);assert.equal(shopCredit(g),607);
+  assert.equal(outstanding32(g),7284);assert.equal(g.cash,cashStart-500);assert.equal(g.income,net);
+  assert.equal(tradeQuote(g,'frame','mill',15).credit,0);check(g);
+  invoiceAction(g,'pay',r.id);
+  assert.equal(outstanding32(g),0);assert.equal(g.cash,cashStart-7784);
+  assert.throws(()=>transition(g,{type:'supplies',vendor:'coop',key:'frame',qty:5,payment:'terms'}),/\$10/);
+  const quote=tradeQuote(g,'frame','coop',15);onTerms(g,'frame',15);
+  assert.equal(shopCredit(g),0);assert.equal(quote.credit,607);assert.equal(g.vendorBook.rows[0].credit,607);
+  assert.equal(outstanding32(g),quote.goods-607);assert.equal(g.cash,cashStart-8284);
+  assert.equal(g.income,net);check(g);
+});
+test('Supplier limit is shared across vendors. The order reserve protects bills without borrowing on a standing order',()=>{
+  const g=recentShop();onTerms(g,'frame',5,'mill');
+  const q=offer32(g);assert.ok(q.used>0&&q.left>0);assert.equal(q.left+q.used,q.limit);
+  onTerms(g,'frame',8,'coop');
+  assert.equal(bills32(g).length,2);assert.equal(outstanding32(g),4137);
+  assert.throws(()=>transition(g,{type:'supplies',vendor:'mill',key:'frame',qty:5,payment:'terms'}),/current bill/);
+  const initial=g.cash;
+  act(g,'restock',{key:'tool',qty:2,low:0,limit:6000,reserve:4000,vendor:'coop'});
+  advance(g,1,false);const plan=g.shop.plans[0];assert.equal(plan.wait,'Protecting cash reserve');
+  assert.equal(g.cash,initial);assert.equal(plan.orders,0);assert.equal(g.vendorBook.issued,3);
+  setFunds(g,13000);advance(g,1,false);assert.equal(plan.orders,1);assert.equal(plan.wait,'');
+  assert.equal(13000-g.cash,plan.paid);assert.equal(g.vendorBook.issued,3);
+  assert.equal(bills32(g).length,2);assert.equal(outstanding32(g),4137);check(g);
+  invoiceAction(g,'pay',bills32(g)[0].id);assert.equal(bills32(g).length,1);check(g);
+});
+test('Cash budget includes funded debt, site upkeep and wages once and omits an unsigned offer or unshipped promise',()=>{
+  const g=recentShop();assert.ok(!terms(g).reason);
+  const loanRows=h=>project32(h,90).events.filter(e=>e.type==='interest'||e.type==='loan');
+  assert.ok(amortization(g).length);assert.equal(loanRows(g).length,0);
+  act(g,'loan');const got=loanRows(g),quoted=amortization(g).slice(0,3);
+  assert.equal(got.length,6);
+  for(const [n,m] of quoted.entries()){
+    assert.equal(got[n*2].cents,-m.interest);assert.equal(got[n*2+1].cents,-m.principal);
+    assert.equal(got[n*2+1].day,m.due);
+  }
+  setFunds(g,300000);act(g,'research',{key:'orchard'});act(g,'land',{key:'orchard'});
+  const p=project32(g,30);assert.equal(p.events.filter(e=>e.type==='site').length,1);
+  assert.equal(p.events.filter(e=>e.type==='wages').length,1);
+  assert.equal(p.events.filter(e=>e.type==='rent').length,1);assert.equal(p.income,0);
+  const serial=g.serial;advance(g,30,false);
+  assert.equal(g.cash,p.end);assert.equal(sum(g.ledger.filter(e=>e.id>serial).map(e=>e.cents)),-p.outgo);
+  assert.equal(g.loan.balance,quoted[0].balance);check(g);
+});
+test('Unpaid purchases cannot earn a profit milestone at year end. Settlement never charges that purchase to two years',()=>{
+  const g=scenario('terms',now);dev(g,'date',274);
+  // A prior operating expense leaves $100.00 before the outstanding
+  // $173.60. Increase only sandbox cash so this expense can be recorded.
+  setFunds(g,90000);cash(g,-26510,'Operating cost in test');
+  assert.equal(g.income-g.expenses,10000);assert.equal(offer32(g).net,-7360);
+  advance(g,1,false);
+  assert.equal(g.annual[0].year,2027);assert.equal(g.annual[0].operating,10000);
+  assert.equal(g.annual[0].stockChange,17360);assert.equal(g.vendorBook.opening,17360);
+  assert.ok(!Object.hasOwn(g.milestones,'profit'));check(g);
+  invoiceAction(g,'pay');assert.equal(offer32(g).net,-7360);
+  dev(g,'date',640);advance(g,1,false);
+  assert.equal(g.annual[0].year,2028);assert.equal(g.annual[0].stockChange,-17360);
+  assert.equal(g.annual[0].operating,-17360);
+  assert.equal(g.vendorBook.opening,0);assert.ok(!Object.hasOwn(g.milestones,'profit'));check(g);
+  const altered=copy(g);altered.annual[1].stockChange+=100;
+  assert.throws(()=>decode(JSON.stringify(altered)));
+});
+test('Supplier ledger compaction keeps an old unpaid invoice, reconciles later bills and rejects a forged carry',()=>{
+  const g=recentShop();
+  cash(g,180000,'Income in long-ledger test');
+  onTerms(g,'frame',5,'mill');const old=g.vendorBook.rows[0],left=balanceBill(old);
+  for(let n=0;n<40;n++){
+    onTerms(g,'frame',5);invoiceAction(g,'pay');
+  }
+  const b=g.vendorBook;
+  assert.equal(b.rows.length,32);assert.equal(b.issued,42);assert.equal(b.carry[0],10);
+  assert.equal(b.rows.at(-1).id,old.id);assert.equal(outstanding32(g),left);check(g);
+  for(let n=0;n<870;n++)cash(g,1,'Developer adjustment','developer');
+  assert.ok(g.ledger.at(-1).id>b.rows[0].id);assert.equal(g.ledger.length,850);
+  const saved=encode(g),restored=decode(saved);assert.equal(restored.vendorBook.rows.length,32);
+  invoiceAction(restored,'pay',old.id);assert.equal(restored.vendorBook.total,restored.vendorBook.paid);check(restored);
+  for(const n of [0,1,2,3]){
+    const forged=JSON.parse(saved);forged.vendorBook.carry[n]++;
+    assert.throws(()=>decode(JSON.stringify(forged)));
+  }
+});
+test('Supplier invoice validation rejects altered values, duplicates and foreign records. Version 22 starts without bills',()=>{
+  const g=scenario('terms',now);dev(g,'lateBuyer');advance(g,7,false);
+  invoiceAction(g,'split');advance(g,14,false);check(g);
+  const valid=encode(g);
+  for(const damage of [
+    b=>b.stop=1,b=>b.total++,b=>b.opening=1,b=>b.paid--,b=>b.revised--,b=>b.missed++,
+    b=>b.rows.push(b.rows[0]),b=>b.rows=[],b=>delete b.rows[0].payments,
+    (b,r)=>r.qty++,(b,r)=>r.qty=0,(b,r)=>r.vendor='coop.example',(b,r)=>r.vendor='mill',
+    (b,r)=>r.unit=300,(b,r)=>r.lot++,(b,r)=>r.credit++,(b,r)=>r.id++,(b,r)=>r.freight++,
+    (b,r)=>r.issued++,(b,r)=>r.late[0].age--,(b,r)=>r.late[0].id=r.payments[0].tx,
+    (b,r)=>r.payments[0].kind='discount',(b,r)=>r.payments[1].age++,(b,r)=>r.payments[1].tx=r.freight,
+    (b,r)=>r.payments[1].cents++,(b,r)=>r.payments.reverse(),(b,r)=>r.bank='Outside',
+    (b,r,x)=>x.ledger.find(e=>e.id===r.freight).text='Fake',(b,r,x)=>x.strict=true
+  ]){
+    const x=JSON.parse(valid);damage(x.vendorBook,x.vendorBook.rows[0],x);
+    assert.throws(()=>decode(JSON.stringify(x)),undefined,String(damage));
+  }
+  const original=begin(),legacy=copy(original);
+  legacy.version=22;delete legacy.vendorBook;
+  const migrated=decode(JSON.stringify(legacy),'campaign-1');assert.deepEqual(migrated,original);check(migrated);
+  assert.equal(outstanding32(migrated),0);assert.deepEqual(project32(migrated).events,[]);
 });
 test('A dated gap, theft, shortfall and vacant stand remain separate events with real observations',()=>{
   const g=scenario('seam',now),h=hive(g);

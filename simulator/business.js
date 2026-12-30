@@ -1,3 +1,4 @@
+import {outstanding,overdue,invoiceLot,serviceBills,billAction,operatingAfterOrders,pastDues,settlementMessage} from './supplier-bills.js?v=1-21';
 import {sendOn} from './scouts.js?v=1-21';
 import {localSky} from './flora.js?v=1-21';
 import {exteriorValue} from './gate-ecology.js?v=1-21';
@@ -20,7 +21,7 @@ export const brandMail=g=>'hello@'+(g.web?.domain||slug(g)+'.example');
 export const payroll=g=>g.staff.count*(8500+g.staff.level*1200);
 export const capacity=crewHours;
 export const inventoryValue=g=>sum(g.shop.stock.map(bookValue));
-export const riskDiscount=g=>Math.min(.58,g.hives.filter(h=>h.dead||h.quarantine||h.rob).length/Math.max(1,g.hives.length)*.4+(g.staff.arrears?.18:0)+(g.loan?.missed?.12:0));
+export const riskDiscount=g=>Math.min(.58,g.hives.filter(h=>h.dead||h.quarantine||h.rob).length/Math.max(1,g.hives.length)*.4+(g.staff.arrears?.18:0)+(g.loan?.missed?.12:0)+(overdue(g)?.08:0));
 export function assets(g){
   const gear=sum(Object.keys(g.gear).map(k=>GEAR[k][1]*g.gear[k]));
   const bees=sum(g.hives.map(h=>(h.dead?0:9500)+exteriorValue(h)+(h.miteTray?450:0)+(h.drain?drainResale(h.drain):0)+sum(Object.entries(h.parts).map(([k,p])=>Math.floor(PARTS[k][1]*p.condition/150)))));
@@ -29,22 +30,23 @@ export function assets(g){
   const packages=sum(g.packs.map(p=>p.unit*p.qty));
   return Math.floor(gear*.55+bees+spares+landValue*.85+inventoryValue(g)+shopCredit(g)+packages+(acceptedOz(g)+jarOz(g))*38+receivable(g));
 }
-export const liabilities=g=>(g.loan?.balance||0)+g.staff.arrears+sum(g.sites.map(s=>s.arrears))+g.shop.arrears+serviceDebt(g);
+export const liabilities=g=>(g.loan?.balance||0)+g.staff.arrears+sum(g.sites.map(s=>s.arrears))+g.shop.arrears+serviceDebt(g)+outstanding(g);
 export function buyout(g){
-  const income=Math.max(0,g.income-g.expenses),years=Math.max(1,careerDays(g)/365);
+  const income=Math.max(0,operatingAfterOrders(g)),years=Math.max(1,careerDays(g)/365);
   return Math.floor((assets(g)+income/years*(1.5+g.reputation/85))*(1-riskDiscount(g))-liabilities(g)-serviceReserve(g));
 }
 export function terms(g){
-  const collateral=Math.max(0,assets(g)-shopCredit(g)-serviceDebt(g)-serviceReserve(g));
-  const profit=g.income-g.expenses;
+  const collateral=Math.max(0,assets(g)-shopCredit(g)-serviceDebt(g)-serviceReserve(g)-outstanding(g));
+  const profit=operatingAfterOrders(g);
   const principal=Math.max(0,Math.min(500000,Math.floor(collateral*.6/100)*100,Math.floor(profit*2/100)*100));
   const rate=.085/12,months=24;
   const payment=Math.max(0,Math.ceil(principal*rate/(1-(1+rate)**-months)));
   let reason='';
   if(g.strict)reason='Self-funded pledge excludes credit.';
   else if(g.loan)reason='An existing note is outstanding.';
+  else if(pastDues(g)||overdue(g))reason='Bring overdue payments up to date first.';
   else if(careerDays(g)<90||profit<20000||g.reputation<12)reason='Requires 90 days of trading, $200 operating surplus and 12 reputation.';
-  else if(principal<15000||g.cash<payment||profit/Math.max(1,careerDays(g)/30)<payment*1.2)reason='Collateral or monthly free cash flow is too low.';
+  else if(principal<15000||g.cash-outstanding(g)<payment||profit/Math.max(1,careerDays(g)/30)<payment*1.2)reason='Collateral or monthly free cash flow is too low.';
   return {principal,payment,months,reason};
 }
 export function shopQuote(g,k,v,n){
@@ -78,14 +80,16 @@ function nextBatch(sh){
   sh.batches=(sh.batches??Math.max(0,...sh.stock.map(o=>o.id)))+1;
   return sh.batches;
 }
-function placeLot(g,key,vendor,qty,standing=false){
+function placeLot(g,key,vendor,qty,standing=false,terms=false){
   const sh=g.shop;
   check(sh.open&&sh.stock.length<70,'Open a counter with free inventory space.');
   check(vendor!=='surplus'||roll(g,null,157)>=.16,'The surplus shelf is empty today.');
-  const {cost,charge,goods}=tradeQuote(g,key,vendor,qty);
+  check(!overdue(g,vendor),settlementMessage);
+  const {cost,charge,goods,credit}=tradeQuote(g,key,vendor,qty);
   const o={id:id(g),batch:nextBatch(sh),key,qty,cost,vendor,grade:VENDORS[vendor][3],
     due:g.day+VENDORS[vendor][2]+(g.difficulty==='realistic'?2:0),price:STOCK[key][2]};
-  cash(g,-charge,(standing?'Standing order ':'Trade stock ')+o.id+' • '+qty+' × '+STOCK[key][0]+' & freight');
+  if(terms)invoiceLot(g,o,credit);
+  else cash(g,-charge,(standing?'Standing order ':'Trade stock ')+o.id+' • '+qty+' × '+STOCK[key][0]+' & freight');
   debitCredit(g,vendor,goods);intake(g,qty);
   sh.stock.push(o);return o;
 }
@@ -93,13 +97,13 @@ function replenish(g){
   const sh=g.shop;
   if(!sh.open)return;
   for(const plan of sh.plans||[]){
-    // Count prepaid units in transit. A second order must wait for delivery.
+    // Count ordered units in transit, including purchases on terms. A second order must wait for delivery.
     const lots=sh.stock.filter(o=>o.key===plan.key);
     if(lots.some(o=>o.due>g.day)||sum(lots.map(o=>countedStock(g,o)))>plan.low)continue;
     const quote=tradeQuote(g,plan.key,plan.vendor,plan.qty).charge;
-    const hold=sh.arrears||g.staff.arrears?'Overdue bills':sh.stock.length>=70?'No stock space':
+    const hold=sh.arrears||g.staff.arrears||overdue(g,plan.vendor)?'Overdue bills':sh.stock.length>=70?'No stock space':
       plan.vendor==='surplus'&&roll(g,null,157)<.16?'Supplier out of stock':
-      quote>plan.limit?'Over spending limit':!g.infinite&&g.cash-quote<plan.reserve?'Protecting cash reserve':'';
+      quote>plan.limit?'Over spending limit':!g.infinite&&g.cash-quote-outstanding(g)<plan.reserve?'Protecting cash reserve':'';
     if(hold){
       if(hold!==plan.wait)log(g,STOCK[plan.key][0]+' reorder delayed • '+hold+'.',null,'shop');
       plan.wait=hold;continue;
@@ -250,6 +254,7 @@ export function pollinationPlan(g,h=hive(g)){
 export function business(g,a){
   const h=hive(g),k=a.key,sh=g.shop,staff=g.staff;
   switch(a.type){
+    case 'vendorBill':return billAction(g,a);
     case 'registry':return registry(g,a);
     case 'mail':return mailAction(g,a);
     case 'web':return website(g,a);
@@ -297,7 +302,9 @@ export function business(g,a){
     case 'openShop':check(!sh.open&&g.sideTrade,'Equipment retail is closed under the honey-only pledge or already open.');cash(g,-12000,'Equipment counter setup','asset');sh.open=true;return 'Counter open. Order stock or build frames before serving customers.';
     case 'supplies':{
       check(sh.open,'Open the counter first.');choice(k,STOCK);const vendor=choice(a.vendor,VENDORS),n=amount(a.qty,1,100);
-      const o=placeLot(g,k,vendor,n);
+      const deferred=choice(a.payment??'cash',['cash','terms'])==='terms';
+      const o=placeLot(g,k,vendor,n,false,deferred);
+      if(deferred)return 'Stock ordered on terms. The unpaid bill appears in the cash calendar.';
       return 'Supplier confirmed lot '+o.id+'. Available '+stamp(o.due)+'.';
     }
     case 'restock':{
@@ -352,7 +359,7 @@ export function business(g,a){
     case 'sellBusiness':{
       check(!g.agreements?.length,'Complete or cancel active supply agreements before selling.');
       check(!claims(g).length,'Resolve open customer claims first.');
-      const value=buyout(g);check(g.income>g.expenses&&g.reputation>=20&&value>0,'A buyer needs earnings, reputation and a positive valuation.');
+      const value=buyout(g);check(operatingAfterOrders(g)>0&&g.reputation>=20&&value>0,'A buyer needs earnings, reputation and a positive valuation.');
       closeSupport(g,true);award(g,'sale');g.exitValue=g.cash+value;g.retired=true;g.paused=true;
       return 'Sale agreed. Net proceeds including cash '+dollars(g.exitValue)+'. The closed books remain available.';
     }
@@ -401,6 +408,7 @@ export function tradeDay(g,w){
   retailDay(g);
   if(careerDays(g)%30===0)bill(g);
   if(g.loan&&g.day>=g.loan.next)repay(g);
+  if(outstanding(g))serviceBills(g);
   if(g.web?.until===g.day+30)message(g,'renewal@host.example','Fictional renewal due','Your store will stop accepting new orders in 30 game days unless renewed.');
   if(g.day===g.followup){scam(g);g.followup=-1}
   paperDay(g);

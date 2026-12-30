@@ -110,6 +110,10 @@ export function recordCard(g,key,r,label){
     add('Outside air',a+'°F');add('Wind',b+' mph');add('Humidity',c+'%');add('Daylight',d/10+' h');
   }else if(kind==='honey'){
     add('Extracted stock',number(a)+' oz');add('Jars on hand',number(b));add('Market jars sold to date',number(c));
+  }else if(kind==='bills'){
+    add('Available cash',dollars(a));add('Customers owe',dollars(b));add('Owed to suppliers',dollars(c));
+    add('Open invoices to pay',d);if(d)add('Days before the first bill',e);
+    item('A zero day count includes overdue bills. Check the calendar for payroll, property costs and other charges.');
   }else if(kind==='money'){
     add('Available cash',dollars(a));add('Sales to date',dollars(b));add('Expenses to date',dollars(c));add('Principal owed',dollars(d));
   }else if(kind==='brand'){

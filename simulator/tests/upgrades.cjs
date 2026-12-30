@@ -125,7 +125,11 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await p.locator('form[data-form=intro]').waitFor();
     const copy=await restore(a,'campaign-2');
     // Schema 16 adds only an explicit model and an empty forecast history to pre-weather saves.
-    const defaults={climate:'prairie',outlooks:[]};
+    // Schema 23 also starts an empty supplier account. No old purchase
+    // becomes a payable. Enumerate every field independently of the app.
+    const defaults={climate:'prairie',outlooks:[],vendorBook:{
+      stop:true,issued:0,total:0,paid:0,missed:0,revised:0,carry:[0,0,0,0],opening:0,rows:[]
+    }};
     assert.deepEqual(copy,{...defaults,...career.g,version:current,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
     const labCopy=await restore(b,lab);
     assert.deepEqual(labCopy,{...defaults,...original.g,version:current,clock:labCopy.clock});

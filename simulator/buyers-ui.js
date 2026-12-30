@@ -75,6 +75,7 @@ function invoices(g){
   const rows=g.wholesaleLog||[];
   const render=r=>fold('#'+r.id+' · '+buyers[r.key].name+' · '+dollars(r.gross),
     hint('Lot #'+r.lot+' · '+r.qty+' lb · '+r.score+' / 100')+hint(stamp(r.day,true)+(r.crew?' · Crew':''))+
+    (r.testLate?hint('Developer test. Payment delayed by 14 days.'):'')+
     linePrice('Lot cost',r.cost)+linePrice('Freight',r.freight)+linePrice('Margin',r.margin)+
     (r.payment?line('Paid',stamp(r.paid,true)+' · #'+r.payment):line('Payment due',stamp(r.due,true))));
   return box('Delivery receipts',hint('The ledger books sales when paid. Unpaid invoices count as assets. Margin excludes payroll and fixed overhead.')+

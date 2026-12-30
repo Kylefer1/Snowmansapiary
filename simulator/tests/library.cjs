@@ -177,7 +177,7 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       if(mobile)await language('es');
       const keys=await book.locator('#readerIndex button[data-topic]').evaluateAll(els=>els.map(e=>e.dataset.topic));
       const urls=new Set();
-      assert.equal(keys.length,26);
+      assert.equal(keys.length,27);
       for(const k of keys){
         await turn(k);await fit();await visibleArt();
         const first=await page.locator('.caseText').innerText();
@@ -192,13 +192,13 @@ run(async({newPage,enter,screen,begin,click,base})=>{
           await center('.caseExample');await shot('example-'+k);
         }
       }
-      assert.equal(urls.size,169);
+      assert.equal(urls.size,174);
       assert.ok(requests.every(url=>url.startsWith(base+'/')));
       await center('.caseSources');await shot('references');
       if(mobile)await language('en');
       await close();
       assert.deepEqual(await record(p),earned);
-      console.log(kind,'• 26 topics, 52 illustrated examples, 169 distinct source links, responsive guide and no off-site requests passed.');
+      console.log(kind,'• 27 topics, 54 illustrated examples, 174 distinct source links, responsive guide and no off-site requests passed.');
     }catch(e){
       await screen(p,kind+'-failed-library');
       // The standalone guide has no game toast. Never mask the failure

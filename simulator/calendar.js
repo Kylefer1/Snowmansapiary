@@ -1,3 +1,4 @@
+import {openBills,balanceOf,dueDay,policy,revised} from './supplier-bills.js?v=1-21';
 import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-21';
 import {buyers} from './buyers.js?v=1-21';
 import {DAY,EPOCH,MONTHS,WEEK,BLOOMS,SITES} from './data.js?v=1-21';
@@ -46,6 +47,14 @@ export function monthPlan(g,offset=0){
   for(const o of g.webOrders)add(o.until,'parcel-'+o.id,'Ship order '+o.id+' by today');
   for(const swarm of g.swarms)if(swarm.reachable&&!swarm.attempted)add(swarm.until,'cluster-'+swarm.id,'Last day to check cluster '+swarm.id);
   if(g.side)add(g.side.due,'side-'+g.side.id,'Neighbor’s repair ready to deliver');
+  for(const r of openBills(g)){
+    const when=dueDay(g,r);
+    if(!revised(r)){
+      add(when-policy.before,'terms-start-'+r.id,'Payment plan window opens • #'+r.id);
+      add(when+policy.after,'terms-end-'+r.id,'Last day to request a payment plan • #'+r.id);
+    }
+    add(Math.max(g.day,when),'payable-'+r.id,(when<=g.day?'Overdue supplier':'Supplier due')+' • #'+r.id+' • '+dollars(balanceOf(r)));
+  }
   if(g.loan)add(g.loan.next,'loan-'+g.loan.id,'Loan installment • '+dollars(g.loan.payment));
   if(g.web)add(g.web.until,'web-'+g.web.until,'Website renewal');
   if(g.mark?.due)add(g.mark.due,'mark-'+g.mark.id,'Review filing • '+g.mark.stage);

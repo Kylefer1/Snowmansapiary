@@ -1,0 +1,78 @@
+/* The default follows the device until the player chooses an appearance. */
+.modeToggle{white-space:nowrap;min-height:44px;min-width:44px}
+.modeToggle>span{display:inline-flex;align-items:center;gap:7px}
+.modeToggle i{font-style:normal}
+:root:not([data-theme=dark]) .whenDark,[data-theme=dark] .whenLight{display:none}
+@media(max-width:1080px){
+  .modeToggle{padding:9px;flex:0 0 44px}
+  .modeToggle i{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+}
+@media(max-width:660px){
+  .headLinks{align-items:stretch}
+  .mast .headLinks .modeToggle{min-height:44px;min-width:44px;flex:0 0 44px;padding:7px}
+  .headLinks>.headLink{line-height:1.26}
+  .guide .mast .headLinks{display:flex}
+}
+@media(max-width:375px){
+  .headLinks .headLink:not(.modeToggle) .ico{display:none}
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --ink:#f2f3df;--muted:#b3c9bf;--cream:#162e2c;--sand:#0b1b1b;--line:#38514b;
+  --forest:#e4f1da;--pine:#75c59d;--soft:#294740;--warn:#ffbe8d;--red:#ffbcaa;
+  --shadow:0 4px 19px #040e0d40,0 1px 3px #040b0944;
+  --deep:#0c201f;--emphasis:#ffcf75;--field:#112724;--glow:#97e1b8;
+}
+:where([data-theme=dark]) body{background:radial-gradient(ellipse at 45% 0%,#173630,transparent 67%),var(--sand)}
+:where([data-theme=dark]) header{background:var(--deep);color:var(--ink);border-bottom:1px solid #2a443c}
+:where([data-theme=dark]) a:not(.logo,.headLink){color:var(--glow);text-decoration-color:#61947b}
+:where([data-theme=dark]) :is(button,a,input,select,summary,canvas):focus-visible{outline-color:#ffd273}
+:where([data-theme=dark]) button:not(.headLink,.plain,.primary,.danger,.active,.quiet,.standTag,.visitor,.spot,.frames button,.orbit button,.tabs button,.navTabs button){
+  background:#233f39;color:var(--forest);border-color:#547265;
+}
+:where([data-theme=dark]) button:not(.headLink,.standTag,.spot,.plain,.orbit button,.tabs button,.navTabs button):hover{background:#315347;border-color:#76a38d;color:#fffdee}
+:where([data-theme=dark]) button.primary,:where([data-theme=dark]) button.active{background:#91d6ac;color:#102e24;border-color:#a4dcb8}
+:where([data-theme=dark]) button.primary:hover,:where([data-theme=dark]) button.active:hover{background:#b5edc7;color:#0d2d23}
+:where([data-theme=dark]) button.primary.big{background:#f2b744;color:#192b1e;border-color:#ffc866;box-shadow:0 3px #966524}
+:where([data-theme=dark]) button.primary.big:hover{background:#ffcb60;color:#102318}
+:where([data-theme=dark]) button.quiet{color:#cfdfd4;border-color:#527369}
+:where([data-theme=dark]) button.danger{background:#422924;border-color:#9e5a4d}
+:where([data-theme=dark]) :is(input:not([type=radio],[type=checkbox]),select){background:var(--field);color:var(--ink);border-color:#57766b}
+:where([data-theme=dark]) input::placeholder{color:#9ab4a8}
+:where([data-theme=dark]) input[type=checkbox]{accent-color:#8dd5af}
+:where([data-theme=dark]) .choices input+span,:where([data-theme=dark]) .offer{background:#112824;border-color:#4c675c}
+:where([data-theme=dark]) .choices input:checked+span,:where([data-theme=dark]) .offer.picked{color:#f5f8e8;background:#294e3f;border-color:#94dba9;box-shadow:inset 0 0 0 1px #94dba9}
+:where([data-theme=dark]) .choices input:focus-visible+span{outline-color:#ffd273}
+:where([data-theme=dark]) :is(.startPane,.page)>p:not(.kicker){color:#cfe0d2}
+:where([data-theme=dark]) :is(.kicker,.credit,.wallet,.notes li small,.sketch figcaption){color:#9cdbb5}
+:where([data-theme=dark]) :is(.debit,.warn,.hint.warning){color:#ffbe8d}
+:where([data-theme=dark]) .tag:not(.beta){background:#2d5044;color:#bbf1ca}
+:where([data-theme=dark]) .tag.gold,:where([data-theme=dark]) .marketBanner .tag{background:#584327;color:#ffe195}
+:where([data-theme=dark]) .tag.warn,:where([data-theme=dark]) .hint.warning{background:#4e3026;color:#ffc398}
+:where([data-theme=dark]) .intro{border-color:var(--line);box-shadow:0 18px 48px #0512106b}
+:where([data-theme=dark]) .landscape{background:#163533}
+:where([data-theme=dark]) .intro .preview:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(129deg,#0a242ad4 0%,#0f282b66 34%,transparent 57%);z-index:0}
+:where([data-theme=dark]) .sceneTitle{color:#fff8df;filter:drop-shadow(0 2px 5px #0624249e)}
+:where([data-theme=dark]) .sceneTitle h1 span{color:#ffbd51}
+:where([data-theme=dark]) .sceneTitle small{color:#cfe8d4}
+:where([data-theme=dark]) :is(.sceneLabel,.skyLabel,.previewNote,.standTag){background:#0a2320e8;color:#fff6da;border:1px solid #fff4c638}
+:where([data-theme=dark]) .standTag.selected{background:#f6c963;color:#122b23;border-color:#ffedab}
+:where([data-theme=dark]) :is(.mentor,.marketBanner,.returnNote,#viewNote){background:#393423;border-color:#75643d;color:#f4ead3}
+:where([data-theme=dark]) .mentor strong,:where([data-theme=dark]) .forecast .ico{color:var(--emphasis)}
+:where([data-theme=dark]) :is(.stats>div,.workspace>.card,.sitePreview,.tint){background:#1e3934}
+:where([data-theme=dark]) .tabs button.active{color:#0e2921;background:#95dab3}
+:where([data-theme=dark]) .tabs button:hover:not(.active){background:#2b4a43}
+:where([data-theme=dark]) details summary::marker{color:var(--glow)}
+:where([data-theme=dark]) :is(footer,.guide>p){color:var(--muted)}
+:where([data-theme=dark]) .skip{background:var(--cream)}
+:where([data-theme=dark]) #toast{background:#244c40;color:#f7f4dd;border:1px solid #73a392}
+:where([data-theme=dark]) #toast.warning{background:#713b27;border-color:#bd876e}
+:where([data-theme=dark]) #alerts>div{background:#4f3921;color:#ffe5b5}
+:where([data-theme=dark]) .stage{background:radial-gradient(ellipse at 46% 42%,#46584a,#203b36 63%,#132c28)}
+:where([data-theme=dark]) :is(.modelStatus,.ruler){color:#fff4d0}
+:where([data-theme=dark]) .frames button{background:#533e27;border-color:#986c38;color:#ffe0a1}
+:where([data-theme=dark]) .frames button.active{background:#f2b649;color:#302817;border-color:#ffd883}
+:where([data-theme=dark]) .visitor{background:#493a27;color:var(--emphasis);border-color:#916935}
+
+[data-theme=dark] .monthGrid button.dayCell.selling:not(:hover){background:#4a3b21;border-color:#967640;color:#ffdf96}
+[data-theme=dark] .monthGrid button.dayCell.chosen{box-shadow:inset 0 0 0 2px #9adeb7;border-color:#9adeb7}

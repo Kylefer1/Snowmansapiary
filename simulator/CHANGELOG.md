@@ -1,0 +1,18 @@
+# Changelog
+
+## December 30, 2026 • Public beta 1
+
+- Added a standalone Games entry, a Kansas backyard, four offers from a retiring beekeeper, independent time and difficulty choices, an optional self-funded pledge and a seasonal calendar.
+- Added daily worker and drone cohorts, queen succession and breeder lines, bloom and weather changes, winter preparations, swarming, splits, colony conflict, mistakes, losses, recovery and a per-hive journal.
+- Integrated the site's existing hive art with a separate simulator controller. Added selective frame and face evidence, a second deep, mixed super protection, enlarged specimens, original jumping spider and fly, and illustrated fallback.
+- Added physical site and stand tradeoffs, eight- and ten-frame supply choices, cleaning, maintenance, monitoring, simulated sampling, management windows and uncertain used-comb reviews.
+- Added a ledger, club extraction, packaging, jar sizes, saved stamp drawings, printing costs, market receipts, a staffed equipment counter, loan schedules, property, crew routes and sale of an enterprise. Simulated filings, notices, order fulfillment and websites stay local.
+- Added a phone layout, dark and light display with device matching, keyboard camera controls, optional effects and reduced motion.
+- Added a separate Developer Options beta save, eight reproducible scenarios, resource and event controls, snapshot recovery, conflict protection, validated exports and beta schema migration.
+- Added [test coverage and results](tests/RESULTS.md), [model documentation](DATA.md), [sources and design assumptions](SOURCES.md) and a [field guide](field-guide.html). Existing game storage, educational pages and shared hive code are unchanged by this release.
+
+### Scope of this beta
+
+One fictional regional profile, four property types and designated stand positions. Bees and brood use cohorts with representative close-ups. Supplier grades and frame sets abstract construction tolerances. The game has a limited number of management choices, tasks, contract types, artwork tools and business processes. There is no physical device integration, medical simulation, real registry, real transaction or multiplayer. A separate export is the portable backup.
+
+Future additions can use the existing action and save boundaries. Useful extensions include more regions, a larger set of individual workshop components, richer seasonal labor assignments, comparative colony charts and additional accessible camera controls. Keep care and treatment decisions illustrative and safe.

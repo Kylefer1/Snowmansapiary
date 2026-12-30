@@ -1,0 +1,442 @@
+import {PROFILES,SITES,STOCK,VENDORS,PARTS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js';
+import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,active,clamp,marketIn} from './core.js';
+import {fresh,scenario,sandbox,nextEnterprise} from './engine.js';
+import {runAction} from './runner.js';
+import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js';
+import {inspect} from './inspect.js';
+import {paintYard} from './yard.js';
+import {plan,travel} from './operations.js';
+import {buyout,shopQuote} from './business.js';
+import {equipmentCost} from './apiary.js';
+import {showProof,bindStudio} from './labels.js';
+import {packCost,cashPackCost,marketCost,forecastDemand,extractCost} from './honey.js';
+import {esc,icon,tag,nav,button as b,row} from './ui.js';
+import {startView,apiary} from './yard-ui.js';
+import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js';
+import {developer,saves,pretty} from './settings-ui.js';
+
+const $=s=>document.querySelector(s);
+const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
+let g=fresh(),rev=0,slot='campaign-1',lastCampaign=slot,vault=null,channel=null,locked=false,blocked=false,recoverable=false,loading=true;
+let animEnd=null,observer=null,toastEnd=0,automatic=0,audio=null,drone=null,ambientGain=null;
+const tabs={yard:'Apiary',work:'Workshop',honey:'Honey house',market:'Market',office:'Business',journal:'Journal'};
+const pages={yard:apiary,work:workshop,honey:honeyHouse,market:marketView,office,journal,save:saves,developer};
+const u={page:'yard',section:'home',intro:0,name:g.name,offer:'field',plot:1,stand:'blocks',refit:false,difficulty:g.difficulty,seed:g.seed,mode:'season',strict:false,sideTrade:true,size:16,vault:false,slot,meta:{}};
+function tell(text,warning=false){
+  if(!text)return;
+  clearTimeout(toastEnd);toast.className=warning?'on warning':'on';toast.textContent=text;
+  toastEnd=setTimeout(()=>toast.className='',warning?8500:5100);
+}
+function caution(text,conflict=false){
+  alerts.innerHTML=`<div>${esc(text)} ${conflict?b('load','Load latest',slot):''} ${b('export','Export current',slot)}</div>`;
+}
+function confirmChoice(title,details,action='Continue'){
+  halt();
+  if(dialog.open)return Promise.resolve(false);
+  dialog.innerHTML=`<h2 id="question">${esc(title)}</h2><p>${esc(details)}</p><div class="actions"><button type="button" value="no">Cancel</button><button type="button" value="yes" class="primary">${esc(action)}</button></div>`;
+  return new Promise(resolve=>{
+    const close=()=>{dialog.removeEventListener('close',close);resolve(dialog.returnValue==='yes')};
+    dialog.returnValue='no';dialog.addEventListener('close',close);
+    dialog.onclick=e=>{const button=e.target.closest('button');if(button)dialog.close(button.value)};dialog.showModal();
+  });
+}
+function initAudio(){
+  if(!window.AudioContext)return;
+  try{
+    audio??=new AudioContext();
+    if(audio.state==='suspended')audio.resume().catch(()=>{});
+    if(!drone){
+      drone=audio.createOscillator();ambientGain=audio.createGain();ambientGain.gain.value=0;
+      drone.type='triangle';drone.frequency.value=171;drone.connect(ambientGain).connect(audio.destination);drone.start();
+    }
+    ambience();
+  }catch{}
+}
+function ambience(){
+  if(!ambientGain)return;
+  const audible=g.settings.ambient&&!document.hidden&&g.started&&!g.paused&&u.page==='yard'&&sky(g).flight>0;
+  ambientGain.gain.setTargetAtTime(audible?.008:0,audio.currentTime,.14);
+  drone.frequency.setTargetAtTime(155+Math.min(34,g.hives.length*3),audio.currentTime,.5);
+}
+function buzz(level){
+  if(!g.settings.sound||!audio)return;
+  const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(153,t);osc.frequency.linearRampToValueAtTime(180+level*70,t+.24);osc.frequency.linearRampToValueAtTime(145,t+.86);
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.016*level,t+.12);gain.gain.exponentialRampToValueAtTime(.0001,t+.98);
+  osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+1);
+}
+function header(){
+  const link=(key,text)=>nav(key,icon(key)+`<span>${text}</span>`,u.page===key?'headLink current':'headLink');
+  const accessible=g.started||u.page!=='yard';
+  head.innerHTML=`<div class="mast"><a class="logo" href="../games.html" aria-label="Back to Snowman's Apiary Games"><img alt="" src="../apiary-mark.svg" width="40" height="43"><div><small>Snowman’s Apiary</small><strong>Beekeeping Simulator</strong></div></a>
+    ${tag('Beta','beta')}<div class="headLinks"><button type="button" class="headLink modeToggle" data-theme-toggle title="Switch display theme"><span class="whenLight">${icon('moon')}<i>Dark mode</i></span><span class="whenDark">${icon('sun')}<i>Light mode</i></span></button>${link('developer','Developer Options')}${link('save','Saves & settings')}<a class="headLink games" href="../games.html">${icon('back')}Games</a></div></div>
+    ${g.lab?`<div class="labBar">${icon('developer')} Developer test save • ${g.infinite?'Infinite money':'Separate from campaign'} ${b('campaign','Return to campaign','','plain')}</div>`:''}
+    ${accessible?`<nav class="bar" aria-label="Game sections"><div class="navTabs">${Object.entries(tabs).filter(([k])=>g.started||k==='yard').map(([k,v])=>nav(k,icon(k)+esc(g.started?v:'Back to setup'),u.page===k?'on':'')).join('')}</div>
+    <div class="cashStrip"><strong>${icon('cash')}${dollars(g.cash)}</strong><span>${icon('clock',16)} ${g.hours} h left</span></div></nav>`:''}`;
+}
+function timebar(){
+  const clock=g.mode==='season';
+  return `<div class="timebar"><div class="when">${icon('calendar',21)} <div><strong>${stamp(g.day,true)}</strong><small>${season(g.day)} • ${clock?'Season mode':'Real time'} • ${profile(g).title}${g.custom.risk?' (custom)':''}</small></div></div>
+    <div class="timeActions">${g.retired?tag('Career closed','warn'):g.paused?b('pause',icon('play')+' End vacation','','primary'):
+      (clock?row(b('advance','+1 day',1),b('advance','+7 days',7),b('advance','+28 days',28),b('run',automatic?icon('pause')+' Stop':icon('play')+' Run','','primary')):tag('1 day per 24 h'))+
+      b('pause',icon('pause')+'<span>Vacation</span>','','quiet','aria-label="Vacation pause"')}</div></div>`;
+}
+function returnNote(){
+  const r=g.returnNote;
+  if(!r||u.page!=='yard')return '';
+  return `<aside class="returnNote card" aria-label="While away">
+    <p class="kicker">Welcome back • ${stamp(r.from)} to ${stamp(r.day)}</p>
+    <p>${esc(r.summary)}</p>
+    ${r.news.length?'<ul>'+r.news.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':''}
+    <p><strong>${esc(r.suggestion)}</strong></p>
+    ${row(b('readReturn','Back to the yard','','primary'),nav('journal','View journal'))}</aside>`;
+}
+function mountLandscape(){
+  const canvas=$('#yard');if(!canvas)return;
+  const box=$('#stands');
+  function render(){
+    animEnd?.();
+    const visible=!g.started&&u.intro?{...g,day:u.firstDay||0,stand:u.stand,offer:u.offer}:g;
+    animEnd=paintYard(canvas,visible,marks=>{
+      box.innerHTML=marks.map(({h,x,y,label})=>{
+        if(!g.started&&u.intro!==2)return '';
+        return b(g.started?'select':'plot',esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
+      }).join('');
+    },u.plot);
+  }
+  render();
+  let width=canvas.clientWidth,height=canvas.clientHeight;
+  observer=new ResizeObserver(()=>{
+    if(width!==canvas.clientWidth||height!==canvas.clientHeight){width=canvas.clientWidth;height=canvas.clientHeight;render()}
+  });observer.observe(canvas);
+}
+// Switching colors leaves unsaved forms, focus, and the running clock alone.
+document.addEventListener('simulator-theme',()=>{
+  if($('#yard')){animEnd?.();observer?.disconnect();mountLandscape()}
+});
+function repaint(reset=false){
+  const previous=reset?[]:[...document.querySelectorAll('main details[open]')].map(x=>x.querySelector('summary')?.textContent);
+  const focused=document.activeElement?.dataset;
+  const scroll=document.querySelector('.navTabs')?.scrollLeft||0;
+  const subScroll=document.querySelector('.tabs')?.scrollLeft||0;
+  animEnd?.();observer?.disconnect();animEnd=null;observer=null;
+  u.slot=slot;header();
+  const intro=!g.started&&u.page==='yard';
+  main.innerHTML=(g.started?timebar()+returnNote():'')+(intro?startView(g,u):pages[u.page](g,u));
+  if(!reset){
+    document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
+    if(focused?.action)Array.from(document.querySelectorAll('button[data-action]')).find(x=>x.dataset.action===focused.action&&x.dataset.key===focused.key&&x.dataset.id===focused.id)?.focus({preventScroll:true});
+  }else window.scrollTo({top:0,behavior:'instant'});
+  if($('.navTabs'))$('.navTabs').scrollLeft=scroll;
+  if($('.tabs'))$('.tabs').scrollLeft=subScroll;
+  foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
+  mountLandscape();ambience();
+}
+function halt(){
+  clearInterval(automatic);automatic=0;
+}
+function meta(row){return row?{name:row.name,day:row.day,rev:row.rev}:null}
+async function getMeta(){
+  if(!vault)return;
+  for(const k of SLOTS)u.meta[k]=meta(await vault.get(k));
+}
+async function storeGame(game,backup=false,target=slot,expected=rev){
+  check(!blocked||target!==slot||(recoverable&&backup==='recovery'),'Load the latest save first.');
+  if(vault){
+    const revision=await vault.commit(target,game,expected,backup);
+    rev=revision;channel?.postMessage({slot:target,rev});u.meta[target]={name:game.name,day:game.day,rev};
+  }else{
+    check(target===slot,'Export your game first. Browser storage is unavailable for switching slots.');
+    encode(game);rev++;
+  }
+  g=game;slot=target;u.slot=slot;
+  if(vault){blocked=recoverable=false;alerts.innerHTML=''}
+  if(!g.lab)lastCampaign=slot;
+  try{if(vault){localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}}catch{}
+}
+function handleError(e){
+  halt();
+  if(e instanceof Conflict){blocked=true;recoverable=false;caution(e.message,true)}
+  else if(e?.name==='QuotaExceededError'||e?.name==='InvalidStateError')caution('Device storage could not save the change. Your old save remains. Export before continuing.');
+  else tell(e.message||'Action unavailable.',true);
+}
+async function catchUp(){
+  if(!g.started||g.retired||g.mode!=='calendar'||g.paused||Date.now()-g.clock<DAY||blocked)return;
+  const {game:next,result:summary}=await runAction(g,null);
+  if(summary){await storeGame(next,true);tell(summary);u.section='home'}
+}
+async function loadSlot(target,go=true){
+  check(SLOTS.includes(target),'Unknown slot.');
+  check(vault,'Browser storage is unavailable. Export the current game before changing slots.');
+  halt();
+  const record=vault?await vault.read(target):null;
+  if(!record&&target==='developer'){u.page='developer';repaint(true);return}
+  slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
+  if(!g.lab)lastCampaign=slot;
+  try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
+  Object.assign(u,{slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,align:false,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
+  await catchUp();repaint(true);
+}
+async function action(a,backup=false){
+  check(!locked,'Saving your previous action.');locked=true;
+  try{
+    const {game,result}=await runAction(g,a);
+    if(game.day!==g.day){u.pickedDay=null;u.offset=0}
+    await storeGame(game,backup||a.type==='developer');
+    if(['start','newCareer','select','location','split','catch','nuc','retireBox'].includes(a.type)){
+      u.page='yard';u.section='home';
+    }
+    if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
+    if(a.type==='advance'&&(game.swarms.length||game.log[0]?.kind==='loss'))halt();
+    if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home'}
+    repaint(a.type==='newCareer');if(!automatic||a.type!=='advance')tell(result);return true;
+  }finally{locked=false}
+}
+async function visit(){
+  halt();const h=hive(g);check(h&&!h.dead,'Select a living hive.');
+  check(!g.retired&&g.hours>=2,'Keep two work hours for an inspection.');
+  check(g.day>=g.restUntil||(g.staff.count>0&&!g.staff.arrears)||g.helpUntil>=g.day,'Use a helper or take a confidence break.');
+  const place=SITES[h.site];
+  if(place.miles&&g.routes[h.site]!==g.day){
+    const cost=Math.round(place.miles*(g.gear.truck?39:85));check(g.cash>=cost||g.infinite,'Insufficient travel money.');
+    check(g.hours>=2+(place.miles>20?2:1),'Allow enough time for travel and inspection.');
+    if(!await confirmChoice('Travel to '+place.name+'?',dollars(cost)+' for today’s round trip if the hive is opened.','Visit'))return;
+  }
+  return inspect(g,async a=>{try{return await action(a)}catch(e){handleError(e);throw e}},buzz);
+}
+function download(raw,key){
+  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='beekeeping-'+key+'-'+new Date().toISOString().slice(0,10)+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function launchLab(next,question){
+  halt();
+  check(vault,'A separate saved slot requires browser storage.');
+  const expected=u.meta.developer?.rev||0;
+  if(expected&&!await confirmChoice(question,'This replaces the developer slot only. A local recovery copy will be kept.','Replace test copy'))return;
+  await storeGame(next,true,'developer',expected);
+  u.page='developer';u.section='home';repaint(true);tell('Developer save active. Campaign unchanged.');
+}
+async function restore(key){
+  check(vault,'No local vault available.');
+  const r=await vault.read(slot+':'+key);check(r,'No snapshot available yet.');
+  if(!await confirmChoice('Restore '+pretty(slot)+'?',r.game.name+' • '+stamp(r.game.day,true)+'. The existing save is kept for recovery.','Restore'))return;
+  r.game.clock=Math.max(Date.now(),r.game.clock);
+  await storeGame(r.game,recoverable?'recovery':false);u.page='save';repaint();tell('Snapshot restored.');
+}
+async function jump(page,section='home'){
+  halt();
+  if(page==='save'||page==='developer')await getMeta();
+  u.page=page;u.section=section;repaint(true);
+}
+async function clicked(el){
+  if(loading||locked||dialog.open)return;
+  const {action:k,key,id,value}=el.dataset;
+  if(k!=='run')halt();
+  if(g.settings.sound||g.settings.ambient)initAudio();
+  if(k==='nav')return jump(key);
+  if(k==='section'){
+    u.section=key;repaint();
+    if(innerWidth<860&&u.page==='yard')$('.workspace')?.scrollIntoView({block:'start'});
+    return;
+  }
+  if(k==='introBack'){u.intro=+key;repaint(true);return}
+  if(!g.started&&(k==='offer'||k==='stand')){u[k]=key;repaint();return}
+  if(k==='toPlot'){u.intro=2;repaint(true);return}
+  if(k==='plot')return;
+  if(k==='inspect')return visit();
+  if(k==='month'){u.offset=clamp((u.offset||0)+Number(key),0,11);u.pickedDay=null;repaint();return}
+  if(k==='pickDay'){u.pickedDay=Number(key);repaint();return}
+  if(k==='untilDay'){
+    const days=Number(key)-g.day;
+    check(days>0&&days<=31&&g.mode==='season'&&!g.paused,'Pick a date in the next 31 game days.');
+    if(!await confirmChoice('Play through '+stamp(Number(key),true)+'?','Daily colony events, scheduled payments and any delegated work will run. An urgent swarm or loss can stop time early.','Advance'))return;
+    return action({type:'advance',days},true);
+  }
+  if(k==='advance')return action({type:k,days:+key});
+  if(k==='run'){
+    if(automatic){halt();repaint();return}
+    check(!g.paused&&g.mode==='season','Resume Season mode first.');
+    automatic=setInterval(async()=>{
+      if(locked||document.hidden||dialog.open||$('#inspect').open){halt();repaint();return}
+      try{
+        const day=g.day;
+        await action({type:'advance',days:1});
+        if(g.day===day||!marketIn(g.day)||g.swarms.length||g.log.some(x=>x.day===g.day&&['loss','warning'].includes(x.kind))){halt();repaint();tell('Time stopped for a market or care window.')}
+      }catch(e){handleError(e)}
+    },({slow:2100,regular:1150,fast:430})[g.settings.speed]||1150);repaint();return;
+  }
+  if(k==='load')return loadSlot(key);
+  if(k==='backup'){check(!blocked,'Load a valid game before backing up.');check(vault&&rev,'Start a local save first.');await vault.backup(slot,rev);tell('Recovery snapshot saved.');return}
+  if(k==='export'){
+    const target=key||slot;
+    const raw=target===slot&&!recoverable?encode(g):(await vault?.get(target))?.raw;check(raw,'The save is empty.');return download(raw,target);
+  }
+  if(k==='restore')return restore(key);
+  if(k==='import'){$('#import').click();return}
+  if(k==='restart'){
+    check(vault,'Export first. Local storage unavailable.');
+    if(!await confirmChoice('Start over in '+pretty(key)+'?','A backup of the current slot will be kept. You can also use an empty slot instead.','Back up & restart'))return;
+    await storeGame(fresh(),true,key,u.meta[key]?.rev||0);return loadSlot(key);
+  }
+  if(k==='enterprise'){
+    const target=SLOTS.slice(0,3).find(x=>!u.meta[x]);check(target,'Choose an empty campaign slot for the new business.');
+    await storeGame(nextEnterprise(g),false,target,0);return loadSlot(target);
+  }
+  if(k==='fork')return launchLab(sandbox(g),'Replace the previous developer save?');
+  if(k==='scenario')return launchLab(scenario(key),'Load the '+key+' scenario?');
+  if(k==='campaign'){await loadSlot(lastCampaign);return}
+  if(k==='resetLab')return launchLab(scenario('spring'),'Reset the test save?');
+  if(k==='season'){
+    const now=date(g.day),year=now.getUTCFullYear()+(now.getUTCMonth()+1>Number(key)?1:0);
+    let day=(Date.UTC(year,+key-1,15)-EPOCH)/DAY;if(day<0)day=(Date.UTC(year+1,+key-1,15)-EPOCH)/DAY;
+    return action({type:'developer',key:'date',value:day});
+  }
+  const confirm={
+    resell:['Sell equipment?',GEAR[key]?.[0]+' will be removed from the workshop.'],
+    sellBusiness:['Accept buyout?',dollars(buyout(g))+' plus cash. Your current business will close.'],
+    retire:['Retire this career?','The journal stays available. Continuing requires another save.'],
+    sellLand:['Close property?','The site will be released at its current used value, less arrears.'],
+    land:['Acquire site?',SITES[key]?.name+' • '+dollars(SITES[key]?.price||0)+' now, plus '+dollars(SITES[key]?.upkeep||0)+' every 30 days.'],
+    retireBox:['Clear this equipment?','The colony will be archived and the stand freed.'],
+    stand:['Move to '+STANDS[key]?.name+'?',dollars(STANDS[key]?.cents||0)+' for the new foundation. The old base and any fitted barriers will be retired.'],
+    requeen:['Introduce a new queen?',(QUEENS[key]?.[0]||'')+' • '+dollars(QUEENS[key]?.[1]||0)+'. This replaces the current queen or developing successor. Acceptance can fail.'],
+    sellQueen:['Sell the laying queen?','The selected colony loses its queen and six workers. Its own successor may fail. Allow $6 for delivery, with $44 paid by the buyer.'],
+    putAway:['Store the extra box?','This takes two work hours. The box stays in your spare inventory.'],
+    split:['Split this colony?','This transfers workers, brood and stores. The successor queen can fail.'],
+    bees:['Sell a starter?','Workers, brood and food leave the donor permanently.'],
+    loan:['Apply for secured credit?','If eligible, the loan funds immediately and repayments begin in 30 days.'],
+    discard:['Discard bulk inventory?','All unbottled honey in storage will be removed.'],
+    mail:key==='pay'?['Pay an unverified demand?','This one-time charge uses game money. It may be fraudulent. Check the registry first.']:null,
+    registry:key==='abandon'?['Abandon this filing?','Your application fee will not be refunded.']:null,
+    care:key==='expansion'?['Add a second deep for $36.50?','Extra space can help with congestion. A weak colony has more comb to protect. Allow two hours and a 34 lb increase in stand load.']:key==='queen'?['Introduce a new queen?','The current queen or developing successor is replaced for $42.']:null
+  }[k];
+  if(confirm&&!await confirmChoice(...confirm))return;
+  const extra=['select','catch','fulfill'].includes(k)?{id:+key}:id?{id:+id}:{};
+  return action({type:k,key,value,...extra},!!confirm);
+}
+function data(form){
+  const a=Object.fromEntries(new FormData(form));for(const input of form.querySelectorAll('input[type=checkbox]'))a[input.name]=input.checked;
+  return a;
+}
+async function submitted(form){
+  halt();const key=form.dataset.form;
+  const a={...data(form),type:key};
+  if(key==='intro'){
+    Object.assign(u,{name:a.name,difficulty:a.difficulty,seed:+a.seed,mode:a.mode,align:a.align,firstDay:a.mode==='calendar'&&a.align?localSeasonDay():0,strict:a.strict,sideTrade:a.sideTrade,intro:1});repaint(true);return;
+  }
+  if(key==='purchase')return action({type:'newCareer',key:u.offer,stand:u.stand,plot:u.plot,difficulty:u.difficulty,name:u.name,seed:u.seed,mode:u.mode,align:u.align,strict:u.strict,sideTrade:u.sideTrade,refit:u.refit});
+  if(key==='warp')return action({type:'developer',key:'date',value:(Date.parse(a.date+'T00:00:00Z')-EPOCH)/DAY});
+  if(key==='developer'){
+    if(a.money!==undefined)a.value=Math.round(a.money*100);
+    if(a.key==='colony'){a.mites=Math.round(a.mites*10);a.viral=Math.round(a.viral*10)}
+    if(a.key==='scale'&&!await confirmChoice('Add ranch colonies?',a.value+' simulated colonies will be added to the test copy.','Add colonies'))return;
+  }
+  if(a.price!==undefined)a.price=Math.round(Number(a.price)*100);
+  if(a.size)u.size=+a.size;
+  let charge=null;
+  if(key==='restock'){
+    a.limit=Math.round(a.limit*100);a.reserve=Math.round(a.reserve*100);
+    const estimate=shopQuote(g,a.key,a.vendor,+a.qty)*a.qty+500;
+    const note=STOCK[a.key][0]+' • '+a.qty+' units when '+a.low+' or fewer remain. Today’s quote is '+dollars(estimate)+' including freight. Each order can spend up to '+dollars(a.limit)+' and must leave '+dollars(a.reserve)+' in cash. Daily checks continue in real time until canceled.';
+    if(!await confirmChoice('Enable simulated reorders?',note,'Enable'))return;
+  }
+  if(key==='route'){
+    const q=plan(g,a.key,a.qty);
+    check(q.stops.length,'No eligible stops or free crew hours. Check the weather, monitoring records and assignment.');
+    if(!await confirmChoice('Send the crew?',q.stops.length+' visits • '+q.hrs+' crew hours • '+dollars(q.fee)+' including travel.'+(q.crop?' Expected extraction '+q.crop+' lb.':''),'Dispatch'))return;
+  }
+  if(key==='installLot')charge=24700*a.qty+travel(g,g.location).cost;
+  if(key==='orderPart')charge=equipmentCost(a.key,a.vendor,+a.qty);
+  if(key==='supplies')charge=shopQuote(g,a.key,a.vendor,+a.qty)*a.qty+500;
+  if(key==='harvest')charge=extractCost(g,+a.qty*16)+travel(g,g.location).cost;
+  if(key==='jars')charge=cashPackCost(+a.size,a.key)*a.qty;
+  if(key==='move')charge=800+SITES[a.key].miles*(g.gear.truck?35:85);
+  if(key==='build')charge=Math.round(PARTS[a.key][1]*.56);
+  if(key==='registry'&&a.key==='file')charge=35000;
+  if(charge!==null){
+    const note=key==='harvest'?' • '+a.qty+' lb from '+hive(g)?.name+(travel(g,g.location).cost?' including travel':''):key==='jars'?' • '+a.qty+' packaging sets':key==='supplies'?' • '+a.qty+' units with freight':'';
+    if(!await confirmChoice('Confirm '+dollars(charge)+'?',pretty(slot)+note+'. Only simulated funds will be used.','Confirm'))return;
+  }
+  return action(a);
+}
+async function uploaded(file){
+  if(!file)return;check(vault,'Enable browser storage to import a slot.');
+  check(file.size<=MAX_FILE,'That file is too large.');
+  const next=decode(await file.text());
+  const target=next.lab?'developer':slot==='developer'?lastCampaign:slot;
+  const expected=target===slot?rev:(u.meta[target]?.rev||0);
+  if(!await confirmChoice('Import into '+pretty(target)+'?',next.name+' • '+stamp(next.day,true)+'. Replaces only this slot and keeps a local backup.','Import'))return;
+  next.clock=Math.max(next.clock,Date.now());
+  await storeGame(next,recoverable&&target===slot?'recovery':true,target,expected);await loadSlot(target);tell('Validated import complete.');
+}
+function updateInput(e){
+  const form=e.target.form;if(!form)return;
+  const a=data(form),k=form.dataset.form;
+  if(k==='intro'){
+    $('#profile').textContent=PROFILES[a.difficulty].detail;
+    $('#anchorSeason').hidden=a.mode!=='calendar';
+  }
+  if(k==='brand'||k==='jars'){
+    if(k==='brand'&&a.art==='Custom')form.querySelector('details').open=true;
+    showProof($('[data-form=brand]'));
+  }
+  if(k==='market')$('#demand').textContent=forecastDemand(g,+a.size,Math.round(+a.price*100));
+  if(k==='jars')$('#packQuote').textContent=dollars(packCost(+a.size,a.key));
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button[data-action]');if(!el||el.closest('dialog'))return;
+  clicked(el).catch(handleError);
+});
+bindStudio(main);
+main.addEventListener('submit',e=>{e.preventDefault();if(!locked)submitted(e.target).catch(handleError)});
+main.addEventListener('input',updateInput);
+main.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.name==='plot'){u.plot=+el.value;repaint()}
+  if(el.name==='refit'){u.refit=el.checked;repaint()}
+  if(el.name==='jumpHive'||el.name==='location'){
+    const section=u.section,page=u.page;
+    action(el.name==='jumpHive'?{type:'select',id:+el.value}:{type:'location',key:el.value}).then(()=>{
+      if(page!=='yard'){u.page=page;u.section=section;repaint()}else if(section!=='map'){u.section=section;repaint()}
+    }).catch(handleError);
+  }
+});
+$('#import').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';uploaded(f).catch(handleError)});
+async function tick(){
+  if(locked||loading||document.hidden||dialog.open||$('#inspect').open||blocked||g.mode!=='calendar'||g.paused||!g.started||Date.now()-g.clock<DAY)return;
+  locked=true;try{await catchUp();repaint()}catch(e){handleError(e)}finally{locked=false}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&automatic){halt();repaint()}else tick();ambience()});
+setInterval(tick,60000);
+async function init(){
+  try{
+    vault=await Vault.open();u.vault=true;await getMeta();
+    if('BroadcastChannel' in window){
+      channel=new BroadcastChannel(DB);
+      channel.onmessage=e=>{
+        if(e.data.slot===slot&&e.data.rev>rev&&!locked){
+          halt();blocked=true;recoverable=false;caution('This slot changed in another tab. Reload to continue.',true);
+        }
+      };
+    }
+  }catch{
+    vault=null;u.vault=false;caution('Private or restricted storage. Play in memory and export a copy before closing the tab.');
+  }
+  let target=slot;
+  try{
+    const selected=localStorage.getItem(DB+'.active'),previous=localStorage.getItem(DB+'.campaign');
+    if(SLOTS.includes(selected))target=selected;
+    if(SLOTS.slice(0,3).includes(previous))lastCampaign=previous;
+  }catch{}
+  try{
+    if(vault&&u.meta[target])await loadSlot(target,false);
+    else repaint(true);
+  }catch(e){
+    slot=target;rev=u.meta[slot]?.rev||0;blocked=recoverable=true;u.page='save';
+    caution('That save could not be opened. Nothing was overwritten. Open another slot or restore a snapshot. '+e.message);
+    repaint();
+  }
+  loading=false;
+}
+init();

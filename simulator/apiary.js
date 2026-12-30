@@ -1,0 +1,352 @@
+import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js';
+import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active} from './core.js';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js';
+
+export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
+export const available=(g,k)=>Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!g.hives.some(h=>h.site===k&&h.plot===i));
+export function addHive(g,h){
+  g.hives.push(h);g.selected=h.id;g.location=h.site;
+  const n=active(g).length;
+  if(n>=2)award(g,'pair');if(n>=50)award(g,'commercial');
+  log(g,h.name+' settled on stand '+(h.plot+1)+'. Watch the entrance before disturbing the nest.',h);
+}
+export function attend(g,h){
+  check(h&&!h.dead,'Select a living colony first.');
+  check(g.day>=g.restUntil||(g.staff.count&&!g.staff.arrears)||g.helpUntil>=g.day,'Take a confidence break, hire help, or work on the business today.');
+  const p=SITES[h.site];
+  if(p.miles&&g.routes[h.site]!==g.day){
+    const fee=Math.round(p.miles*(g.gear.truck?39:85));cash(g,-fee,'Round trip to '+p.name);
+    hours(g,p.miles>20?2:1);g.routes[h.site]=g.day;
+  }
+}
+export function equipmentCost(k,vendor,qty){
+  return Math.round(PARTS[k][1]*VENDORS[vendor][1])*qty+350;
+}
+export function receive(g,o){
+  const v=VENDORS[o.vendor];
+  for(let i=0;i<o.qty;i++){
+    const condition=Math.min(100,Math.max(20,Math.round(v[3]+(roll(g,{id:o.id},i)-.55)*35-(roll(g,{id:o.id},i+100)<.12?45:0))));
+    g.spares.push({id:id(g),key:o.key,condition,width:o.width,depth:PARTS[o.key][2],age:0,
+      paid:Math.round(PARTS[o.key][1]*v[1]),vendor:o.vendor,returnBy:g.day+({coop:14,mill:30,surplus:-1})[o.vendor]});
+  }
+  message(g,'parts@mill.example','Parts delivered',o.qty+' × '+PARTS[o.key][0]+'. Check width, finish and return terms in the workshop.');
+}
+function makeTransfer(g,h,swarm){
+  const plot=available(g,g.location)[0];
+  check(plot!==undefined,'No open stand. Lease a site or clear empty equipment.');
+  check(g.gear.spare>0,'Buy an empty hive kit in the workshop first.');
+  const child=colony(g,{width:swarm?10:h.width,workers:0,brood:0,condition:82,mites:swarm?swarm.mites:h.mites,super:0},plot,'timber');
+  child.pollen=child.nectar=child.honey=0;
+  if(swarm){
+    child.adult=swarm.adult;child.honey=swarm.honey;child.queenAge=swarm.queenAge;
+    child.temperament=swarm.temperament;child.fecundity=swarm.fecundity;child.line=swarm.line?{...swarm.line}:null;
+    child.pending=g.day+4;
+    g.swarms=g.swarms.filter(s=>s.id!==swarm.id);
+    award(g,'rescue');
+  }else{
+    check(!h.quarantine&&queenReady(h)&&workers(h)>=15500&&sum(h.eggs.slice(0,4))>100&&brood(h)>4500&&food(h)>=300,'A split needs a laying queen, young brood, a strong workforce and adequate food.');
+    child.adult=take(h.adult,.37);child.eggs=takeWorkerBrood(h,.4);child.drones=take(h.drones,.35);
+    for(const k of ['males','honey','pollen','feed','nectar']){
+      child[k]=Math.floor(h[k]*.36);h[k]-=child[k];
+    }
+    h.crop=Math.min(h.honey,h.crop);h.exported+=workers(child)+child.males;h.cells=0;
+    succession(g,child,'The parent kept her queen. A young larva was selected for queen rearing.');
+    log(g,'Brood, workers and stores moved into '+child.name+'. Expect a smaller harvest.',h);
+  }
+  child.received=workers(child)+child.males;g.gear.spare--;addHive(g,child);return child;
+}
+function inspection(g,h,a){
+  const w=sky(g),p=profile(g);
+  const duration=amount(a.minutes,2,80),frames=amount(a.frames,0,20),smoke=amount(a.smoke,0,3);
+  if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
+  hours(g,duration>45?2:1);h.inspections++;
+  const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
+  const technique=1-Math.min(.44,g.skill*.023);
+  const agitation=smoke===3?1.7:smoke?.72:1;
+  const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*(w.flow<.45?1.28:1);
+  h.stress=Math.min(7,h.stress+disruption);
+  let losses=a.rough?Math.round((3+roll(g,h,h.inspections+230)*17)*disruption*(g.gear.suit?1.05:1)):0;
+  if(smoke===3)losses+=3;
+  if(losses)losses=lose(h,losses);
+  if(a.rough&&roll(g,h,h.inspections+202)<.045*disruption&&queenReady(h))succession(g,h,'Rough handling injured the queen.');
+  if(a.rough&&disruption>2)h.parts.frames.condition=Math.max(0,h.parts.frames.condition-7);
+  const stung=roll(g,h,h.inspections+301)<Math.min(.85,h.stress*.087*(g.gear.suit?.34:1)*technique);
+  if(stung){
+    g.stings++;g.confidence=Math.max(0,g.confidence-13);lose(h,1);
+    if(p.rest&&g.confidence<62)g.restUntil=g.day+3;
+    log(g,'A guard stung through a gap. One worker lost. Protection reduces risk but cannot remove it.',h,'care');
+  }else if(!a.rough)g.confidence=Math.min(100,g.confidence+3);
+  if(frames){
+    const faces=Array.isArray(a.faces)?a.faces:[];
+    const central=a.centralSeen??(!faces.length||faces.some(code=>Math.abs(Number(code.split('-')[0])-(h.width+1)/2)/h.width<=.32));
+    if(central&&!a.storageOnly&&h.parts.frames.condition<55&&!h.parts.frames.reviewed){
+      // A one-time used-comb story, not a diagnosis or a prevalence estimate.
+      h.parts.frames.reviewed=true;
+      if(roll(g,h,402)<.18*p.risk){
+        h.quarantine=true;
+        log(g,'Irregular brood and incomplete equipment history. The cause is uncertain. Movement and harvesting pause for a fictional inspector’s review.',h,'warning');
+      }
+    }
+    h.reading=observe(g,h,central&&!a.storageOnly);
+    if(a.storageOnly)h.reading.text=h.reading.text.replace('Outside comb only','Honey super only');
+    const creatures=['Varroa seen • sample to estimate burden','Small hive beetle','Wax moth larva','Worker','Queen sighted','Jumping spider','Queen cup or cell','Fly'];
+    const found=(a.seen||[]).filter(k=>creatures[k]).map(k=>creatures[k]);
+    h.reading.faces=faces.slice(0,20);
+    if(a.upperSeen&&upperBrood(h)){
+      h.reading.upper=true;
+      h.reading.text+=' · Brood in the honey super. Leave those frames on the hive.';
+    }
+    if(a.layers)h.reading.layers=a.layers.slice(0,3);
+    if(a.sketch&&faces.includes(a.sketch.face)&&/^[0-5]{240}$/.test(a.sketch.pixels))h.reading.sketch={...a.sketch};
+    if(found.length)h.reading.text+=' · '+found.join(', ');
+    h.history??=[];
+    h.history.unshift({...h.reading});
+    h.history.length=Math.min(12,h.history.length);
+    if(!a.rough&&h.visit!==g.day+1)g.skill=Math.min(30,g.skill+1);
+    h.visit=g.day+1;
+  }
+  if(a.spiderChoice&&h.spider){
+    choice(a.spiderChoice,['leave','move','remove']);
+    h.spider=a.spiderChoice==='leave';
+    log(g,({leave:'Left the jumping spider under the lid.',move:'Moved the spider to the garden.',remove:'Removed the spider permanently.'})[a.spiderChoice],h,'wildlife');
+  }
+  const note=frames?h.reading.text:'Lid check only';
+  log(g,`${note}. ${duration} min, ${frames} frame lifts. ${losses?losses+' handling losses.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
+  return stung?'A sting interrupted the visit. See your journal.':'Visit saved. '+note+'.';
+}
+export function manage(g,a){
+  const h=hive(g),l=site(g),key=a.key;
+  switch(a.type){
+    case 'bargain':{
+      check(!g.started&&!g.negotiated,'Mae has already given her price.');
+      hours(g,1);g.negotiated=true;g.deal=roll(g,null,17)<.26?0:850;
+      return g.deal?'Mae took $8.50 off for helping sort gear.':'Mae stayed firm. The prices stand.';
+    }
+    case 'start':{
+      check(!g.started,'You already have a yard.');
+      const offer=OFFERS[choice(key,OFFERS)],base=choice(a.stand,STANDS),plot=amount(a.plot,0,3);
+      check(key!=='mismatch'||a.refit,'The roof does not fit. Choose the $65 refit or a different offer.');
+      g.name=label(a.name);g.started=true;
+      hours(g,STANDS[base].hours+2);
+      cash(g,-offerPrice(g,key,a.refit),'Mae’s '+offer.name.toLowerCase().replace(/^the /,'')+' • bees, tools, veil & woodware','asset');
+      if(STANDS[base].cents)cash(g,-STANDS[base].cents,STANDS[base].name,'asset');
+      const first=colony(g,{...offer,condition:key==='mismatch'?65:offer.condition},plot,base);
+      if(key==='prime')first.feeder='top';
+      if(g.founded!==undefined){
+        const j=yday(g.day);
+        if(j>245||j<80){
+          // Mae transfers a seasonally established colony. Its initial stores
+          // stay with it and have zero saleable crop, just like a spring start.
+          const cold=j>298||j<61;
+          const winter=Math.floor(offer.workers*(cold?.81:.48));
+          first.adult=first.adult.map((n,i)=>i===4?winter:Math.floor(n*(1-winter/offer.workers)));
+          first.adult[4]+=offer.workers-sum(first.adult);
+          first.eggs=first.eggs.map(n=>Math.floor(n*(cold?.05:.42)));
+          first.drones.fill(0);first.males=0;
+          first.honey=first.parts.super?840:Math.floor(first.width*62);
+          first.lastCold=cold?g.day:0;
+        }
+        log(g,'Calendar start. Mae’s colony arrives with seasonal stores. Only future floral surplus can be sold.',first,'care');
+      }
+      addHive(g,first);g.fuel=12;
+      message(g,'market@fair.example','Saturday stall invitation','Bring bottled honey on any simulated Saturday. A shared table, canopy and sign can travel with the market. No real-time appointment.');
+      return sky(g).temp<50?'Your hive is home. It is chilly, so begin with a look from outside.':'Your first hive is home. Watch its entrance, then try a gentle frame check.';
+    }
+    case 'select':{
+      const target=g.hives.find(x=>x.id===Number(a.id));check(target,'No such hive.');g.selected=target.id;g.location=target.site;return '';
+    }
+    case 'location':{
+      check(g.sites.some(x=>x.key===key),'You need permission for that site.');
+      g.location=key;g.selected=g.hives.find(x=>x.site===key)?.id||0;return '';
+    }
+    case 'improve':{
+      const [name,price,time]=IMPROVEMENTS[choice(key,IMPROVEMENTS)];
+      check(!l.improved[key],'Already completed.');hours(g,time);if(price)cash(g,-price,name);
+      l.improved[key]=g.day+1;if(key==='talk')l.nuisance=Math.max(0,l.nuisance-35);
+      return name+' completed at '+SITES[l.key].name+'.';
+    }
+    case 'buy':{
+      const [name,price]=GEAR[choice(key,GEAR)];
+      check(!g.gear[key]||key==='spare','You already own it.');
+      cash(g,-price,name,'asset');g.gear[key]=(g.gear[key]||0)+1;
+      if(key==='printer'){g.roll=100;g.prints=0}
+      if(key==='inkjet'){g.sheetStock=40;g.inkPrints=0}
+      return name+' added to the workshop.';
+    }
+    case 'resell':{
+      const [name,price]=GEAR[choice(key,GEAR)];check(g.gear[key]>0,'That item is unavailable.');
+      check(!(key==='truck'&&g.sites.some(s=>s.key==='range')),'The ranch needs a truck.');
+      g.gear[key]--;cash(g,Math.floor(price*.46),'Resale • '+name,'asset');
+      if(key==='printer')g.roll=g.prints=0;
+      if(key==='inkjet')g.sheetStock=g.inkPrints=0;
+      return name+' sold at used value.';
+    }
+    case 'fuel':cash(g,-200,'Smoker fuel');g.fuel+=12;return '12 fuel units added.';
+    case 'mentor':cash(g,-1250,'Helper for a recovery break');g.helpUntil=g.day+2;return 'Mae will cover visits for three simulated days.';
+    case 'orderPart':{
+      choice(key,PARTS);const vendor=choice(a.vendor,VENDORS),width=choice(+a.width,[8,10]),qty=amount(a.qty,1,40);
+      check(g.spares.length+sum(g.orders.map(x=>x.qty))+qty<=150,'Make room in the workshop first.');
+      check(!(vendor==='surplus'&&roll(g,null,157)<.16),'Surplus stock sold out today. Try the co-op.');
+      cash(g,-equipmentCost(key,vendor,qty),VENDORS[vendor][0]+' • '+qty+' × '+PARTS[key][0]+' with freight','asset');
+      const o={id:id(g),key,vendor,width,qty,due:g.day+VENDORS[vendor][2]+(g.difficulty==='realistic'?2:0)};
+      g.orders.push(o);return 'Order placed. Delivery in '+(o.due-g.day)+' game days.';
+    }
+    case 'build':{
+      choice(key,PARTS);hours(g,3);check(g.spares.length<150,'The workshop is full.');
+      const price=Math.round(PARTS[key][1]*.56);cash(g,-price,'Workshop materials • '+PARTS[key][0],'asset');
+      g.spares.push({id:id(g),key,condition:Math.min(98,66+g.skill),width:choice(+a.width,[8,10]),depth:PARTS[key][2],age:0,paid:price,vendor:'self',returnBy:-1});
+      return 'New part built. Check fit before installation.';
+    }
+    case 'part':{
+      const i=g.spares.findIndex(x=>x.id===+a.id),part=g.spares[i];check(part,'No such part.');
+      if(key==='return'){
+        check(part.returnBy>=g.day&&part.condition<65,'Only defective goods inside the return window qualify.');
+        cash(g,part.paid,'Defect returned, excluding shipping','asset');
+      }else if(key==='sell')cash(g,Math.floor(Math.min(PARTS[part.key][1],part.paid)*part.condition/205),'Spare part resale','asset');
+      else{
+        attend(g,h);hours(g,1);check(!h.quarantine,'Movement hold. Request a brood review before changing equipment.');
+        check(part.width===h.width&&part.depth===PARTS[part.key][2],'Width or depth mismatch. No part installed.');
+        const old=h.parts[part.key];
+        if(old)g.spares.push({...old,id:id(g),key:part.key,vendor:'used',paid:Math.min(old.paid??PARTS[part.key][1],PARTS[part.key][1]),returnBy:-1});
+        h.parts[part.key]={...part,returnBy:-1};if(part.key==='cover')h.leak=part.condition<55;
+        log(g,PARTS[part.key][0]+' fitted. Condition '+Math.round(part.condition)+'%.',h,'yard');
+      }
+      g.spares.splice(i,1);return 'Workshop inventory updated.';
+    }
+    case 'nuc':{
+      const plot=available(g,l.key)[0];check(plot!==undefined,'No open stand at this site.');
+      check(g.gear.spare>0,'Buy a compatible empty hive kit first.');
+      hours(g,2);cash(g,-16500,'Local nuc with queen','asset');g.gear.spare--;
+      addHive(g,colony(g,{width:10,workers:9300,brood:5800,condition:88,mites:1.2,super:0},plot,'timber'));
+      return 'Nuc installed. Watch for brood and stores.';
+    }
+    case 'catch':{
+      const swarm=g.swarms.find(s=>s.id===+a.id);
+      check(swarm&&swarm.site===l.key&&swarm.reachable&&!swarm.attempted,'This cluster is out of reach. No unsafe removal.');
+      check(g.gear.net&&g.gear.spare&&available(g,l.key).length,'You need a carrier, an empty kit and a free stand.');
+      hours(g,2);
+      if(roll(g,swarm,48)<.17*profile(g).risk){swarm.attempted=true;return 'The cluster lifted off before the queen settled. The equipment remains.'}
+      makeTransfer(g,null,swarm);return 'Swarm housed. Watch for signs that it stays.';
+    }
+    case 'retireBox':{
+      check(h?.dead,'Only vacated equipment can be cleared.');
+      g.archive.unshift({name:h.name,reason:h.dead,day:h.deathDay,notes:h.notes.slice(0,8)});g.archive.length=Math.min(50,g.archive.length);
+      g.hives=g.hives.filter(b=>b!==h);g.selected=g.hives.find(b=>b.site===l.key)?.id||0;
+      if(!h.quarantine)cash(g,Math.floor(2500*h.parts.body.condition/100),'Salvaged woodware','asset');
+      return 'The colony story is archived. The stand is free.';
+    }
+    case 'note':check(h,'Select a hive.');log(g,label(a.text,360),h,'note');return 'Notebook updated.';
+    default: break;
+  }
+  attend(g,h);
+  if(a.type==='inspection')return inspection(g,h,a);
+  if(a.type==='requeen'){
+    const selected=choice(key,QUEENS),option=QUEENS[selected];
+    check(!h.quarantine&&!h.course,'Wait for the current review or management window to finish.');
+    cash(g,-option[1],option[0]);hours(g,2);introduce(g,h,selected);
+    log(g,option[0]+' introduced. Existing workers keep their traits as a new generation emerges.',h,'queen');
+    return 'Introduction recorded. Watch for new eggs and a changing workforce.';
+  }
+  if(a.type==='stand'){
+    const name=choice(key,STANDS),target=STANDS[name];
+    check(name!==h.stand,'That base is already fitted.');
+    check(!h.quarantine,'Wait for the brood review before moving equipment.');
+    const time=target.hours+(l.improved.access?1:2);
+    hours(g,time);if(target.cents)cash(g,-target.cents,'Change base • '+target.name,'asset');
+    h.stand=name;h.wear=100;h.barrier=false;h.tilt=.28;h.stress+=.28;
+    log(g,'Stack shifted to '+target.name+'. The old base was retired and ant barriers need refitting.',h,'yard');
+    return 'Stand replaced and checked in '+time+' hours.';
+  }
+  if(a.type==='putAway'){
+    check(h.parts.expansion,'This hive has a single deep.');
+    check(!h.quarantine&&g.spares.length<150,'Check the movement hold and workshop space.');
+    check(workers(h)<16500&&brood(h)<8000&&h.honey<=h.width*70+(h.parts.super?920:0)-Math.floor(brood(h)/135),'The remaining boxes cannot safely hold this colony and its food.');
+    hours(g,2);
+    const part=h.parts.expansion;
+    g.spares.push({...part,id:id(g),key:'expansion',vendor:'used',paid:part.paid??3650,returnBy:-1});
+    delete h.parts.expansion;h.stress+=.24;
+    log(g,'The extra deep went into storage. The workforce, brood and food fit in the remaining boxes.',h,'yard');
+    return 'Extra deep stored in Workshop. Refit it when the colony builds up.';
+  }
+  if(a.type==='split'){hours(g,3);makeTransfer(g,h);return 'Split established. Check the successor queen after the brood gap.'}
+  if(a.type==='spider'){
+    check(h.spider,'The spider has moved on.');choice(key,['leave','move','remove']);
+    if(key!=='leave')h.spider=false;
+    const action=({leave:'Left the little hunter in place.',move:'Moved the spider to the garden.',remove:'Removed the spider permanently.'})[key];
+    log(g,action,h,'wildlife');return action;
+  }
+  if(a.type==='feeder'){
+    const f=FEEDERS[choice(key,FEEDERS)];check(h.feeder!==key,'That feeder is installed.');
+    hours(g,1);cash(g,-f[1],f[0],'asset');h.feeder=key;h.fouling=0;h.spill=0;
+    log(g,f[0]+' installed. '+f[4],h,'care');return f[0]+' installed.';
+  }
+  if(a.type==='feed'){
+    check(h.feeder,'Fit a feeder first.');
+    const solid=h.feeder==='solid',n=amount(a.qty,1,8)*16;
+    check(solid||sky(g).temp>41,'Cold window in this scenario. Consider the solid food rim.');
+    check(h.feed+n<=FEEDERS[h.feeder][2],'That exceeds remaining capacity.');
+    hours(g,1);cash(g,-n*(solid?15:8),'Supplemental food • '+weight(n));
+    h.feed+=n;h.spill+=FEEDERS[h.feeder][3]*.44;log(g,weight(n)+' supplemental food. Kept separate from harvestable honey.',h,'feed');
+    return 'Feeder filled. Check for spills and unusual traffic.';
+  }
+  if(a.type==='treat'){
+    const [name,price,length]=TREATMENTS[choice(key,TREATMENTS)],w=sky(g);
+    check(h.sample&&g.day-h.sample.day<=16&&!h.sample.used,'Take a new mite sample before choosing management.');
+    check(h.sample.count>0,'No mites counted. Monitor and resample instead.');
+    check(!h.course,'A management window is already in progress.');
+    if(key==='break')check(queenReady(h),'A brood break requires a laying queen.');
+    if(key==='oxalic')check(g.gear.vaporizer&&sum(h.eggs.slice(9))<1250,'This scenario requires equipment and little capped brood.');
+    if(key==='rotation')check(w.temp>=52&&w.temp<=84&&!w.snow,'Outside this fictional management window.');
+    cash(g,-price,name);hours(g,1);h.sample.used=true;
+    h.repeats=h.lastMethod===key?h.repeats+1:0;h.lastMethod=key;h.course={key,days:length};
+    if(key==='break')h.breakDays=length;else{h.hold=length+5;h.stress+=.35}
+    log(g,name+' started. Follow up with a new sample after the window.',h,'care');return 'Management recorded. Results vary.';
+  }
+  check(a.type==='care','Unknown yard action.');
+  const jobs={
+    review:['Request a fictional brood review',0,1,()=>check(requestReview(g,h),'Only one review is needed for a suspect colony.')],
+    level:['Level stand',300,2,()=>{h.tilt=.15;h.wear=100}],
+    trim:['Clear vegetation and spills',0,1,()=>{h.weeds=h.spill=h.fouling=0;h.ants*=.35}],
+    barrier:['Fit physical ant barriers',450,1,()=>{check(!h.barrier,'Already fitted.');h.barrier=true}],
+    repair:['Repair joints and seal wood',1100,2,()=>{h.leak=false;for(const p of Object.values(h.parts))p.condition=Math.max(p.condition,Math.min(94,p.condition+32))}],
+    reduce:['Reduce entrance and clear spills',0,1,()=>{h.reduced=true;h.spill=0;h.rob*=.4}],
+    open:['Restore full entrance',0,1,()=>{h.reduced=false}],
+    clean:['Clean trays and remove damaged comb',500,2,()=>{h.beetles*=.26;h.moth*=.22;h.fouling=h.spill=0}],
+    snow:['Clear lower entrance',0,1,()=>{h.snow=0;h.damp*=.83}],
+    winter:['Fit insulation',1700,2,()=>{check(!h.insulated,'Already insulated.');h.insulated=true}],
+    upper:['Add an upper entrance',550,1,()=>{check(h.vent!=='upper','Already installed.');h.vent='upper'}],
+    quilt:['Fit a moisture quilt',850,1,()=>{check(h.vent!=='quilt','Already installed.');h.vent='quilt'}],
+    sample:['Simulated adult-bee sample',300,1,()=>{
+      check(!h.sample||h.sample.day<g.day,'You already sampled today.');
+      check(workers(h)>=1800,'Too few workers to sample.');
+      const count=Math.max(0,Math.round(3*h.mites+(roll(g,h,24)-.5)*Math.sqrt(12*h.mites)));
+      h.sample={day:g.day,count,used:false};h.stress+=.19;
+    }],
+    monitor:['Install monitor',10900,1,()=>{
+      check(!h.monitor,'Monitor already fitted.');check(g.skill>=3||g.milestones.market!==undefined,'Complete three gentle inspection days or your first market sale.');
+      h.monitor={battery:100,broken:false,readout:null};telemetry(g,h);
+    }],
+    service:['Calibrate and change battery',950,1,()=>{check(h.monitor,'Fit a monitor first.');h.monitor.battery=100;h.monitor.broken=false;telemetry(g,h)}],
+    queen:['Introduce local queen',4200,2,()=>{check(!h.quarantine&&!h.course,'Wait for the review or management window to finish.');introduce(g,h,'local')}],
+    expansion:['Second deep and matching frames',3650,2,()=>{
+      check(!h.parts.expansion,'A second deep is already fitted.');
+      check(!h.quarantine,'Wait for a brood review before adding equipment.');
+      h.parts.expansion={width:h.width,condition:96,depth:'deep',age:0};h.stress+=.12;
+    }],
+    excluder:['Fit queen excluder',1200,1,()=>{
+      check(h.parts.super&&!h.parts.excluder,'A super with no grid is required.');
+      check(!h.quarantine,'Wait until the movement hold clears.');
+      h.parts.excluder={width:h.width,condition:99,depth:'grid',age:0};h.stress+=.065;
+    }],
+    super:['Add compatible medium super',3800,1,()=>{check(!h.parts.super,'Super already fitted.');h.parts.super={width:h.width,condition:94,depth:'medium',age:0}}],
+    provision:['Season care package',5500,3,()=>{
+      check(!h.provisioned||g.day-h.provisioned>280,'Only one package per season.');
+      h.provisioned=g.day+1;h.barrier=true;h.insulated=true;h.parts.guard={width:h.width,condition:99,depth:'guard',age:0};
+      h.vent='quilt';h.feeder='top';h.leak=false;h.weeds=h.spill=0;h.tilt=.15;
+    }]
+  };
+  const [name,price,time,apply]=jobs[choice(key,jobs)];hours(g,time);
+  apply();if(price)cash(g,-price,name,['super','expansion','excluder','monitor','winter'].includes(key)?'asset':'expense');
+  const desc=key==='sample'?sampleText(h):name+(price?' • '+dollars(price):'');
+  log(g,desc,h,key==='sample'?'sample':'care');return desc+'.';
+}

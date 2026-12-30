@@ -1,0 +1,539 @@
+import {monthPlan} from '../calendar.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fresh,apply,advance,transition,syncClock,sandbox,scenario,nextEnterprise} from '../engine.js';
+import {careerDays,localSeasonDay,hive,sky,sum,active,marketIn,cash,profile,stamp} from '../core.js';
+import {upperBrood,reservedFrames,food,workers,brood,strength,adults,harvestable,pressure,standLoad,depart,fail,spiderHunt} from '../colony.js';
+import {encode,decode,validate} from '../vault.js';
+import {printingCost,cashPackCost,jarCount,jarOz,packCost,extractCost,marketCost} from '../honey.js';
+import {amortization,terms,buyout,tradeDay} from '../business.js';
+import {DAY,DEV_SEEDS,SITES} from '../data.js';
+
+const now=Date.UTC(2027,2,8);
+const act=(g,type,args={})=>apply(g,{type,...args},now);
+const care=(g,key)=>act(g,'care',{key});
+const dev=(g,key,value,more={})=>act(g,'developer',{key,value,...more});
+const visit=(g,extra={})=>act(g,'inspection',{minutes:8,frames:1,smoke:0,...extra});
+const check=g=>assert.deepEqual(decode(encode(g),g.lab?'developer':'campaign-1'),g);
+const copy=g=>structuredClone(g);
+const begin=(args={})=>{
+  const g=fresh({seed:713,...args},now);
+  act(g,'start',{name:'Clover & Pine',key:'field',stand:'blocks',plot:1,...args});return g;
+};
+function sale(g){
+  visit(g);advance(g,100,false);visit(g);
+  act(g,'harvest',{qty:10});act(g,'brand',{name:g.name,art:'Sprig',ink:'Clover'});
+  act(g,'jars',{key:'hand',size:16,qty:10});
+  act(g,'bottle',{id:g.packs[0].id,qty:10});
+  act(g,'market',{size:16,price:1200});
+}
+test('Offers, matching parts, safe refusal and budgets',()=>{
+  const g=begin();assert.equal(g.cash,7900);assert.equal(g.hours,6);assert.equal(harvestable(hive(g)),0);
+  assert.equal(begin({difficulty:'easy'}).cash,9700);
+  assert.equal(begin({key:'patched'}).hives[0].leak,true);
+  assert.throws(()=>begin({key:'mismatch'}),/roof/);
+  assert.equal(begin({key:'mismatch',refit:true}).cash,11800);
+  const before=copy(g);
+  assert.throws(()=>transition(g,{type:'buy',key:'truck'}),/more/);
+  assert.deepEqual(g,before);
+  act(g,'build',{key:'frames',width:8});const part=g.spares[0].id;
+  assert.throws(()=>transition(g,{type:'part',key:'install',id:part}),/mismatch/);
+  assert.equal(g.spares.length,1);check(g);
+});
+test('Normal first market and winter care reconcile across reloads',()=>{
+  const g=begin();sale(g);
+  assert.equal(g.day,100);assert.equal(marketIn(g.day),0);
+  assert.equal(g.income,9600);assert.equal(g.expenses,3200);assert.equal(g.cash,14300);
+  assert.equal(g.receipt.sales,8);assert.equal(g.receipt.margin,6740);
+  assert.equal(jarCount(g,16),2);assert.equal(jarOz(g)+g.soldOz+g.bulk,160);
+  assert.equal(g.ledger.reduce((p,x)=>p+x.cents,0),g.cash);
+  const prior=encode(g);assert.throws(()=>transition(g,{type:'market',size:16,price:1200}),/complete/);
+  assert.equal(encode(g),prior);const saved=decode(prior);
+  for(const copy of [g,saved]){
+    care(copy,'sample');advance(copy,1,false);
+    while(sky(copy).temp>84)advance(copy,1,false);
+    act(copy,'treat',{key:'rotation'});care(copy,'provision');advance(copy,265,false);
+    assert.ok(hive(copy).wintered);assert.equal(hive(copy).dead,'');assert.equal(copy.cash,6700);
+    check(copy);
+  }
+  assert.deepEqual(g,saved);
+});
+test('Zero harvest path and paid repair give $30, then $46 without artificial income',()=>{
+  const g=begin({stand:'ground'});assert.equal(g.cash,8500);
+  care(g,'provision');assert.equal(g.cash,3000);
+  advance(g,14);act(g,'side');assert.equal(g.cash,2200);
+  assert.throws(()=>transition(g,{type:'side'}),/ready/);
+  advance(g,2);act(g,'side');assert.equal(g.cash,4600);assert.equal(g.harvested,0);
+  assert.throws(()=>transition(decode(encode(g)),{type:'side'}),/not ready/);
+  assert.throws(()=>act(begin({sideTrade:false}),'side'),/excludes/);
+  const dry=begin({seed:2});advance(dry,160,false);assert.ok(hive(dry).dead);assert.equal(dry.income,0);
+  act(dry,'retireBox');assert.equal(dry.archive.length,1);assert.equal(dry.hives.length,0);check(dry);
+});
+test('Terrain, rain, broad contacts and maintenance alter observable stand hazards',()=>{
+  const g=scenario('spring',now),h=hive(g);h.stand='blocks';h.tilt=1.6;h.weeds=55;
+  dev(g,'weather','rain',{days:45});const dry=copy(g);hive(dry).stand='metal';care(dry,'level');care(dry,'trim');care(dry,'barrier');
+  assert.throws(()=>transition(dry,{type:'improve',key:'gravel'}),/hours/);
+  advance(g,1);advance(dry,1);act(dry,'improve',{key:'gravel'});assert.equal(dry.cash,5750);
+  advance(g,27,false);advance(dry,27,false);assert.ok(h.tilt>hive(dry).tilt);
+  const left=scenario('spring',now),right=copy(left);
+  for(const x of [left,right]){dev(x,'weather','sun',{days:42});hive(x).honey=1450}
+  hive(left).weeds=80;hive(right).stand='metal';care(right,'barrier');
+  advance(left,32,false);advance(right,32,false);assert.ok(hive(left).ants>hive(right).ants);assert.ok(hive(left).notes.some(x=>x.text.includes('ants')));
+});
+test('Handling stress, mortalities, recovery and noninvasive telemetry',()=>{
+  const g=begin(),rough=copy(g);
+  visit(g,{smoke:1});visit(rough,{rough:true,minutes:65,frames:9,smoke:3});
+  assert.ok(workers(hive(g))>workers(hive(rough)));assert.ok(hive(rough).stress>hive(g).stress);
+  const stress=hive(rough).stress;advance(g,7,false);advance(rough,7,false);
+  assert.ok(hive(rough).stress<stress);assert.ok(hive(g).ripened>=hive(rough).ripened);
+  assert.throws(()=>transition(g,{type:'care',key:'monitor'}),/three/);
+  const lab=sandbox(g,now);dev(lab,'unlock');const h=hive(lab),visits=h.inspections;
+  const initial=h.monitor.readout;advance(lab,4,false);
+  assert.equal(h.inspections,visits);assert.notEqual(h.monitor.readout.day,initial.day);assert.notEqual(h.monitor.readout.approx,initial.approx);
+  dev(lab,'event','sensor');const stale=h.monitor.readout.day;advance(lab,1,false);assert.equal(h.monitor.readout.day,stale);care(lab,'service');assert.equal(h.monitor.readout.day,lab.day);
+  check(lab);
+});
+test('Specimen ≠ diagnosis. Management requires a sample, eligibility, hold and recheck',()=>{
+  const g=scenario('pests',now),h=hive(g);assert.equal(h.sample,null);
+  assert.throws(()=>transition(g,{type:'treat',key:'break'}),/sample/);
+  care(g,'sample');assert.ok(h.sample.count>0);
+  assert.throws(()=>transition(g,{type:'treat',key:'oxalic'}),/equipment/);
+  dev(g,'weather','heat',{days:7});assert.throws(()=>transition(g,{type:'treat',key:'rotation'}),/window/);
+  dev(g,'weather','sun',{days:14});act(g,'treat',{key:'rotation'});assert.ok(h.hold);
+  assert.throws(()=>transition(g,{type:'treat',key:'break'}),/sample/);
+  advance(g,15,false);assert.ok(h.mites<6.5);assert.equal(h.course,null);
+  assert.ok(h.hold);advance(g,6);assert.equal(h.hold,0);check(g);
+});
+test('Jumping spider records actual single-bee loss, alternate prey and relocation',()=>{
+  const g=scenario('pests',now),h=hive(g),before=workers(h);
+  assert.ok(spiderHunt(g,h,'bee'));assert.equal(workers(h),before-1);assert.equal(h.spiderBees,1);
+  assert.equal(spiderHunt(g,h,'bee'),false);g.day++;spiderHunt(g,h,'fly');
+  assert.equal(workers(h),before-1);assert.equal(h.spiderFlies,1);
+  visit(g,{spiderChoice:'move'});assert.ok(!h.spider);check(g);
+});
+test('Congestion, swarm, safe capture, missed opportunity, and resource-conserving split',()=>{
+  const natural=begin();advance(natural,150,true);assert.equal(natural.swarms.length,1);
+  const swarm=scenario('swarm',now),miss=copy(swarm),s=swarm.swarms[0],donor=hive(swarm);
+  const total=workers(donor)+sum(s.adult),honey=donor.honey+s.honey;
+  assert.equal(total,39000);assert.notEqual(donor.queen,'laying');
+  act(swarm,'catch',{id:s.id});assert.equal(swarm.hives.length,2);
+  assert.equal(sum(swarm.hives.map(workers)),total);assert.equal(sum(swarm.hives.map(h=>h.honey)),honey);
+  assert.equal(swarm.hives.filter(h=>h.queen==='laying').length,1);
+  assert.throws(()=>act(swarm,'catch',{id:s.id}),/reach/);
+  advance(miss,8,false);assert.equal(miss.swarms.length,0);assert.equal(miss.departed,sum(s.adult));
+  const split=begin(),h=hive(split);h.adult=adults(31000);split.gear.spare=1;
+  const totalFood=food(h),adult=strength(h),stages=brood(h);
+  act(split,'split');
+  assert.equal(sum(split.hives.map(strength)),adult);
+  assert.equal(sum(split.hives.map(food)),totalFood);
+  assert.equal(sum(split.hives.map(brood))+1,stages); // a larva became the successor
+  assert.equal(split.hives.filter(h=>h.queen==='laying').length,1);
+  check(split);check(swarm);
+});
+test('Dearth, robbing and syrup separation',()=>{
+  const exposed=scenario('spring',now),safe=copy(exposed);
+  for(const g of [exposed,safe]){
+    const h=hive(g);dev(g,'weather','dearth',{days:30});h.adult=adults(5600);h.honey=460;
+    act(g,'feeder',{key:g===safe?'sealed':'open'});act(g,'feed',{qty:2});
+    if(g===safe)care(g,'reduce');
+    advance(g,17,false);assert.equal(h.crop,0);assert.equal(h.harvested,0);assert.ok(g.expenses>0);
+  }
+  assert.ok(hive(exposed).notes.some(e=>e.text.includes('fight')));
+  assert.ok(hive(exposed).lost>hive(safe).lost);assert.ok(food(hive(safe))>food(hive(exposed)));
+});
+test('Winter cluster can survive with different ventilation designs, wet blocked weak colony declines',()=>{
+  const g=scenario('winter',now),quilt=copy(g),upper=copy(g),weak=copy(g);
+  care(quilt,'quilt');care(upper,'upper');hive(weak).adult=[100,200,50,100,2200];hive(weak).mites=9;hive(weak).viral=3;
+  dev(weak,'weather','snow',{days:44});
+  for(const c of [quilt,upper,weak])advance(c,95,false);
+  assert.ok(hive(quilt).wintered);assert.ok(hive(upper).wintered);assert.ok(hive(weak).dead);check(weak);
+});
+test('Real time is once-only, bounded, independent of difficulty and vacation-safe',()=>{
+  const g=begin({mode:'calendar',difficulty:'realistic'});assert.equal(profile(g).rest,true);
+  syncClock(g,now-DAY);
+  assert.equal(g.day,0);
+  syncClock(g,Math.floor(now+7.6*DAY));assert.equal(g.day,7);
+  const next=decode(encode(g));syncClock(next,now+7*DAY);assert.deepEqual(next,g);
+  syncClock(next,now-2*DAY);syncClock(next,now+7*DAY);assert.deepEqual(next,g);
+  apply(next,{type:'pause'},now+8*DAY);syncClock(next,now+18*DAY);assert.equal(next.day,7);
+  apply(next,{type:'pause'},now+20*DAY);syncClock(next,now+22*DAY);assert.equal(next.day,9);
+  syncClock(next,now+202*DAY);assert.equal(next.day,54);
+  syncClock(next,now+202*DAY);assert.equal(next.day,54);
+  apply(next,{type:'mode',key:'season'},now+202*DAY);syncClock(next,now+300*DAY);assert.equal(next.day,54);
+  assert.equal(next.difficulty,'realistic');
+});
+test('Import validation, early beta migration and save isolation',()=>{
+  const g=begin(),valid=encode(g),old=JSON.parse(valid);old.version=1;delete old.archive;delete old.settings;delete old.broughtForward;
+  assert.deepEqual(decode(JSON.stringify(old)),g);assert.throws(()=>decode('invalid'));
+  for(const change of [x=>x.cash++,x=>x.ledger[0].cents++,x=>x.hives[0].adult.pop(),x=>x.version=17,x=>x.hives.push({...x.hives[0]}),x=>x.name='<img onerror>',x=>x.name={a:1},x=>x.bulk=300,x=>x.infinite=true]){
+    const broken=JSON.parse(valid);change(broken);assert.throws(()=>decode(JSON.stringify(broken)));
+  }
+  assert.throws(()=>decode(encode(sandbox(g,now)),'campaign-1'));assert.throws(()=>dev(g,'infinite'));
+  assert.equal(encode(g),valid);
+});
+test('Developer controls are deterministic, reversible copies and do not fake operating profit',()=>{
+  const campaign=begin(),raw=encode(campaign),g=sandbox(campaign,now);
+  dev(g,'cash',12345);dev(g,'add',55);assert.equal(g.cash,12400);
+  dev(g,'infinite');act(g,'buy',{key:'truck'});assert.equal(g.cash,12400);assert.equal(g.income,0);
+  dev(g,'weather','snow',{days:10});assert.equal(sky(g).snow,true);
+  dev(g,'date',260);assert.equal(g.day,260);dev(g,'step',1);assert.equal(g.day,261);
+  dev(g,'inventory',50,{wax:16,spares:4});dev(g,'market');assert.equal(marketIn(g.day),0);
+  assert.equal(jarCount(g,16),12);assert.equal(encode(campaign),raw);check(g);
+  for(const k of Object.keys(DEV_SEEDS))assert.deepEqual(scenario(k,now),scenario(k,now));
+});
+test('Shop stock, scheduled work, property permission, printer cost and actual wages',()=>{
+  const g=scenario('shop',now);
+  const initial=g.cash;act(g,'assignment',{key:'shop'});advance(g,1,false);
+  assert.ok(g.shop.sales>0);assert.ok(g.cash>initial);
+  act(g,'supplies',{key:'box',vendor:'coop',qty:10});assert.equal(g.shop.stock.at(-1).due,g.day+2);
+  assert.throws(()=>transition(g,{type:'land',key:'orchard'}),/restrictions/);
+  act(g,'research',{key:'orchard'});act(g,'land',{key:'orchard'});assert.equal(g.sites.length,2);
+  act(g,'buy',{key:'printer'});act(g,'jars',{size:16,key:'thermal',qty:50});
+  assert.equal(g.roll,50);assert.equal(packCost(16,'thermal'),89);advance(g,29,false);
+  assert.equal(g.ledger.filter(x=>x.text.includes('payroll')).length,1);assert.equal(g.ledger.filter(x=>x.text.includes('upkeep')).length,1);
+  check(g);
+});
+test('Credit increases liabilities, misses compound, restructuring and forced sale are real',()=>{
+  const g=scenario('shop',now);g.day=95;g.reputation=50;cash(g,135000,'Simulated fixture sales');g.gear.warehouse=1;
+  assert.equal(terms(g).reason,'');const before=g.cash,sales=g.income;act(g,'loan');
+  assert.equal(g.cash-before,g.loan.balance);assert.equal(g.income,sales);
+  const principal=g.loan.balance;dev(g,'cash',0);advance(g,30,false);
+  assert.equal(g.loan.missed,1);assert.ok(g.loan.balance>principal);act(g,'rework');assert.equal(g.loan.missed,0);
+  advance(g,90,false);assert.ok(g.ledger.some(x=>x.text.includes('Forced sale')));
+  check(g);
+  const strict=begin({strict:true});act(strict,'loan');assert.equal(strict.loan,null);
+});
+test('Registry, opposition, use evidence and fraud remain local and one-time',()=>{
+  const g=scenario('office',now);const fake=g.mail.find(x=>x.tag==='unverified');
+  assert.match(act(g,'mail',{key:'verify',id:fake.id}),/No match/);
+  const before=g.cash;act(g,'mail',{key:'pay',id:fake.id});assert.equal(g.cash,before-7900);
+  assert.throws(()=>act(g,'mail',{key:'pay',id:fake.id}),/open notice/);
+  assert.equal(g.ledger.filter(x=>x.text.includes('Invalid listing')).length,1);
+  act(g,'registry',{key:'respond'});assert.equal(g.mark.stage,'publication');assert.equal(g.mark.due,g.day+30);
+  advance(g,30,false);assert.ok(['registered','opposed'].includes(g.mark.stage));
+  dev(g,'paper','allowance');act(g,'registry',{key:'proof'});assert.equal(g.mark.stage,'registered');
+  const c=scenario('shop',now);c.name='Clover Bend';act(c,'registry',{key:'search'});assert.throws(()=>act(c,'registry',{key:'register'}),/conflict/);
+  act(c,'registry',{key:'file',basis:'use',goods:'honey'});advance(c,138,false);assert.equal(c.mark.stage,'action');act(c,'registry',{key:'respond'});assert.equal(c.mark.stage,'refused');check(c);check(g);
+});
+test('Fictional web store, real inventory, expiry, renewal, valuation and new enterprise',()=>{
+  const g=scenario('shop',now);
+  act(g,'web',{key:'domain',name:'farm-yard',host:'plus'});
+  act(g,'web',{key:'page'});act(g,'web',{key:'shop'});act(g,'web',{key:'photo'});
+  assert.equal(g.web.domain,'farm-yard.example');assert.throws(()=>act(g,'web',{key:'renew'}),/renewal/i);
+  dev(g,'market');for(let day=0;day<30&&!g.webOrders.length;day++)advance(g,1,false);assert.ok(g.webOrders.length);
+  const order=g.webOrders[0];act(g,'fulfill',{id:order.id});assert.equal(jarCount(g,16),12-order.qty);
+  assert.throws(()=>act(g,'fulfill',{id:order.id}),/closed/);
+  g.web.until=g.day-1;act(g,'web',{key:'renew'});assert.equal(g.web.until,g.day+365);
+  cash(g,125000,'Fixture sales');g.reputation=45;const end=g.cash+buyout(g);act(g,'sellBusiness');assert.equal(g.exitValue,end);
+  const replay=nextEnterprise(g,now);act(replay,'newCareer',{name:'Next Yard',key:'field',stand:'blocks',plot:1});
+  assert.equal(replay.cash,end-32100);assert.equal(replay.lab,true);assert.equal(replay.income,0);check(replay);
+});
+test('One thousand colonies, 30 days in aggregate, deterministic compact checkpoint',()=>{
+  const g=scenario('spring',now);dev(g,'scale',1000);dev(g,'cash',800000);g.staff.count=12;
+  const t=performance.now();advance(g,30,false);const dt=performance.now()-t;
+  assert.equal(g.hives.length,1001);assert.equal(g.staff.last,60);const raw=encode(g);
+  assert.ok(raw.length<8*1024*1024);const restored=decode(raw);
+  advance(g,1,false);advance(restored,1,false);assert.equal(encode(g),encode(restored));
+  console.log('1,001 hives × 30 days',Math.round(dt)+'ms, '+raw.length+' JSON characters.');
+});
+
+test('Extended trading losses survive annual closing, snapshot restore and resumption',()=>{
+  for(const setup of ['shop','commercial']){
+    const g=scenario(setup,now);
+    for(let y=0;y<2;y++){advance(g,365,false);const restored=decode(encode(g),'developer');assert.equal(restored.openingProfit,g.openingProfit)}
+    assert.ok(g.openingProfit<-100000);assert.equal(g.annual.length,2);assert.ok(g.staff.count>0);
+  }
+});
+
+test('Paid crew route visits only eligible stands, spends capacity and pays one trip',()=>{
+  const g=scenario('commercial',now);g.staff.task='none';dev(g,'weather','sun',{days:12});advance(g,1,false);
+  const opening=g.cash;act(g,'route',{key:'survey',qty:12});
+  assert.equal(g.staff.used,12);assert.equal(g.hours,8);
+  const trip=Math.round(SITES.range.miles*39);
+  assert.equal(g.cash,opening-trip);assert.equal(g.hives.filter(h=>h.reading).length,12);
+  act(g,'route',{key:'sample',qty:10});assert.equal(g.cash,opening-trip-3000);
+  assert.equal(g.staff.used,22);assert.equal(g.hours,8);
+  const before=g.hives.length;
+  act(g,'installLot',{qty:5});assert.equal(g.hives.length,before+5);
+  assert.equal(g.cash,opening-trip-3000-5*24700);assert.equal(g.staff.used,27);
+  assert.throws(()=>transition(g,{type:'installLot',qty:70}),/crew/);check(g);
+  for(const h of g.hives.filter(h=>h.reading)){h.crop=200;h.honey=1120}
+  act(g,'route',{key:'harvest',qty:7});assert.equal(g.bulk,1120);
+  assert.equal(g.hives.filter(h=>h.harvested===160).length,7);
+  assert.equal(g.staff.used,34);assert.equal(g.hours,7);check(g);
+});
+
+test('A central frame earns brood evidence. An outside comb alone cannot.',()=>{
+  const g=begin(),h=hive(g);
+  const face='1-0',pixels='405'.repeat(80);
+  visit(g,{faces:[face],sketch:{face,pixels}});
+  assert.equal(h.reading.central,false);assert.equal(h.reading.eggs,false);
+  assert.match(h.reading.text,/Brood nest not checked/);
+  assert.equal(g.milestones.brood,undefined);
+  advance(g,8,false);visit(g,{faces:['5-0','5-1'],seen:[3,4]});
+  assert.equal(h.reading.eggs,true);assert.equal(g.milestones.brood,8);
+  assert.match(h.reading.text,/Queen sighted/);
+  assert.equal(h.history.length,2);assert.equal(h.history[1].sketch.pixels,pixels);check(g);
+  const bad=copy(g);bad.hives[0].history[1].sketch.pixels='09';
+  assert.throws(()=>decode(JSON.stringify(bad)),/snapshot/);
+});
+test('Return summary survives refresh and dismissal without another simulated day',()=>{
+  const g=begin({mode:'calendar'});
+  const clock=now+22*DAY;
+  syncClock(g,clock);assert.equal(g.returnNote.from,0);assert.equal(g.returnNote.day,g.day);
+  const r=decode(encode(g));assert.equal(syncClock(r,clock),'');assert.deepEqual(r,g);
+  act(r,'readReturn');assert.equal(r.returnNote,undefined);assert.equal(r.day,22);check(r);
+});
+test('Beta mutations cover sting, restore, price reduction with unlimited spending, and every preset',()=>{
+  for(const key of Object.keys(DEV_SEEDS))check(scenario(key,now));
+  const g=scenario('spring',now),h=hive(g),w=workers(h);
+  dev(g,'event','sting');assert.equal(g.stings,1);assert.equal(workers(h),w-1);assert.equal(g.restUntil,3);
+  dev(g,'event','clear');assert.equal(g.restUntil,0);dev(g,'infinite');dev(g,'cash',13);
+  assert.equal(g.cash,13);act(g,'buy',{key:'truck'});assert.equal(g.cash,13);
+  dev(g,'add',7);assert.equal(g.cash,20);dev(g,'unlock');
+  dev(g,'colony',0,{workers:23333,males:303,brood:11111,honey:110,feed:4,mites:120,viral:30,beetles:1,moth:0,queen:'laying',quarantine:false});
+  assert.equal(workers(h),23333);assert.equal(brood(h),11111);assert.equal(h.mites,12);
+  dev(g,'event','robbing');assert.equal(h.rob,3);dev(g,'event','handling');assert.equal(h.stress,5);
+  dev(g,'event','ants');dev(g,'event','spider');dev(g,'event','bee');assert.equal(h.spiderBees,1);
+  dev(g,'step',1);dev(g,'event','fly');assert.ok(h.spiderFlies);
+  dev(g,'event','clear');assert.equal(h.rob+h.stress+h.ants,0);
+  dev(g,'event','swarm');const migrants=sum(g.swarms[0].adult);
+  const left=workers(h);dev(g,'event','clear');assert.equal(workers(h),left+migrants);
+  dev(g,'date',274);assert.equal(h.monitor.readout.day,274);dev(g,'date',4);
+  assert.equal(h.monitor.readout.day,4);assert.equal(h.monitor.broken,false);
+  dev(g,'weather','dearth',{days:3});assert.equal(sky(g).flow,0);
+  dev(g,'weather','drought',{days:3});assert.equal(sky(g).drought,true);check(g);
+});
+test('Shared Saturday seller, staff assignment, permits and inventory value reconcile on sale',()=>{
+  const g=scenario('spring',now);
+  dev(g,'market');dev(g,'cash',20000);act(g,'mode',{key:'calendar'});
+  act(g,'delegateMarket',{size:16,price:1150});
+  const initial=g.cash;advance(g,7,false);
+  assert.equal(g.receipt.fee,1900);assert.equal(g.cash,initial+g.receipt.sales*1150-1900);
+  assert.equal(g.ledger.filter(x=>x.text==='Shared market seller').length,1);check(g);
+  const h=scenario('spring',now);dev(h,'cash',80000);dev(h,'market');act(h,'hire');act(h,'delegateMarket',{size:16,price:1050});
+  advance(h,7,false);assert.equal(h.receipt.fee,1500);assert.equal(h.staff.used,5);
+  assert.equal(h.ledger.some(x=>x.text==='Shared market seller'),false);check(h);
+  const r=begin({difficulty:'realistic'});r.mode='calendar';
+  const lab=sandbox(r,now);lab.mode='calendar';dev(lab,'market');lab.permitUntil=-1;act(lab,'delegateMarket',{size:16,price:1000});advance(lab,7,false);assert.equal(lab.receipt,null);
+});
+test('Batch cost carries fractional extraction allocations through the final jar',()=>{
+  const g=begin();visit(g);advance(g,100,false);visit(g);
+  assert.throws(()=>transition(g,{type:'harvest',qty:13}),/reserve/);
+  act(g,'harvest',{qty:13,accept:true});
+  const cost=g.bulkCost;
+  act(g,'brand',{name:g.name,art:'Sprig',ink:'Clover'});act(g,'jars',{size:16,key:'hand',qty:13});
+  act(g,'bottle',{qty:13,id:g.packs[0].id});assert.equal(g.batches[0].basis,13*92+cost);
+  act(g,'market',{size:16,price:1200});assert.ok(g.receipt.sales>0&&g.receipt.sales<13);
+  assert.equal(g.receipt.cost+g.batches[0].basis,13*92+cost);check(g);
+});
+
+test('Additional deep trades cash, hours and support load against brood room',()=>{
+  const g=begin(),h=hive(g),was=pressure(h),load=standLoad(h),stock=food(h),bees=workers(h);
+  care(g,'expansion');assert.equal(g.cash,4250);assert.equal(g.hours,4);
+  assert.equal(standLoad(h),load+34);assert.ok(pressure(h)<was);
+  assert.throws(()=>transition(g,{type:'care',key:'expansion'}),/already/);
+  act(g,'putAway');assert.equal(h.parts.expansion,undefined);assert.equal(g.spares[0].key,'expansion');
+  act(g,'part',{key:'install',id:g.spares[0].id});
+  assert.equal(g.spares.length,0);assert.equal(h.parts.expansion.width,h.width);
+  assert.equal(food(h),stock);assert.equal(workers(h),bees);check(g);
+  const single=begin(),double=copy(single);visit(single,{minutes:7,frames:2,smoke:1});visit(double,{minutes:7,frames:2,smoke:1});
+  advance(single,18,false);advance(double,18,false);care(double,'expansion');
+  advance(single,140,false);advance(double,140,false);
+  assert.ok(hive(double).lastSwarm>hive(single).lastSwarm&&hive(single).lastSwarm>0);
+  assert.ok(hive(double).honey>hive(single).honey);
+  const support=begin();act(support,'improve',{key:'access'});const time=support.hours;
+  act(support,'stand',{key:'metal'});assert.equal(support.hours,time-2);assert.equal(hive(support).stand,'metal');
+  assert.equal(support.cash,3800);check(support);
+});
+test('Used frame concern can be cleared or lead to an unsalvageable colony',()=>{
+  for(const seed of [16,54]){
+    let g=begin({key:'patched',seed});visit(g);
+    assert.ok(hive(g).quarantine);
+    assert.throws(()=>transition(g,{type:'requeen',key:'local'}),/review/);
+    care(g,'review');assert.throws(()=>transition(g,{type:'care',key:'review'}),/one review/);
+    g=decode(encode(g));advance(g,4,false);assert.equal(hive(g).review,null);
+    if(seed===16){assert.ok(!hive(g).quarantine);assert.ok(!hive(g).dead)}
+    else{
+      assert.match(hive(g).dead,/inspector/);const before=g.cash;
+      act(g,'retireBox');assert.equal(g.cash,before);assert.equal(g.archive.length,1);
+    }
+    assert.equal(g.mail.filter(m=>m.from==='inspector@county.example').length,1);check(g);
+  }
+});
+test('Breeder traits take generations. A queen sale removes workers and creates a brood gap',()=>{
+  const g=scenario('spring',now),h=hive(g),initial=h.temperament;
+  act(g,'requeen',{key:'gentle'});assert.equal(h.line.key,'gentle');assert.equal(g.cash,2450);
+  advance(g,19,false);assert.equal(h.temperament,initial);assert.equal(h.line.age,19);
+  advance(g,7,false);assert.notEqual(h.temperament,initial);check(g);
+  const donor=scenario('spring',now);donor.seed=1;dev(donor,'date',62);dev(donor,'unlock');
+  dev(donor,'colony',0,{workers:28000,males:1000,brood:9800,queen:'laying',honey:59,feed:0,mites:1,viral:0,beetles:0,moth:0});
+  dev(donor,'weather','sun',{days:29});
+  assert.throws(()=>transition(donor,{type:'sellQueen'}),/mite/);
+  care(donor,'sample');const h2=hive(donor),prior=donor.cash;
+  act(donor,'sellQueen');assert.equal(donor.cash-prior,3800);
+  assert.equal(workers(h2),27994);assert.equal(h2.queen,'raising');assert.equal(h2.exported,6);
+  assert.throws(()=>transition(donor,{type:'sellQueen'}));advance(donor,25,false);
+  assert.equal(h2.queen,'laying');assert.ok(h2.eggs[0]>0);check(donor);
+});
+
+test('Calendar is read-only, handles leap years and previews a dated order and hold',()=>{
+  const g=begin();visit(g);act(g,'side');hive(g).hold=3;
+  const before=encode(g),p=monthPlan(g),feb=monthPlan(g,10);
+  assert.equal(p.weekday,4);assert.equal(p.cells.length,30);assert.equal(p.cells[2].market,true);
+  assert.equal(p.cells[2].items[0].id,'side-'+g.side.id);
+  assert.equal(p.cells[3].items[0].id,'hold-3');
+  assert.equal(feb.length,29);assert.equal(feb.year,2028);assert.equal(feb.month,1);
+  assert.deepEqual(p,monthPlan(g));assert.equal(encode(g),before);
+  advance(g,2);act(g,'side');assert.equal(monthPlan(g).cells[2].items.length,0);
+  act(g,'settings',{quality:'flat',speed:'fast',motion:false});check(g);
+  assert.throws(()=>transition(g,{type:'settings',quality:'high',speed:'nonsense'}));
+});
+
+test('Reject malformed nested records and reconcile operating totals after ledger compaction',()=>{
+  const g=begin();sale(g);const valid=encode(g);
+  for(const damage of [
+    x=>x.receipt.sales++,x=>x.income++,x=>x.price[16]='infinite',x=>x.hives[0].queen=[],
+    x=>x.settings.ambient={},x=>x.shop.open='yes',x=>x.batches[0].quality=101,
+    x=>x.mail[0].from='host@outside.test',x=>x.side={id:x.ledger[0].id,due:1},
+    x=>x.staff.level=-1,x=>x.sites[0].improved={other:1},x=>x.settings.speed='arbitrary'
+  ]){
+    const broken=JSON.parse(valid);damage(broken);
+    assert.throws(()=>decode(JSON.stringify(broken)),undefined,String(damage));
+  }
+  delete g.settings.speed;check(g);
+  for(let i=0;i<470;i++){cash(g,95,'Sale');cash(g,-88,'Expense')}
+  assert.equal(g.ledger.length,850);assert.ok(g.ledgerCarry.sales>0&&g.ledgerCarry.expenses>0);check(g);
+  const legacy=copy(g);delete legacy.ledgerCarry;check(legacy);
+  cash(legacy,1,'Sale');cash(g,1,'Sale');assert.deepEqual(legacy,g);check(g);
+  g.ledgerCarry.sales++;assert.throws(()=>encode(g),/Operating totals/);
+});
+
+test('A strict side-work-free yard can support a second spring without a jar to sell',()=>{
+  const g=begin({seed:6,key:'patched',strict:true,sideTrade:false});
+  visit(g,{frames:2,minutes:7,smoke:1});care(g,'provision');
+  let feeds=0,without;
+  for(let d=1;d<=440;d++){
+    advance(g,1,false);
+    const h=hive(g);
+    if([100,175].includes(d)){
+      care(g,'sample');assert.ok(h.sample.count>0);act(g,'treat',{key:'rotation'});
+    }
+    if(d===329)without=decode(encode(g));
+    if(d>329&&food(h)<240&&h.feed<=16&&sky(g).temp>41&&g.cash>=896){act(g,'feed',{qty:7});feeds++}
+    assert.equal(harvestable(h),0);assert.equal(h.dead,'');
+  }
+  advance(without,111,false);assert.match(hive(without).dead,/Food/);
+  assert.equal(g.income,0);assert.equal(g.cash,616);assert.equal(g.harvested,0);assert.equal(feeds,4);
+  assert.ok(hive(g).wintered&&workers(hive(g))>10000&&food(hive(g))>240);check(g);
+});
+test('Frame locations are a subset of real brood. A grid affects only future laying',()=>{
+  const g=begin();visit(g,{frames:2,minutes:7,smoke:1});advance(g,67,false);
+  const grid=copy(g);care(grid,'excluder');
+  advance(grid,1,false);advance(g,1,false);
+  const h=hive(g);
+  assert.ok(upperBrood(h)>0);assert.equal(upperBrood(hive(grid)),0);
+  assert.equal(h.born,hive(grid).born);assert.equal(upperBrood(h),h.superCells[0]);
+  assert.ok(reservedFrames(h)>0);
+  const corrupt=copy(g);hive(corrupt).superCells[0]=h.eggs[0]+1;assert.throws(()=>encode(corrupt));
+  visit(g,{upperSeen:true,storageOnly:true,layers:['super']});assert.ok(h.reading.upper);
+  assert.match(h.reading.text,/Leave those frames/);assert.equal(h.reading.central,false);
+  const inherited=upperBrood(h);care(g,'excluder');
+  assert.equal(upperBrood(h),inherited);check(g);
+  advance(g,20,false);assert.ok(upperBrood(h)>0);advance(g,1,false);
+  assert.equal(upperBrood(h),0);assert.equal(reservedFrames(h),0);check(g);
+});
+
+test('An optional Kansas calendar handover shifts the weather, never earns credit or a prior crop',()=>{
+  const winter=Date.UTC(2026,11,30,3,28);
+  const g=fresh({},winter);
+  apply(g,{type:'newCareer',name:'High Plain',key:'field',stand:'blocks',plot:1,mode:'calendar',align:true},winter);
+  assert.match(stamp(g.day),/Dec 29/);assert.equal(g.cash,7900);
+  assert.equal(careerDays(g),0);assert.ok(hive(g).adult[4]>7200);
+  assert.equal(hive(g).crop,0);assert.equal(harvestable(hive(g)),0);
+  assert.equal(sum(hive(g).adult),10400);assert.equal(g.ledger.at(-1).day,g.day);check(g);
+  assert.throws(()=>act(g,'side'),/two weeks/);
+  act(g,'hire');const p=monthPlan(g,1);assert.ok(p.events.some(e=>e.id==='books-'+(g.day+30)));
+  syncClock(g,winter+3*DAY);assert.equal(careerDays(g),3);assert.equal(g.annual.length,1);
+  assert.equal(g.staff.arrears,0);assert.equal(g.annual[0].cash,3400);
+  syncClock(g,winter+30*DAY);assert.equal(g.staff.arrears,8500);assert.equal(g.annual[0].cash,3400);check(g);
+  assert.match(stamp(localSeasonDay(Date.UTC(2028,1,29,12))),/Feb 29/);
+  const lab=sandbox(g,winter+31*DAY);dev(lab,'date',0);assert.equal(careerDays(lab),30);check(lab);
+});
+
+test('Retail standing orders honor reserve, cost ceiling, paid transit and cancellation',()=>{
+  const g=scenario('shop',now);
+  act(g,'restock',{key:'box',qty:10,low:12,limit:25000,reserve:g.cash,vendor:'coop'});
+  act(g,'restock',{key:'feeder',qty:5,low:6,limit:500,reserve:0,vendor:'mill'});
+  advance(g,1,false);const [rule,ceiling]=g.shop.plans;
+  assert.match(rule.wait,/reserve/);assert.match(ceiling.wait,/limit/);
+  assert.throws(()=>transition(g,{type:'restock',key:'box'}),/Cancel/);
+  dev(g,'add',50000);advance(g,1,false);
+  const paid=rule.paid;assert.ok(paid>0&&paid<=25000);assert.equal(rule.orders,1);
+  const saved=decode(encode(g));advance(saved,1,false);advance(g,1,false);
+  assert.deepEqual(saved,g);assert.equal(rule.orders,1);assert.equal(rule.paid,paid);
+  act(g,'cancelOrder',{id:rule.id});advance(g,20,false);
+  assert.equal(g.ledger.filter(e=>e.text.includes('Standing order')).length,1);
+  assert.equal(ceiling.orders,0);assert.ok(g.shop.sales>5);check(g);
+});
+test('Scheduled loan principal, interest, due dates and final payment reconcile to cents',()=>{
+  const g=scenario('shop',now);g.day=95;cash(g,160000,'Fixture sales');g.gear.warehouse=1;
+  const quote=amortization(g);act(g,'loan');assert.deepEqual(amortization(g),quote);
+  assert.equal(sum(quote.map(p=>p.principal)),g.loan.balance);
+  for(const payment of quote){
+    assert.equal(g.loan.next,payment.due);advance(g,30,false);
+    assert.equal(g.loan?.balance??0,payment.balance);
+    const rows=g.ledger.filter(r=>r.day===g.day);
+    assert.equal(rows.find(x=>x.text==='Loan interest').cents,-payment.interest);
+    assert.equal(rows.find(x=>x.text==='Monthly principal').cents,-payment.principal);
+  }
+  assert.equal(g.loan,null);check(g);
+});
+
+test('Earn a staffed shop, credit and a fresh business from a normal $400 yard',()=>{
+  const g=begin({seed:6,key:'patched',name:'Prairie Row'});act(g,'openShop');
+  for(let d=0;d<185;d++){
+    if(d===10&&g.cash>=7500)care(g,'provision');
+    if(!g.staff.count&&!g.shop.stock.length&&g.cash>=1000&&g.hours>=6)act(g,'craft');
+    if(!g.staff.count&&g.shop.stock.some(x=>x.due<=g.day&&x.qty)&&g.hours>=3)act(g,'counter');
+    if(d>=31&&g.cash>=26500&&!g.shop.plans?.length){
+      act(g,'hire');act(g,'assignment',{key:'shop'});
+      act(g,'restock',{key:'frame',qty:20,low:10,limit:6700,reserve:10500,vendor:'coop'});
+    }
+    if(d>70&&g.cash>50000&&!g.gear.spare)act(g,'buy',{key:'spare'});
+    if(d>=95&&!g.loan&&!terms(g).reason)act(g,'loan');
+    if(!hive(g).dead&&[101,175].includes(d)&&sky(g).temp>=52&&sky(g).temp<=84&&g.cash>=2100){
+      care(g,'sample');if(hive(g).sample.count)act(g,'treat',{key:'rotation'});
+    }
+    advance(g,1,false);if(d%30===0)check(g);
+  }
+  assert.ok(g.staff.count===1&&g.shop.sales>700&&g.income>g.expenses);
+  assert.ok(g.loan?.balance>0&&!g.loan.missed);assert.equal(g.marketSales,0);
+  assert.equal(g.ledger.filter(t=>t.type==='developer').length,0);
+  assert.ok(g.ledger.some(t=>t.text==='Monthly principal'));
+  const value=g.cash+buyout(g);act(g,'sellBusiness');check(g);
+  const replay=nextEnterprise(g,now);assert.equal(replay.cash,value);assert.equal(replay.lab,false);
+  act(replay,'newCareer',{key:'field',plot:1,name:'Meadow Supply',stand:'timber'});
+  assert.equal(replay.cash,value-33200);assert.equal(replay.income,0);check(replay);
+  console.log('Normal retail branch • units',g.shop.sales,'cash',g.cash,'debt',g.loan.balance,'next venture',value,'cents');
+});
+test('Custom artwork stays with its lot and printer estimates reflect purchases, sheets and servicing',()=>{
+  const g=scenario('shop',now);dev(g,'inventory',200,{spares:1,wax:3});
+  const a='01'.repeat(32),b='10'.repeat(32);
+  const proof=motif=>act(g,'brand',{art:'Custom',motif,ink:'Plum',name:g.name});
+  const pack=qty=>act(g,'jars',{qty,key:'inkjet',size:8});
+  proof(a);act(g,'buy',{key:'inkjet'});pack(20);
+  proof(b);pack(20);assert.equal(g.packs.length,2);assert.equal(g.sheetStock,0);
+  const base=encode(g);assert.throws(()=>transition(g,{type:'jars',qty:1,size:8,key:'inkjet'}));assert.equal(encode(g),base);
+  act(g,'bottle',{id:g.packs[0].id,qty:20});assert.equal(g.batches[0].motif,a);
+  assert.equal(g.packs[0].motif,b);assert.equal(g.batches[0].unit,81);
+  for(let i=0;i<4;i++){act(g,'sheets');pack(40)}
+  assert.equal(g.inkPrints,200);act(g,'sheets');
+  assert.throws(()=>transition(g,{type:'jars',qty:1,size:8,key:'inkjet'}),/service/);
+  act(g,'inkService');pack(1);assert.equal(g.inkPrints,1);check(g);
+  assert.equal(printingCost(201).inkjet,5800+440*5+650);
+  assert.equal(cashPackCost(8,'inkjet'),70);assert.equal(printingCost(500).thermal,9800);assert.equal(printingCost(1000).thermal,13900);
+  assert.equal(printingCost(500).printed,11000);
+  assert.throws(()=>proof('0'.repeat(64)));assert.throws(()=>proof('ABC'));
+  const damaged=copy(g);damaged.batches[0].motif='10';assert.throws(()=>encode(damaged));
+});

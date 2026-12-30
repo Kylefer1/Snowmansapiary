@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#163e35">
+<meta name="description" content="Start a backyard hive in southwest Kansas. Inspect frames, care for a living colony and build a business one harvest at a time. Free browser game in beta at Snowman's Apiary.">
+<title>Beekeeping Simulator • Beta | Snowman's Apiary</title>
+<link rel="icon" href="../apiary-mark.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="theme.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to game</a>
+<header id="head"><a href="../games.html">Snowman’s Apiary • Games</a></header>
+<div id="alerts" role="alert"></div>
+<main id="main" tabindex="-1">
+  <section class="card loading"><h1>Beekeeping Simulator</h1><p>Preparing the backyard…</p>
+  <p>If the game doesn’t open, reload this page with JavaScript enabled. Your local saves stay in this browser.</p>
+  <a href="../games.html">Return to Games</a></section>
+</main>
+<footer id="foot"></footer>
+<div id="busy" role="status" hidden></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<dialog id="inspect" aria-label="Inspect the colony"></dialog>
+<dialog id="confirm" aria-labelledby="question"></dialog>
+<input id="import" type="file" accept=".json,application/json" hidden>
+</body>
+</html>

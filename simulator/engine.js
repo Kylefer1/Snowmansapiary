@@ -1,0 +1,294 @@
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js';
+import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum} from './core.js';
+import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,depart,spiderHunt} from './colony.js';
+import {manage,receive} from './apiary.js';
+import {honey,jarPrice,sellDay} from './honey.js';
+import {runRoute,installLot} from './operations.js';
+import {tradeDay,business,notice,scam,capacity} from './business.js';
+
+export function fresh(options={},now=Date.now()){
+  const difficulty=choice(options.difficulty||'standard',PROFILES);
+  const g={
+    version:VERSION,lab:false,infinite:false,seed:amount(options.seed??713,1,2147483646),
+    day:0,clock:now,mode:choice(options.mode||'season',['calendar','season']),paused:false,
+    difficulty,custom:{},name:label(options.name||'Clover & Pine'),started:false,strict:!!options.strict,
+    sideTrade:options.sideTrade!==false,negotiated:false,deal:0,retired:false,exitValue:0,
+    serial:0,cash:0,broughtForward:0,ledger:[],income:0,expenses:0,openingProfit:0,annual:[],log:[],milestones:{},
+    weather:'natural',weatherUntil:-1,dryUntil:-1,location:'yard',sites:[land('yard')],researched:['yard'],
+    selected:0,hiveCount:0,hives:[],swarms:[],archive:[],routes:{},spares:[],orders:[],gear:{},fuel:0,
+    hours:10,skill:0,confidence:80,stings:0,restUntil:0,helpUntil:-1,side:null,sideNext:0,
+    bulk:0,bulkCost:0,quality:100,wax:0,cappings:0,harvested:0,soldOz:0,discarded:0,
+    packs:[],batches:[],price:{...jarPrice},art:'Sprig',ink:'Clover',proof:false,artwork:false,roll:0,prints:0,
+    lastMarket:-1,marketSales:0,loyal:0,reputation:0,directDay:-1,receipt:null,autoMarket:null,
+    staff:{count:0,task:'yard',level:0,last:0,arrears:0},shop:{open:false,last:-1,sales:0,stock:[],arrears:0},
+    search:'',registered:'',permitUntil:-1,mark:null,records:[],mail:[],followup:-1,
+    web:null,webOrders:[],adsUntil:-1,loan:null,settings:{quality:'auto',speed:'regular',sound:false,ambient:false,motion:true,mentor:true}
+  };
+  cash(g,40000,'Personal startup investment','capital');return g;
+}
+function step(g){
+  const prior=sky(g);g.day++;const w=sky(g);
+  if(w.j===1){
+    // Close December before booking any receipts or bills dated January 1.
+    const net=g.income-g.expenses;
+    g.annual.unshift({year:date(g.day-1).getUTCFullYear(),operating:net-g.openingProfit,cash:g.cash});
+    if(net>g.openingProfit)award(g,'profit');g.openingProfit=net;
+  }
+  if(g.day>36524)throw new Error('This career has reached the century mark. Export the journal to start another.');
+  g.hours=10;g.staff.used=0;g.confidence=Math.min(100,g.confidence+1);
+  const risk=profile(g).risk,bySite=new Map();
+  for(const l of g.sites)bySite.set(l.key,{land:l,hives:[]});
+  for(const h of g.hives)if(!h.dead)bySite.get(h.site).hives.push(h);
+  for(const {land:l,hives} of bySite.values()){
+    const n=hives.length;
+    if(l.key==='yard'&&n>1){
+      const was=l.nuisance;l.nuisance=clamp(was+w.flight*(n-1)*.19-(l.improved.water?.12:0)-(l.improved.hedge?.37:0),0,100);
+      if(was<55&&l.nuisance>=55)log(g,'A neighbor reported bees around a water bowl. Consider water, a screen or a conversation.',null,'yard');
+      if(l.nuisance>85&&g.day%14===0){g.reputation=Math.max(0,g.reputation-2);log(g,'Unresolved neighborhood complaints hurt repeat business.',null,'yard')}
+    }
+    for(let i=0;i<n;i++){
+      const h=hives[i];liveDay(g,h,w,l,n,n>1?hives[(i+1)%n]:null,risk);
+      if(h.pending&&h.pending<=g.day){
+        h.pending=0;
+        if(roll(g,h,306)<.12*risk&&!h.dead){
+          h.exported+=workers(h);h.adult.fill(0);fail(g,h,'The captured swarm left to follow its scouts.');
+        }else if(!h.dead)log(g,'The caught swarm appears to be settling in.',h,'queen');
+      }
+    }
+  }
+  for(const s of g.swarms.filter(s=>g.day>s.until)){
+    log(g,'Scouts found a new cavity and the cluster moved on.',g.hives.find(h=>h.id===s.origin),'queen');
+    g.departed=(g.departed||0)+sum(s.adult);
+  }
+  g.swarms=g.swarms.filter(s=>g.day<=s.until);
+  for(const o of g.orders.filter(o=>o.due===g.day))receive(g,o);
+  g.orders=g.orders.filter(o=>o.due>g.day);
+  tradeDay(g,w);sellDay(g,w);
+  if(prior.flow>=.55&&w.flow<.55&&w.temp>55)log(g,'Bloom has thinned. Check accessible food and watch for fighting at entrances.',null,'field');
+}
+export function advance(g,days,stop=true){
+  check(!g.retired,'That career is closed.');check(g.started,'Choose a starter kit first.');
+  days=amount(days,1,366);
+  for(let i=0;i<days;i++){
+    const before=g.swarms.length,losses=g.hives.filter(h=>h.dead).length;step(g);
+    if(stop&&(g.swarms.length>before||g.hives.filter(h=>h.dead).length>losses))break;
+  }
+}
+// Calendar catch-up never runs inside a render. Write the resulting state and
+// its clock watermark together. A backward device-clock jump cannot lower it.
+export function syncClock(g,now){
+  check(Number.isSafeInteger(now)&&now>=0,'Invalid device clock.');
+  if(g.mode!=='calendar'||g.paused||g.retired||!g.started){g.clock=Math.max(g.clock,now);return ''}
+  const elapsed=Math.floor((now-g.clock)/DAY);
+  if(elapsed<1)return '';
+  const days=Math.min(elapsed,45),start=g.day,before=g.cash,ref=g.serial;
+  advance(g,days,true);
+  g.clock+=elapsed*DAY;
+  const news=g.log.filter(x=>x.id>ref).length;
+  const summary=`While away, ${g.day-start} days passed. ${news} field and business notes. Cash changed by ${((g.cash-before)/100).toFixed(2)} dollars.${elapsed>g.day-start?' Extra time was held for a care window.':''}`;
+  const priorities=['loss','warning','queen','winter','care','market','milestone'];
+  const updates=g.log.filter(x=>x.id>ref&&priorities.includes(x.kind)).sort((a,b)=>priorities.indexOf(a.kind)-priorities.indexOf(b.kind));
+  const highlights=[...new Set(updates.map(x=>x.text))].slice(0,4);
+  const suggestion=g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
+    g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
+    g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
+    updates.some(x=>x.kind==='loss')?'Open the journal to review what happened. A cleared stand can hold another colony.':
+    g.webOrders.length?'There are orders waiting in Market. Check stock and shipping.':
+    'Check entrance activity and the forecast before deciding whether to open a box.';
+  g.returnNote={day:g.day,from:start,ref,summary,news:highlights,suggestion};
+  log(g,summary,null,'return');return summary;
+}
+const honeyActions=new Set(['harvest','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','wholesale','fulfill']);
+const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
+export function apply(g,a,now=Date.now()){
+  check(g&&a&&typeof a.type==='string','Choose a valid action.');
+  if(a.type==='readReturn'){delete g.returnNote;return ''}
+  if(a.type==='settings'){
+    choice(a.quality,['auto','high','low','flat']);g.settings={quality:a.quality,speed:choice(a.speed??g.settings.speed??'regular',['slow','regular','fast']),sound:!!a.sound,ambient:!!a.ambient,motion:!!a.motion,mentor:!!a.mentor};return 'Preferences saved.';
+  }
+  if(a.type==='developer'){check(g.lab,'Use a separate Developer Options copy.');return labAction(g,a)}
+  check(!g.retired,'Closed career. Start a new slot or review your records.');
+  if(a.type==='newCareer'){
+    check(!g.started,'Choose an empty slot to start over.');const prefs=g.settings;
+    const next=fresh(a,now);next.settings=prefs;next.lab=g.lab;
+    if(g.endowment){
+      next.cash=0;next.ledger=[];cash(next,g.endowment,'Prior company proceeds','capital');next.endowment=g.endowment;
+    }
+    if(next.mode==='calendar'&&a.align){
+      next.founded=next.day=localSeasonDay(now);
+      next.ledger[0].day=next.day;
+    }
+    if(g.negotiated){next.deal=g.deal;next.negotiated=true;next.hours--}
+    Object.assign(g,next);return manage(g,{...a,type:'start'});
+  }
+  if(a.type==='pause'){
+    g.paused=!g.paused;g.clock=Math.max(now,g.clock);return g.paused?'Vacation pause on. No time passes.':'Vacation pause off.';
+  }
+  if(a.type==='mode'){
+    g.mode=choice(a.key,['season','calendar']);g.clock=Math.max(now,g.clock);return 'Clock changed. No days skipped.';
+  }
+  if(a.type==='difficulty'){
+    g.difficulty=choice(a.key,PROFILES);g.custom=a.custom?{risk:amount(a.risk,50,160)/100,rest:!!a.rest,grace:amount(a.grace,2,9)}:{};
+    log(g,'Difficulty changed to '+g.difficulty+(a.custom?' with custom settings.':'.'));return 'Difficulty updated. Your clock is unchanged.';
+  }
+  if(a.type==='advance'){
+    check(g.mode==='season'&&!g.paused,'Resume Season mode for manual time controls.');
+    const from=g.day;advance(g,amount(a.days,1,31));return `${g.day-from} days passed. ${stamp(g.day)}.`;
+  }
+  if(a.type==='start'||a.type==='bargain')return manage(g,a);
+  check(g.started,'Choose your first hive.');
+  if(a.type==='route')return runRoute(g,a);
+  if(a.type==='installLot')return installLot(g,a);
+  if(honeyActions.has(a.type))return honey(g,a);
+  if(tradeActions.has(a.type))return business(g,a);
+  return manage(g,a);
+}
+// All player actions are transactional. A rejected action cannot partially debit
+// a budget, advance the RNG or remove stock.
+export function transition(g,a,now=Date.now()){
+  const next=structuredClone(g);const result=apply(next,a,now);
+  return {game:next,result};
+}
+export function nextEnterprise(g,now=Date.now()){
+  check(g.retired&&g.exitValue>0,'A completed sale is required.');
+  const next=fresh({seed:1+(g.seed%2147483645),difficulty:g.difficulty,mode:g.mode,strict:g.strict,sideTrade:g.sideTrade},now);
+  next.lab=g.lab;next.settings={...g.settings};
+  next.cash=0;next.ledger=[];cash(next,g.exitValue,'Prior company proceeds','capital');
+  next.name='New Meadow';next.endowment=g.exitValue;
+  return next;
+}
+export function sandbox(source,now=Date.now()){
+  const g=structuredClone(source);g.lab=true;g.infinite=false;g.mode='season';g.paused=false;g.clock=now;g.retired=false;
+  if(!g.started)manage(g,{type:'start',name:g.name,key:'field',stand:'blocks',plot:1});
+  log(g,'Developer Options copy. No changes flow back to the campaign.',null,'developer');
+  return g;
+}
+export function scenario(key,now=Date.now()){
+  choice(key,DEV_SEEDS);
+  const g=sandbox(fresh({seed:DEV_SEEDS[key]},now),now),h=hive(g);
+  if(key==='dry'){g.dryUntil=160;h.honey=850;h.feed=60}
+  if(key==='swarm'){h.adult=adults(39000);h.cells=9;g.gear.net=g.gear.spare=1;depart(g,h);g.swarms[0].reachable=true}
+  if(key==='winter'){
+    g.day=268;g.weather='snow';g.weatherUntil=g.day+8;h.adult=[650,720,330,700,15000];h.honey=1130;
+    h.eggs.fill(0);h.drones.fill(0);h.insulated=true;h.snow=5;
+  }
+  if(key==='pests'){h.mites=6.5;h.beetles=6;h.moth=4;h.ants=3;h.spider=true}
+  if(['shop','office','commercial'].includes(key)){
+    cash(g,1600000,'Developer scenario funds','developer');g.reputation=37;
+    g.proof=true;g.marketSales=22;g.income=0;g.skill=8;
+  }
+  if(key==='office'){g.search=g.name;business(g,{type:'registry',key:'file',basis:'use',goods:'honey'});g.mark.stage='action';g.mark.due=g.day+90;notice(g,'Clarification requested','Resolve the description in the registry.')}
+  if(key==='shop'){business(g,{type:'openShop'});business(g,{type:'craft'});business(g,{type:'hire'});g.staff.task='shop'}
+  if(key==='commercial'){commercial(g,200);g.staff.count=7;g.staff.level=2;g.gear.extractor=1;g.gear.warehouse=1}
+  log(g,'Seeded test • '+key,null,'developer');return g;
+}
+function commercial(g,n){
+  if(!g.sites.some(l=>l.key==='range'))g.sites.push(land('range'));
+  g.gear.truck=1;g.location='range';
+  const used=new Set(g.hives.filter(h=>h.site==='range').map(h=>h.plot));
+  check(used.size+n<=SITES.range.cap,'Ranch capacity exceeded.');
+  let p=0;
+  for(let i=0;i<n;i++){
+    while(used.has(p))p++;
+    const h=colony(g,OFFERS.field,p++,'metal','range');h.honey=900;h.tilt=.1;
+    g.hives.push(h);if(!i)g.selected=h.id;
+  }
+  award(g,'commercial');
+}
+function labAction(g,a){
+  const h=hive(g),n=a.value;
+  switch(a.key){
+    case 'infinite':g.infinite=!g.infinite;break;
+    case 'cash':case 'add':{
+      const value=amount(n,0,10000000000);cash(g,value-(a.key==='cash'?g.cash:0),'Developer adjustment','developer');break;
+    }
+    case 'weather':g.dryUntil=-1;g.weather=choice(n,WEATHER);g.weatherUntil=g.day+amount(a.days,1,366);break;
+    case 'date':{
+      const day=amount(n,0,36500),diff=day-g.day;
+      const shift=(x,k)=>{if(x&&Number.isInteger(x[k])&&x[k]>0)x[k]+=diff};
+      // A calendar warp changes today's weather and preserves remaining timers.
+      for(const k of ['restUntil','helpUntil','permitUntil','weatherUntil','dryUntil','sideNext','adsUntil','followup'])shift(g,k);
+      for(const h of g.hives){
+        for(const k of ['queenDue','trip','pending'])shift(h,k);
+        shift(h.review,'due');
+        if(h.trip<=day)h.trip=0;
+        if(diff<0){
+          h.reading=null;h.sample=null;h.prey=[];h.lastHunt=null;h.visit=0;
+          h.lastSwarm=Math.min(h.lastSwarm+diff,day);
+          if(h.monitor&&(h.monitor.broken||!h.monitor.battery))h.monitor.readout.day=day;
+        }
+      }
+      for(const part of g.spares)shift(part,'returnBy');
+      if(diff<0){g.directDay=g.shop.last=-1;g.routes={};delete g.returnNote}
+      for(const x of [...g.orders,...g.shop.stock,g.mark,g.side])shift(x,'due');
+      for(const x of [...g.swarms,...g.webOrders,g.web])shift(x,'until');
+      if(g.founded!==undefined)g.founded+=diff;
+      shift(g.loan,'next');g.day=day;g.lastMarket=-1;g.weather='natural';g.weatherUntil=-1;
+      const weather=sky(g);
+      for(const h of g.hives)if(h.monitor&&!h.monitor.broken&&h.monitor.battery)telemetry(g,h,weather);
+      break;
+    }
+    case 'step':advance(g,amount(n,1,366),false);break;
+    case 'colony':{
+      check(h,'Select a hive.');h.dead='';h.deathDay=null;h.starved=0;
+      h.adult=adults(amount(a.workers,500,95000));h.males=amount(a.males,0,6000);
+      delete h.superCells;h.eggs.fill(0);const b=amount(a.brood,0,52000);
+      h.eggs=h.eggs.map((_,i)=>Math.floor(b/21)+(i<b%21?1:0));h.drones.fill(0);
+      h.queen=choice(a.queen,['laying','virgin','absent','raising']);h.queenDue=['virgin','raising'].includes(h.queen)?g.day+8:0;
+      h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(920,h.honey):0;h.feed=amount(a.feed,0,100)*16;
+      h.mites=amount(a.mites,0,450)/10;h.viral=amount(a.viral,0,60)/10;
+      h.beetles=amount(a.beetles,0,12);h.moth=amount(a.moth,0,12);
+      h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;
+      if(h.monitor&&!h.monitor.broken&&h.monitor.battery)telemetry(g,h);
+      break;
+    }
+    case 'event':{
+      check(h&&!h.dead,'Choose a living hive.');
+      switch(n){
+        case 'swarm':check(depart(g,h),'Use a laying colony with no swarm in flight.');g.swarms.at(-1).reachable=true;break;
+        case 'robbing':h.rob=3;h.spill=1;break;
+        case 'ants':h.ants=5;h.weeds=68;break;
+        case 'spider':h.spider=true;break;
+        case 'bee':case 'fly':h.spider=true;check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
+        case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;lose(h,1);break;
+        case 'handling':h.stress=5;h.parts.frames.condition=53;break;
+        case 'sensor':check(h.monitor,'Install a monitor first.');h.monitor.broken=true;break;
+        case 'clear':
+          h.ants=h.rob=h.spill=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
+          g.restUntil=0;g.confidence=95;
+          for(const s of g.swarms.filter(s=>s.origin===h.id)){
+            s.adult.forEach((n,i)=>h.adult[i]+=n);h.honey+=s.honey;h.queen='laying';h.queenDue=0;h.line=s.line??null;h.queenAge=s.queenAge;h.exported-=sum(s.adult);
+          }
+          g.swarms=g.swarms.filter(s=>s.origin!==h.id);break;
+        case 'loss':fail(g,h,'Developer test loss.');break;
+        default:throw new Error('Unknown test event.');
+      }break;
+    }
+    case 'unlock':
+      for(const k of Object.keys(GEAR))g.gear[k]=k==='spare'?12:1;
+      g.skill=28;g.fuel=99;g.roll=300;g.inkPrints=0;g.sheetStock=200;g.reputation=90;g.proof=true;g.marketSales=Math.max(45,g.marketSales);g.permitUntil=g.day+365;
+      if(h){h.monitor={battery:100,broken:false,readout:null};telemetry(g,h)}
+      break;
+    case 'inventory':{
+      const oz=amount(n,0,100000)*16;
+      g.harvested+=oz-g.bulk;g.bulk=oz;g.bulkCost=0;g.quality=98;g.wax=amount(a.wax,0,100000);g.gear.spare=amount(a.spares,0,1000);break;
+    }
+    case 'property':choice(n,SITES);if(!g.sites.some(l=>l.key===n))g.sites.push(land(n));if(n==='range')g.gear.truck=1;break;
+    case 'scale':commercial(g,amount(n,1,1000));break;
+    case 'market':{
+      if(g.lastMarket===g.day||date(g.day).getUTCDay()!==6)advance(g,(6-date(g.day).getUTCDay()+7)%7||7,false);
+      g.hours=10;g.permitUntil=g.day+365;g.proof=true;g.harvested+=192;
+      g.batches.push({id:++g.serial,day:g.day,size:16,qty:12,name:g.name,art:g.art,ink:g.ink,kind:'hand',quality:95,unit:92,...(g.art==='Custom'?{motif:g.motif}:{})});
+      break;
+    }
+    case 'paper':{
+      if(n==='scam'){scam(g);break}
+      const stage=choice(n,['action','publication','opposed','allowance','registered']);
+      g.mark={id:++g.serial,name:g.name,goods:'honey',basis:stage==='allowance'?'intent':'use',stage,due:g.day+30,filed:g.day,conflict:false,answered:false};
+      notice(g,'Simulated '+stage,'Open the local registry to evaluate this case.');break;
+    }
+    default:throw new Error('Unknown developer action.');
+  }
+  log(g,'Developer Options • '+a.key+(typeof n==='string'?' • '+n:''),h,'developer');
+  return 'Test save updated. Campaign unaffected.';
+}

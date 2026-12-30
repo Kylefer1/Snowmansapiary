@@ -8,6 +8,14 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  antennal:["Antenna response to alarm odors","https://experts.illinois.edu/en/publications/alarm-pheromone-perception-in-honey-bees-is-decreased-by-smoke-hy/","study"],
+  groups:["Smoke and a group response","https://www.nature.com/articles/s41598-019-51223-8","study"],
+  anatomy:["Worker sting anatomy","https://pmc.ncbi.nlm.nih.gov/articles/PMC10359947/","study"],
+  ppe:["Texas A&M • Protective clothing","https://extensionentomology.tamu.edu/wp-content/uploads/2021/01/Beekeeping-Equipment-Protective-Clothing-ENTO-097.pdf","guide"],
+  working:["Mississippi State • Gloves and hive work","https://extension.msstate.edu/publications/beginning-beekeeping-mississippi","guide"],
+  workRisk:["NIOSH • Sting hazards","https://www.cdc.gov/niosh/outdoor-workers/about/insects-and-scorpions.html","agency"],
+  beeCosts:["Minnesota Bee Lab • Starting costs","https://beelab.umn.edu/startup-costs","guide"],
+  ncCosts:["North Carolina State • Equipment and prices","https://content.ces.ncsu.edu/how-to-become-a-beekeeper-in-north-carolina","guide"],
   surveyStudy:["COLOSS • Reference figures by frame type","https://www.tandfonline.com/doi/full/10.3896/IBRA.1.52.1.03","study"],
   visualTraining:["Agroscope • Worker estimation practice","https://www.agroscope.admin.ch/en/liebefeld-training","agency"],
   pollinationFrames:["Oregon State • Frame sizes in pollination","https://extension.oregonstate.edu/catalog/pnw-623-evaluating-honey-bee-colonies-pollination","guide"],
@@ -577,12 +585,14 @@ export const topics={
       "apiaryUS",
       "stingStudy",
       "defense",
-      "coldVisit"
+      "coldVisit",
+      "antennal",
+      "groups"
     ],
     "adjacent": [
+      "protection",
       "sensor",
-      "brood",
-      "water"
+      "brood"
     ],
     "signal": "The first lifted frame was quiet. By the fourth, guards are bumping the veil. Did the colony change temperament?",
     "read": "Opening a nest changes its environment. Disturbance, forage conditions, weather and colony traits can all influence defense. Smoke can disrupt the response. In a controlled study it affected venom droplet release during a sting reflex test.",
@@ -599,6 +609,41 @@ export const topics={
         "Long visit",
         "The same clue appears early. More frames are exposed to cold air, then pushed back through a crowded gap.",
         "Check the recorded exposure and losses. A later fall in activity may follow the visit. A weather change could also explain it."
+      ]
+    ]
+  },
+  "protection": {
+    "tags": "veil gloves suit cuffs protection worker guard defensive signals smoker heat practice dexterity stinger release sting sting reflex allergy beekeeper velo traje guantes puños protección defensa obreras guardia señales humo ahumador calor aguijón picadura práctica alergia apicultor",
+    "refs": [
+      "ppe",
+      "working",
+      "stingStudy",
+      "groups",
+      "anatomy",
+      "workRisk",
+      "beeCosts",
+      "ncCosts"
+    ],
+    "adjacent": [
+      "handling",
+      "robbing",
+      "water"
+    ],
+    "signal": "One guard bumps the veil. More workers emerge. You can still smell smoke. Is the colony safe to handle?",
+    "read": "A veil, clothing and gloves can reduce exposure. Gaps and fit matter. Heavy gloves can make fine movements harder. Smoke can interfere with alarm responses. Workers remain able to sting.",
+    "limit": "A worker can lose its barbed sting apparatus in a person and die. This cost depends on the encounter. A severe allergic reaction to venom can be life-threatening and requires immediate emergency care.",
+    "compare": "Separate what happened to the bees from what happened to the keeper. Compare similar visits with different equipment. Check the duration, condition of the gear, and what happened before the guards appeared.",
+    "model": "This game records one worker loss for each simulated sting involving a person. Glove time, gear wear, heat, confidence and days off are fictional. A higher skill never represents immunity to venom.",
+    "choices": [
+      [
+        "Covered hands",
+        "A keeper in long cuffs steadies a frame over a working gap. One worker is near the edge.",
+        "Protective clothing can reduce exposure. A slow, precise movement may still be needed. Gear cannot protect a worker caught at the rim."
+      ],
+      [
+        "Activity at the veil",
+        "Several workers are close to a veil. Smoke is still visible above a neighboring frame.",
+        "A change in guard behavior is useful evidence. Smoke cannot guarantee a quiet visit. Several cues and recent events can be involved."
       ]
     ]
   },

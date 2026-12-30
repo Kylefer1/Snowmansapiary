@@ -25,6 +25,7 @@ export const index={
   pests:{group:'health',kind:'visit',title:"Who damaged the comb?"},
   spider:{group:'door',kind:'lid',title:"Under the lid with a jumper"},
   handling:{group:'health',kind:'visit',title:"Reading a disturbed colony"},
+  protection:{group:'health',kind:'kit',title:"Can guards still sting?"},
   sensor:{group:'health',kind:'sensor',title:"Can a scale count bees?"},
   coverage:{group:'health',kind:'coverage',title:"How many workers fit on a face?"},
   space:{group:'brood',kind:'visit',title:"Space the bees can use"},
@@ -36,6 +37,7 @@ export const index={
 };
 import {decisions,encounters} from './lid.js?v=1-17';
 const recordBounds={
+  kit:[[0,2],[2,80],[0,1],[0,1],[0,1],[0,3],[0,1],[0,1]],
   coverage:[[1,10],[0,1],[0,2],[0,1728],[0,3000]],
   lid:[[0,3],[0,3],[0,30],[0,30],[0,7],[0,7]],
   sample:[[0,300],[0,1],[0,1]],
@@ -60,6 +62,11 @@ export function reference(g,key){
   const record=(values,when=today,stand=0)=>({day:today,when,stand,values});
   const observed=(x,values)=>x&&x.day>=0&&x.day<=today?record(values,x.day,h.id):null;
   switch(kind){
+    case 'kit':{
+      const v=g.keeper?.visits.find(x=>x.stand===h?.id&&x.day<=today);
+      return v?observed(v,[['owner','mae','staff'].indexOf(v.person),v.duration,bit(v.suit),bit(v.heavy),
+        bit(v.cuff>=60||v.fabric>=60),v.times.length,bit(v.rough),bit(v.stung)]):null;
+    }
     case 'coverage':{
       for(const r of h?.history||[]){
         const f=r.survey?.sheets.find(q=>q.guess!==undefined);
@@ -139,7 +146,7 @@ export function verifyPins(g){
     int(r.when,0,r.day);int(r.stand,0,g.serial);
     // Existing jumper pins carry the four values from entrance observations.
     const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
-    const perHive=['sample','visit','gate','sensor','stores','lid','coverage'].includes(kind);
+    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);
@@ -154,6 +161,7 @@ export function verifyPins(g){
     if(kind==='lid'){
       const f=r.values[5];ok((a!==3||!b)&&c+d<=30&&e+f<=7&&e<=c&&f<=d&&c+d-e-f<=23);
     }
+    if(kind==='kit')ok(!a||c&&d&&!e);
     if(kind==='brand')ok(!c||b);
   }
 }

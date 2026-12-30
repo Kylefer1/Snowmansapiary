@@ -157,13 +157,12 @@ function pests(g,h,w,risk,network){
     if(roll(g,h,43)<.011)h.spider=false;
   }
 }
-// Illustrative visit effects in game minutes. No real equipment settings.
-export function smokeState(uses,age=0){
-  if(!uses)return {label:'Ready',cover:0,heat:0,factor:1};
-  const cover=clamp(1-Math.max(0,age-10)/14);
-  const heat=clamp((uses/3)*(1-age/30));
-  if(uses>=3)return {label:'Overused',cover:0,heat,factor:1.7};
-  return {label:cover===0?'Dispersed':cover<1?'Fading':'Drifting',cover,heat,factor:1-.28*cover};
+export {smokeState} from './bellows.js?v=1-17';
+// A guard encounter comes from the defensive cohort if available.
+// Other workers can also defend the entrance.
+export function loseGuard(h){
+  if(!h.adult[2])return lose(h,1);
+  h.adult[2]--;h.lost++;return 1;
 }
 export const standLoad=h=>65+food(h)/16+superMass(h.parts.super)+(h.parts.expansion?34:0);
 function ground(g,h,w,land){

@@ -1,0 +1,58 @@
+/* Equipment, traces and replay. Matches the existing surface and ink. */
+.keeperDesk{--coolTrack:#0d6555;--hotTrack:#ab4819}
+:root[data-theme=dark] .keeperDesk{--coolTrack:#96dfc3;--hotTrack:#ffc875}
+.keeperDesk .sectionHead,.keeperTabs,.chartLabels,.visitPicker,.guardWatch{
+ display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 18px
+}
+.keeperDesk .sectionHead{margin-bottom:20px}
+.keeperDesk .keeperTabs{border-bottom:1px solid var(--line);padding-bottom:14px;margin:16px 0 10px}
+.keeperDesk .keeperTabs .actions{margin:0}
+.keeperTabs strong,.keeperDesk .visitPicker{overflow-wrap:anywhere}
+.keeperDesk button,.keeperDesk summary{min-height:44px;overflow-wrap:anywhere;line-height:1.35}
+.keeperDesk .line{gap:11px 16px}
+.keeperDesk .line button{flex-shrink:0}
+.keeperDesk .line meter{vertical-align:middle;max-width:92px}
+.keeperGrid,.lessonOptions,.keeperStack{display:grid;align-items:start;gap:18px;min-width:0}
+.keeperGrid{margin:18px 0;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.lessonOptions{grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0;align-items:stretch}
+.keeperDesk .keeperCard{margin:0}
+.keeperDesk .hint{font-size:.96rem}
+.keeperDesk .stats>div{min-width:0}
+.keeperDesk .stats dd{font-variant-numeric:tabular-nums}
+.keeperDesk .gearDrawing{width:100%;display:block;max-width:575px;margin:0 auto 20px}
+.keeperDesk .keeperTrace{display:block;width:100%;margin:20px auto 10px;max-width:660px}
+.keeperTrace .timingWords{font-size:18px;font-weight:600}
+.keeperDesk .chartLabels{justify-content:flex-start}
+.chartLabels>span{display:flex;gap:8px;align-items:center;font-weight:650;font-size:.94rem}
+.chartLabels>span:before{content:"";display:inline-block;width:23px;border-top:4px solid var(--coolTrack)}
+.chartLabels>span+span:before{border-top:3px dashed var(--hotTrack)}
+.pointRead{margin:20px 0 0;border-top:1px solid var(--line);padding-top:16px}
+.pointRead h4{margin:0 0 9px}
+.visitPicker{padding:12px 0 4px}
+.visitPicker details{max-width:100%;min-width:0}
+.visitPicker details[open]{flex:1 1 100%}
+.keeperDesk .caseRow{margin:14px 0}
+.keeperDesk>.mentor{max-width:850px}
+.onDuty{font-size:.94rem;padding:9px 0 3px;line-height:1.55;color:var(--muted)}
+.guardWatch{font-size:.88rem;gap:8px 12px;margin:10px 0}
+#inspect .guardWatch+.hint{margin-top:8px}
+#inspect .smokerInfo{flex-wrap:wrap;gap:6px}
+#inspect .smokerInfo label{display:flex;align-items:center;gap:6px}
+@media(max-width:1050px){
+ .keeperDesk .keeperCard{padding:16px}
+ .keeperDesk .line{flex-wrap:wrap}
+ .keeperGrid,.lessonOptions{gap:13px}
+}
+@media(max-width:820px){
+ .lessonOptions,.keeperGrid{grid-template-columns:minmax(0,1fr)}
+ .keeperDesk .line button{max-width:100%}
+ .keeperDesk .keeperStack{gap:13px}
+}
+@media(max-width:470px){
+ .keeperDesk .keeperCard{padding:14px}
+ .keeperDesk .actions button{font-size:.91rem}
+ .keeperDesk .keeperTabs .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .keeperDesk .keeperTabs button{padding:9px 7px}
+ .keeperTrace .timingWords{font-size:23px}
+ .keeperDesk .line meter{max-width:68px}
+}

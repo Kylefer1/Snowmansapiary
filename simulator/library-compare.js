@@ -5,6 +5,7 @@ import {dollars,stamp} from './core.js?v=1-17';
 import {index,modes,traffic} from './study-notes.js?v=1-17';
 
 const missing={
+  kit:'No timed visit on this hive. A practice graph does not count as a visit.',
   coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',
   sample:'No adult sample on this date. A practice count cannot fill the gap.',
   lid:'No saved lid observation. Look under the cover during a visit and record the hive when you finish.',
@@ -55,6 +56,13 @@ export function recordCard(g,key,r,label){
       if(chilled)item('Chilling recorded.');
     }
     food(f,z);
+  }else if(kind==='kit'){
+    add('At the hive',['You','Mae','Crew member'][a]);add('Visit length',b+' min');
+    add('Clothing',c?'Full suit and veil':'Jacket and veil');add('Gloves',d?'Long cuff gloves':'Fitted gloves');
+    add('Smoke events',f);add('Sting reported',traces?'Yes':'No');
+    if(e)item('The clothing was worn on this visit.');
+    if(z)item('Rough handling recorded.');
+    item('A single visit cannot establish equipment effectiveness.');
   }else if(kind==='coverage'){
     add('Observed side','<span>'+['Lower deep','Upper deep','Honey super'][c]+'</span> '+a+(b?'B':'A'));
     add('Drawing count',d);add('Your estimate',e);

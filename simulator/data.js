@@ -1,7 +1,7 @@
 // Units are cents, ounces, people-hours, simulated days and degrees F.
 // All prices, risk indices and thresholds are balancing assumptions unless
 // otherwise identified in SOURCES.md. No treatment represents a dosage.
-export const VERSION = 18;
+export const VERSION = 19;
 export const CLIMATES={prairie:'Original prairie',liberal:'Liberal • station normals',wichita:'Wichita • station normals'};
 export const DAY = 86400000;
 export const EPOCH = Date.UTC(2027, 3, 1);
@@ -55,6 +55,7 @@ export const GEAR = {
   spare:['Hive kit for a new colony',8800,'Deep, frames, covers, board and stand. Choose the donor width at assembly. Used for a split or caught swarm.'],
   net:['Swarm carrier',1600,'Collect a reachable cluster in the game.'],
   suit:['Full suit & gloves',8200,'More coverage, a little less dexterity.'],
+  gauntlets:['Long cuff gloves',2000,'Also included with the full suit. More coverage can slow a delicate lift.'],
   rest:['Frame rest & brush',1900,'Reduces handling stress.'],
   precision:['Fine hive tool',1300,'Separates sticky joints more gently.'],
   vaporizer:['Oxalic acid vaporizer',15000,'Unlocks a supervised simulation only. No real-world procedure.'],
@@ -108,5 +109,5 @@ export const EVENTS = {
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 export const SEASONS = ['Winter','Spring','Summer','Fall'];
-export const DEV_SEEDS = { spring:713, change:443, flight:314, rescue:738, meadow:614, alert:150, gate:6, wasps:219, raids:385, tray:1227, jumper:964, outlook:458, scale:458, survey:608, tracks:464, nursery:133, dry:408, swarm:122, scouts:94, high:168, winter:902, gap:642, legacy:915, pests:500, shop:606, returns:510, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
+export const DEV_SEEDS = { spring:713, change:443, flight:314, rescue:738, meadow:614, alert:150, gate:6, wasps:219, raids:385, tray:1227, jumper:964, outlook:458, scale:458, survey:608, keeper:977, tracks:464, nursery:133, dry:408, swarm:122, scouts:94, high:168, winter:902, gap:642, legacy:915, pests:500, shop:606, returns:510, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
 export const PEG = {worker:21,drone:24,queen:16,egg:3,workerCap:9};

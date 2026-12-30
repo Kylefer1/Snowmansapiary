@@ -1,3 +1,4 @@
+import {bookVisit,planReport,workFactor,guardSign,puffLoss,updateKeeper,fileVisit,briefing,giveBack} from './keeper.js?v=1-17';
 import {capture} from './worker-survey.js?v=1-17';
 import {reference,repairMeter} from './instruments.js?v=1-17';
 import {recordLid} from './lid.js?v=1-17';
@@ -10,7 +11,7 @@ import {localSky} from './flora.js?v=1-17';
 import {borderAt} from './habitat.js?v=1-17';
 import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-17';
 import {clamp,attendSite,travel,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-17';
-import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-17';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,loseGuard,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-17';
 
 import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-17';
 import {adjust,prepare,setLevel,shift} from './ground.js?v=1-17';
@@ -81,16 +82,20 @@ function inspection(g,h,a){
   const visit=a.records?.length?evidence(h,a.records,frames):null;
   const survey=capture(g,h,w,visit,duration);
   if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
-  hours(g,duration>45?2:1);h.inspections++;
+  const smokeAge=amount(a.smokeAge??0,0,duration);
+  const effort=planReport(g,a,duration,smoke,smokeAge,frames),kit=effort.kit;
+  const signal=guardSign(h,w,duration,a.rough,effort.last||smokeState(smoke,smokeAge),!!frames);
+  bookVisit(g,kit,duration);h.inspections++;
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
-  const technique=1-Math.min(.44,g.skill*.023);
-  const smokeAge=amount(a.smokeAge??0,0,duration),effect=smokeState(smoke,smokeAge);
-  const agitation=effect.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1));
-  const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*(w.flow<.45?1.28:1)*(work?disruptionFactor(work,w):1);
+  const technique=1-Math.min(.44,kit.skill*.023);
+  const agitation=effort.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1));
+  const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*
+    (w.flow<.45?1.28:1)*(work?disruptionFactor(work,w):1)*workFactor(kit,work,g);
   h.stress=Math.min(7,h.stress+disruption);
-  let losses=a.rough?Math.round((3+roll(g,h,h.inspections+230)*17)*disruption*(g.gear.suit?1.05:1)):0;
-  if(smoke===3)losses+=3;
-  if(losses)losses=lose(h,losses);
+  const impact=a.rough?Math.round((3+roll(g,h,h.inspections+230)*17)*disruption*kit.rough):0;
+  const contact=impact?lose(h,impact):0;
+  const heatLost=effort.hot?lose(h,puffLoss(effort,roll(g,h,h.inspections+231),disruption)):0;
+  const losses=contact+heatLost;
   const targets=work?.forcedParts;
   const queenAtRisk=!targets?.length||targets.some(k=>k==='frames'||k==='expansion'||k==='super'&&h.superCells?.some(Boolean));
   if(a.rough&&queenAtRisk&&roll(g,h,h.inspections+202)<.045*disruption&&queenReady(h))succession(g,h,'Rough handling injured the queen.');
@@ -101,12 +106,11 @@ function inspection(g,h,a){
     const part=h.parts[damage];part.condition=Math.max(0,part.condition-7);
     log(g,damage==='cover'?'The cover took a knock. Check the seal.':damage==='expansion'?'A rough return damaged the upper deep.':damage==='super'?'A rough return damaged the honey super.':'Rough handling damaged the frame edges.',h,'care');
   }
-  const stung=roll(g,h,h.inspections+301)<Math.min(.85,h.stress*.087*(g.gear.suit?.34:1)*technique);
-  if(stung){
-    g.stings++;g.confidence=Math.max(0,g.confidence-13);lose(h,1);
-    if(p.rest&&g.confidence<62)g.restUntil=g.day+3;
-    log(g,'A guard stung through a gap. One worker lost. Protection reduces risk but cannot remove it.',h,'care');
-  }else if(!a.rough)g.confidence=Math.min(100,g.confidence+3);
+  const stung=workers(h)>0&&roll(g,h,h.inspections+301)<Math.min(.85,h.stress*.087*kit.risk*technique);
+  const guardLost=stung?loseGuard(h):0;
+  updateKeeper(g,h,kit,stung,!!a.rough,frames,guardLost);
+  const filed=fileVisit(g,h,effort,{duration,frames,rough:!!a.rough,stung,guardLost,losses,heatLost,signal,
+    wind:w.wind>23,cold:w.temp<55,dearth:w.flow<.45,covered:!!(work?.covered||work?.upperCovered),cleared:!!work?.cleared});
   const chilled=work?cooledBrood(h,work,w,p.risk):0;
   if(chilled)log(g,'Cold exposure during the visit caused brood loss. Compare the next brood pattern.',h,'care');
   if(frames){
@@ -135,12 +139,11 @@ function inspection(g,h,a){
     if(a.sketch&&faces.includes(a.sketch.face)&&/^[0-5]{240}$/.test(a.sketch.pixels))h.reading.sketch={...a.sketch};
     if(found.length)h.reading.text+=' · '+found.join(', ');
     h.reading.handling={minutes:duration,frames,smoke,smokeAge,rough:!!a.rough,stung,losses};
+    if(filed){h.reading.handling.session=filed.id;h.reading.handling.hot=!!effort.hot}
     if(work)h.reading.handling.work={...work,damage,chilled:!!chilled};
     h.history??=[];
     h.history.unshift({...h.reading});
     h.history.length=Math.min(12,h.history.length);
-    if(!a.rough&&h.visit!==g.day+1)g.skill=Math.min(30,g.skill+1);
-    h.visit=g.day+1;
   }
   if(a.spiderChoice&&h.spider){
     choice(a.spiderChoice,['leave','move','remove']);
@@ -270,6 +273,7 @@ export function manage(g,a){
     }
     case 'buy':{
       const [name,price]=GEAR[choice(key,GEAR)];
+      check(key!=='gauntlets'||!g.gear.suit,'The suit already includes long cuffs.');
       check(!g.gear[key]||key==='spare','You already own it.');
       cash(g,-price,name,'asset');g.gear[key]=(g.gear[key]||0)+1;
       if(key==='printer'){g.roll=100;g.prints=0}
@@ -279,14 +283,14 @@ export function manage(g,a){
     case 'resell':{
       const [name,price]=GEAR[choice(key,GEAR)];check(g.gear[key]>0,'That item is unavailable.');
       check(!(key==='truck'&&g.sites.some(s=>s.key==='range')),'The ranch needs a truck.');
-      g.gear[key]--;cash(g,Math.floor(price*.46),'Resale • '+name,'asset');
+      g.gear[key]--;giveBack(g,key);cash(g,Math.floor(price*.46),'Resale • '+name,'asset');
       if(key==='warehouse')delete g.sortFloor;
       if(key==='printer')g.roll=g.prints=0;
       if(key==='inkjet')g.sheetStock=g.inkPrints=0;
       return name+' sold at used value.';
     }
     case 'fuel':cash(g,-200,'Smoker fuel');g.fuel+=12;return '12 fuel units added.';
-    case 'mentor':cash(g,-1250,'Helper for a recovery break');g.helpUntil=g.day+2;return 'Mae will cover visits for three simulated days.';
+    case 'mentor':case 'gloves':case 'learn':case 'repairGear':case 'break':return briefing(g,a);
     case 'orderPart':case 'build':{
       const {spec,cost,time,line}=partPlan(a,g);
       check(g.spares.length+sum(g.orders.map(x=>x.qty))+spec.qty<=150,'The workshop is full, including incoming parts.');

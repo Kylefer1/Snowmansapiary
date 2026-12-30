@@ -1,10 +1,14 @@
+import {bellows} from './bellows.js?v=1-17';
+import {gearUp,guardSign} from './keeper.js?v=1-17';
+import {localSky} from './flora.js?v=1-17';
+import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-17';
 import {sign} from './lid.js?v=1-17';
 import {moments,rimEnd} from './jump-motion.js?v=1-17';
 import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-17';
 import {lessonLink} from './reader.js?v=1-17';
 import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-17';
-import {clamp,hive,sky} from './core.js?v=1-17';
-import {entrance,smokeState} from './colony.js?v=1-17';
+import {clamp,hive} from './core.js?v=1-17';
+import {entrance} from './colony.js?v=1-17';
 import {frameGrip} from './lift-control.js?v=1-17';
 import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-17';
 import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-17';
@@ -15,7 +19,10 @@ const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
 const description=['Approach from the yard. Choose how to lift the cover.','Set the lid aside, loosen the top bars, then lift one frame.','Tap a bee or cell. Use the pointer to turn the frame, pinch to zoom, or use the buttons.'];
 export async function inspect(g,commit,buzz){
-  const h=hive(g),w=sky(g),dialog=document.querySelector('#inspect');
+  const h=hive(g),w=localSky(g,g.sites.find(l=>l.key===h.site)),kit=gearUp(g);
+  const puffs=[];let unsealed=-1;
+  const budget=kit.oneHour?43:78;
+  const dialog=document.querySelector('#inspect');
   const abort=new AbortController(),signal=abort.signal;
   const boxes={body:'Lower deep',expansion:'Upper deep',super:h.parts.super?.depth==='shallow'?'Shallow super':'Honey super'};
   const s={stage:'closed',layer:'body',subject:null,detail:-1,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,rimTime:0,frozen:false,focusPose:-1,trace:sign(h),hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
@@ -27,7 +34,7 @@ export async function inspect(g,commit,buzz){
   let currentFace=null,pins=[],forcedLift=false;
   const work=freshWork();
   function spend(n){
-    const used=Math.min(78-minutes,n);
+    const used=Math.min(budget-minutes,n);
     workMinutes(work,used,s.stage,s.layer,!!h.parts.super);
     minutes+=used;
   }
@@ -107,11 +114,12 @@ export async function inspect(g,commit,buzz){
   }
   function refresh(){
     const index=['closed','open','frame'].indexOf(s.stage);
-    const lab=s.subject!==null,effect=smokeState(smoke,minutes-lastSmoke);
+    const lab=s.subject!==null,effect=bellows(puffs,minutes);
+    const cue=guardSign(h,w,minutes,rough,effect,!!lifts);
     s.ready=tool&&index===1&&!lab&&!s.rim&&!s.table;s.cover=effect.cover;
     if(!s.ready){s.pull=0;placeGrip(null)}
     $('#viewTitle').textContent=lab?(s.subject===6?frame.cup.kind:species[s.subject].name):s.stage==='frame'?`Frame ${s.frame} • face ${s.side?'B':'A'}`:title[index];
-    $('#elapsed').innerHTML=tag(minutes+' min • '+(rough||smoke===3?'Agitated':minutes>23?'Restless':'Calm'),rough||smoke===3?'warn':'');
+    $('#elapsed').innerHTML=tag(minutes+' min • '+(rough||effect.excess||cue==='Veil bumps'?'Agitated':cue==='More guards in flight'||minutes>23?'Restless':'Calm'),rough||effect.excess||cue==='Veil bumps'?'warn':'');
     $('[data-key="pan"]').classList.toggle('active',pan);
     let html='';
     if(lab){
@@ -124,7 +132,7 @@ export async function inspect(g,commit,buzz){
     }else{
       html=`<p class="kicker">Step ${index+1} / 3</p><p>${description[index]}</p>`;
       if(!index)html+=row(act('open','Lift lid gently','primary'),act('quick','Pull quickly','quiet'))+
-        hint((g.gear.suit?'Suit, veil & gloves':'Veil & jacket')+' • '+(g.gear.rest?'frame rest':'clean lid stand')+' • hive tool ready.');
+        kitNote(g,kit);
       if(index===1){
         if(s.spider||s.trace==='traces'){
           const cover=s.trace==='silk'||s.trace==='traces';
@@ -144,6 +152,7 @@ export async function inspect(g,commit,buzz){
           if(h.parts.super||h.parts.expansion)html+=row(...Object.keys(boxes).filter(k=>h.parts[k]).map(k=>act('box-'+k,boxes[k],s.layer===k?'active small':'small')));
           html+=`<div class="frames" aria-label="Choose a frame">${Array.from({length:h.width},(_,i)=>act('frame'+(i+1),i+1,i+1===s.frame?'active':'',`aria-label="Frame ${i+1}"`)).join('')}</div>`;
           html+=row(!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary'),act('yank','Force it','quiet'));
+          if(tool&&kit.slow&&!s.rim&&!s.table)html+=hint('The long cuffs add one game minute to a gentle lift.');
           if(tool&&!s.rim&&!s.table)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
         }
         html+=act('finish','Replace lid & record','wide');
@@ -157,7 +166,7 @@ export async function inspect(g,commit,buzz){
         html+=`<p class="kicker">Look closer</p>`+row(...present.map(i=>act('species'+i,species[i].name,'small')));
         html+=currentFace.sketchWorkers?row(tag('Worker sketch saved for closing')):
           brushed.has(barKey())?hint('The brush moved workers. Choose an undisturbed side for a drawing.'):
-            row(act('sketchWorkers','Sketch workers · 1 min','small',minutes>=78?'disabled':''));
+            row(act('sketchWorkers','Sketch workers · 1 min','small',minutes>=budget?'disabled':''));
         if(frame.cup)html+=act('cup',esc(frame.cup.kind),'visitor');
         const cells=cellNames.map((_,n)=>n).filter(n=>currentFace.types&(1<<n));
         html+=`<div class="cellList">${cells.map(i=>act('cell'+i,`<i class="swatch c${i}"></i>${cellNames[i]}`,'plain')).join('')}</div>`;
@@ -167,15 +176,16 @@ export async function inspect(g,commit,buzz){
           act('press','Press frame down quickly','quiet small'));
         if(s.probe)html+=hint('Tap through the bees to study the cell under them. The list works at any zoom.');
       }
-      html+=`<div class="tools">${act('smoke','Smoker • '+smoke+'/3','small',smoke>=Math.min(3,g.fuel)?'disabled':'')}${act('study','Study +5 min','small',!index?'disabled':'')}</div>`;
-      html+=`<div class="smokerInfo"><span>${!smoke&&!g.fuel?'Empty':effect.label} • ${g.fuel-smoke} fuel left</span><label>Heat <meter min="0" max="1" value="${effect.heat}" high=".85" optimum=".35"></meter></label></div>`;
-      if(smoke)html+=hint(smoke===3?'Excess smoke unsettled the colony.':effect.cover?'The effect is temporary. Guards can still respond.':'The smoke has dispersed. Check the guard response.',smoke===3);
+      const recharge=effect.restart;
+      const delay=recharge?2:1;
+      html+=`<div class="tools">${act('smoke',(recharge?'Refresh smoker':'Smoker')+' • '+smoke+'/3','small',smoke>=Math.min(3,g.fuel)||minutes+delay>budget?'disabled':'')}${act('study','Study +5 min','small',!index?'disabled':'')}</div>`;
+      html+=bellowsPanel(effect,g.fuel-smoke,cue,puffs);
       const cold=exposure(closingWork(),w);
       if(!index&&w.temp<55)html+=hint('Chilly day. Consider an outside check only.',true);
       if(index&&w.temp<57)html+=hint(Math.max(cold.deep,cold.upper)>0?
         'Cold air is reaching the brood. More time open can cost developing bees.':
         'Cold weather. A cloth protects other bars. A lifted frame is still exposed.',Math.max(cold.deep,cold.upper)>0);
-      if(minutes>=78)html+=hint('End this visit to make another lift.',true);
+      if(minutes>=budget)html+=hint('End this visit to make another lift.',true);
     }
     $('#viewTools').innerHTML=(recordFailed?act('discardVisit','Leave unsaved visit','danger'):'')+html;
     $('#viewNote').textContent=message;
@@ -240,7 +250,7 @@ export async function inspect(g,commit,buzz){
     closing=true;
     if(!discard&&(s.stage!=='closed'||smoke)){
       try{
-        const result=await commit({type:'inspection',opened:s.stage!=='closed',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,work:closingWork(),spiderChoice,records:[...recorded.values()],faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
+        const result=await commit({type:'inspection',opened:s.stage!=='closed',minutes:clamp(minutes+2,2,80),frames:lifts,puffs,unsealed,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,work:closingWork(),spiderChoice,records:[...recorded.values()],faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
         if(result===false)throw new Error('Visit could not be recorded. Check the save status.');
       }catch(e){
         closing=false;recordFailed=true;inform(e.message+' You can leave without recording this visit.');
@@ -311,7 +321,7 @@ export async function inspect(g,commit,buzz){
       if(!s.spider)s.trace=s.trace==='cast'?'traces':'';
       back();if(!s.spider&&s.rim){reset();refresh()}return inform('Choice noted. It takes effect when you close the hive.');
     }
-    if(minutes>=78&&key!=='return')return inform('End this visit to make another lift.');
+    if(minutes>=budget&&key!=='return')return inform('End this visit to make another lift.');
     if(key==='cloth'&&s.stage==='open'&&!work.fitted){
       spend(2);s.cloth=work.fitted=true;
       message='Cloth over the unused bars. The working gap stays clear.';
@@ -322,7 +332,7 @@ export async function inspect(g,commit,buzz){
       spend(1);s.swept=true;brushed.add(barKey());s.clearAt=performance.now()*.001;work.cleared++;
       message='The workers move away from the wood. Return the frame gently.';
     }else if(key==='open'||key==='quick'){
-      s.stage='open';rough=key==='quick';if(rough)recordForce(work,'cover');spend(rough?1:2);message=rough?'The guard buzz rises.':(h.parts.super||h.parts.expansion?'Lid and upper boxes supported on the rest. Choose a box and a numbered bar.':'Lid set on the rest. Pick a numbered bar.');reset();buzz(rough?1:.4);
+      unsealed=minutes;s.stage='open';rough=key==='quick';if(rough)recordForce(work,'cover');spend(rough?1:2);message=rough?'The guard buzz rises.':(h.parts.super||h.parts.expansion?'Lid and upper boxes supported on the rest. Choose a box and a numbered bar.':'Lid set on the rest. Pick a numbered bar.');reset();buzz(rough?1:.4);
     }else if(key.startsWith('box-')){
       const layer=key.slice(4);if(!h.parts[layer]||s.layer===layer)return;
       spend(2);work.moves++;s.layer=layer;tool=false;reset();
@@ -333,9 +343,10 @@ export async function inspect(g,commit,buzz){
       s.table=false;tool=true;spend(1);message='The propolis seal gave way cleanly.';
     }else if(key==='lift'||key==='yank'){
       if(lifts>=20)return inform('Close this visit before lifting any more frames.');
+      if(key==='lift'&&minutes+kit.lift>budget)return inform('Close this visit before lifting any more frames.');
       forcedLift=key==='yank';if(forcedLift)recordForce(work,s.layer);
       s.table=false;s.swept=false;s.probe=false;s.startPull=s.pull;s.stage='frame';s.side=0;
-      rough=rough||forcedLift;reset();lifts++;spend(forcedLift?1:3);
+      rough=rough||forcedLift;reset();lifts++;spend(forcedLift?1:kit.lift);
       prepare();message=frame.upper?'A brood patch among honey cells. Examine the middle frames.':s.layer==='super'?'This is the honey super. Compare empty cells to pale caps. Check the brood box for eggs.':'Tap a cell to identify its contents. Look for a patch of young brood.';buzz(rough?1:.35);
     }else if(key==='flip'&&s.stage==='frame'&&s.subject===null){
       s.side=1-s.side;spend(1);prepare();message='Face '+(s.side?'B':'A')+'. Compare the pattern on both sides.';
@@ -349,10 +360,13 @@ export async function inspect(g,commit,buzz){
     }else if(key==='study'){
       spend(5);message='A longer look costs simulated time. There is no real-world timer.';
     }else if(key==='smoke'&&smoke<Math.min(g.fuel,3)){
-      spend(1);smoke++;lastSmoke=Math.min(78,minutes);message=smoke===3?'Too much smoke. Agitation is rising.':'Smoke drifts away. Defenses can still rise.';
+      const time=bellows(puffs,minutes).restart?2:1;
+      if(minutes+time>budget)return inform('End this visit to make another lift.');
+      spend(time);smoke++;lastSmoke=minutes;puffs.push(minutes);
+      message=bellows(puffs,minutes).excess?'Too much smoke. Agitation is rising.':'Smoke drifts away. Defenses can still rise.';
       if(s.motion)$('.smoke').animate([{opacity:.6,transform:'translateY(0)'},{opacity:0,transform:'translateY(-120px)'}],{duration:1500});
     }
-    minutes=Math.min(78,minutes);refresh();
+    minutes=Math.min(budget,minutes);refresh();
     const next={sketchWorkers:'flip',open:'tool',quick:'tool',tool:'lift',lift:'flip',yank:'flip',return:'tool'}[key];
     if(next){
       const target=$('[data-key="'+next+'"]');

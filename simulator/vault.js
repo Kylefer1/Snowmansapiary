@@ -1,3 +1,4 @@
+import {checkKeeper} from './keeper.js?v=1-17';
 import {checkSurveys} from './worker-survey.js?v=1-17';
 import {span} from './instruments.js?v=1-17';
 import {members,historyLimit,gustWatch} from './outlook.js?v=1-17';
@@ -54,7 +55,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -576,6 +577,7 @@ function checkHive(h,sites,plots,day){
     if(r.transferred!==undefined)valid(r.transferred===true&&r.central&&r.eggs);
     if(r.handling){
       const v=r.handling;obj(v);integer(v.minutes,2,80);integer(v.frames,0,20);integer(v.smoke,0,3);
+      if(v.session!==undefined){integer(v.session,1);flags(v,['hot'])}
       integer(v.smokeAge,0,v.minutes);integer(v.losses);flags(v,['rough','stung']);
       if(v.work){
         obj(v.work);checkWork(v.work,v.minutes,v.frames);flags(v.work,['chilled']);
@@ -768,6 +770,7 @@ export function validate(g,slot){
   for(const size of sizes)integer(g.price[size],100,7500);
   enums(g.routes,SITES);for(const d of Object.values(g.routes))integer(d);
   for(const d of Object.values(g.milestones))integer(d);
+  integer(g.restUntil,-1,36530);integer(g.helpUntil,-1,36530);
   integer(g.skill,0,30);integer(g.hours,0,10);integer(g.confidence,0,100);integer(g.reputation,0,100);integer(g.quality,0,100);
   if(g.lastExtraction){
     const r=g.lastExtraction;
@@ -787,7 +790,7 @@ export function validate(g,slot){
   }
   const ids=new Set(),sites=new Set(),plots=new Set(),refs=new Map();
   function unique(x){integer(x.id,1,g.serial);valid(!ids.has(x.id),'Duplicate record ID.');ids.add(x.id)}
-  checkLots(g,unique);checkSales(g,unique);
+  checkLots(g,unique);checkSales(g,unique);checkKeeper(g,unique);
   if(g.routeHistory!==undefined)checkRoutes(g.routeHistory,g,unique);
   if(g.side){unique(g.side);integer(g.side.due,-36524)}
   list(g.sites,4);

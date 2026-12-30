@@ -68,6 +68,21 @@ function jar(){
     B(-18,-6,36,19,cream,2)+P('M-6 4L0 -2L6 4L0 10Z',sage)+L('M-13 -13v31','#fffbea7d',2);
 }
 function studies(key,b){
+  if(key==='protection'){
+    const top=B(0,130,440,62,'#9a522a')+n(6,i=>B(7+i*76,125,66,70,'#693319')+B(9+i*76,131,59,62,glow));
+    if(!b){
+      const cuff=B(-40,-76,78,84,'#fbeba0')+B(-42,-6,82,13,wood);
+      const fingers=B(-38,3,76,37,amber,14)+n(4,i=>B(-38+i*19,27,17,38-i*2,amber,7))+
+        group(30,19,B(-3,-9,42,22,'#c27e2e',9),1,50);
+      return top+P('M26 93H410V146H26Z',wood)+B(19,91,404,14,'#fac473')+
+        group(98,68,cuff+fingers,1,-9)+group(360,57,cuff+fingers,'-1 1',9)+use('bee',213,115,.53,39);
+    }
+    return top+n(3,i=>L('M'+(202+i*16)+' 139q-26 -16 2 -33t-2 -46','#eeeeee98',7))+
+      P('M5 33Q103 -7 148 46L137 161Q90 191 19 146Z','#203e3b',cream,6)+
+      n(19,i=>L('M'+(15+6.6*i)+' 41l4 '+(100+15*Math.sin(i/7)),'#e1edc657',.9))+
+      B(0,23,171,16,glow,8)+use('bee',126,71,.48,103)+use('bee',182,100,.5,231)+
+      use('bee',222,48,.6,195)+use('bee',353,92,.59,-49)+use('bee',269,156,.43,102);
+  }
   if(key==='coverage'){
     const cloud=n(9,j=>n(19,i=>{
       const dx=(i-9)/9.4,dy=(j-4)/4.32;

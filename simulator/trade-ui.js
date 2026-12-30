@@ -37,7 +37,7 @@ const tradeWork=g=>!g.sideTrade?hint('This campaign excludes paid equipment work
     b('side',g.side?'Deliver repair':'Take repair • $8','','primary')+(g.sideNext>g.day?hint('Next opening • '+stamp(g.sideNext)):''),'tint');
 export function workshop(g,u){
   const h=hive(g);
-  const tools=box('Shared equipment',Object.entries(GEAR).map(([k,[name,cost,desc]])=>line(name,desc+(g.gear[k]?' Owned × '+g.gear[k]+'.':''),row(!g.gear[k]||k==='spare'?b('buy',dollars(cost),k):'',g.gear[k]?b('resell','Sell '+dollars(Math.floor(cost*.46)),k,'quiet'):''))).join('')+
+  const tools=box('Shared equipment',Object.entries(GEAR).filter(([k])=>k!=='gauntlets'||!g.gear.suit||g.gear.gauntlets).map(([k,[name,cost,desc]])=>line(name,desc+(g.gear[k]?' Owned × '+g.gear[k]+'.':''),row(!g.gear[k]||k==='spare'?b('buy',dollars(cost),k):'',g.gear[k]?b('resell','Sell '+dollars(Math.floor(cost*.46)),k,'quiet'):''))).join('')+
     line('Smoker fuel',countLabel(g.fuel,'unit')+' in stock',b('fuel','12 for $2')));
   const {parts,store}=u.section==='parts'?workshopParts(g,h):{};
   const current=box('On the stand',jump(g)+(h&&!h.dead?onStand(g,h)+row(!h.parts.super?b('care','Matching super • $38','super'):'',h.parts.expansion?b('putAway','Store second deep'):b('care','Second deep • $36.50','expansion'),b('care','Seal joints • $11','repair')):hint('No living colony selected.')));
@@ -231,7 +231,7 @@ function notebook(h){
       <small>Cell types in view and specimens you identified. The same side counts once per box.</small>
       <ul>${lines.join('')}</ul></details>`;
   };
-  const visitSummary=v=>v?`<br>${v.minutes} min • ${v.frames} lifts • ${v.rough?'rough':'careful'} • ${v.smoke===3?'excess smoke':v.smoke?'smoke × '+v.smoke:'no smoke'}${v.losses?' • '+v.losses+' handling losses':''}${v.stung?' • sting':''}`:'';
+  const visitSummary=v=>v?`<br>${v.minutes} min • ${v.frames} lifts • ${v.rough?'rough':'careful'} • ${(v.hot??v.smoke===3)?'excess smoke':v.smoke?'smoke × '+v.smoke:'no smoke'}${v.losses?' • '+v.losses+' handling losses':''}${v.stung?' • sting':''}`:'';
   const sequence=r=>{
     const q=r.handling?.work;if(!q)return '';
     const messages=[];
@@ -252,7 +252,7 @@ export function journal(g,u){
   if(u.section==='estimate'&&u.survey&&h)return surveyDesk(g,h,u);
   const achievements=Object.entries(EVENTS).filter(([k])=>Object.hasOwn(g.milestones,k));
   const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
-    surveyEntry(h)+hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
+    surveyEntry(h)+(g.keeper?.visits.length&&!h.dead?row(b('keeperDesk','Visit replay','review')):'')+hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
     (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
   const timeline='<div>'+swarmBook(g)+box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))))+'</div>';
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));

@@ -1,3 +1,4 @@
+import {keeperDesk,coverageHelp} from './keeper-ui.js?v=1-17';
 import {surveyEntry} from './survey-ui.js?v=1-17';
 import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-17';
 import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-17';
@@ -64,7 +65,7 @@ export function startView(g,u){
     <small class="center">Any pace. No streaks. Take a vacation pause whenever you need it.</small>`;
   const sale=`<div class="introTop">${b('introBack',icon('back')+' Setup','0','plain')}<span class="wallet">${dollars(g.cash)} to spend</span></div>
     ${lead('Retirement sale','Mae’s last hives')}
-    ${mentor('I’m hanging up my veil. Every kit includes bees, a queen, a bottom board, covers, a deep with frames, a veil, smoker and hive tool. Check the seams before you choose.')}
+    ${mentor('I’m hanging up my veil. Every kit includes bees, a queen, a bottom board, covers, a deep with frames, a jacket, veil, fitted gloves, smoker and hive tool. Check the seams before you choose.')}
     <div class="offers">${Object.entries(OFFERS).map(([k,o])=>`<button type="button" data-action="offer" data-key="${k}" aria-pressed="${u.offer===k}" class="offer ${u.offer===k?'picked':''}"><span>${o.name}<small>${o.width} frames • ${o.condition}% wood condition</small></span><strong>${dollars(offerPrice({...g,difficulty:u.difficulty},k,false))}</strong></button>`).join('')}</div>
     <p class="saleNote">${offer.story}</p>
     ${u.firstDay?hint('Calendar handover • '+stamp(u.firstDay,true)+'. Mae transfers a seasonally established colony. Starting stores belong to the bees.'):''}
@@ -135,9 +136,9 @@ function home(g,h){
     ${swarm}
     ${list([['Heft',foodHeft(h)],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small><span>Worker frame equivalents</span> ≈ ${human.adult} • ${human.food} <span>lb stores</span></small></div>`:''}
-    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
+    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('keeperDesk','Keeper’s bench'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
     ${guide?mentor(guidance(g,h)):''}
-    ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}
+    ${coverageHelp(g)}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
     ${fold('Keeper & tools',list([['Skill',g.skill+' / 30'],['Confidence',g.confidence+' / 100'],['Stings',g.stings],['Smoker fuel',g.fuel]])+hint('Good handling can reduce risk. No level grants immunity to stings. Visits use simulated actions, never wall-clock speed.'))}`;
 }
@@ -220,6 +221,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='keeperDesk'&&h&&!h.dead)return keeperDesk(g,h,u);
   if(u.section==='scaleDesk'&&h&&!h.dead)return scaleDesk(g,h,u);
   if(u.section==='weatherDesk')return weatherDesk(g,u);
   if(u.section==='miteDesk'&&h&&!h.dead)return miteDesk(g,h,u);

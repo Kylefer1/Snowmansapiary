@@ -18,7 +18,7 @@ import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-17';
 import {storeAction} from './lots.js?v=1-17';
 import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,CLIMATES,DEV_SEEDS,OFFERS} from './data.js?v=1-17';
 import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-17';
-import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-17';
+import {liveDay,lose,loseGuard,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-17';
 import {manage,receive,addHive} from './apiary.js?v=1-17';
 import {superRoom,delayed} from './woodware.js?v=1-17';
 import {visitingSwarm} from './recovery.js?v=1-17';
@@ -234,6 +234,14 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='keeper'){
+    g.day=93;g.hours=10;g.weather='dearth';g.weatherUntil=g.day+6;
+    g.difficulty='realistic';g.confidence=66;g.gear.gauntlets=1;
+    h.temperament=1.23;h.stress=1.15;h.adult=adults(21200);
+    h.honey=590;h.mites=1.3;
+    g.keeper={choice:'auto',wear:[61,0,23,82],lessons:[],visits:[]};
+    log(g,'Long cuffs, worn seams and a poor flow. Compare a hurried visit with a deliberate one from the same starting point.',h,'watch');
+  }
   if(key==='survey'){
     g.day=37;g.hours=10;h.honey=510;h.pollen=72;h.adult=adults(18400);
     // Record two complete sides of a central deep, an outside face and
@@ -512,7 +520,7 @@ function labAction(g,a){
           check(h.lastHunt!==g.day,'A catch is already on file for today. Step one day to start a retreat.');
           shelter(h,n==='molt');break;
         case 'bee':case 'fly':h.spider=true;uncover(h);check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
-        case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;lose(h,1);break;
+        case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;loseGuard(h);break;
         case 'handling':h.stress=5;h.parts.frames.condition=53;break;
         case 'tare':
           check(h.monitor&&!h.monitor.broken&&h.monitor.battery,'A working monitor is required for a reference check.');

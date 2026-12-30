@@ -1,3 +1,6 @@
+import {gloves,courses,gearUp,role as keeperRole,guardSign as buzzSign} from '../keeper.js';
+import {keeperDesk,keeperControl,fieldTime} from '../keeper-ui.js';
+import {bellows,trail as smokeTrace,verifyPuffs,playbacks,previewPlan} from '../bellows.js';
 import {distribution,surveyLedger,surveyIndex,comparisons,panels,sizeLimit,maxGuess,errorStats,sketchArea} from '../worker-survey.js';
 import {gridIndex,exerciseFace,layout as sheetLayout,trialNames,pairedSheets} from '../survey-plates.js';
 import {surveyStart,surveyDesk,sheetControl,sheetInfo,changeNumber,checkGuess} from '../survey-ui.js';
@@ -2569,7 +2572,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,22);
+  assert.equal(Object.keys(readingIndex).length,23);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2592,7 +2595,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,22);check(g);
+    assert.equal(g.studyPins.length,23);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2655,7 +2658,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the forty-four examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the forty-six examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2665,7 +2668,7 @@ test('Field library artwork paints each of the forty-four examples with distinct
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,44);
+  assert.equal(all.size,46);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3166,6 +3169,249 @@ function liftSides(g,records=[surveySide(5),surveySide(5,1)]){
   const frames=new Set(records.map(f=>f.layer+'/'+f.frame)).size;
   visit(g,{minutes:8+frames*4+records.length,frames,records});
 }
+const timedVisit=(g,times=[],more={})=>{
+  const minutes=more.minutes||32,unsealed=more.unsealed??0;
+  const args={minutes,puffs:times,unsealed,opened:unsealed!==-1,smoke:times.length,
+    smokeAge:times.length?minutes-times.at(-1):0,frames:unsealed===-1?0:1,...more};
+  visit(g,args);return g.keeper.visits[0];
+};
+test('An early puff, a late puff and a heat warning affect different parts of a visit',()=>{
+  const a=previewPlan('early'),b=previewPlan('late'),zero=previewPlan('none'),hot=previewPlan('excess');
+  assert.ok(a.summary.contact>b.summary.contact);
+  assert.equal(a.summary.last.cover,0);assert.ok(b.summary.last.cover>0);
+  assert.equal(zero.summary.factor,1);assert.equal(zero.summary.peak,0);
+  assert.ok(a.summary.factor<b.summary.factor&&b.summary.factor<zero.summary.factor);
+  assert.ok(hot.summary.factor>1);assert.ok(hot.summary.hot>0);assert.equal(hot.summary.last.heat,0);
+  assert.equal(hot.summary.last.excess,false);
+  assert.equal(previewPlan('spaced').summary.hot,0);
+  assert.equal(bellows([4],4).burn,16);assert.equal(bellows([4],20).restart,true);
+  assert.ok(bellows([4],20).cover>0);assert.equal(bellows([4],29).cover,0);
+  assert.equal(bellows([],60).restart,false);
+  for(let i=0;i<23;i++)assert.deepEqual(b.frames[i],zero.frames[i]);
+  for(const key of Object.keys(playbacks)){
+    const p=previewPlan(key);
+    for(const point of p.frames)for(const k of ['cover','heat'])assert.ok(point[k]>=0&&point[k]<=1);
+  }
+  assert.equal(buzzSign({stress:0},{flow:.98,wind:7},3,false,bellows([],3),false),'Few guards aloft');
+  assert.equal(buzzSign({stress:1},{flow:.12,wind:30},7,true,bellows([1,2,3],7),true),'Veil bumps');
+});
+test('Whole-visit pressure uses the recorded timeline. Waiting, closing and a hot plume conserve resources',()=>{
+  const trials=Object.fromEntries(Object.entries(playbacks).map(([key,[name,times]])=>{
+    const g=begin(),h=hive(g),before=workers(h),stock=h.honey;
+    const entry=timedVisit(g,times,{minutes:32,unsealed:1});
+    assert.equal(g.hours,5);assert.equal(g.fuel,12-times.length);assert.equal(h.honey,stock);
+    assert.equal(before-workers(h),entry.losses+entry.guardLost);
+    assert.equal(h.lost,entry.losses+entry.guardLost);assert.equal(entry.heatLost,entry.losses);
+    assert.equal(h.history[0].handling.session,entry.id);
+    assert.equal(h.history[0].handling.hot,key==='excess');
+    assert.deepEqual(entry.times,times);assert.equal(entry.duration,32);
+    assert.equal(g.stings,Number(entry.stung));check(g);
+    return [key,{g,stress:h.stress}];
+  }));
+  assert.ok(trials.early.stress<trials.late.stress);
+  assert.ok(trials.late.stress<trials.none.stress);
+  assert.ok(trials.none.stress<trials.excess.stress);
+  const before=trials.excess.stress;advance(trials.excess.g,7,false);
+  assert.ok(hive(trials.excess.g).stress<before);
+  const closed=begin(),prior=workers(hive(closed));
+  const signal=timedVisit(closed,[1],{minutes:3,unsealed:-1,frames:0});
+  assert.equal(signal.frames,0);assert.equal(hive(closed).reading,null);
+  assert.equal(closed.fuel,11);assert.equal(closed.skill,0);
+  assert.equal(workers(hive(closed))+signal.guardLost,prior);check(closed);
+});
+test('The equipment bench prices training, gloves, service and resale without awarding an inspection or a monitor',()=>{
+  const g=begin(),h=hive(g);
+  assert.ok(gearUp(g).lift===3&&!gearUp(g).heavy);
+  assert.throws(()=>transition(g,{type:'gloves',key:'heavy'}));
+  const old=g.cash;
+  act(g,'buy',{key:'gauntlets'});assert.equal(g.cash,old-2000);assert.equal(gearUp(g).lift,4);
+  const protection=gearUp(g).risk;act(g,'gloves',{key:'flex'});
+  assert.ok(gearUp(g).risk>protection);assert.equal(gearUp(g).lift,3);
+  act(g,'gloves',{key:'heavy'});const before=copy(h);
+  for(const key of Object.keys(courses)){
+    act(g,'learn',{key});
+    const raw=encode(g);assert.throws(()=>transition(g,{type:'learn',key}));assert.equal(encode(g),raw);
+    assert.equal(g.ledger[0].cents,-courses[key].fee);assert.equal(g.ledger[0].type,'expense');
+  }
+  assert.deepEqual(h,before);assert.equal(g.skill,0);assert.equal(g.hours,0);
+  assert.equal(g.keeper.lessons.length,3);assert.equal(g.expenses,2600);assert.equal(g.cash,3300);
+  assert.equal(gearUp(g).lift,3);assert.ok(gearUp(g).risk<protection);
+  assert.equal(readingRecord(g,'protection'),null);
+  advance(g,1,false);assert.throws(()=>transition(g,{type:'care',key:'monitor'}),/three/);
+  const v=timedVisit(g,[],{minutes:9});assert.equal(v.person,'owner');assert.ok(v.order&&v.watch);
+  assert.equal(g.skill,1);assert.ok(g.keeper.wear[3]>0);assert.equal(g.keeper.wear[2],0);
+  const service=g.cash;act(g,'repairGear',{key:'3'});assert.equal(g.cash,service-350);
+  assert.equal(g.keeper.wear[3],0);assert.throws(()=>transition(g,{type:'repairGear',key:'3'}));
+  act(g,'resell',{key:'gauntlets'});assert.equal(g.cash,service-350+920);
+  assert.equal(g.keeper.choice,'auto');assert.equal(gearUp(g).heavy,false);check(g);
+  const suit=scenario('spring',now);dev(suit,'add',10000);act(suit,'buy',{key:'suit'});
+  assert.ok(gearUp(suit).heavy&&gearUp(suit).suit);
+  assert.throws(()=>transition(suit,{type:'buy',key:'gauntlets'}),/includes/);
+  assert.ok(gearUp(suit).risk>0&&gearUp(suit).risk<protection);
+  timedVisit(suit);assert.ok(suit.keeper.wear[1]&&suit.keeper.wear[3]);
+  act(suit,'resell',{key:'suit'});assert.deepEqual(suit.keeper.wear,[0,0,0,0]);check(suit);
+});
+test('The late-summer worn cuff trial has repairable seams with separate effects on coverage and movement',()=>{
+  const g=scenario('keeper',now),a=gearUp(g),h=hive(g);
+  assert.deepEqual(g,scenario('keeper',now));assert.ok(g.lab);
+  assert.ok(a.heavy&&a.trouble&&!a.suit&&a.slow);
+  assert.equal(g.weather,'dearth');assert.equal(g.difficulty,'realistic');
+  const untouched=copy(h),time=g.hours,money=g.cash;
+  act(g,'repairGear',{key:'3'});assert.ok(gearUp(g).risk<a.risk);
+  assert.ok(gearUp(g).trouble);act(g,'repairGear',{key:'0'});assert.ok(!gearUp(g).trouble);
+  assert.deepEqual(h,untouched);assert.equal(g.hours,time-2);assert.equal(g.cash,money-750);
+  assert.equal(gearUp(g).lift,4);
+  act(g,'learn',{key:'touch'});assert.equal(gearUp(g).lift,3);
+  check(g);
+});
+test('The protected keeper still faces a risk. A recorded guard loss comes out of the defensive cohort once',()=>{
+  const count=[0,0,0,0],hotLoss=new Set();
+  for(let seed=1;seed<=280;seed++){
+    const g=begin({seed}),h=hive(g);
+    h.stress=3.4;
+    const r=copy(g),s=copy(g),t=copy(g);
+    r.gear.gauntlets=1;s.gear.suit=1;t.gear.suit=1;
+    act(t,'learn',{key:'watch'});
+    for(const [i,c] of [g,r,s,t].entries()){
+      const prior=hive(c).adult.slice(),v=timedVisit(c,[],{minutes:9});
+      count[i]+=Number(v.stung);
+      assert.equal(hive(c).stress,h.stress);assert.equal(hive(c).honey,h.honey);
+      assert.equal(hive(c).lost,v.guardLost);assert.equal(v.losses,0);
+      prior[2]-=v.guardLost;assert.deepEqual(hive(c).adult,prior);
+      if(i>0)assert.ok(!v.stung||g.stings===1);
+    }
+    const heated=begin({seed}),q=timedVisit(heated,[1,2,3],{minutes:18});
+    hotLoss.add(q.heatLost);assert.equal(hive(heated).lost,q.losses+q.guardLost);
+  }
+  assert.ok(count[0]>count[1]&&count[1]>count[2]&&count[2]>count[3]&&count[3]>0,String(count));
+  assert.ok(hotLoss.size>1);
+  console.log('Illustrative guard outcomes across 280 paired trials',count,'overheating losses',Array.from(hotLoss).sort());
+});
+test('During a confidence break Mae uses her own gear. One booking never duplicates charges or trains the owner',()=>{
+  const g=scenario('keeper',now),h=hive(g),before=workers(h),lost=h.lost;
+  assert.equal(keeperRole(g),'owner');assert.equal(fieldTime(g),2);
+  assert.throws(()=>transition(g,{type:'mentor'}));assert.throws(()=>transition(g,{type:'break'}));
+  dev(g,'event','sting');assert.equal(keeperRole(g),'off');
+  assert.equal(workers(h),before-1);assert.equal(h.lost,lost+1);
+  assert.throws(()=>fieldTime(g));assert.throws(()=>transition(g,{type:'inspection',minutes:12,frames:1,smoke:0}));
+  const money=g.cash,old=g.ledger.length;act(g,'mentor');
+  assert.equal(keeperRole(g),'mae');assert.equal(fieldTime(g),1);
+  assert.equal(g.cash,money-1250);assert.equal(g.ledger.length,old+1);
+  assert.throws(()=>transition(g,{type:'mentor'}),/already/);
+  const prior=[g.skill,g.confidence,g.stings,g.restUntil,g.cash,...g.keeper.wear],hours=g.hours;
+  const v=timedVisit(g,[2],{minutes:50});assert.equal(v.person,'mae');assert.equal(g.hours,hours-1);
+  assert.ok(v.suit&&v.heavy&&v.order&&v.watch&&!v.cuff&&!v.fabric&&!v.slow);
+  assert.deepEqual(prior,[g.skill,g.confidence,g.stings,g.restUntil,g.cash,...g.keeper.wear]);
+  assert.equal(workers(h),before-1-v.guardLost);
+  const a=readingRecord(g,'protection');assert.equal(a.when,g.day);assert.equal(a.stand,h.id);
+  assert.deepEqual(a.values,[1,50,1,1,0,1,0,+v.stung]);pin(g,'protection',1);check(g);
+  const pinned=copy(g.studyPins[0]);
+  advance(g,2,false);assert.equal(keeperRole(g),'mae');advance(g,1,false);assert.equal(keeperRole(g),'owner');
+  assert.throws(()=>transition(g,{type:'mentor'}));dev(g,'date',10);
+  assert.equal(readingRecord(g,'protection'),null);assert.deepEqual(g.studyPins[0],pinned);check(g);
+});
+test('A crew inspection takes actual shift hours and one hour to arrange. A helper sting has no consequence for the owner',()=>{
+  const g=scenario('keeper',now);dev(g,'event','sting');
+  g.staff.count=1;g.staff.level=0;g.staff.used=2;g.staff.arrears=100;
+  assert.equal(keeperRole(g),'off');g.staff.arrears=0;assert.equal(keeperRole(g),'staff');
+  assert.equal(gearUp(g).oneHour,false);
+  const old=g.hours;
+  const a=timedVisit(g,[],{minutes:50});assert.equal(a.person,'staff');
+  assert.equal(g.staff.used,4);assert.equal(g.hours,old-1);assert.ok(gearUp(g).oneHour);
+  const q=encode(g);
+  assert.throws(()=>transition(g,{type:'inspection',minutes:46,frames:1,puffs:[],unsealed:0,smoke:0}),/crew hours/);
+  assert.equal(encode(g),q);const b=timedVisit(g,[],{minutes:45});
+  assert.equal(b.person,'staff');assert.equal(g.staff.used,5);assert.equal(g.hours,old-2);
+  assert.equal(keeperRole(g),'off');assert.throws(()=>fieldTime(g));
+  assert.equal(g.stings,1);assert.equal(g.skill,0);assert.equal(g.confidence,41);
+  check(g);
+  const c=scenario('keeper',now);dev(c,'event','sting');act(c,'mentor');
+  hive(c).stress=7;let hit=false;
+  for(let seed=1;seed<=200;seed++){
+    const d=copy(c);d.seed=seed;
+    const before=workers(hive(d)),z=timedVisit(d);
+    if(z.stung){
+      hit=true;assert.equal(z.guardLost,1);assert.equal(workers(hive(d)),before-1);
+      assert.equal(d.confidence,c.confidence);assert.equal(d.stings,c.stings);assert.equal(d.restUntil,c.restUntil);
+      check(d);break;
+    }
+  }
+  assert.ok(hit);
+});
+test('Voluntary time away is available once per recent sting. Automatic time away follows the difficulty setting.',()=>{
+  const follow={};
+  for(const difficulty of ['easy','realistic']){
+    for(let seed=1;seed<=190;seed++){
+      const g=begin({seed,difficulty});hive(g).stress=6;g.confidence=66;
+      const z=timedVisit(g);
+      if(!z.stung)continue;
+      assert.equal(g.stings,1);assert.equal(g.confidence,53);
+      assert.equal(g.restUntil,profile(g).rest?g.day+3:0);
+      if(profile(g).rest)assert.throws(()=>transition(g,{type:'break'}));
+      else{
+        const old=copy(g);advance(old,7,false);assert.throws(()=>transition(old,{type:'break'}));
+        const balance=g.cash;act(g,'break');assert.equal(g.restUntil,2);assert.equal(g.keeper.recovered,z.id);
+        assert.equal(g.cash,balance);advance(g,2,false);assert.throws(()=>transition(g,{type:'break'}),/already/);
+      }
+      check(g);follow[difficulty]=true;break;
+    }
+  }
+  assert.ok(follow.easy&&follow.realistic);
+});
+test('Repeated openings, helper cover and empty equipment cannot farm experience. The replay retains only twelve complete visits',()=>{
+  const g=begin();const first=timedVisit(g,[],{minutes:8});
+  assert.equal(g.skill,1);pin(g,'protection',1);
+  const original=copy(g.studyPins[0]);
+  timedVisit(g,[],{minutes:8});assert.equal(g.skill,1);
+  for(let i=0;i<14;i++){
+    advance(g,1,false);timedVisit(g,[],{minutes:8});check(g);
+  }
+  assert.equal(g.skill,15);assert.equal(g.keeper.visits.length,12);
+  assert.ok(g.keeper.visits.every(v=>v.id>first.id));assert.deepEqual(g.studyPins[0],original);
+  const a=g.skill;advance(g,1,false);timedVisit(g,[],{frames:0,minutes:5});assert.equal(g.skill,a);
+  const h=hive(g),before=g.keeper.visits.length;
+  const u={keeper:{tab:'review',point:0}};
+  keeperControl(g,u.keeper,'record',String(g.keeper.visits[1].id));
+  assert.equal(u.keeper.point,8);keeperControl(g,u.keeper,'time','earlier');assert.equal(u.keeper.point,7);
+  assert.match(keeperDesk(g,h,u),/Activity near closing/);
+  keeperControl(g,u.keeper,'tab','smoke');keeperControl(g,u.keeper,'case','excess');
+  keeperControl(g,u.keeper,'time','next');assert.equal(u.keeper.point,9);
+  const game=encode(g);assert.match(keeperDesk(g,h,u),/heat warning/);
+  assert.throws(()=>keeperControl(g,u.keeper,'case','missing'));assert.throws(()=>keeperControl(g,u.keeper,'record',String(first.id)));
+  assert.equal(g.keeper.visits.length,before);assert.equal(encode(g),game);check(g);
+});
+test('Inconsistent smoke orders, forged visits and duplicated clothing charges are rejected without partial changes',()=>{
+  const g=begin();act(g,'learn',{key:'order'});timedVisit(g,[1,2,3],{minutes:10});
+  timedVisit(g,[],{minutes:12});check(g);
+  const base=encode(g);
+  for(const item of [{puffs:[1,1]},{puffs:[4,2]},{puffs:[1,7]},{puffs:[0,3]},{puffs:[1,1.5]},{puffs:[1,4],smokeAge:3},
+    {unsealed:7},{unsealed:-1},{puffs:null},{opened:false},{unsealed:-3},{puffs:[3]}]){
+    const a={type:'inspection',minutes:8,unsealed:0,puffs:[1,4],smoke:2,smokeAge:4,frames:1,...item};
+    assert.throws(()=>transition(g,a));assert.equal(encode(g),base);
+  }
+  for(const fn of [
+    k=>k.choice='heavy',k=>k.wear[2]=101,k=>k.wear[1]=1,k=>k.lessons.push(k.lessons[0]),k=>k.lessons[0].key='watch',
+    k=>k.visits[0].person='mae',k=>k.visits[0].guardLost=2,k=>k.visits[0].times=[2,1],k=>k.visits[0].signal='wrong',
+    k=>k.visits[0].id=k.visits[1].id,k=>k.visits[0].heatLost=1,k=>k.visits[0].day=1,k=>k.visits[0].duration=3,
+    k=>k.visits[0].fabric=-1,k=>k.lessons[0].transaction=k.visits[0].id,k=>k.recovered=3.5,
+    (k,x)=>hive(x).reading.handling.hot=true,(k,x)=>hive(x).history[1].handling.session=k.visits[0].id,
+    (k,x)=>delete x.keeper,(k,x)=>x.helpUntil='bad'
+  ]){
+    const x=JSON.parse(base);fn(x.keeper,x);assert.throws(()=>decode(JSON.stringify(x)),undefined,String(fn));
+  }
+  const expensive=begin();cash(expensive,-7899,'Other expenses');const old=encode(expensive);
+  assert.throws(()=>transition(expensive,{type:'learn',key:'touch'}));assert.equal(encode(expensive),old);
+  const out=begin();out.hours=1;assert.throws(()=>transition(out,{type:'learn',key:'watch'}));
+  assert.equal(fieldTime({...out,helpUntil:1,restUntil:1}),1);assert.throws(()=>fieldTime(out));check(out);
+});
+test('An 18-series campaign keeps untimed records. No fictitious timelines are backfilled on upgrade.',()=>{
+  const g=begin();visit(g,{minutes:14,smoke:1,smokeAge:10});g.version=18;delete g.keeper;
+  const resumed=decode(JSON.stringify(g),'campaign-1');assert.equal(resumed.version,VERSION);
+  assert.equal(resumed.keeper,undefined);assert.equal(readingRecord(resumed,'protection'),null);
+  const prior=copy(hive(resumed).history[0]);timedVisit(resumed,[3]);
+  assert.deepEqual(hive(resumed).history[1],prior);assert.equal(resumed.keeper.visits.length,1);
+  assert.equal(resumed.skill,1);check(resumed);
+});
 test('The journal calls the old worker index a two-sided equivalent. A reference for one face is a different quantity',()=>{
   const g=begin();visit(g);const h=hive(g),r=h.reading;
   assert.equal(surveyIndex,2200);assert.equal(r.adult,Math.round(workers(h)/2200));

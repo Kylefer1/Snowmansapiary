@@ -1,3 +1,4 @@
+import {fieldTime,keeperControl} from './keeper-ui.js?v=1-17';
 import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-17';
 import {atPlan} from './outlook.js?v=1-17';
 import {weatherNotice} from './weather-ui.js?v=1-17';
@@ -204,7 +205,7 @@ function repaint(reset=false){
   main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
-    if(focused?.action)Array.from(document.querySelectorAll('button[data-action]')).find(x=>x.dataset.action===focused.action&&x.dataset.key===focused.key&&x.dataset.id===focused.id)?.focus({preventScroll:true});
+    if(focused?.action)Array.from(document.querySelectorAll('button[data-action]')).find(x=>x.dataset.action===focused.action&&x.dataset.key===focused.key&&x.dataset.id===focused.id&&x.dataset.value===focused.value)?.focus({preventScroll:true});
   }else window.scrollTo({top:0,behavior:'instant'});
   if($('.navTabs'))$('.navTabs').scrollLeft=scroll;
   if($('.tabs'))$('.tabs').scrollLeft=subScroll;
@@ -303,12 +304,11 @@ async function action(a,backup=false){
 }
 async function visit(){
   halt();const h=hive(g);check(h&&!h.dead,'Select a living hive.');
-  check(!g.retired&&g.hours>=2,'Keep two work hours for an inspection.');
-  check(g.day>=g.restUntil||(g.staff.count>0&&!g.staff.arrears)||g.helpUntil>=g.day,'Use a helper or take a confidence break.');
+  const reserve=fieldTime(g);
   const place=SITES[h.site];
   if(place.miles&&g.routes[h.site]!==g.day){
     const cost=Math.round(place.miles*(g.gear.truck?39:85));check(g.cash>=cost||g.infinite,'Insufficient travel money.');
-    check(g.hours>=2+(place.miles>20?2:1),'Allow enough time for travel and inspection.');
+    check(g.hours>=reserve+(place.miles>20?2:1),'Allow enough time for travel and inspection.');
     if(!await confirmChoice('Travel to '+place.name+'?',dollars(cost)+' for today’s round trip if the hive is opened.','Visit'))return;
   }
   return inspect(g,async a=>{try{return await action(a)}catch(e){handleError(e);throw e}},buzz);
@@ -353,6 +353,14 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='keeperDesk'){
+    u.keeper={tab:key||'kit',case:'early',point:key==='review'?g.keeper?.visits[0]?.duration||8:8,record:null};return jump('yard','keeperDesk');
+  }
+  if(k==='keeperControl'&&u.section==='keeperDesk'){
+    keeperControl(g,u.keeper,key,value);repaint();
+    if(key==='tab')$('.keeperTabs')?.scrollIntoView({block:'nearest'});
+    return;
+  }
   if(k==='workerDesk'){
     const h=hive(g);check(h,'Select a hive.');
     u.survey=surveyStart(h,key==='monitor'?'monitor':'journal',id?+id:null);

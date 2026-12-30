@@ -6,6 +6,7 @@ import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookVal
 import {receivable,runDeliveries} from './buyers.js?v=1-17';
 import {resetGround,setLevel} from './ground.js?v=1-17';
 import {drainResale} from './extraction.js?v=1-17';
+import {giveBack} from './keeper.js?v=1-17';
 import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-17';
 import {acceptedOz} from './lots.js?v=1-17';
 import {travel,careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-17';
@@ -386,7 +387,7 @@ function repay(g){
       if(lot)closeLand(g,lot.key,true);
       else{
         const gear=Object.keys(g.gear).find(k=>g.gear[k]&&k!=='truck');
-        if(gear){g.gear[gear]--;if(gear==='warehouse')delete g.sortFloor;cash(g,Math.floor(GEAR[gear][1]*.38),'Forced sale • '+GEAR[gear][0],'asset')}
+        if(gear){g.gear[gear]--;giveBack(g,gear);if(gear==='warehouse')delete g.sortFloor;cash(g,Math.floor(GEAR[gear][1]*.38),'Forced sale • '+GEAR[gear][0],'asset')}
       }
       const payment=Math.min(g.cash,l.balance);
       if(payment){cash(g,-payment,'Collateral proceeds applied','loan');l.balance-=payment}

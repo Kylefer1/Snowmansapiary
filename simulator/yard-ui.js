@@ -1,3 +1,5 @@
+import {watchBoard} from './gate-ui.js?v=1-5';
+import {watchReport,visitorRisk} from './gate-ecology.js?v=1-5';
 import {PREP} from './ground.js?v=1-5';
 import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-5';
 import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-5';
@@ -125,11 +127,11 @@ function home(g,h){
   const swarm=clusterList(g);
   const next=h.quarantine?sub('health','Brood review'):h.reading?.pressure||h.cells>=4?sub('health','Review space'):g.bulk?nav('honey','Bottle honey'):allJars(g)?nav('market','Plan market'):recommended(h)>=16?nav('honey','Review surplus'):!h.sample?sub('health','Check health'):sub('site','Stand & site');
   return `<div class="sectionHead"><h2>${hiveName(h.name)}</h2>${tag(h.width+' frames • '+(h.parts.expansion?'two deeps':'one deep')+(h.parts.super?' + super':''))}</div>
-    <p>${esc(entrance(h,w))}</p>
+    <p>${esc(entrance(g,h,w))}</p>
     ${swarm}
-    ${list([['Heft',food(h)<125?'Very light':food(h)<490?'Light':food(h)<900?'Moderate':'Heavy'],['Flight',!w.flight?'Quiet':h.adult[3]>5000?'Busy':'Steady'],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
+    ${list([['Heft',food(h)<125?'Very light':food(h)<490?'Light':food(h)<900?'Moderate':'Heavy'],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small>About ${countLabel(human.adult,'frame side')} covered • ${human.food} lb estimated food</small></div>`:''}
-    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),next)}
+    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),next)}
     ${guide?mentor(guidance(g,h)):''}
     ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
@@ -197,18 +199,19 @@ function monitor(g,h,u){
 }
 function overview(g){
   const here=g.hives.filter(h=>h.site===g.location),p=SITES[g.location];
-  const alerts=here.filter(h=>h.dead||h.quarantine||h.rob||h.snow>=3||food(h)<120||h.damp>1||h.leak);
+  const alerts=here.filter(h=>h.dead||h.quarantine||h.rob||h.snow>=3||food(h)<120||h.damp>1||h.leak||visitorRisk(h));
   return lead('Stand map',p.name,p.notes)+list([['Hives here',here.length+' / '+p.cap],['Living, all sites',active(g).length],['Needs a look',alerts.length],['Staff checks',g.staff.last]])+
     row(b('nuc','Install nuc • $165'),b('buy','Buy spare kit • $88','spare'),nav('office','Find land'))+
     hint('A new nuc, split or caught swarm needs a spare kit. Choose any stand below to visit it. The yard shows up to eight stands at once.')+
     (g.location==='yard'?fold('Neighborhood swarm reports',hint('Watch for a passing cluster in spring and early summer. Sightings are optional, never guaranteed, and appear only in this game. Your own swarms are tracked separately.')+
       row(b('swarmWatch',g.swarmWatch?'Stop reports':'Watch for swarms'),g.gear.net?tag('Carrier ready'):b('buy','Carrier • $16','net')),!!g.swarmWatch):'')+
-    fold('Priority observations',alerts.slice(0,12).map(h=>line(hiveName(h.name),esc(entrance(h,sky(g))),b('select','View',h.id))).join('')||hint('No urgent exterior signs.'),alerts.length>0)+
+    fold('Priority observations',alerts.slice(0,12).map(h=>line(hiveName(h.name),esc(entrance(g,h,sky(g))),b('select','View',h.id))).join('')||hint('No urgent exterior signs.'),alerts.length>0)+
     (here.length?select('jumpHive','Select a stand',hiveTitles(g),g.selected):'')+
     (here.length>8?hint('Use the stand selector to bring another group into view.'):'');
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='watch'&&h&&!h.dead)return watchBoard(g,h);
   const main=!h||u.section==='map'?overview(g):h.dead?home(g,h):u.section==='health'?health(g,h):u.section==='site'?terrain(g,h):u.section==='monitor'?monitor(g,h,u):home(g,h);
   return `<div class="yardGrid"><div class="yardColumn">${landscape(g,u)}${calendar(g,u)}</div><section class="workspace">
   ${(g.sites.length>1||countAt(g,g.location)>1)?fields(select('location','Property',siteTitles(g),g.location),h?select('jumpHive','Colony',hiveTitles(g),g.selected):''):''}

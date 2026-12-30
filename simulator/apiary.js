@@ -7,6 +7,7 @@ import {adjust,prepare,setLevel,shift} from './ground.js?v=1-5';
 import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-5';
 import {checkWork,cooledBrood,disruptionFactor} from './visit-work.js?v=1-5';
 import {evidence} from './face-log.js?v=1-5';
+import {outsideAction} from './gate-ecology.js?v=1-5';
 import {combine} from './recovery.js?v=1-5';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
@@ -253,6 +254,7 @@ export function manage(g,a){
           check(h.honey<=capacity(target),'Stores would not fit on the available comb. Choose a larger or drawn box.');
           check(!old||room(target)>=room(h)||workers(h)+.45*brood(h)<=room(target),'Too little drawn comb for this population.');
         }
+        if(part.key==='guard')check(!h.wild?.mouse,'Fresh nesting signs. Ask the wildlife helper for a check before fitting a guard.');
         if(part.key==='excluder')check(h.parts.super,'Add a honey super first.');
         if(old)g.spares.push({...old,id:id(g),key:part.key,vendor:'used',paid:Math.min(old.paid??PARTS[part.key][1],PARTS[part.key][1]),returnBy:-1});
         h.parts[part.key]={...part,returnBy:-1};if(part.key==='cover')h.leak=part.condition<55;
@@ -285,7 +287,12 @@ export function manage(g,a){
     case 'note':check(h,'Select a hive.');log(g,label(a.text,360),h,'note');return 'Notebook updated.';
     default: break;
   }
+  // Watching a stand from outside is possible on a rest day at home.
+  // A trip or hands-on work still needs someone available to attend.
+  if(a.type==='outside'&&key==='record'&&h&&!h.dead&&(!SITES[h.site].miles||g.routes[h.site]===g.day))return outsideAction(g,h,key);
   attend(g,h);
+  if(a.type==='approach')return 'On site. Outside observation does not open the hive.';
+  if(a.type==='outside')return outsideAction(g,h,key);
   if(a.type==='shift')return shift(g,h,l,key);
   if(a.type==='levelStand')return adjust(g,h,a);
   if(a.type==='inspection')return inspection(g,h,a);
@@ -302,8 +309,9 @@ export function manage(g,a){
     check(!h.quarantine,'Wait for the brood review before moving equipment.');
     const time=target.hours+(l.improved.access?1:2);
     hours(g,time);if(target.cents)cash(g,-target.cents,'Change base • '+target.name,'asset');
+    if(h.wild)h.wild.fence=0;
     h.stand=name;h.wear=100;h.barrier=false;setLevel(h,.28);h.stress+=.28;
-    log(g,'Stack shifted to '+target.name+'. The old base was retired and ant barriers need refitting.',h,'yard');
+    log(g,'Stack shifted to '+target.name+'. The old base and stand barriers were retired. Any entrance screen and mouse guard stayed on the hive.',h,'yard');
     return 'Stand replaced and checked in '+time+' hours.';
   }
   if(a.type==='putAway'){
@@ -397,6 +405,7 @@ export function manage(g,a){
     super:['Add compatible medium super',3800,1,()=>{check(!h.parts.super,'Super already fitted.');h.parts.super={width:h.width,condition:94,depth:'medium',age:0}}],
     provision:['Season care package',5500,3,()=>{
       check(!h.provisioned||g.day-h.provisioned>280,'Only one package per season.');
+      check(!h.wild?.mouse,'Fresh nesting signs. Ask the wildlife helper for a check before fitting a guard.');
       h.provisioned=g.day+1;h.barrier=true;h.insulated=true;h.parts.guard={width:h.width,condition:99,depth:'guard',age:0};
       h.vent='quilt';h.feeder='top';h.leak=false;h.weeds=h.spill=0;setLevel(h);
     }]

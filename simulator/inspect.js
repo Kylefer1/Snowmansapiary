@@ -17,7 +17,7 @@ export async function inspect(g,commit,buzz){
   const s={stage:'closed',layer:'body',subject:null,detail:-1,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,replay:0,hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
     pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
   let camera=null,toolsScroll=0,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
-    minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(h,w),recordFailed=false;
+    minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(g,h,w),recordFailed=false;
   const seen=new Set(),faces=new Set(),recorded=new Map();
   let currentFace=null,pins=[],forcedLift=false;
   const work=freshWork();

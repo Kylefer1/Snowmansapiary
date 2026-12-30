@@ -1,3 +1,4 @@
+import {exteriorValue} from './gate-ecology.js?v=1-5';
 import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookValue,retailDay,retailShift,
   claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-5';
 import {receivable,runDeliveries} from './buyers.js?v=1-5';
@@ -19,7 +20,7 @@ export const inventoryValue=g=>sum(g.shop.stock.map(bookValue));
 export const riskDiscount=g=>Math.min(.58,g.hives.filter(h=>h.dead||h.quarantine||h.rob).length/Math.max(1,g.hives.length)*.4+(g.staff.arrears?.18:0)+(g.loan?.missed?.12:0));
 export function assets(g){
   const gear=sum(Object.keys(g.gear).map(k=>GEAR[k][1]*g.gear[k]));
-  const bees=sum(g.hives.map(h=>(h.dead?0:9500)+(h.drain?drainResale(h.drain):0)+sum(Object.entries(h.parts).map(([k,p])=>Math.floor(PARTS[k][1]*p.condition/150)))));
+  const bees=sum(g.hives.map(h=>(h.dead?0:9500)+exteriorValue(h)+(h.drain?drainResale(h.drain):0)+sum(Object.entries(h.parts).map(([k,p])=>Math.floor(PARTS[k][1]*p.condition/150)))));
   const spares=sum(g.spares.map(p=>Math.floor(Math.min(PARTS[p.key][1],p.paid)*p.condition/205)));
   const landValue=sum(g.sites.filter(l=>l.key!=='orchard').map(l=>l.value));
   const packages=sum(g.packs.map(p=>p.unit*p.qty));

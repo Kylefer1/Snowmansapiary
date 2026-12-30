@@ -1,3 +1,9 @@
+import {studyFrame,referenceCamera,lenses} from '../gate-lens.js';
+import {diagramView} from '../gate-plate.js';
+import {activeGuard,protectedRush,coolingLoad,watchReport,encounter,exteriorValue} from '../gate-ecology.js';
+import {lessons,activity,evidenceFor} from '../gate-traffic.js';
+import {marksFor,defaultCamera,focusGate,pointAt,adjust,framing} from '../gate-stage.js';
+import {lose,eat} from '../colony.js';
 import {shopCredit,stockPlan,canServe,serviceDebt,serviceReserve,serviceChoices,claims,readyUnits} from '../counter-service.js';
 import {planFace,faceBudget} from '../comb-plan.js';
 import {cellGrid,readCell,fieldWidth,pitchMM,shapeKey} from '../frame-surface.js';
@@ -21,7 +27,7 @@ import {upperBrood,reservedFrames,food,workers,brood,strength,adults,harvestable
 import {encode,decode,validate} from '../vault.js';
 import {printingCost,cashPackCost,jarCount,jarOz,packCost,extractCost,marketCost} from '../honey.js';
 import {amortization,terms,buyout,tradeDay,liabilities,assets,tradeQuote} from '../business.js';
-import {DAY,DEV_SEEDS,SITES} from '../data.js';
+import {DAY,DEV_SEEDS,SITES,VERSION} from '../data.js';
 
 const now=Date.UTC(2027,2,8);
 const act=(g,type,args={})=>apply(g,{type,...args},now);
@@ -711,7 +717,7 @@ test('A storm delays freight once. Original orders from the first beta keep thei
   prior.version=2;const saved=decode(JSON.stringify(prior));
   const cash=g.cash;advance(g,2,false);advance(saved,2,false);
   assert.equal(g.orders[0].late,true);assert.equal(g.orders[0].due,3);assert.equal(g.spares.length,0);assert.equal(g.cash,cash);
-  assert.equal(saved.version,6);assert.equal(saved.spares.length,3);
+  assert.equal(saved.version,VERSION);assert.equal(saved.spares.length,3);
   assert.equal(saved.spares[0].depth,'medium');assert.equal(saved.spares[0].paid,3800);assert.equal(saved.spares[0].drawn,undefined);
   const restored=decode(encode(g));advance(restored,3,false);advance(g,3,false);assert.deepEqual(g,restored);
   assert.equal(g.cash,cash);assert.equal(g.orders.length,0);assert.equal(g.spares.length,3);check(g);
@@ -1225,7 +1231,7 @@ test('Frame notebook distinguishes boxes, selected specimens and actual visible 
   }
   const old=copy(g);old.version=4;
   for(const r of [hive(old).reading,...hive(old).history])delete r.records;
-  const prior=decode(JSON.stringify(old),'campaign-1');assert.equal(prior.version,6);
+  const prior=decode(JSON.stringify(old),'campaign-1');assert.equal(prior.version,VERSION);
   assert.equal(hive(prior).reading.records,undefined);check(prior);
 });
 test('Cold exposure affects only uncared-for cohorts, with matched weather and a separate upper queue',()=>{
@@ -1522,7 +1528,7 @@ test('Retail save rejects fabricated credits, duplicate tickets, changed grades,
   }
   const old=scenario('shop',now);old.version=5;
   const freshFile=decode(JSON.stringify(old),'developer');
-  assert.equal(freshFile.version,6);
+  assert.equal(freshFile.version,VERSION);
   assert.deepEqual(freshFile.shop,old.shop);advance(freshFile,1,false);
   assert.ok(freshFile.shop.sales);assert.equal(freshFile.shop.service,undefined);
   check(freshFile);
@@ -1550,4 +1556,235 @@ test('Retail operates for five years on earned income, with a finite service his
   assert.equal(clone.exitValue,g.cash+value);assert.equal(clone.shop.service.transferred,d.active.length);
   assert.equal(nextEnterprise(clone,now).cash,clone.exitValue);check(clone);check(g);
   console.log('Retail at day',g.day,'sales',g.shop.sales,'repairs',d.serviced,'covered',d.covered,'credits',d.creditUsed,'cash',g.cash,'cents.');
+});
+
+const outside=(g,key)=>act(g,'outside',{key});
+test('Landing board records signs at rest without a lift, hidden readings, costs or duplicate observations',()=>{
+  const g=begin(),h=hive(g);g.restUntil=2;
+  const first=copy(g),report=watchReport(g,h);
+  assert.equal(report.day,0);assert.equal(report.signs[0],report.mode);
+  assert.deepEqual(g,first);
+  outside(g,'record');
+  assert.deepEqual(h.wild.observed,[{id:first.serial+1,...report}]);
+  for(const k of ['hours','ledger','cash','fuel','stings','day','skill','confidence'])assert.deepEqual(g[k],first[k]);
+  for(const k of ['adult','eggs','history','reading','sample','stress','inspections','monitor','honey','lost','feed'])assert.deepEqual(h[k],hive(first)[k]);
+  const stamped=encode(g);
+  assert.throws(()=>transition(g,{type:'outside',key:'record'}),/already in the journal/);
+  assert.throws(()=>transition(g,{type:'outside',key:'fence'}),/confidence/);
+  assert.equal(encode(g),stamped);check(g);
+});
+test('Landing board has distinct live signals and cost-free practice animations on a separate clock',()=>{
+  const g=scenario('gate',now),h=hive(g),r=watchReport(g,h);
+  assert.deepEqual(r.signs,['circuit','bird']);
+  assert.equal(evidenceFor(r,'today'),r);
+  const before=encode(g),counts={board:0,air:0,wall:0};
+  for(const k of lessons){
+    const demo=evidenceFor(r,k);
+    assert.ok(demo.example);assert.deepEqual(demo.signs,[k]);
+    const f=activity(demo,h,2);
+    if(k==='quiet')assert.equal(f.bees.length,0);
+    if(k==='fan')assert.equal(f.bees.filter(b=>b.at==='wall').length,48);
+    if(k==='struggle')assert.ok(f.bees.filter(b=>b.at==='board'&&b.z>18).length>=6);
+    if(k==='circuit')assert.ok(f.bees.filter(b=>b.at==='air').length>=7);
+    if(k==='rush')assert.ok(f.bees.some(b=>b.load));
+    for(let i=0;i<120;i++){
+      const frame=activity(demo,h,i*.12);
+      for(const q of frame.bees)assert.ok([q.x,q.y,q.z,q.a,q.phase].every(Number.isFinite));
+      for(const at of Object.keys(counts))counts[at]=Math.max(counts[at],frame.bees.filter(q=>q.at===at).length);
+    }
+  }
+  assert.ok(counts.board<27&&counts.wall<54&&counts.air<26);
+  assert.equal(encode(g),before);
+  dev(g,'event','robbing');assert.equal(watchReport(g,h).mode,'struggle');
+  dev(g,'event','clear');dev(g,'weather','heat',{days:3});assert.equal(watchReport(g,h).mode,'fan');
+  dev(g,'weather','snow',{days:3});assert.equal(watchReport(g,h).mode,'quiet');
+  outside(g,'record');assert.equal(h.wild.observed[0].mode,'quiet');check(g);
+});
+test('Landing board projection follows the selected sign across camera limits and touch aspect ratios',()=>{
+  const g=scenario('wasps',now),h=hive(g),r=watchReport(g,h);
+  assert.deepEqual(r.signs,['circuit','wasp','ant','feed']);
+  const f=activity(r,h,1.244);
+  assert.equal(f.ants.length,11);assert.ok(f.wasp);
+  for(const key of r.signs){
+    const s={...defaultCamera};focusGate(s,key,f);
+    const q=pointAt(key,f);assert.ok(q);
+    for(const [w,b] of [[316,235],[780,411],[675,350]]){
+      const view=framing(w,b,s),spot=view.project(q);
+      assert.equal(spot.x,w/2);assert.equal(spot.y,b/2);
+      const {marks,taps}=marksFor(view,r,f);
+      assert.equal(marks.length,r.signs.length);
+      assert.ok(taps.some(m=>m.key==='ant')&&taps.some(m=>m.key==='wasp'));
+      assert.ok(taps.every(m=>[m.x,m.y,m.scale].every(Number.isFinite)&&m.scale>0));
+    }
+    adjust(s,4,4,90);assert.equal(s.zoom,5.8);adjust(s,-4,-4,.01);assert.equal(s.zoom,.8);
+  }
+  check(g);
+});
+test('Landing board debits a single ranch trip across neighboring hives and a new trip the next day',()=>{
+  const g=scenario('commercial',now),initial=copy(g),h=hive(g);
+  assert.equal(g.location,'range');act(g,'approach');
+  assert.equal(g.cash,initial.cash-1794);assert.equal(g.hours,initial.hours-2);
+  outside(g,'record');assert.equal(h.wild.observed.length,1);
+  const other=g.hives.find(b=>b.site===g.location&&b.id!==h.id);
+  act(g,'select',{id:other.id});act(g,'approach');outside(g,'record');
+  assert.equal(other.wild.observed.length,1);
+  assert.equal(g.cash,initial.cash-1794);assert.equal(g.hours,initial.hours-2);
+  assert.equal(g.ledger.length,initial.ledger.length+1);
+  advance(g,1,false);const cashBeforeNextTrip=g.cash;
+  act(g,'approach');outside(g,'record');assert.equal(g.cash,cashBeforeNextTrip-1794);
+  assert.equal(other.wild.observed.length,2);check(g);
+});
+test('Landing board pressure trial spends finite funds, protects a weak entrance and leaves any losses in their own accounts',()=>{
+  const open=scenario('wasps',now),safe=copy(open);
+  for(const g of [safe,open])outside(g,'record');
+  outside(safe,'shield');care(safe,'reduce');outside(safe,'tidy');act(safe,'feeder',{key:'sealed'});
+  assert.equal(safe.cash,4250);assert.equal(open.cash,7900);
+  assert.equal(hive(safe).wild.shield,100);
+  assert.throws(()=>transition(safe,{type:'outside',key:'shield'}),/Already fitted/);
+  for(const g of [safe,open]){
+    const loaded=decode(encode(g),'developer');
+    advance(g,14,false);advance(loaded,7,false);
+    const half=decode(encode(loaded),'developer');advance(half,7,false);
+    assert.deepEqual(g,half);
+    const h=hive(g),v=h.wild;
+    assert.ok(v.waspLoss<=h.lost);assert.ok(v.taken<=h.consumed);
+    assert.equal(h.crop,0);assert.equal(h.harvested,0);assert.equal(g.income,0);
+    assert.equal(v.observed.length,1);assert.ok(v.events.length<=16);check(g);
+  }
+  const weak=hive(open),covered=hive(safe);
+  assert.equal(weak.wild.waspLoss,99);assert.equal(weak.wild.taken,33);
+  assert.equal(covered.wild.waspLoss+covered.wild.taken,0);
+  assert.ok(weak.rob>covered.rob);assert.ok(food(covered)>food(weak));
+});
+test('Landing board mouse signs require a helper first. Grate, scheduled damage, maintenance and snow stay separate',()=>{
+  const g=scenario('tracks',now),h=hive(g),ignore=copy(g);
+  assert.deepEqual(watchReport(g,h).signs,['quiet','mouse','skunk']);
+  assert.throws(()=>transition(g,{type:'outside',key:'guard'}),/helper/);
+  assert.throws(()=>transition(g,{type:'care',key:'provision'}),/helper/);
+  outside(g,'record');outside(g,'support');outside(g,'guard');
+  assert.equal(g.cash,6450);assert.ok(activeGuard(h));assert.equal(h.wild.mouse,0);
+  assert.throws(()=>transition(g,{type:'outside',key:'guard'}),/Already fitted/);
+  assert.throws(()=>transition(g,{type:'outside',key:'support'}),/No active/);
+  assert.ok(!watchReport(g,h).signs.includes('mouse'));
+  outside(g,'record');assert.equal(h.wild.observed.length,2);
+  advance(g,7,false);advance(ignore,7,false);
+  assert.equal(h.wild.gnawed,0);assert.equal(hive(ignore).wild.gnawed,10);
+  assert.ok(h.parts.frames.condition>hive(ignore).parts.frames.condition);
+  assert.equal(h.wild.tracks,0);
+  h.parts.guard.condition=29;assert.ok(!activeGuard(h));check(g);check(ignore);
+  const cold=scenario('winter',now);
+  assert.ok(watchReport(cold,hive(cold)).signs.includes('frost'));
+  care(cold,'snow');assert.ok(!watchReport(cold,hive(cold)).signs.includes('frost'));
+});
+test('Landing board night visits remove actual guards and are rarer behind a barrier in the same forced trial',()=>{
+  const stats=[];
+  for(const shield of [false,true]){
+    const g=scenario('gate',now),h=hive(g);h.stand='ground';
+    const w=sky(g),guards=h.adult[2],adults=sum(h.adult);
+    dev(g,'event','skunk');if(shield)outside(g,'fence');
+    for(let i=0;i<24;i++){
+      g.day++;
+      // Keep the same visitor nearby to test repeated night pressure in isolation.
+      h.wild.tracks=4;encounter(g,h,w,1,eat,lose);
+    }
+    assert.equal(guards-h.adult[2],h.wild.skunkLoss);
+    assert.equal(adults-sum(h.adult),h.lost);assert.equal(h.lost,h.wild.skunkLoss);
+    assert.equal(h.wild.visits,h.wild.events.length);
+    assert.equal(h.wild.skunkLoss,sum(h.wild.events.map(e=>e.n)));
+    assert.equal(h.consumed,0);stats.push(h.wild);check(g);
+  }
+  assert.ok(stats[0].visits>stats[1].visits);assert.ok(stats[0].skunkLoss>stats[1].skunkLoss);
+});
+test('Landing board worn outside fixtures, repairs, failed debits and repeated developer events stay isolated',()=>{
+  const normal=begin(),g=sandbox(normal,now),h=hive(g);
+  outside(g,'shield');outside(g,'fence');
+  assert.ok(exteriorValue(h)>0&&protectedRush(h));
+  const used=encode(g);
+  assert.throws(()=>transition(g,{type:'outside',key:'service'}),/worn/);assert.equal(encode(g),used);
+  h.wild.shield=19;h.wild.fence=4;assert.ok(!protectedRush(h));
+  const last=g.cash;outside(g,'service');assert.equal(g.cash,last-225);
+  assert.ok(protectedRush(h));assert.equal(h.wild.fence,100);
+  for(const e of ['wasp','skunk','mouse'])dev(g,'event',e);
+  outside(g,'record');assert.ok(h.wild.mouse&&h.wild.wasps&&h.wild.tracks);
+  dev(g,'cash',0);
+  assert.throws(()=>transition(g,{type:'outside',key:'support'}),/No charge/);
+  assert.ok(h.wild.mouse);dev(g,'event','clear');
+  assert.equal(h.wild.wasps+h.wild.tracks+h.wild.mouse,0);assert.equal(h.wild.shield,100);
+  assert.equal(hive(normal).wild,undefined);assert.equal(normal.cash,7900);check(normal);check(g);
+});
+test('Landing board dated watch history is capped and rejects fake records, derived losses, future dates and duplicate IDs',()=>{
+  const g=scenario('wasps',now),h=hive(g);
+  for(let i=0;i<16;i++){outside(g,'record');advance(g,1,false)}
+  assert.equal(h.wild.observed.length,12);assert.ok(h.wild.events.length);
+  assert.equal(h.wild.observed[0].day,g.day-1);
+  for(const change of [
+    v=>v.wasps=-1,v=>v.shield=310,v=>v.observed[0].id=v.events[0].id,
+    v=>v.observed[0].signs.push('wasp','wasp'),v=>v.observed[3].day=g.day+1,
+    v=>v.observed[0].weather='Unknown',v=>v.observed[1].example=true,
+    v=>v.events[0].day=g.day+1,v=>v.events[0].oz+=999,
+    v=>v.waspLoss=h.lost+1,v=>v.taken=h.consumed+1,v=>v.observed[0].signs[0]='ant'
+  ]){
+    const bad=copy(g);change(hive(bad).wild);assert.throws(()=>decode(JSON.stringify(bad),'developer'));
+  }
+  const previous=begin();previous.version=6;
+  const restored=decode(JSON.stringify(previous),'campaign-1');
+  assert.equal(restored.version,VERSION);assert.equal(hive(restored).wild,undefined);
+  check(restored);check(g);
+  dev(g,'date',25);
+  assert.equal(h.wild.observed.length,0);assert.equal(h.wild.events.length,0);
+  assert.ok(h.wild.waspLoss>0);check(g);
+});
+
+test('Landing board heat and observations respond to the same water, shade and entrance changes as the colony',()=>{
+  const g=scenario('gate',now),h=hive(g),imp=g.sites[0].improved;
+  dev(g,'weather','heat',{days:2});
+  const weather=sky(g),before=coolingLoad(h,weather,imp);
+  assert.equal(watchReport(g,h).mode,'fan');outside(g,'record');care(g,'reduce');
+  assert.ok(coolingLoad(h,weather,imp)>before);
+  outside(g,'record');assert.equal(h.wild.observed.length,2);
+  act(g,'improve',{key:'water'});act(g,'improve',{key:'shade'});
+  assert.ok(coolingLoad(h,weather,imp)<before);
+  care(g,'open');outside(g,'record');
+  assert.equal(h.wild.observed.length,3);assert.notEqual(h.wild.observed[0].mode,'fan');
+  assert.ok(h.wild.observed[0].water&&h.wild.observed[0].shade);
+  assert.ok(h.wild.observed[1].reduced&&!h.wild.observed[1].water);
+  assert.throws(()=>transition(g,{type:'outside',key:'record'}),/already in the journal/);
+  check(g);
+});
+test('Landing board stand retirement removes its own fitted barrier once and retains the screen on the hive',()=>{
+  const g=begin(),h=hive(g);
+  outside(g,'fence');outside(g,'shield');
+  assert.equal(exteriorValue(h),1075);
+  assert.equal(g.hours,3);
+  const saved=encode(g);
+  assert.throws(()=>transition(g,{type:'stand',key:'blocks'}),/already fitted/);
+  assert.equal(encode(g),saved);
+  act(g,'stand',{key:'metal'});
+  assert.equal(h.stand,'metal');assert.equal(h.wild.fence,0);assert.equal(h.wild.shield,100);
+  assert.equal(exteriorValue(h),425);assert.equal(g.cash,2150);
+  assert.equal(g.hours,0);check(g);
+  advance(g,1,false);outside(g,'fence');
+  assert.equal(g.cash,850);assert.ok(protectedRush(h));assert.equal(h.wild.fence,100);check(g);
+});
+test('Visitor landmarks track the same part through view rotations, resets and different screen sizes',()=>{
+  let count=0;
+  for(const [study,lens] of Object.entries(lenses)){
+    for(const [part,[title,note,x,y,z]] of lens.parts.entries()){
+      ++count;
+      assert.ok(title&&note&&[x,y,z].every(Number.isFinite));
+      const pose={...referenceCamera,study,part};
+      for(const [w,b] of [[268,235],[660,410],[1280,635]]){
+        for(let i=0;i<9;i++){
+          adjust(pose,1.41,i%2?-.7:1.82,.51+i*.16);
+          const s=studyFrame(pose),view=framing(w,b,s);
+          const flat=diagramView(w,b,s,view);
+          assert.equal(flat.anchors.length,lens.parts.length);
+          for(const q of [view.project({x,y,z}),flat.anchors[part]]){
+            assert.equal(q.x,w/2);assert.equal(q.y,b/2);
+          }
+        }
+      }
+    }
+  }
+  assert.equal(count,15);
 });

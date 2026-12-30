@@ -1,3 +1,4 @@
+import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-5';
 import {settlement} from './ground.js?v=1-5';
 import {drainDay} from './extraction.js?v=1-5';
 import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-5';
@@ -140,7 +141,7 @@ function pests(g,h,w,risk,other){
   if(h.ants>3&&unguarded>.35&&g.day%3===0)eat(h,2);
   const exposed=(h.feeder&&h.feed?FEEDERS[h.feeder][3]:0)+h.spill+(leak?.39:0);
   const dearth=w.flow<.55&&w.flight>.16;
-  const threat=(exposed+unguarded*.2+h.stress*.14)*(h.reduced?.28:1)*(dearth?.18:.002)*risk;
+  const threat=(exposed+unguarded*.2+h.stress*.14)*(h.reduced?.28:1)*(dearth?.18:.002)*risk*(protectedRush(h) ? .31 : 1);
   if(!h.rob&&roll(g,h,32)<threat){
     h.rob=1;log(g,'Bees probe gaps and fight at the entrance. Stores may be at risk. Look for exposed food.',h,'warning');
   }
@@ -148,7 +149,7 @@ function pests(g,h,w,risk,other){
     const lost=Math.ceil(h.rob*(4+unguarded*7));
     eat(h,lost);lose(h,h.rob*(18+unguarded*28));
     if(other&&!other.dead){other.mites+=.028;lose(other,3)}
-    h.rob=clamp(h.rob+((h.reduced&&!h.spill)||!dearth?-.65:exposed>.25?.55:-.21),0,5);
+    h.rob=clamp(h.rob-(protectedRush(h) ? .49 : 0)+((h.reduced&&!h.spill)||!dearth?-.65:exposed>.25?.55:-.21),0,5);
     if(!h.rob)log(g,'The fighting has eased. Recheck food and mite pressure.',h,'care');
   }
   if(!h.spider&&warm&&roll(g,h,45)<.005)h.spider=true;
@@ -187,7 +188,7 @@ function ground(g,h,w,land){
   const moisture=runoff+(trapped?.27:blocked&&!clear?.06:-.14)+((h.leak||fitIssues(h).exposed)&&w.wet?.17:0)+(w.temp<41&&w.humidity>62?.064:0);
   h.damp=clamp(h.damp+moisture-(h.vent==='quilt'?.18:0),0,6);
   if(blocked&&w.snow&&h.snow<7)log(g,'Snow is banked against the lower entrance. Check airflow and moisture from outside.',h,'winter');
-  if(w.temp<34&&!h.parts.guard&&roll(g,h,113)<.003){eat(h,16);log(g,'Chewed comb and mouse tracks near the entrance. Some stores are gone.',h,'wildlife')}
+  encounter(g,h,w,profile(g).risk,eat,lose);
   if(h.monitor&&h.monitor.battery>0){
     h.monitor.battery--;if(w.wet&&h.leak&&roll(g,h,77)<.08)h.monitor.broken=true;
   }
@@ -301,7 +302,7 @@ export function liveDay(g,h,w,land,density,other,risk){
   nextQueen(g,h,w,risk);
   pests(g,h,w,risk,other);
   const chill=clamp((44-w.temp)/34);
-  const heat=clamp((w.temp-86)/19)*(imp.shade?.62:1)*(imp.water?.54:1);
+  const heat=coolingLoad(h,w,imp);
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
   const exposure=(h.parts.super&&n<6800?.04:0)+(h.parts.expansion&&n<12500?.09:0);
   const excess=clamp((density/place.cap-.55)*.59);
@@ -366,11 +367,15 @@ export function telemetry(g,h,w=sky(g)){
   series.push([g.day,approx,low,high,mass,traffic,temp,humidity]);
   delete s.preJump;
 }
-export function entrance(h,w){
+export function entrance(g,h,w){
   if(h.dead)return 'Quiet landing board. '+h.dead;
-  const lines=[h.rob?'Fighting at the landing board. Bees probe cracks.':h.snow>=3?'Snow against the lower entrance.':w.temp>92?'A beard of bees hangs in the heat.':!w.flight?'Little flight in this weather.':h.adult[3]>6700?'A steady stream of returning workers.':h.adult[3]>2000?'Regular flights past the entrance.':'Only a few workers at the door.'];
+  const {mode}=watchReport(g,h,w);
+  const lines=[mode==='struggle'?'Fighting at the landing board. Bees probe cracks.':h.snow>=3?'Snow against the lower entrance.':mode==='fan'?'A beard of bees hangs in the heat.':mode==='quiet'?'Little flight in this weather.':h.adult[3]>6700?'A steady stream of returning workers.':h.adult[3]>2000?'Regular flights past the entrance.':'Only a few workers at the door.'];
   if(h.quarantine)lines.push(h.review?'An inspector is reviewing the brood concern.':'Movement hold. Open Health for a brood review.');
   if(h.ants>1)lines.push('Ants on the stand.');
+  if(h.wild?.wasps>=2&&w.flight>.07)lines.push('A yellow-and-black visitor keeps circling.');
+  if(h.wild?.mouse)lines.push('Fresh grass and chewed wax at the door.');
+  if(h.wild?.tracks)lines.push('Scratches on the landing board.');
   if(h.damp>1)lines.push('Moisture under the rim.');
   if(h.puddle>=1)lines.push('Water pooling around the base.');
   if(h.tilt>3)lines.push('The stack is leaning.');

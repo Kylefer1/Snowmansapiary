@@ -8,6 +8,8 @@ import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-5';
 import {runAction} from './runner.js?v=1-5';
 import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-5';
 import {inspect} from './inspect.js?v=1-5';
+import {mountGate} from './gate-view.js?v=1-5';
+import {outsideQuote} from './gate-ecology.js?v=1-5';
 import {paintYard} from './yard.js?v=1-5';
 import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-5';
 import {plan,travel} from './operations.js?v=1-5';
@@ -30,7 +32,7 @@ import {developer,saves,pretty} from './settings-ui.js?v=1-5';
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
 let g=fresh(),rev=0,slot='campaign-1',lastCampaign=slot,vault=null,channel=null,locked=false,blocked=false,recoverable=false,loading=true;
-let animEnd=null,observer=null,toastEnd=0,automatic=0,audio=null,drone=null,ambientGain=null;
+let gateControl=null,animEnd=null,observer=null,toastEnd=0,automatic=0,audio=null,drone=null,ambientGain=null;
 const tabs={yard:'Apiary',work:'Workshop',honey:'Honey house',market:'Market',office:'Business',journal:'Journal'};
 const pages={yard:apiary,work:workshop,honey:honeyHouse,market:marketView,office,journal,save:saves,developer};
 const u={page:'yard',section:'home',intro:0,name:g.name,offer:'field',plot:1,stand:'blocks',prep:'found',refit:false,difficulty:g.difficulty,seed:g.seed,mode:'season',strict:false,sideTrade:true,size:16,vault:false,slot,meta:{}};
@@ -123,6 +125,11 @@ function returnNote(){
     ${row(b('readReturn','Back to the yard','','primary'),nav('journal','View journal'))}</aside>`;
 }
 function mountLandscape(){
+  if($('#gateStage')){
+    gateControl=mountGate(g,hive(g),u);
+    animEnd=()=>{gateControl?.dispose();gateControl=null};
+    return;
+  }
   const canvas=$('#yard');if(!canvas)return;
   const box=$('#stands');
   function render(){
@@ -143,7 +150,7 @@ function mountLandscape(){
 }
 // Switching colors leaves unsaved forms, focus, and the running clock alone.
 document.addEventListener('simulator-theme',()=>{
-  if($('#yard')){animEnd?.();observer?.disconnect();mountLandscape()}
+  if($('#yard,#gateStage')){animEnd?.();observer?.disconnect();mountLandscape()}
 });
 // Keep open folds across redraws even when the displayed captions change language.
 const captions=new WeakMap();
@@ -217,7 +224,7 @@ async function loadSlot(target,go=true){
   slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
   if(!g.lab)lastCampaign=slot;
   try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
-  Object.assign(u,{slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
+  Object.assign(u,{gate:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
   await catchUp();repaint(true);
 }
 async function action(a,backup=false){
@@ -270,6 +277,7 @@ async function restore(key){
 async function jump(page,section='home'){
   halt();clearReceipt();
   if(page==='save'||page==='developer')await getMeta();
+  if(section!=='watch')u.gate=null;
   u.page=page;u.section=section;repaint(true);
 }
 async function clicked(el){
@@ -278,6 +286,24 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='watch'){
+    const h=hive(g);check(h&&!h.dead,'Select a living hive.');
+    const trip=travel(g,h.site);
+    if(trip.cost){
+      const info=dollars(trip.cost)+' • '+trip.hours+' h • '+SITES[h.site].name;
+      if(!await confirmChoice('Review trip',info,'Visit'))return;
+      await action({type:'approach'},true);
+    }
+    return jump('yard','watch');
+  }
+  if(k==='gateTo')return jump('yard',key);
+  if(['trace','camera','pattern','fieldLens','visitorPart'].includes(k))return gateControl?.command(k,key);
+  if(k==='outside'){
+    if(key==='record')return action({type:k,key});
+    const h=hive(g),q=outsideQuote(g,h,key);check(!q.issue,q.issue);
+    if(q.cost&&!await confirmChoice(q.title,q.help+' '+dollars(q.cost)+' • '+q.work+' h','Confirm'))return;
+    return action({type:k,key},!!q.cost);
+  }
   if(k==='reviewShop')return jump('work','shop');
   if(k==='section'){
     clearReceipt();u.section=key;repaint();
@@ -373,7 +399,7 @@ async function clicked(el){
     sellLand:['Close property?','The site will be released at its current used value, less arrears.'],
     land:['Acquire site?',SITES[key]?.name+' • '+dollars(SITES[key]?.price||0)+' now, plus '+dollars(SITES[key]?.upkeep||0)+' every 30 days.'],
     retireBox:['Clear this equipment?','The colony will be archived and the stand freed.'],
-    stand:['Move to '+STANDS[key]?.name+'?',dollars(STANDS[key]?.cents||0)+' for the new foundation. The old base and any fitted barriers will be retired.'],
+    stand:['Move to '+STANDS[key]?.name+'?',dollars(STANDS[key]?.cents||0)+' for a new stand. The old base, ant barrier and wildlife barrier go. The screen and mouse guard stay on the hive.'],
     requeen:['Introduce a new queen?',(QUEENS[key]?.[0]||'')+' • '+dollars(QUEENS[key]?.[1]||0)+'. This replaces the current queen or developing successor. Acceptance can fail.'],
     sellQueen:['Sell the laying queen?','The selected colony loses its queen and six workers. Its own successor may fail. Allow $6 for delivery, with $44 paid by the buyer.'],
     part:key==='refit'?['Refit this spare?','Spend $2.75 and one work hour. A modified part can no longer be returned.']:key==='install'?['Install this component?','Allow one hour plus any travel. The old component goes into spare parts. The new one can no longer be returned.']:key==='sell'?['Sell this component?','The spare leaves inventory at its listed used value.']:null,

@@ -1,0 +1,55 @@
+.gateGrid .yardColumn{position:static;top:auto}
+.gateGrid .yardColumn,.watchCare{display:grid;gap:16px;min-width:0}
+.gateDesk{overflow:hidden}
+.gateDesk .watchHead{margin-bottom:14px;flex-wrap:wrap}
+.watchHead h2,.watchHead p{margin:0}
+.gateStage{position:relative;overflow:hidden;border-radius:14px;isolation:isolate;background:#66543c;aspect-ratio:1.9;min-height:235px;max-height:530px}
+.gateStage:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 33px #39251346;border-radius:inherit}
+#gateLens,#gateTargets{display:block;position:absolute;inset:0;width:100%;height:100%}
+#gateLens{touch-action:none;cursor:grab}
+#gateLens:active{cursor:grabbing}
+#gateLens:focus-visible{outline-offset:-5px}
+.gateMode,.gateWeather,.gateDemo{position:absolute;top:9px;pointer-events:none;z-index:1;border-radius:20px;font-size:.78rem;font-weight:650;letter-spacing:.018em;color:#fffefa;background:#163732eb;padding:4px 10px}
+.gateMode{right:9px}.gateWeather,.gateDemo{left:9px}.gateDemo{background:#7f4015}.gateDemo[hidden],.gateWeather[hidden]{display:none}
+#gateTargets{pointer-events:none;z-index:2}
+#gateTargets button{padding:0;position:absolute;display:grid;place-items:center;min-height:44px;width:44px;height:44px;border-radius:50%;pointer-events:auto;transform:translate(-50%,-50%);background:none;color:white;border:none;box-shadow:none}
+#gateTargets button[hidden]{display:none}
+#gateTargets button:before{content:"";position:absolute;inset:6px;border:1.7px dashed #fffef8;border-radius:50%;box-shadow:0 0 1px 1px #44321c85,inset 0 0 1px 1px #44321c85}
+#gateTargets button:hover:before,#gateTargets button:focus-visible:before{border-width:2px;border-style:solid;border-color:#ffdf69;box-shadow:0 0 0 2px #32221099}
+#gateTargets button>span,.gateSigns button>span{display:inline-grid;place-items:center;font:700 .78rem/1 'Segoe UI',sans-serif;color:#19382d;min-width:19px;height:19px;padding:0 3px;border-radius:50%;background:#ffce6f}
+#gateTargets button>span{position:absolute;bottom:0;right:-3px;box-shadow:0 0 0 1px #593c20}
+.gateSigns button>span{margin-right:5px}
+.gateCamera .actions{gap:6px}
+.gateCamera button,.gateSigns button{min-width:44px;min-height:44px;padding:7px 12px}
+.gateCamera .actions button:nth-child(-n+2){font-size:1.17rem;line-height:1}
+.gateCamera .actions button:last-child{margin-left:auto}
+.gateIntro,.gateSigns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.gateIntro{justify-content:space-between;margin-top:12px;border-top:1px solid var(--line);padding-top:14px}
+.gateSigns{margin-top:13px}
+.gateDesk .reading,.visitorTask p{margin-block:12px}
+.gateDesk .reading h3{margin-bottom:4px}
+.visitorTask+.visitorTask{border-top:1px solid var(--line);margin-top:14px}
+.gateBird{float:right;width:min(30%,126px);margin:0 0 4px 9px;border-radius:20px}
+.gateDesk .reading{display:flow-root}
+.gateGrid h3{line-height:1.22}
+.watchCare .card,.gateGrid .card{min-width:0}
+@media(max-width:1020px){.gateGrid{grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr)}.gateStage{aspect-ratio:1.55}.gateGrid .card{padding:15px}}
+@media(max-width:860px){.yardGrid.gateGrid{grid-template-columns:minmax(0,1fr);gap:14px}.gateGrid .yardColumn{display:contents}.gateDesk{order:1}.watchCare{order:2}.gateGrid .yardColumn>.card:not(.gateDesk){order:3}.gateStage{aspect-ratio:1.88}.gateGrid .watchHead button{min-height:44px}}
+@media(max-width:550px){.gateStage{aspect-ratio:1.46;margin-inline:-6px}.gateGrid .card{padding:14px}.gateGrid .watchHead h2{font-size:1.6rem}.gateCamera button{padding:6px 9px;font-size:.85rem}.gateCamera .actions button:last-child{margin-left:0;flex:auto}.gateSigns button{font-size:.86rem;padding-inline:10px}.gateMode,.gateWeather,.gateDemo{font-size:.68rem}.gateIntro{gap:9px}.gateDesk .reading{margin-block:15px}}
+@media(max-width:360px){.gateCamera .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.gateCamera .actions button:nth-child(n+5){grid-column:span 2}}
+
+.gateCamera{padding-top:10px}
+.gateCareNote[hidden]{display:none}
+.gateScale{position:absolute;bottom:8px;left:9px;z-index:1;pointer-events:none;border-radius:6px;background:#0b231fc9;color:#fffdf4;font-weight:600;padding:3px 7px 5px;font-size:.69rem;text-align:center;line-height:1.2}
+.gateScale i{display:block;margin:1px auto 0;height:5px;border:2px solid currentColor;border-top:0}
+#gateTargets button{touch-action:none}
+.gateDesk [data-action=pattern][aria-pressed=true]{box-shadow:inset 0 -3px #e6ae3d}
+.gateSpecies{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:14px}
+.gateSpecies h3{margin:0}
+.gateSpecies small{font-weight:650;color:var(--muted)}
+.gateTitle{max-width:calc(100% - 116px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;position:absolute;top:9px;left:9px;pointer-events:none;z-index:1;border-radius:20px;color:#402b11;background:#ffcd6b;font-weight:650;padding:4px 10px;font-size:.78rem}
+.gateTitle[hidden],.gateCamera button[hidden],.gateDesk details[hidden]{display:none}
+#gateTargets .highlight:before{border-color:#ffdf76;border-width:2px;box-shadow:0 0 1px 1px #38251086}
+.gateClose #gateTargets button>span{bottom:0;right:-1px}
+.gateClose #gateTargets button:before{border-style:solid;inset:11px}
+.gateClose #gateTargets button.highlight:before{inset:6px;border-style:dashed}

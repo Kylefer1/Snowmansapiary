@@ -1,3 +1,4 @@
+import {visitorTrial} from './gate-ecology.js?v=1-5';
 import {claimWindow,claims} from './counter-service.js?v=1-5';
 import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-5';
 import {storeAction} from './lots.js?v=1-5';
@@ -192,6 +193,21 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key]},now),now),h=hive(g);
+  if(key==='gate'){
+    g.day=73;g.weather='sun';g.weatherUntil=g.day+4;
+    log(g,'Young workers are taking short flights in good weather. Watch the landing board before opening the hive.',h,'watch');
+  }
+  if(key==='wasps'){
+    g.day=137;g.weather='dearth';g.weatherUntil=g.day+18;
+    h.adult=adults(3860);h.feeder='open';h.feed=32;h.honey=400;h.ants=2;h.weeds=58;
+    visitorTrial(h,'wasp');
+    log(g,'Look for a striped visitor, a spill and ants. Compare the entrance now and after a few dry days.',h,'watch');
+  }
+  if(key==='tracks'){
+    g.day=245;g.weather='freeze';g.weatherUntil=g.day+8;
+    visitorTrial(h,'mouse');visitorTrial(h,'skunk');
+    log(g,'Something visited overnight. Check the landing board before fitting a new guard.',h,'watch');
+  }
   if(key==='nursery'){
     h.parts.expansion={width:h.width,condition:94,depth:'deep',age:38};
     h.cells=2;g.gear.rest=1;g.gear.precision=1;
@@ -286,6 +302,7 @@ function labAction(g,a){
           else h.monitor.readout=null;
         }
         if(diff<0){
+          if(h.wild){h.wild.observed=[];h.wild.events=[]}
           h.reading=null;h.sample=null;delete h.previousSamples;h.prey=[];h.lastHunt=null;h.visit=0;
         }
       }
@@ -326,6 +343,7 @@ function labAction(g,a){
       switch(n){
         case 'swarm':check(depart(g,h),'Use a laying colony with no swarm in flight.');g.swarms.at(-1).reachable=true;break;
         case 'robbing':h.rob=3;h.spill=1;break;
+        case 'wasp':case 'mouse':case 'skunk':visitorTrial(h,n);break;
         case 'ants':h.ants=5;h.weeds=68;break;
         case 'cup':case 'charged':
           check(h.queen==='laying','Choose a laying colony for this observation.');
@@ -337,6 +355,7 @@ function labAction(g,a){
         case 'sensor':check(h.monitor,'Install a monitor first.');h.monitor.broken=true;break;
         case 'clear':
           h.cells=h.ants=h.rob=h.spill=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
+          if(h.wild)visitorTrial(h,'clear');
           g.restUntil=0;g.confidence=95;
           for(const s of g.swarms.filter(s=>s.origin===h.id)){
             s.adult.forEach((n,i)=>h.adult[i]+=n);h.honey+=s.honey;h.queen='laying';h.queenDue=0;h.line=s.line??null;h.queenAge=s.queenAge;h.exported-=sum(s.adult);

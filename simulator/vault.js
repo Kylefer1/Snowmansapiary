@@ -1,3 +1,4 @@
+import {outsideModes,visitorNames} from './gate-ecology.js?v=1-5';
 import {faultDay} from './counter-service.js?v=1-5';
 import {checkWork} from './visit-work.js?v=1-5';
 import {validateReport} from './face-log.js?v=1-5';
@@ -44,7 +45,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -200,6 +201,34 @@ function checkRoutes(rows,g,unique){
     }else supplies=({survey:0,sample:300,winter:1700,level:300})[r.task]*n;
     valid(r.task==='harvest'||r.crop===0,'Only a harvest route can include a crop.');
     valid(r.total===r.trip+supplies,'Route receipt does not reconcile.');
+  }
+}
+function checkWild(h,unique,day){
+  if(h.wild===undefined)return;
+  const v=h.wild;
+  obj(v);integer(v.shield,0,100);integer(v.fence,0,100);scalar(v.wasps,0,8);
+  integer(v.mouse,0,27);integer(v.tracks,0,4);integer(v.visits);
+  for(const k of ['taken','gnawed','skunkLoss','waspLoss'])integer(v[k]);
+  valid(v.skunkLoss+v.waspLoss<=h.lost&&v.gnawed+v.taken<=h.consumed,'Visitor losses must already be charged to this stand.');
+  list(v.events,16);list(v.observed,12);
+  let wasps=0,skunk=0,taken=0,gnawed=0,upper=day;
+  for(const e of v.events){
+    unique(e);integer(e.day,0,upper);upper=e.day;choice(e.key,['mouse','wasp','skunk']);integer(e.n,0,45);integer(e.oz,0,12);
+    if(e.key==='wasp'){wasps+=e.n;taken+=e.oz}
+    if(e.key==='skunk'){skunk+=e.n;valid(!e.oz)}
+    if(e.key==='mouse'){gnawed+=e.oz;valid(!e.n)}
+  }
+  valid(wasps<=v.waspLoss&&taken<=v.taken&&skunk<=v.skunkLoss&&gnawed<=v.gnawed,'Invalid wildlife events.');
+  upper=day;
+  for(const r of v.observed){
+    unique(r);integer(r.day,0,upper);upper=r.day;
+    valid(r.example===undefined,'A practice view cannot be saved as an observation.');
+    flags(r,['reduced','guard','screen','shade','water']);
+    list(r.signs,9);choice(r.mode,outsideModes);
+    valid(r.mode===r.signs[0]&&new Set(r.signs).size===r.signs.length);
+    for(const key of r.signs.slice(1)){choice(key,visitorNames);valid(!outsideModes.includes(key))}
+    choice(r.traffic,['Still','Light','Steady','Busy']);integer(r.temp,-40,140);integer(r.wind,0,90);
+    choice(r.weather,['Snow','Rain','Gusts','Freeze','Heat','Drought','Dearth','Sunny','Fair']);
   }
 }
 function checkHive(h,sites,plots,day){
@@ -416,7 +445,7 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);if(h.review)unique(h.review)}
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkWild(h,unique,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
   if(g.departed!==undefined)integer(g.departed);

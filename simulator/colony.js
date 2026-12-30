@@ -1,3 +1,5 @@
+import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-8';
+export {succession};
 import {startSearch,recordArrival} from './scouts.js?v=1-8';
 import {localSky,landRules} from './flora.js?v=1-8';
 import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-8';
@@ -73,28 +75,20 @@ export function eat(h,n){
 }
 export function fail(g,h,why){
   if(h.dead)return;
+  resetQueens(h);delete h.eggCheck;
   if(h.arrival){recordArrival(g,h,'lost');h.pending=0}
   h.dead=why;h.deathDay=g.day;
   h.lost+=strength(h);h.broodLost+=brood(h);h.adult.fill(0);h.eggs.fill(0);h.drones.fill(0);
   delete h.superCells;h.queen='absent';h.queenDue=0;h.review=null;h.males=0;h.course=null;h.foraging=0;
   log(g,`Colony lost. ${why} The box remains. Review its journal before restocking.`,h,'loss');
 }
-export function succession(g,h,reason,advanced=false){
-  h.queen='absent';h.queenDue=0;h.line=null;
-  const viable=advanced||sum(h.eggs.slice(0,5))>0;
-  if(viable&&workers(h)>=2200){
-    h.queen='raising';h.queenDue=g.day+(advanced?6:PEG.queen-2);
-    if(!advanced){const i=h.eggs.findIndex(x=>x>0);if(i>=0){h.eggs[i]--;if(h.superCells)h.superCells[i]=Math.min(h.superCells[i],h.eggs[i])}}
-  }
-  log(g,reason+(h.queenDue?' The colony is raising a successor.':' No young brood or workforce for a replacement.'),h,'queen');
-}
 export function depart(g,h){
-  if(h.dead||!queenReady(h)||workers(h)<1000||g.swarms.some(s=>s.origin===h.id))return false;
+  if(h.dead||h.royal||!queenReady(h)||workers(h)<1000||g.swarms.some(s=>s.origin===h.id))return false;
   const migrant=take(h.adult,.39+roll(g,h,33)*.14);
   const provisions=Math.min(h.honey,Math.ceil(sum(migrant)/850));
   h.honey-=provisions;h.crop=Math.min(h.crop,h.honey);h.exported+=sum(migrant);h.cells=0;h.lastSwarm=g.day;
   g.swarms.push({id:id(g),origin:h.id,site:h.site,adult:migrant,honey:provisions,queenAge:h.queenAge,
-    fecundity:h.fecundity,temperament:h.temperament,line:h.line?{...h.line}:null,mites:h.mites,day:g.day,until:g.day+profile(g).grace,
+    fecundity:h.fecundity,temperament:h.temperament,line:h.line?{...h.line}:null,...queenFeatures(h),mites:h.mites,day:g.day,until:g.day+profile(g).grace,
     reachable:!h.quarantine&&roll(g,h,28)>.12,attempted:false});
   startSearch(g,g.swarms.at(-1));
   succession(g,h,'A swarm left with the old queen and many flying workers.',true);
@@ -111,7 +105,7 @@ export function spiderHunt(g,h,prey){
 function pests(g,h,w,risk,other){
   const n=workers(h),unguarded=clamp(1-n/(h.parts.super?15000:8600));
   const before=h.mites, broodFactor=clamp(brood(h)/11000);
-  const selection=h.line?.key==='hygienic'?clamp((h.line.age-PEG.worker)/36)*h.line.expression:0;
+  const selection=workerSelection(h);
   h.mites=clamp(h.mites+(h.mites+.08)*((.012-.0038*selection)*broodFactor-.002)+(h.rob?.009:0),.015,45);
   if(h.course){
     const t=h.course;
@@ -199,7 +193,7 @@ function ground(g,h,w,land){
   return {blocked,trapped};
 }
 export function introduce(g,h,key){
-  const option=QUEENS[key];
+  const option=QUEENS[key];resetQueens(h);
   h.queen='laying';h.queenAge=1;h.queenDue=0;h.cells=0;h.breakDays=4;
   const variation=roll(g,h,403)-.5;
   h.line={key,age:0,target:option[2]+variation*.2,expression:.61+roll(g,h,404)*.39};
@@ -219,32 +213,6 @@ function reviewBrood(g,h){
   message(g,'inspector@county.example','Brood review • '+h.name,outcome);
   if(severe)fail(g,h,outcome);
   else{h.quarantine=false;log(g,outcome,h,'care')}
-}
-function nextQueen(g,h,w,risk){
-  if(h.queen==='laying'){
-    h.queenAge++;
-    if(h.line){
-      h.line.age++;
-      if(h.line.age===3&&roll(g,h,405)<(.045+.018*h.stress)*risk){
-        succession(g,h,'The new queen was not accepted.');return;
-      }
-      if(h.line.age>PEG.worker)h.temperament+=(h.line.target-h.temperament)*.037;
-    }
-    if(h.queenAge>630&&roll(g,h,81)<.003*risk)succession(g,h,'An aging queen disappeared.');
-  }else if(h.queenDue&&g.day>=h.queenDue){
-    if(h.queen==='raising'){
-      h.queen='virgin';h.queenDue=g.day+7;log(g,'A virgin queen emerged. Good flying weather matters now.',h,'queen');
-    }else if(h.queen==='virgin'){
-      if((w.flight<.16&&g.day<h.queenDue+8))return;
-      if(w.flight<.16||roll(g,h,83)<.13*risk){
-        h.queen='absent';h.queenDue=0;log(g,'The mating window passed with no new laying. Consider a purchased queen.',h,'queen');
-      }else{
-        h.queen='laying';h.queenAge=1;h.queenDue=0;
-        h.temperament=.6+roll(g,h,80)*.8;
-        log(g,'Fresh eggs follow the brood gap. The successor has begun laying.',h,'queen');award(g,'queen');
-      }
-    }
-  }
 }
 function locateBrood(g,h){
   // A crowded deep can push brood into two middle frames of the super.
@@ -286,8 +254,10 @@ function age(g,h,w,danger,risk){
   const season=clamp((w.light-9.9)/2.8)*(w.j>232?.34:1);
   const space=clamp((room(h)-brood(h)-h.honey*2)/5100);
   const provisions=clamp(food(h)/110)*clamp((h.pollen+4)/13);
-  const lay=queenReady(h)?Math.round(Math.min(1550*h.fecundity,160+nurses*.155)*warmth*season*space*provisions*clamp(1-h.viral*.09-h.stress*.06)):0;
-  const d=w.j>92&&w.j<218?Math.round(lay*.055):0;
+  const lay=queenReady(h)?Math.round(Math.min(1550*h.fecundity*(1-(h.decline||0)*.78),160+nurses*.155)*warmth*season*space*provisions*clamp(1-h.viral*.09-h.stress*.06)):0;
+  const droneShare=clamp((w.j>92&&w.j<218 ? .055 : 0)+Math.max(0,(h.decline||0)-.35)*.64,0,.6);
+  const d=Math.round(lay*droneShare);
+  confirmLaying(g,h,lay-d);
   h.eggs.unshift(lay-d);h.drones.unshift(d);
   h.pollen=Math.max(0,h.pollen-Math.ceil(lay/440));
   if(danger>.024){
@@ -304,7 +274,8 @@ export function liveDay(g,h,w,land,density,other,risk){
   const n=workers(h),imp=land.improved;
   w=localSky(g,land,w,density);
   h.stress=clamp(h.stress*.61,0,7);
-  nextQueen(g,h,w,risk);
+  if(h.exchange&&h.exchange.elapsed<7)h.exchange.elapsed++;
+  noteReview(g,h);updateQueen(g,h,w,risk);
   pests(g,h,w,risk,other);
   const chill=clamp((44-w.temp)/34);
   const heat=coolingLoad(h,w,imp);
@@ -341,7 +312,7 @@ export function liveDay(g,h,w,land,density,other,risk){
   }
   const p=pressure(h);
   h.swarmRisk=clamp((p-.79)*.15+(h.queenAge>500?.014:0)+(h.fecundity-1)*.08,0,.15);
-  if(w.j>98&&w.j<204&&h.queen==='laying'&&n>12000&&g.day-h.lastSwarm>42){
+  if(w.j>98&&w.j<204&&queenReady(h)&&!h.royal&&!h.pending&&n>12000&&g.day-h.lastSwarm>42){
     if(p>.85)h.cells++;else h.cells=Math.max(0,h.cells-2);
     if(h.cells===4)log(g,'Traffic backs up at the entrance. Look for crowded comb and developing queen cells.',h,'warning');
     if(h.cells>=7&&w.flight>.45&&roll(g,h,89)<h.swarmRisk*risk)depart(g,h);
@@ -392,18 +363,24 @@ export function observe(g,h,central=true,visit=null){
   // the observed faces. Never infer all hidden brood from one outer face.
   const eggs=visit?visit.broodTypes&1:sum(h.eggs.slice(0,3));
   const b=visit&&!(visit.broodTypes&7)?0:brood(h),n=workers(h);
-  const cup=visit?visit.cup:h.queen==='raising'?3:h.cells>=4?2:h.cells?1:0;
+  const cup=visit?visit.cup:cellClue(h);
   const cells=['No conspicuous queen cells','Empty cups alone prove little','Developing cells along the lower edge','Replacement cell among brood'][cup];
   const pattern=eggs?'Fresh eggs':b?'Older brood, no fresh eggs':'No brood seen';
   const evidence=central?[pattern,b>6000?'broad brood patch':b?'small patch':'empty cells',cells]:['Outside comb only','Brood nest not checked'];
   if(visit?visit.seen&4:h.moth>1)evidence.push('silken tunnels');
   if(visit?visit.seen&2:h.beetles>1)evidence.push('dark beetles by the rim');
+  const uneven=central&&suspectPattern(h)&&!!b&&(!visit||!!(visit.broodTypes&4));
+  if(uneven)evidence.push('gaps among capped brood');
   if(h.viral>.8&&(!visit||(visit.types&4)))evidence.push('irregular cappings');
   if(h.quarantine)evidence.push('suspect brood disease • isolate and seek expert advice');
   const finding={day:g.day,text:evidence.join(' · '),adult:Math.round(n/2200),brood:central?Math.round(b/3000):0,
-    food:Math.round(food(h)/80)*5,eggs:central&&!!eggs,central,pressure:central&&pressure(h)>.88};
+    cell:central?cup:0,uneven:!!uneven,food:Math.round(food(h)/80)*5,eggs:central&&!!eggs,central,pressure:central&&pressure(h)>.88};
+  if(central&&eggs&&freshTransfer(h)){
+    finding.transferred=true;
+    finding.text+=' · Eggs may have arrived with the transferred brood';
+  }
   if(visit)finding.records=visit.records;
-  if(central&&eggs&&b>1500&&!h.quarantine)award(g,'brood');
+  if(central&&eggs&&!finding.transferred&&b>1500&&!h.quarantine)award(g,'brood');
   return finding;
 }
 

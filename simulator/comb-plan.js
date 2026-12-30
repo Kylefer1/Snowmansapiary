@@ -2,6 +2,7 @@
 // govern a representative pattern. They are not exposed in the notebook.
 // No cells, pollen scores or drawn area are added to the real stores here.
 import {clamp,sum,noise} from './core.js?v=1-8';
+import {suspectPattern} from './queens.js?v=1-8';
 import {brood} from './colony.js?v=1-8';
 import {superRoom,built} from './woodware.js?v=1-8';
 import {cellGrid,shapeKey} from './frame-surface.js?v=1-8';
@@ -55,7 +56,7 @@ export function planFace(h,layer,n,side,seed){
     const warp=.019*Math.sin(11*u+phase)+.021*Math.sin(y*8-u*13)+.011*Math.cos(y*15+phase);
     const radial=Math.hypot(dx,dy*.59)+warp+(j-.5)*.046;
     const pocket=noise(seed,i,323);
-    const gap=j<(h.viral>.8?.163:.035);
+    const gap=j<(suspectPattern(h)?.163:.035);
     if(gap)continue;
     const item={cell,radial,
       // Separate egg and larva centres keep one broad patch, with

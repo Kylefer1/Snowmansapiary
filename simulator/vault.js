@@ -47,7 +47,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -260,6 +260,7 @@ function checkMoves(g,unique){
     if(s.search!==undefined){
       valid(!!s.search&&s.day<=g.day&&s.until>=g.day&&s.until-g.day<=9);checkSearch(s,s.search);
     }
+    validateFamily(s);
     if(s.line){
       choice(s.line.key,QUEENS);integer(s.line.age);scalar(s.line.expression,0,1);scalar(s.line.target,.3,2);
     }
@@ -342,6 +343,51 @@ function checkWild(h,unique,day){
     choice(r.weather,['Snow','Rain','Gusts','Freeze','Heat','Drought','Dearth','Sunny','Fair']);
   }
 }
+function validateFamily(h){
+  if(h.decline!==undefined)scalar(h.decline,0,.8);
+  if(h.family===undefined)return;
+  const f=h.family;obj(f);
+  valid(!h.line);choice(f.family,['open',...Object.keys(QUEENS)]);
+  integer(f.depth,1,999);scalar(f.target,.53,1.52);scalar(f.selection,0,1);
+  integer(f.age,0,99999);flags(f,['first']);valid(f.first||!f.age);
+}
+function checkSuccession(g,h,refs){
+  function remember(x,kind){
+    valid(!refs.has(x.id)&&x.id>h.id,'Reused queen event.');
+    refs.set(x.id,{hive:h.id,kind});
+  }
+  validateFamily(h);
+  for(const k of ['candidates','successors','candidatesLost','broodIn','broodOut'])if(h[k]!==undefined)integer(h[k]);
+  valid((h.candidates||0)===(h.successors||0)+(h.candidatesLost||0)+(h.royal?1:0),'Queen history does not reconcile.');
+  if(h.eggCheck!==undefined){
+    const r=h.eggCheck;obj(r);integer(r.id,1,g.serial);integer(r.due,0,g.day+28);remember(r,'care');
+    valid(!h.dead);
+  }
+  if(h.exchange!==undefined){
+    const r=h.exchange;obj(r);integer(r.id,1,g.serial);integer(r.other,1,g.serial);integer(r.day,0,36524);
+    integer(r.elapsed,0,7);if(r.warped!==undefined)valid(g.lab&&r.warped===true);
+    if(!r.warped)valid(r.day<=g.day&&(h.dead||r.elapsed===Math.min(7,g.day-r.day)));
+    flags(r,['sent']);integer(r.count,650,1850);remember(r,'queen');
+    valid(h.id!==r.other&&r.count<=(r.sent?h.broodOut:h.broodIn));
+  }
+  if(h.royal===undefined)return;
+  const q=h.royal;obj(q);
+  integer(q.id,1,g.serial);remember(q,'queen');
+  choice(q.kind,['change','loss','sale','swarm','division','gift']);choice(q.step,['cell','virgin','flights','mated']);
+  flags(q,['mother']);valid(!q.mother||q.kind==='change');
+  valid(!h.dead&&h.queen===(q.mother?'laying':q.step==='cell'?'raising':'virgin'));
+  valid(q.mother||!h.family&&!h.line);
+  integer(q.startAge,0,q.kind==='swarm'?11:4);integer(q.age,q.startAge,33);
+  integer(q.waiting,0,9);integer(q.trips,0,q.waiting);integer(q.support,0,100);
+  valid(q.trips>0||!q.support);integer(h.queenDue,g.day+1,g.day+16);
+  const left=h.queenDue-g.day;
+  if(q.step==='cell')valid(q.age<16&&q.age+left===16&&!q.waiting);
+  else if(q.step==='virgin')valid(q.age>=16&&q.age+left===22&&!q.waiting);
+  else if(q.step==='flights')valid(q.waiting>0&&q.waiting<9&&q.age===21+q.waiting&&left===1&&q.support<74);
+  else valid(q.waiting>0&&q.support>=42&&left<=2&&q.age+left===23+q.waiting);
+  const src=q.seed;obj(src);choice(src.family,['open',...Object.keys(QUEENS)]);integer(src.depth,1,999);
+  scalar(src.behavior,.3,2);scalar(src.selection,0,1);scalar(src.output,.5,1.4);
+}
 function checkHive(h,sites,plots,day){
   obj(h);integer(h.id,1);text(h.name,50);text(h.dead);
   valid(sites.has(h.site),'Hive has no site.');integer(h.plot,0,SITES[h.site].cap-1);
@@ -384,6 +430,8 @@ function checkHive(h,sites,plots,day){
   const checkVisit=r=>{
     obj(r);integer(r.day);text(r.text);if(r.crew!==undefined)flags(r,['crew']);
     for(const k of ['adult','food','brood'])integer(r[k],0,1e6);
+    if(r.cell!==undefined){integer(r.cell,0,3);flags(r,['uneven']);valid(r.central||!r.cell)}
+    if(r.transferred!==undefined)valid(r.transferred===true&&r.central&&r.eggs);
     if(r.handling){
       const v=r.handling;obj(v);integer(v.minutes,2,80);integer(v.frames,0,20);integer(v.smoke,0,3);
       integer(v.smokeAge,0,v.minutes);integer(v.losses);flags(v,['rough','stung']);
@@ -559,7 +607,7 @@ export function validate(g,slot){
     integer(r.fee);integer(r.cost);integer(r.margin,-1e13);
     valid(r.margin===r.sales*r.price-r.cost-r.fee,'Market receipt does not reconcile.');
   }
-  const ids=new Set(),sites=new Set(),plots=new Set();
+  const ids=new Set(),sites=new Set(),plots=new Set(),refs=new Map();
   function unique(x){integer(x.id,1,g.serial);valid(!ids.has(x.id),'Duplicate record ID.');ids.add(x.id)}
   checkLots(g,unique);checkSales(g,unique);
   if(g.routeHistory!==undefined)checkRoutes(g.routeHistory,g,unique);
@@ -567,7 +615,7 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkWild(h,unique,g.day);if(h.review)unique(h.review)}
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
   if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
@@ -622,11 +670,21 @@ export function validate(g,slot){
   if(g.autoMarket){choice(g.autoMarket.size,sizes);integer(g.autoMarket.price,100,7500)}
   if(g.loan){unique(g.loan);flags(g.loan,['reworked']);integer(g.loan.balance,1);integer(g.loan.payment,1);integer(g.loan.next,-36500);integer(g.loan.months,1,36);integer(g.loan.missed);scalar(g.loan.rate,0,1)}
   for(const m of g.mail){unique(m);integer(m.day);flags(m,['verified']);text(m.from);valid(/^[a-z0-9-]+@[a-z0-9-]+\.example$/i.test(m.from),'Only fictional mailboxes are supported.');text(m.body);text(m.subject);integer(m.fee);text(m.result);choice(m.tag,['notice','unverified','record'])}
-  for(const m of g.log){unique(m);integer(m.day);text(m.text);text(m.kind,36)}
+  for(const m of g.log){
+    unique(m);integer(m.day);text(m.text);text(m.kind,36);
+    const ref=refs.get(m.id);
+    if(ref){
+      valid(m.hive===ref.hive&&m.kind===ref.kind,'Wrong event for this queen record.');
+      refs.delete(m.id);
+    }
+  }
   if(g.mark){unique(g.mark);choice(g.mark.basis,['use','intent']);choice(g.mark.goods,['honey','equipment']);flags(g.mark,['answered','conflict']);integer(g.mark.filed);choice(g.mark.stage,['review','action','publication','opposed','cleared','registered','maintenance','refused','abandoned','allowance']);integer(g.mark.due,-36500);text(g.mark.name,32)}
   if(g.web){flags(g.web,['shop','photo','page']);valid(/^[a-z0-9-]+\.example$/.test(g.web.domain));choice(g.web.host,['basic','plus']);integer(g.web.until,-36500)}
   for(const o of g.webOrders){unique(o);integer(o.qty,1,10);integer(o.price);integer(o.shipping);integer(o.until,-36500)}
   for(const r of g.archive){text(r.name);text(r.reason);integer(r.day);list(r.notes,8);if(r.kind!==undefined){choice(r.kind,['joined']);integer(r.recipient,1,g.serial)}}
+  // A large career can roll older entries out of its bounded field log.
+  // An outstanding reference may not point at an unrelated live record.
+  for(const id of refs.keys())valid(!ids.has(id),'Queen record reuses a different transaction.');
   return g;
 }
 export function decode(raw,slot){

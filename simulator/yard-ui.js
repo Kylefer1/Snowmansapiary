@@ -1,6 +1,7 @@
 import {forageView,fieldButton} from './field-ui.js?v=1-8';
 import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-8';
 import {localSky} from './flora.js?v=1-8';
+import {queenDesk} from './queen-ui.js?v=1-8';
 import {watchBoard} from './gate-ui.js?v=1-8';
 import {watchReport,visitorRisk} from './gate-ecology.js?v=1-8';
 import {PREP} from './ground.js?v=1-8';
@@ -122,7 +123,7 @@ function home(g,h){
     ${swarm}
     ${list([['Heft',food(h)<125?'Very light':food(h)<490?'Light':food(h)<900?'Moderate':'Heavy'],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small>About ${countLabel(human.adult,'frame side')} covered • ${human.food} lb estimated food</small></div>`:''}
-    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),next)}
+    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),next)}
     ${guide?mentor(guidance(g,h)):''}
     ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
@@ -140,7 +141,7 @@ function health(g,h){
     fold('Feeder choices',Object.entries(FEEDERS).map(([k,[name,cost,cap,,details]])=>line(name,details+' '+cap/16+' lb capacity.',h.feeder===k?tag('Fitted'):b('feeder',dollars(cost),k))).join(''),!h.feeder&&food(h)<140))+
   fold('Room to grow',spaceOptions(h),!!(h.reading?.pressure||h.cells>=4))+
   fold('Queen & reproduction',hint('A split transfers workers, young brood and food to a compatible spare hive. The donor keeps her queen. The new colony must raise and mate a successor.')+
-    row(b('split','Make a split'))+
+    row(b('split','Make a split'),b('queenDesk','Queen notebook'))+
     (h.line?hint('Introduced stock • '+QUEENS[h.line.key][0]+'. '+countLabel(h.line.age,'day')+' since arrival. Check eggs and brood to see how the colony responds.'):'')+
     hint('Replacement queens take time to settle. Existing workers keep their traits until new generations emerge. Variation and weather still matter.')+
     Object.entries(QUEENS).map(([k,[name,price,,,copy]])=>line(name,copy,b('requeen',dollars(price),k))).join(''))+
@@ -204,6 +205,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='queenDesk'&&h&&!h.dead)return queenDesk(g,h,u);
   if(u.section==='scouts')return swarmDesk(g,u);
   if(u.section==='forage')return forageView(g,u);
   if(u.section==='watch'&&h&&!h.dead)return watchBoard(g,h);

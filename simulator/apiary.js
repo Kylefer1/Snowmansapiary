@@ -1,8 +1,9 @@
+import {follow,queenFeatures} from './queens.js?v=1-8';
 import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-8';
 import {localSky} from './flora.js?v=1-8';
 import {borderAt} from './habitat.js?v=1-8';
 import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-8';
-import {attendSite,travel,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-8';
+import {clamp,attendSite,travel,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-8';
 import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-8';
 
 import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-8';
@@ -41,17 +42,17 @@ function makeTransfer(g,h,swarm,width=10){
   if(swarm){
     child.adult=swarm.adult;child.honey=swarm.honey;child.queenAge=swarm.queenAge;
     child.temperament=swarm.temperament;child.fecundity=swarm.fecundity;child.line=swarm.line?{...swarm.line}:null;
-    child.pending=g.day+4;
+    Object.assign(child,queenFeatures(swarm));child.pending=g.day+4;
     if(swarm.visitor){child.visitor=true;if(roll(g,null,858)<.11)child.queen='absent'}
     award(g,'rescue');
   }else{
-    check(!h.quarantine&&queenReady(h)&&workers(h)>=15500&&sum(h.eggs.slice(0,4))>100&&brood(h)>4500&&food(h)>=300,'A split needs a laying queen, young brood, a strong workforce and adequate food.');
+    check(!h.royal&&!h.quarantine&&queenReady(h)&&workers(h)>=15500&&sum(h.eggs.slice(0,4))>100&&brood(h)>4500&&food(h)>=300,'A split needs a laying queen, young brood, a strong workforce and adequate food.');
     child.adult=take(h.adult,.37);child.eggs=takeWorkerBrood(h,.4);child.drones=take(h.drones,.35);
     for(const k of ['males','honey','pollen','feed','nectar']){
       child[k]=Math.floor(h[k]*.36);h[k]-=child[k];
     }
     h.crop=Math.min(h.honey,h.crop);h.exported+=workers(child)+child.males;h.cells=0;
-    succession(g,child,'The parent kept her queen. A young larva was selected for queen rearing.');
+    succession(g,child,'The parent kept her queen. A young larva was selected for queen rearing.',false,'division',h);
     log(g,'Brood, workers and stores moved into '+child.name+'. Expect a smaller harvest.',h);
   }
   child.received=workers(child)+child.males;g.gear.spare--;addHive(g,child);return child;
@@ -108,6 +109,7 @@ function inspection(g,h,a){
       }
     }
     h.reading=observe(g,h,central&&!a.storageOnly,visit);
+    if(central&&!a.storageOnly&&h.eggCheck?.due<=g.day)delete h.eggCheck;
     if(a.storageOnly)h.reading.text=h.reading.text.replace('Outside comb only','Honey super only');
     const creatures=['Varroa seen • sample to estimate burden','Small hive beetle','Wax moth larva','Worker','Queen sighted','Jumping spider','Queen cup or cell','Fly','Drone sighted'];
     const found=(a.seen||[]).filter(k=>creatures[k]&&(!visit||k===5||k===7||(visit.seen&(1<<k)))).map(k=>creatures[k]);
@@ -136,6 +138,48 @@ function inspection(g,h,a){
   log(g,`${note}. ${duration} min, ${countLabel(frames,'frame lift')}. ${losses?countLabel(losses,'handling loss','handling losses')+'.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
   return stung?'A sting interrupted the visit. See your journal.':chilled?'Cold exposure caused brood loss. See your journal.':'Visit saved. '+note+'.';
 }
+
+export function exchangePlan(g,h,donor){
+  const trip=travel(g,g.location);
+  const work=3,price=625,parts={price,work,trip,time:work+trip.hours,cost:price+trip.cost};
+  const block=issue=>({...parts,issue});
+  if(!h||h.dead||!donor||donor.dead||h===donor||donor.site!==h.site||h.site!==g.location)return block('Choose two living colonies on this property.');
+  if(h.width!==donor.width)return block('The frame widths do not match.');
+  for(const b of [h,donor]){
+    if(b.quarantine||b.course||b.hold||b.rob||b.pending||b.trip||g.swarms.some(s=>s.origin===b.id))return block('Wait for movement holds, management windows, active conflicts, trips and swarms to end.');
+    if(!b.reading?.central||g.day<b.reading.day||g.day-b.reading.day>14||!b.sample||b.sample.used||b.sample.inProgress||b.sample.day>g.day||g.day-b.sample.day>14)
+      return block('Record a central visit and a new simulated sample for each hive within 14 game days.');
+    if(b.sample.count>=7||b.viral>.6||b.mites>3.7||b.beetles>3||b.moth>2||b.parts.frames.condition<60)
+      return block('The simulated review flagged health concerns. Keep the two colonies separate.');
+  }
+  if(!donor.reading.eggs||!queenReady(donor)||donor.royal||donor.exchange&&!donor.exchange.sent&&donor.exchange.elapsed<7||workers(donor)<16000||brood(donor)<7500||food(donor)<260)
+    return block('Choose a strong donor with recent egg evidence, stores and no active succession.');
+  if(h.reading.eggs||workers(h)<3000||food(h)<120)return block('Check for a brood gap in a colony with enough workers and food to care for new brood.');
+  const deep=donor.eggs.map((n,i)=>n-(donor.superCells?.[i]||0));
+  const portion=Math.min(.17,1850/Math.max(1,sum(deep)));
+  const transfer=deep.map(n=>Math.floor(n*portion)),quantity=sum(transfer);
+  if(sum(transfer.slice(0,5))<30||quantity<650)return block('The lower deep lacks enough young worker brood to transfer.');
+  if(room(h)<workers(h)+brood(h)+quantity||h.honey+Math.ceil(quantity/135)>capacity(h))return block('Leave room on the receiving comb for incoming brood.');
+  return {...parts,issue:'',transfer,quantity};
+}
+function exchangeBrood(g,h,a){
+  const donor=g.hives.find(x=>x.id===+a.id),plan=exchangePlan(g,h,donor);
+  check(!plan.issue,plan.issue);
+  attend(g,h);hours(g,plan.work);cash(g,-plan.price,'Brood frame exchange');
+  // Equivalent compatible, serviceable frames trade places. Neither hive
+  // receives an extra frame, adult bees, queen, feed or saleable crop.
+  plan.transfer.forEach((n,i)=>{donor.eggs[i]-=n;h.eggs[i]+=n});
+  h.broodIn=(h.broodIn||0)+plan.quantity;donor.broodOut=(donor.broodOut||0)+plan.quantity;
+  donor.stress=clamp(donor.stress+.48,0,7);h.stress=clamp(h.stress+.36,0,7);
+  const record=log(g,'A frame of young brood left for another colony. The donor keeps its queen.',donor,'queen');
+  const incoming=log(g,'Young brood arrived. New eggs on this frame alone do not prove a queen is laying here.',h,'queen');
+  donor.exchange={id:record.id,other:h.id,day:g.day,elapsed:0,sent:true,count:plan.quantity};
+  h.exchange={id:incoming.id,other:donor.id,day:g.day,elapsed:0,sent:false,count:plan.quantity};
+  h.sample.used=true;donor.sample.used=true;
+  if(!h.royal&&h.queen==='absent')succession(g,h,'Workers have access to younger brood.',false,'gift',donor,plan.transfer);
+  return 'Brood exchanged. Recheck both colonies later.';
+}
+
 export function nucPlan(g){
   const trip=travel(g,g.location),price=16500,work=2;
   const plot=available(g,g.location)[0];
@@ -190,6 +234,8 @@ export function manage(g,a){
       if(h.name!==name){const old=h.name;h.name=name;log(g,old+' is now called '+name+'.',h,'note')}
       return 'Hive name saved.';
     }
+    case 'eggCheck':return follow(g,h,Number(key));
+    case 'giveBrood':return exchangeBrood(g,h,a);
     case 'swarmWatch':{
       g.swarmWatch=!g.swarmWatch;
       return g.swarmWatch?'Watching for visiting swarms on the home lot. No outside messages.':'Neighborhood swarm reports off.';

@@ -75,7 +75,7 @@ export async function inspect(g,commit,buzz){
         html+=s.detail>=0?`<p class="lensNote" role="status"><strong>${esc(parts[s.detail][0])}</strong> ${esc(parts[s.detail][1])}</p>`:'';
         html+='</div>';
       }else html+=`<p><strong>${esc(card.features)}</strong></p>`;
-      if(index===6)html+=hint(frame.cup.full?(h.queen==='raising'?'A replacement cell among brood can follow a queen loss. Position alone does not settle the reason.':'Developing cells along a crowded lower edge can suggest swarm preparation. Other causes are possible.'):'An empty cup on its own does not predict a swarm.');
+      if(index===6)html+=hint(frame.cup.full?(frame.cup.kind==='Replacement cell'?'A cell among brood can follow sudden queen loss or quiet replacement. Position alone does not settle the reason.':'Developing cells along a crowded lower edge can suggest swarm preparation. Other causes are possible.'):'An empty cup on its own does not predict a swarm.');
       html+=`<p>${esc(card.body)}</p>`;
     }
     return html;

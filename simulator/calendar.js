@@ -57,6 +57,7 @@ export function monthPlan(g,offset=0){
   for(const h of g.hives){
     if(h.dead)continue;
     for(const [key,when,title] of [
+      ['queenWatch',h.eggCheck?.due,'Queen notebook review'],
       ['settle',h.pending||undefined,'New stand check'],['review',h.review?.due,'Brood review'],['trip',h.trip||undefined,'Grower payment check'],
       ['hold',h.hold?g.day+h.hold:undefined,'Harvest hold ends'],
       ['monitor',h.monitor?.battery?g.day+h.monitor.battery:undefined,'Monitor battery check'],

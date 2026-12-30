@@ -1,3 +1,4 @@
+import {cellClue,isCupFace} from './queens.js?v=1-8';
 import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-8';
 export {cellNames,cellInfo,cases};
 import {cases,flatPest,mm} from '../hive-pests.js?v=health1';
@@ -21,20 +22,26 @@ export function frameData(g,h,n,side,layer='body'){
   const seed=g.seed+h.id*491+n*241+side*97+(layer==='super'?503:layer==='expansion'?733:0);
   const layout=planFace(h,layer,n,side,seed);
   const {upper,outside,storage,stores,formed,profile}=layout,comb=drawComb(layout.comb,layout.wood);
-  // A queen has one location per simulated day. The opening lesson puts her in the center.
+  // Each queen has one location on this day. A mother and a young
+  // daughter can occupy different frames during quiet supersedure.
   const first=g.day<12||g.difficulty==='easy',position=noise(g.seed,g.day,h.id+807);
   const queenFace=first?0:Math.floor(noise(g.seed,g.day,h.id+809)*2);
   const queenBox=h.superCells?.[0]?'super':h.parts.expansion&&brood(h)>=8400&&!first&&position>.63?'expansion':'body';
-  const queen=layer===queenBox&&n===Math.floor(h.width/2)+(first||queenBox==='super'?0:Math.floor(position*4)-1)&&side===queenFace&&['laying','virgin'].includes(h.queen);
+  const center=Math.floor(h.width/2);
+  const queenN=center+(first||queenBox==='super'?0:Math.floor(position*4)-1);
+  const primary=layer===queenBox&&n===queenN&&side===queenFace&&['laying','virgin'].includes(h.queen);
+  const younger=h.royal?.mother&&h.royal.step!=='cell'&&layer==='body'&&n===(queenN===center+1?center:center+1)&&side!==queenFace;
+  const queen=!!(primary||younger);
   const specimens=[];
   if(h.mites>0&&(h.mites>=4||noise(g.seed,g.day,h.id)<Math.min(.55,h.mites*.08))&&n===Math.floor(h.width/2))specimens.push(0);
   if(h.beetles>1&&(n===1||h.beetles>=5))specimens.push(1);
   if(h.moth>1&&(n===h.width||h.moth>=4))specimens.push(2);
   const pests=specimens.map(index=>({index,mode:'frame',part:-1,site:{x:cases[index].x,y:cases[index].y}}));
-  const cup=!outside&&(h.cells>0||h.queen==='raising')?{
-    u:h.queen==='raising'?.53:.69,v:Math.max(.082,(h.queen==='raising'?.49:.82)*formed),
-    kind:h.queen==='raising'?'Replacement cell':h.cells>=4?'Developing queen cell':'Empty queen cup',
-    full:h.queen==='raising'||h.cells>=4
+  const clue=cellClue(h);
+  const cup=!outside&&isCupFace(h,n,side,layer)?{
+    u:clue===3?.53:.69,v:Math.max(.082,(clue===3?.49:.82)*formed),
+    kind:clue===3?'Replacement cell':clue===2?'Developing queen cell':'Empty queen cup',
+    full:clue>=2
   }:null;
   // One visible drone is a representative example, never a count. Give
   // it a separate place on the comb, away from the queen and pest models.

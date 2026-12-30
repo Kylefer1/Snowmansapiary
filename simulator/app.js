@@ -2,7 +2,8 @@ import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-8';
 import {storageQuestion} from './lots-ui.js?v=1-8';
 import {moveHours,moveCost} from './ground.js?v=1-8';
 import {updateLevel,levelDetails} from './ground-ui.js?v=1-8';
-import {nucPlan} from './apiary.js?v=1-8';
+import {showAge,queenQuote} from './queen-ui.js?v=1-8';
+import {nucPlan,exchangePlan} from './apiary.js?v=1-8';
 import {reviewCatch} from './scouts.js?v=1-8';
 import {mountSwarm} from './swarm-art.js?v=1-8';
 import {quoteBed} from './habitat.js?v=1-8';
@@ -300,6 +301,32 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='queenDesk'){
+    u.qDay=16;u.qTopic='clock';u.qDonor=null;
+    return jump('yard','queenDesk');
+  }
+  if(k==='qPick'){
+    u.qTopic=key;const remote=el.closest('.qEvidence');
+    repaint();
+    if(remote)$('#qPlate')?.scrollIntoView({block:'center'});
+    return;
+  }
+  if(k==='qDay'||k==='qStep')return showAge(u,k==='qStep'?(u.qDay??16)+Number(key):Number(key));
+  if(k==='giveBrood'){
+    const h=hive(g),donor=g.hives.find(d=>d.id===+key);
+    const q=exchangePlan(g,h,donor);check(!q.issue,q.issue);
+    const bill=[donor.name+' → '+h.name,dollars(q.cost),q.time+' h',q.trip.cost?'Travel included':'',
+      'Both sample records will be used. This transfer can fail to produce a laying queen.'].filter(Boolean).join(' • ');
+    if(!await confirmChoice('Exchange a brood frame?',bill,'Exchange brood'))return;
+    return action({type:k,id:donor.id},true);
+  }
+  if(k==='requeen'){
+    const h=hive(g);check(h&&!h.dead,'Select a living colony first.');
+    check(!h.quarantine&&!h.course,'Wait for the current review or management window to finish.');
+    const bill=[QUEENS[key][0],queenQuote(g,h,key),'This replaces the current queen or developing successor. Acceptance can fail.'].join(' • ');
+    if(!await confirmChoice('Introduce a new queen?',bill,'Confirm'))return;
+    return action({type:k,key},true);
+  }
   if(k==='scouts'||k==='returnScout'){
     if(k==='returnScout'){
       const s=g.swarms.find(x=>x.id===+key);check(s,'The group is no longer here.');
@@ -483,7 +510,6 @@ async function clicked(el){
     land:['Acquire site?',SITES[key]?.name+' • '+dollars(SITES[key]?.price||0)+' now, plus '+dollars(SITES[key]?.upkeep||0)+' every 30 days.'],
     retireBox:['Clear this equipment?','The colony will be archived and the stand freed.'],
     stand:['Move to '+STANDS[key]?.name+'?',dollars(STANDS[key]?.cents||0)+' for a new stand. The old base, ant barrier and wildlife barrier go. The screen and mouse guard stay on the hive.'],
-    requeen:['Introduce a new queen?',(QUEENS[key]?.[0]||'')+' • '+dollars(QUEENS[key]?.[1]||0)+'. This replaces the current queen or developing successor. Acceptance can fail.'],
     sellQueen:['Sell the laying queen?','The selected colony loses its queen and six workers. Its own successor may fail. Allow $6 for delivery, with $44 paid by the buyer.'],
     part:key==='refit'?['Refit this spare?','Spend $2.75 and one work hour. A modified part can no longer be returned.']:key==='install'?['Install this component?','Allow one hour plus any travel. The old component goes into spare parts. The new one can no longer be returned.']:key==='sell'?['Sell this component?','The spare leaves inventory at its listed used value.']:null,
     putAway:['Store the extra box?','This takes two work hours. The box stays in your spare inventory.'],
@@ -589,6 +615,7 @@ async function uploaded(file){
 }
 function updateInput(e){
   clearReceipt();
+  if(e.target.id==='qRange')return showAge(u,e.target.valueAsNumber);
   if(e.target.id==='readingPicker')return reviewReading(e.target);
   const form=e.target.form;if(!form)return;
   const a=data(form),k=form.dataset.form;
@@ -625,6 +652,9 @@ main.addEventListener('change',e=>{
     u[el.name]=el.name==='plot'?+el.value:el.value;repaint();$('[name='+el.name+']')?.focus({preventScroll:true});
   }
   if(el.name==='refit'){u.refit=el.checked;repaint()}
+  if(el.name==='chooseDonor'){
+    halt();u.qDonor=Number(el.value);repaint();$('[name=chooseDonor]')?.focus({preventScroll:true});return;
+  }
   if(el.name==='chooseCluster'){
     halt();u.clusterId=+el.value;u.scoutPick=null;u.scoutPause=false;u.catchWidth=10;u.scoutElapsed=null;
     jump('yard','scouts').catch(handleError);return;

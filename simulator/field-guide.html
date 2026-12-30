@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#163e35">
 <script src="theme.js?v=1-8"></script>
 <link rel="stylesheet" href="game.css?v=1-8">
+<link rel="stylesheet" href="queen.css?v=1-8">
 <link rel="stylesheet" href="theme.css?v=1-8">
 <link rel="stylesheet" href="../language.css?v=1" />
 <script defer src="../es-common.js?v=1"></script>
@@ -22,6 +23,7 @@
 <script defer src="es-gate.js?v=1-8"></script>
 <script defer src="es-flora.js?v=1-8"></script>
 <script defer src="es-swarm.js?v=1-8"></script>
+<script defer src="es-queen.js?v=1-8"></script>
 <script defer src="../language.js?v=1" data-section="simulator"></script>
 </head>
 <body>
@@ -60,6 +62,7 @@
 <p>Give each hive a name. After three gentle inspection days or a first market sale, you can fit a <strong>Monitor</strong>. Compare up to 31 days of readings with the slider, arrows or daily log. A busy entrance can mean good foraging or a fight. Check the weather, weight and observations together.</p>
 <p>In <strong>All stands</strong>, turn on neighborhood reports if you want to hear about passing swarms. A visitor comes from outside the yard. You can leave it alone. Even with a spare kit and carrier, a catch may fail or the cluster may leave again.</p>
 <p>A missing egg pattern has several possible causes. If a smaller colony is confirmed queenless in the game, select its stronger neighbor and check <strong>Health → Consolidate a weak colony</strong>. Review both colonies first. The incoming honey stays with the bees and the smaller colony’s notes go to the journal archive.</p>
+<p><a href="#queens">How long does a new queen take?</a></p>
 <h3>When a swarm lands</h3>
 <p>Choose Follow scouts from the yard. Tap a number or select a route to see which possible homes are drawing more interest. The workers in flight already belong to this group. The scouts can recruit others and redirect attention when they disagree. The game lengthens this temporary stop so you can make a decision.</p>
 <p>Try The scouts decide or Beyond reach in Developer Options. Only a low cluster has a catch option. A carrier and a spare kit are needed. Assistance saves time and costs money even on a miss. Visit a new stand to see whether the group stays. Check the original hive separately for signs of a successor queen.</p>
@@ -97,6 +100,36 @@
 </section>
 </div>
 </div>
+<section class="card qRead" id="queens">
+<h3>How long does a new queen take?</h3>
+<p>Open Queen notebook in the Apiary. The slider compares a queen, a worker and a drone from the day their eggs were laid. It does not change your colony. Choose a cell example, then look at your own inspection history.</p>
+<div class="qGrid">
+<div>
+<h4>Two ways of counting</h4>
+<p>Teaching tables put adult emergence near days 16, 21 and 24, respectively. Those are days since laying. A colony that starts with a young larva is already several days into the process. Emergence comes before mating and the first eggs.</p>
+<p>Georgia places worker capping at about day 8. The Utah State table allows three days as an egg and six as a larva before the capped period. The game uses day 9. The cutaway shows a lengthening prepupa and the eyes darkening before the body. Color is an approximate clue only.</p>
+<p class="qRefs"><a href="https://fieldreport.caes.uga.edu/publications/B1045/honey-bees-and-beekeeping/" rel="noopener noreferrer" target="_blank">Georgia • Development table</a><a href="https://extension.usu.edu/planthealth/slideshows/ppt/10sh-insects-BeeBiology.pdf#page=19" rel="noopener noreferrer" target="_blank">Utah State • Brood stages, page 19</a><a href="https://canr.udel.edu/maarec/honey-bee-biology/the-colony-and-its-organization/" rel="noopener noreferrer" target="_blank">Mid-Atlantic extension • Life cycle</a></p>
+</div>
+<div>
+<h4>Which explanation fits?</h4>
+<p>Empty cups can go unused. Several lengthening cells near the lower edge of crowded comb suggest swarm preparation. A cell among the brood can accompany either sudden queen loss or supersedure, when a colony replaces a queen without dividing. Sometimes mother and daughter overlap. Position is a clue, never a verdict.</p>
+<p>In one queen exchange study, the brood patterns of queens from patchy colonies improved after a move. That result gives a reason to check the rest of the colony before blaming a queen. Compare fresh eggs, young larvae, cappings, stores, weather and pest records on different visits.</p>
+<p class="qRefs"><a href="https://idtools.org/thebeemd/index.cfm?entityID=8505&amp;packageID=1180" rel="noopener noreferrer" target="_blank">The BeeMD • Mother and daughter</a><a href="https://pollinators.msu.edu/resources/resources/Field_guide_to_honeybees_and_their_maladies.pdf#page=14" rel="noopener noreferrer" target="_blank">Field guide • Queen cells</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6359415/" rel="noopener noreferrer" target="_blank">Queen exchange study</a></p>
+</div>
+<div>
+<h4>A flight is not proof of mating</h4>
+<p>Penn State describes five to eight days before mating flights. A Florida guide gives a later example of ten to fourteen days. A tracking study found that temperature influenced flight behavior at two mating sites. A flight record by itself cannot prove successful fertilization.</p>
+<p>The game gives one candidate her first chance six days after emergence and up to nine game days to find suitable conditions. Local drones, weather and a chance of loss matter. Those windows, odds and costs are design choices. They are not deadlines for real hives.</p>
+<p class="qRefs"><a href="https://extension.psu.edu/an-introduction-to-queen-honey-bee-development" rel="noopener noreferrer" target="_blank">Penn State • Queen development</a><a href="https://ask.ifas.ufl.edu/publication/IN869" rel="noopener noreferrer" target="_blank">Florida IFAS • Nucleus colonies</a><a href="https://pubmed.ncbi.nlm.nih.gov/26462822/" rel="noopener noreferrer" target="_blank">Tracking mating flights</a></p>
+</div>
+<div>
+<h4>Try it in Developer Options</h4>
+<p>In Mother and daughter, compare the same frames two weeks apart. In Windy mating window, run two weeks, then reload the preset and change the weather. In A borrowed frame, compare both colonies before and after an exchange. A donated egg is evidence of laying in the donor colony.</p>
+<p>Moving comb can spread disease. The game’s short review and simulated mite sample cannot establish that a real colony is safe. Seek local guidance for actual bees.</p>
+<p class="qRefs"><a href="https://extension.usu.edu/answers/articles/how-can-i-tell-if-my-queen-is-healthy" rel="noopener noreferrer" target="_blank">Utah State • Comparing visits</a><a href="https://uaex.uada.edu/farm-ranch/special-programs/beekeeping/documents/Basic%20Beekeeping%20-%205%20-%20Bee%20Communication.pdf#page=2" rel="noopener noreferrer" target="_blank">Arkansas • Bee communication</a><a href="https://txbeeinspection.tamu.edu/american-foulbrood/" rel="noopener noreferrer" target="_blank">Texas Apiary Inspection Service • Disease risk</a></p>
+</div>
+</div>
+</section>
 <section class="card">
 <h3>Reading the beta</h3>
 <p>This is a fictional Kansas county. Its cost of living, weather, crop yields, property values, hive limits, loan terms, business rules and risk settings are designed for play. A game-day window, a reserve or a treatment cost is never a prescription. The simulation cannot diagnose a real colony, tell you whether to use a pesticide, or determine legal or financial obligations. Follow current local guidance, applicable labels and qualified professionals in real life.</p>

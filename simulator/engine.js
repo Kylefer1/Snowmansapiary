@@ -1,3 +1,4 @@
+import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-8';
 import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-8';
 import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-8';
 import {initialField,planted} from './flora.js?v=1-8';
@@ -112,7 +113,7 @@ export function syncClock(g,now){
 }
 const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','fulfill']);
 const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','shopPolicy','bench','service','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
-const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate']);
+const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate','giveBrood']);
 export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
   // Record the visible effect of a split, intervention or change in the test
@@ -122,7 +123,7 @@ export function apply(g,a,now=Date.now()){
     const group=a.type==='route'||a.type==='improve'||(experiment&&a.key==='weather');
     const w=sky(g);
     for(const h of g.hives){
-      if(h.monitor&&(group||h.id===origin||h.id===g.selected))telemetry(g,h,w);
+      if(h.monitor&&(group||a.type==='giveBrood'&&h.id===+a.id||h.id===origin||h.id===g.selected))telemetry(g,h,w);
     }
   }
   return result;
@@ -200,6 +201,32 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key]},now),now),h=hive(g);
+  if(key==='change'||key==='flight'){
+    g.day=43;g.weather='sun';g.weatherUntil=g.day+32;g.hours=10;
+    h.honey=670;h.adult=adults(17500);h.pollen=80;h.mites=.4;
+    if(key==='change'){
+      h.queenAge=759;h.decline=.48;
+      check(quietChange(g,h,true),'No replacement started.');
+    }else{
+      succession(g,h,'The queen went missing.');
+      advance(g,h.queenDue-g.day,false);
+      g.weather='wind';g.weatherUntil=g.day+17;
+      log(g,'An extended windy spell is forecast during the brood gap. Compare a calm weather trial.',h,'queen');
+    }
+  }
+  if(key==='rescue'){
+    g.day=53;g.hours=10;g.weather='sun';g.weatherUntil=g.day+32;
+    h.adult=adults(22700);h.eggs.fill(570);h.mites=.23;h.honey=550;
+    const second=colony(g,{...OFFERS.field,workers:8100,brood:3200,super:0,mites:.21},2,'timber');
+    second.queen='absent';second.eggs.fill(0,0,8);second.honey=425;
+    addHive(g,second);
+    for(const id of [h.id,second.id]){
+      g.selected=id;manage(g,{type:'inspection',minutes:8,frames:1,smoke:0,faces:['5-0']});
+      manage(g,{type:'care',key:'sample'});
+    }
+    advance(g,1,false);
+    log(g,'One stand has no fresh eggs. Compare the records before choosing how to help.',second,'queen');
+  }
   if(key==='meadow'){
     g.day=127;g.weather='drought';g.weatherUntil=g.day+12;
     const l=g.sites[0],f=l.field=initialField(g,l);
@@ -316,6 +343,8 @@ function labAction(g,a){
       for(const h of g.hives){
         for(const k of ['queenDue','trip','pending'])shift(h,k);
         shift(h.review,'due');
+        if(h.eggCheck)h.eggCheck.due=day+Math.max(0,h.eggCheck.due-g.day);
+        if(h.exchange&&diff)h.exchange.warped=true;
         if(h.trip<=day)h.trip=0;
         h.lastSwarm=clamp(h.lastSwarm+diff,-999,day);
         if(diff&&h.monitor&&!h.dead){
@@ -347,8 +376,14 @@ function labAction(g,a){
       break;
     }
     case 'step':advance(g,amount(n,1,366),false);break;
+    case 'queenCondition':{
+      check(h&&!h.dead&&h.queen==='laying','Choose a colony with a laying queen.');
+      h.queenAge=amount(n,0,2400);
+      h.decline=amount(a.wear,0,80)/100;
+      break;
+    }
     case 'colony':{
-      check(h,'Select a hive.');h.dead='';h.deathDay=null;h.starved=0;
+      check(h,'Select a hive.');resetQueens(h);delete h.eggCheck;h.dead='';h.deathDay=null;h.starved=0;
       h.adult=adults(amount(a.workers,500,95000));h.males=amount(a.males,0,6000);
       delete h.superCells;h.eggs.fill(0);const b=amount(a.brood,0,52000);
       h.eggs=h.eggs.map((_,i)=>Math.floor(b/21)+(i<b%21?1:0));h.drones.fill(0);
@@ -356,7 +391,7 @@ function labAction(g,a){
       h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(superRoom(h),h.honey):0;h.feed=amount(a.feed,0,100)*16;
       h.mites=amount(a.mites,0,450)/10;h.viral=amount(a.viral,0,60)/10;
       h.beetles=amount(a.beetles,0,12);h.moth=amount(a.moth,0,12);
-      h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;delete h.previousSamples;
+      h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;delete h.previousSamples;delete h.exchange;
       if(h.monitor&&!h.monitor.broken&&h.monitor.battery)telemetry(g,h);
       break;
     }
@@ -373,9 +408,14 @@ function labAction(g,a){
         case 'robbing':h.rob=3;h.spill=1;break;
         case 'wasp':case 'mouse':case 'skunk':visitorTrial(h,n);break;
         case 'ants':h.ants=5;h.weeds=68;break;
+        case 'change':
+          check(quietChange(g,h,true),'Choose a laying colony with enough young brood, workers and room.');break;
+        case 'orphan':
+          check(h.queen==='laying','Choose a laying colony for this observation.');
+          succession(g,h,'The queen went missing.');break;
         case 'cup':case 'charged':
           check(h.queen==='laying','Choose a laying colony for this observation.');
-          h.cells=n==='cup'?2:5;break;
+          check(!h.royal,'This colony already has a developing replacement.');h.cells=n==='cup'?2:5;break;
         case 'spider':h.spider=true;break;
         case 'bee':case 'fly':h.spider=true;check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
         case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;lose(h,1);break;
@@ -387,7 +427,10 @@ function labAction(g,a){
           const f=g.sites.find(l=>l.key===h.site).field;
           if(f){f.next=null;f.drift=f.closed=0}
           g.restUntil=0;g.confidence=95;
+          if(h.royal){resetQueens(h);h.queen='laying';h.queenAge=90}
+          delete h.decline;
           for(const s of g.swarms.filter(s=>s.origin===h.id)){
+            resetQueens(h);Object.assign(h,queenFeatures(s));h.temperament=s.temperament;h.fecundity=s.fecundity;
             s.adult.forEach((n,i)=>h.adult[i]+=n);h.honey+=s.honey;h.queen='laying';h.queenDue=0;h.line=s.line??null;h.queenAge=s.queenAge;h.exported-=sum(s.adult);
           }
           g.swarms=g.swarms.filter(s=>s.origin!==h.id);break;

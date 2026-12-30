@@ -24,6 +24,10 @@ import {plan,routeCapacity} from '../operations.js';
 import {managementGate,sampleState,tally} from '../crew-care.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {exchangePlan,nucPlan} from '../apiary.js';
+import {cellClue,workerSelection,isCupFace} from '../queens.js';
+import {castes,phaseAt,development} from '../queen-art.js';
+import {queenDesk} from '../queen-ui.js';
 import {fresh,apply,advance,transition,syncClock,sandbox,scenario,nextEnterprise} from '../engine.js';
 import {careerDays,localSeasonDay,hive,sky,sum,active,marketIn,cash,profile,stamp} from '../core.js';
 import {upperBrood,reservedFrames,food,workers,brood,strength,adults,harvestable,pressure,standLoad,depart,fail,spiderHunt} from '../colony.js';
@@ -2231,7 +2235,6 @@ test('Corrupt scout histories, duplicate IDs, phantom bees, spent provisions and
   }
   check(g);check(t);
 });
-import {nucPlan} from '../apiary.js';
 test('A remote nuc uses an available stand, one spare, work time, one trip and a separate livestock purchase',()=>{
   const g=scenario('commercial',now);dev(g,'unlock');
   const a=nucPlan(g),n=g.hives.length,kits=g.gear.spare,hours=g.hours;
@@ -2260,4 +2263,270 @@ test('Commercial swarms share a bounded search ledger without generating new bee
   assert.deepEqual(copyG,g);assert.equal(g.swarms.length,0);assert.equal(g.swarmBook.length,32);
   assert.equal(g.departed,expected);assert.equal(new Set(g.swarmBook.map(e=>e.id)).size,32);
   assert.equal(g.outsideDeparted||0,0);check(g);
+});
+
+test('A colony can replace a mother with continuous brood or pause when the old queen leaves',()=>{
+  const a=scenario('change',now),h=hive(a);
+  assert.equal(h.decline,.48);assert.equal(h.royal.kind,'change');
+  assert.equal(h.royal.mother,true);assert.equal(h.queen,'laying');
+  assert.equal(cellClue(h),3);assert.equal(h.royal.startAge,3);
+  assert.equal(sum(h.eggs),7349);
+  const t=copy(a);t.seed=2;
+  for(let i=1;i<=13;i++){
+    advance(a,1,false);advance(t,1,false);assert.ok(h.eggs[0]);
+    if(i<13)assert.equal(h.royal.step,'cell');check(a);check(t);
+  }
+  assert.equal(h.royal.step,'virgin');assert.equal(h.royal.mother,true);assert.equal(h.queen,'laying');
+  assert.equal(hive(t).queen,'virgin');assert.equal(hive(t).eggs[0],0);
+  const before=decode(encode(a));advance(before,8,false);advance(a,8,false);
+  assert.deepEqual(a,before);assert.ok(h.family.first);assert.equal(h.successors,1);
+  assert.equal(h.candidates,1);assert.equal(h.royal,undefined);assert.equal(h.decline,undefined);
+  assert.equal(a.milestones.queen,64);assert.ok(h.queenAge<14);check(a);
+  advance(t,13,false);assert.ok(hive(t).family?.first);assert.ok(hive(t).eggs[0]);check(t);
+});
+test('Flight weather, seasonal drones and actual worker eggs are distinct steps',()=>{
+  const a=scenario('flight',now),b=copy(a),off=copy(a),h=hive(b);
+  assert.equal(h.royal.step,'virgin');assert.equal(h.royal.age,16);
+  dev(b,'weather','sun',{days:29});advance(b,6,false);
+  assert.ok(h.royal.trips>=1);assert.equal(h.eggs[0],0);
+  while(h.royal.step!=='mated')advance(b,1,false);
+  assert.equal(h.queenDue,b.day+2);assert.ok(h.royal.support>=74);
+  const mid=copy(b);h.breakDays=6;advance(b,2,false);assert.equal(h.queen,'laying');
+  assert.equal(h.family.first,false);assert.equal(h.eggs[0],0);assert.ok(!b.milestones.queen);
+  advance(b,4,false);assert.ok(h.eggs[0]);assert.equal(h.family.first,true);assert.equal(h.family.age,0);
+  const earned=b.milestones.queen;advance(b,3,false);assert.equal(b.milestones.queen,earned);
+  assert.equal(h.family.age,3);check(b);
+  dev(off,'date',196);dev(off,'weather','sun',{days:22});
+  advance(off,14,false);assert.equal(hive(off).queen,'absent');
+  assert.ok(hive(off).notes.some(e=>/drone activity/.test(e.text)));check(off);
+  advance(a,7,false);assert.equal(hive(a).royal.waiting,2);assert.equal(hive(a).royal.trips,0);
+  const restored=decode(encode(a));advance(restored,7,false);advance(a,7,false);assert.deepEqual(a,restored);
+  assert.equal(hive(a).queen,'absent');assert.equal(hive(a).candidatesLost,1);assert.equal(hive(a).successors,undefined);
+  advance(mid,2,false);assert.ok(hive(mid).family?.first);assert.ok(hive(mid).eggs[0]);
+  check(a);check(mid);
+});
+
+test('One exchange moves compatible deep brood, never duplicates adults or boxes and does not turn donated eggs into a laying milestone',()=>{
+  const g=scenario('rescue',now),d=g.hives[0],h=hive(g),before=copy(g);
+  const q=exchangePlan(g,h,d);
+  assert.equal(q.issue,'');assert.equal(q.quantity,1843);assert.equal(q.cost,625);
+  const b=brood(d)+brood(h),a=workers(d)+workers(h);
+  delete g.milestones.brood;
+  act(g,'giveBrood',{id:d.id});
+  assert.equal(g.hours,7);assert.equal(g.cash,before.cash-q.cost);
+  assert.equal(h.broodIn,q.quantity);assert.equal(d.broodOut,q.quantity);
+  assert.equal(brood(d)+brood(h)+1,b);assert.equal(workers(d)+workers(h),a);
+  assert.equal(d.queen,'laying');assert.equal(h.queen,'raising');
+  assert.equal(h.royal.kind,'gift');assert.equal(h.royal.seed.family,'open');
+  for(const i of [0,1]){
+    const x=g.hives[i],y=before.hives[i];
+    assert.deepEqual(x.parts,y.parts);assert.equal(food(x),food(y));assert.equal(x.pollen,y.pollen);
+    assert.equal(x.sample.used,true);assert.equal(x.exchange.count,q.quantity);
+    assert.equal(x.exchange.sent,i===0);
+  }
+  assert.throws(()=>transition(g,{type:'giveBrood',id:d.id}),/sample/);
+  assert.equal(g.ledger.filter(r=>r.text==='Brood frame exchange').length,1);
+  visit(g);assert.equal(h.reading.transferred,true);
+  assert.equal(h.reading.cell,3);assert.equal(g.milestones.brood,undefined);
+  const t=decode(encode(g),'developer');advance(t,14,false);advance(t,8,false);
+  advance(g,22,false);assert.deepEqual(g,t);
+  assert.equal(h.queen,'laying');assert.equal(h.successors,1);assert.ok(h.eggs[0]);
+  assert.equal(g.milestones.queen,76);visit(g);
+  assert.equal(h.reading.transferred,undefined);assert.equal(h.reading.eggs,true);check(g);
+});
+test('Exchange eligibility includes review, room, cohort location, labor and cash',()=>{
+  const g=scenario('rescue',now),d=g.hives[0],h=hive(g);
+  const request={type:'giveBrood',id:d.id};
+  for(const mutate of [x=>x.hives[0].quarantine=true,x=>x.hives[1].sample.count=9,
+    x=>x.hives[1].reading.eggs=true,x=>x.hives[0].width=8,x=>x.hives[0].sample.used=true,
+    x=>x.hives[1].pending=x.day+2,x=>x.hives[1].course={key:'break',days:7},x=>x.hives[1].trip=120,
+    x=>x.hives[0].parts.frames.condition=42,x=>x.hives[1].honey=1700,x=>x.hours=2,x=>x.cash=100]){
+    const t=copy(g);mutate(t);const before=JSON.stringify(t);
+    assert.throws(()=>transition(t,request));assert.equal(JSON.stringify(t),before);
+  }
+  assert.throws(()=>transition(g,{...request,id:h.id}));
+  d.superCells=d.eggs.map((n,i)=>i<5?n:0);
+  assert.match(exchangePlan(g,h,d).issue,/young worker/);
+  d.superCells=d.eggs.map(n=>Math.floor(n*.14));const upper=copy(d.superCells);
+  act(g,request.type,{id:d.id});assert.deepEqual(upper,d.superCells);check(g);
+});
+
+test('The queen notebook schedules a review without opening the hive or advancing its internal clock',()=>{
+  const g=scenario('change',now),h=hive(g),start=copy(h.royal),history=copy(h.notes),money=g.cash;
+  assert.throws(()=>transition(g,{type:'eggCheck',key:2}));
+  act(g,'eggCheck',{key:'7'});assert.equal(h.eggCheck.due,50);assert.equal(g.hours,10);
+  const events=()=>monthPlan(g).events.filter(x=>x.id.startsWith('queenWatch'));
+  assert.equal(events().length,1);assert.equal(events()[0].day,50);
+  act(g,'eggCheck',{key:'14'});assert.equal(events().length,1);assert.equal(events()[0].day,57);
+  act(g,'eggCheck',{key:'0'});assert.equal(events().length,0);
+  assert.deepEqual(h.royal,start);assert.equal(g.cash,money);
+  act(g,'eggCheck',{key:'7'});advance(g,7,false);
+  assert.equal(h.inspections,0);assert.equal(h.eggCheck.due,g.day);assert.equal(g.cash,money);
+  assert.equal(h.notes.filter(x=>x.text.includes('Brood review on your calendar')).length,1);
+  visit(g,{centralSeen:false});assert.equal(h.reading.central,false);assert.ok(h.eggCheck);
+  visit(g);assert.equal(h.eggCheck,undefined);assert.equal(h.reading.cell,3);assert.equal(h.reading.uneven,true);
+  assert.ok(h.notes.length>history.length);check(g);
+});
+test('A jump carries a real queen clock and review forward without simulating development',()=>{
+  for(const day of [0,4,13,18,19,20,21]){
+    const g=scenario('change',now);if(day)advance(g,day,false);
+    const h=hive(g);act(g,'eggCheck',{key:'28'});
+    const active=copy(h.royal),remaining=h.queenDue-g.day,age=h.queenAge;
+    for(const d of [36500,0,2,407,1]){
+      dev(g,'date',d);assert.equal(h.eggCheck.due-d,28);assert.deepEqual(h.royal,active);
+      assert.equal(h.queenAge,age);if(active)assert.equal(h.queenDue-d,remaining);check(g);
+    }
+  }
+  const g=scenario('change',now);
+  dev(g,'event','loss');assert.equal(hive(g).candidatesLost,1);assert.equal(hive(g).royal,undefined);check(g);
+  const a=scenario('change',now);act(a,'requeen',{key:'local'});const h=hive(a);
+  assert.equal(h.candidatesLost,1);assert.ok(!h.royal);assert.ok(!h.decline);assert.equal(h.line.key,'local');
+  advance(a,4,false);check(a);
+});
+test('A legacy queen cell and a newly orphaned hive both have a path forward',()=>{
+  const old=scenario('spring',now);old.version=9;const h=hive(old);
+  h.queen='raising';h.queenDue=old.day+6;
+  const raw=JSON.stringify(old),g=decode(raw);
+  assert.equal(hive(g).royal,undefined);assert.equal(hive(g).queenDue,6);
+  advance(g,6,false);assert.equal(hive(g).queen,'virgin');assert.equal(hive(g).queenDue,13);
+  assert.equal(JSON.stringify(old),raw);check(g);
+  const t=scenario('spring',now),u=hive(t),prior=sum(u.eggs);
+  dev(t,'event','orphan');assert.equal(u.royal.kind,'loss');assert.equal(u.queen,'raising');
+  assert.equal(sum(u.eggs)+1,prior);assert.equal(u.queenDue,13);
+  const z=scenario('spring',now),i=hive(z);i.eggs.fill(0,0,5);const n=sum(i.eggs);
+  dev(z,'event','orphan');assert.equal(i.queen,'absent');assert.equal(i.royal,undefined);
+  assert.equal(sum(i.eggs),n);assert.equal(i.queenDue,0);check(t);check(z);
+});
+
+test('Supersedure can occur on its own. A mother, daughter or neither can survive the same weather',()=>{
+  const tallies={unbroken:0,gap:0,failed:0,older:0,absent:0,natural:0,donated:0};
+  for(let seed=1;seed<=120;seed++){
+    const a=scenario('change',now);a.seed=seed;
+    const b=copy(a);dev(b,'weather','wind',{days:28});
+    let continuous=true;
+    for(let i=0;i<27;i++){
+      advance(a,1,false);if(!hive(a).eggs[0])continuous=false;
+    }
+    advance(b,27,false);
+    const h=hive(a),t=hive(b);check(a);check(b);
+    if(h.family?.first)tallies[continuous?'unbroken':'gap']++;else tallies.failed++;
+    if(t.queen==='absent')tallies.absent++;
+    else if(t.queen==='laying'&&!t.family)tallies.older++;
+    const old=scenario('change',now);old.seed=seed;const q=hive(old);
+    delete q.royal;delete q.candidates;q.queenDue=0;
+    for(let i=0;i<40;i++){
+      advance(old,1,false);
+      if(q.royal?.kind==='change'){tallies.natural++;break}
+      if(q.royal?.kind==='loss')break;
+    }
+    const r=scenario('rescue',now);r.seed=seed;
+    act(r,'giveBrood',{id:r.hives[0].id});advance(r,26,false);
+    if(hive(r).family?.first)tallies.donated++;
+    check(old);check(r);
+  }
+  console.log('120 queen trials per branch',JSON.stringify(tallies));
+  assert.equal(tallies.unbroken+tallies.gap+tallies.failed,120);
+  assert.equal(tallies.absent+tallies.older,120);
+  assert.ok(Object.values(tallies).every(v=>v>0&&v<120));
+});
+test('A daughter inherits a tendency and changes the adult workforce only after new cohorts emerge',()=>{
+  const g=scenario('rescue',now),h=hive(g),d=g.hives[0];
+  d.line={key:'hygienic',age:72,target:.88,expression:.92};const base=h.temperament;
+  const u=copy(g);u.seed=3;
+  for(const t of [g,u]){
+    act(t,'giveBrood',{id:t.hives[0].id});
+    assert.equal(hive(t).royal.seed.family,'hygienic');
+    advance(t,25,false);check(t);
+  }
+  assert.equal(h.family.first,true);assert.equal(h.family.family,'hygienic');
+  assert.equal(h.family.depth,1);assert.equal(h.temperament,base);
+  assert.equal(workerSelection(h),0);assert.equal(h.line,null);
+  assert.ok(h.family.selection>0&&h.family.selection<d.line.expression);
+  assert.notEqual(h.family.target,hive(u).family.target);
+  advance(g,20,false);assert.ok(workerSelection(h)>0);assert.notEqual(h.temperament,base);
+  const n=sum(h.eggs);assert.ok(depart(g,h));const mover=g.swarms.find(x=>x.origin===h.id);
+  assert.equal(mover.family.family,'hygienic');assert.ok(!h.family);
+  assert.equal(sum(h.eggs)+1,n);assert.equal(h.royal.kind,'swarm');assert.equal(h.royal.seed.depth,2);
+  dev(g,'event','clear');assert.equal(h.family.depth,1);assert.equal(h.royal,undefined);
+  assert.equal(h.candidatesLost,1);assert.equal(h.successors,1);check(g);
+});
+test('Reject impossible queen clocks, invented flights, mixed states and bad review references',()=>{
+  const g=scenario('change',now);act(g,'eggCheck',{key:7});
+  for(const change of [h=>h.candidates++,h=>h.royal.age++,h=>h.royal.startAge=7,h=>h.queenDue--,
+    h=>h.royal.mother=false,h=>h.royal.kind='sale',h=>h.royal.seed.selection=2,h=>h.royal.waiting=1,
+    h=>h.eggCheck.due+=28,h=>h.royal.support=99,h=>h.decline=2,h=>h.royal.id=0]){
+    const copyG=copy(g);change(hive(copyG));assert.throws(()=>decode(JSON.stringify(copyG)));
+  }
+  const r=scenario('rescue',now);act(r,'giveBrood',{id:r.hives[0].id});
+  for(const damage of [h=>h.broodIn--,h=>h.exchange.other=h.id,h=>h.exchange.count=0]){
+    const t=copy(r);damage(hive(t));assert.throws(()=>decode(JSON.stringify(t)));
+  }
+  advance(g,24,false);hive(g).family.selection=-1;assert.throws(()=>encode(g));
+});
+test('Exchange ages follow real simulation steps. Calendar jumps cannot age brood or fabricate a laying record',()=>{
+  const g=scenario('rescue',now),h=hive(g),d=g.hives[0];
+  act(g,'giveBrood',{id:d.id});check(g);
+  dev(g,'date',0);check(g);visit(g);
+  assert.equal(h.reading.transferred,true);assert.equal(h.exchange.elapsed,0);
+  dev(g,'date',75);advance(g,2,false);visit(g);
+  assert.equal(h.reading.transferred,true);assert.equal(h.exchange.elapsed,2);check(g);
+  advance(g,1,false);visit(g);assert.equal(h.reading.transferred,undefined);
+  assert.equal(h.reading.eggs,false);advance(g,10,false);
+  assert.equal(h.exchange.elapsed,7);assert.equal(d.exchange.elapsed,7);
+  assert.equal(h.royal.step,'virgin');check(g);
+  const a=scenario('change',now);
+  dev(a,'queenCondition',878,{wear:60});assert.equal(hive(a).queenAge,878);
+  assert.equal(hive(a).decline,.6);
+  assert.throws(()=>transition(a,{type:'developer',key:'queenCondition',value:12,wear:81}));
+  const b=begin();
+  assert.throws(()=>transition(b,{type:'developer',key:'queenCondition',value:755,wear:70}));
+  check(a);check(b);
+});
+test('A prior-version queen earns the successor record only when a new worker egg is laid',()=>{
+  let success=0;
+  for(let i=1;i<=8;i++){
+    const old=scenario('spring',now);old.version=9;old.seed=i;
+    const h=hive(old);old.day=53;old.weather='sun';old.weatherUntil=112;
+    h.queen='virgin';h.queenDue=54;h.breakDays=4;
+    const g=decode(JSON.stringify(old));advance(g,1,false);check(g);
+    const q=hive(g);
+    assert.equal(g.milestones.queen,undefined);assert.equal(q.eggs[0],0);
+    if(q.queen!=='laying')continue;
+    success++;assert.equal(q.family.first,false);
+    advance(g,4,false);assert.equal(q.family.first,true);assert.ok(q.eggs[0]>0);
+    assert.ok(g.milestones.queen>=57);check(g);
+  }
+  assert.ok(success>=1);
+});
+test('Swapping event references across hives or accounts is refused even with a valid serial',()=>{
+  const g=scenario('rescue',now);act(g,'giveBrood',{id:g.hives[0].id});act(g,'eggCheck',{key:7});
+  const r=hive(g);
+  const swap=t=>{const a=t.hives[0].exchange,b=t.hives[1].exchange;[a.id,b.id]=[b.id,a.id]};
+  for(const damage of [swap,t=>hive(t).eggCheck.id=r.royal.id,t=>hive(t).royal.id=t.ledger[0].id,
+    t=>hive(t).exchange.elapsed=6,t=>hive(t).royal.id=r.id]){
+    const p=copy(g);damage(p);assert.throws(()=>decode(JSON.stringify(p)));
+  }
+  check(g);
+});
+test('Teaching stages have three distinct schedules without exposing the hidden state',()=>{
+  for(const [i,caste] of castes.entries()){
+    const at=(n)=>phaseAt(caste,n);
+    assert.equal(at(2),'Egg');assert.equal(at(3),'Open larva');
+    assert.equal(at([8,9,10][i]),'Prepupa');
+    assert.equal(at([10,11,14][i]),'Pupa under cap');
+    assert.equal(at([16,21,24][i]),'Emerged');
+    assert.equal(at([16,21,24][i]-1),'Pupa under cap');
+  }
+  for(let i=0;i<29;i++)assert.doesNotMatch(development(i),/NaN|undefined|Infinity/);
+  const g=scenario('change',now),h=hive(g);
+  const reference=queenDesk(g,h,{qDay:8});
+  assert.match(reference,/Developer Options/);g.lab=false;
+  const player=queenDesk(g,h,{qDay:8});
+  assert.doesNotMatch(player,/Developer Options|Queen age in days|Mother present|Next stage check/);
+  assert.equal(isCupFace(h,5,0,'body'),true);
+  assert.equal(isCupFace(h,5,1,'body'),false);
+  assert.equal(isCupFace(h,5,0,'expansion'),false);
+  assert.equal(isCupFace(h,5,0,'super'),false);
+  delete h.royal;h.queen='absent';h.queenDue=0;h.queenAge=0;h.cells=0;
+  assert.equal(queenDesk(g,h,{qDay:8}),player);
 });

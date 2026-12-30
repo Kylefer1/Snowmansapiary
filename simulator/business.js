@@ -336,14 +336,14 @@ export function business(g,a){
     case 'sellQueen':{
       attend(g,h);
       const w=sky(g);
-      check(g.marketSales&&g.skill>=3&&h.queenAge>=55&&h.queenAge<=420&&queenReady(h)&&!h.quarantine&&!h.course,'Needs a sales record, three careful visit days and an established laying queen with no active hold.');
+      check(g.marketSales&&g.skill>=3&&h.queenAge>=55&&h.queenAge<=420&&!h.royal&&queenReady(h)&&!h.quarantine&&!h.course,'Needs a sales record, three careful visit days and an established laying queen with no active hold.');
       check(h.sample&&g.day-h.sample.day<=28&&h.sample.count<7,'This buyer requires a recent low mite count in the game.');
       check(w.j>100&&w.j<219&&w.flight>.25&&workers(h)>=21000&&sum(h.eggs.slice(0,4))>120&&food(h)>450,'Wait for a well-provisioned strong donor with young brood and a spring or summer flight window.');
       hours(g,3);cash(g,-600,'Queen carrier and delivery');
       const escort=6;
       for(let i=0,left=escort;i<h.adult.length&&left;i++){const n=Math.min(left,h.adult[i]);h.adult[i]-=n;left-=n}
       h.exported+=escort;h.cells=0;
-      succession(g,h,'The buyer received the laying queen with six attendants.');
+      succession(g,h,'The buyer received the laying queen with six attendants.',false,'sale');
       cash(g,4400,'Local queen delivery');award(g,'queenSale');
       return 'Queen delivered. Expect a brood gap and a risk of failed succession.';
     }

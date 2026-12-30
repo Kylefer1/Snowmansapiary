@@ -1,8 +1,9 @@
-import {preferred,drawCharge,harvestPlan,finishExtraction,serviceDrain} from './extraction.js?v=1-2';
-import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js?v=1-2';
-import {harvestable,recommended} from './colony.js?v=1-2';
-import {attend} from './apiary.js?v=1-2';
-import {GEAR} from './data.js?v=1-2';
+import {fillTank,withdraw,discardOpen,shedDay} from './lots.js?v=1-3';
+import {preferred,drawCharge,harvestPlan,finishExtraction,serviceDrain} from './extraction.js?v=1-3';
+import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js?v=1-3';
+import {harvestable,recommended} from './colony.js?v=1-3';
+import {attend} from './apiary.js?v=1-3';
+import {GEAR} from './data.js?v=1-3';
 
 export const sizes=[8,16,32];
 export const jarCost={8:54,16:68,32:94};
@@ -29,9 +30,10 @@ export const cashPackCost=(size,kind)=>packCost(size,kind)-(['thermal','inkjet']
 export const orderQty=g=>g.gear.warehouse?500:96;
 export function extractCost(g,n){return drawCharge(preferred(g),n)}
 export function forecastDemand(g,size,price){
-  const w=sky(g),target=jarPrice[size];
+  const w=sky(g),target=jarPrice[size],count=jarCount(g,size);
+  const score=count?sum(g.batches.filter(b=>b.size===size).map(b=>b.quality*b.qty))/count:g.quality;
   return Math.max(0,Math.floor((9+Math.min(26,g.loyal/3)+Math.min(12,g.reputation*.12))*
-    (w.wet?.64:1)*(size===32?.6:1)*(1.93-price/target)*(.83+g.quality*.002)));
+    (w.wet?.64:1)*(size===32?.6:1)*(1.93-price/target)*(.83+score*.002)));
 }
 function consume(g,size,qty){
   check(jarCount(g,size)>=qty,'That many sealed jars are not on hand.');
@@ -84,11 +86,12 @@ export function honey(g,a){
       check(n<=recommended(h)||a.accept,'That dips into the winter planning reserve. Reduce the amount or explicitly accept the risk.');
       hours(g,plan.work);cash(g,-fee,'Extraction • '+plan.name+' and supplies');
       const quality=Math.round(Math.max(40,98-h.beetles*3-h.damp*3-(h.parts.frames.condition<50?9:0)-(plan.spill?4:0)));
-      g.quality=Math.round((g.quality*g.bulk+quality*net)/(g.bulk+net));g.bulk+=net;g.bulkCost+=fee;
+      const lot=fillTank(g,h,net,quality,fee);
       h.honey-=n;h.crop-=n;h.harvested+=n;g.harvested+=n;g.discarded+=plan.spill;
-      finishExtraction(g,h,plan);award(g,'harvest');
+      finishExtraction(g,h,plan);g.lastExtraction.lot=lot.id;g.lastExtraction.destination=lot.kind||'open';award(g,'harvest');
       const msg=plan.name+' • '+weight(net)+' to storage. '+(plan.spill?plan.spill+' oz lost to leaks. ':'')+weight(h.honey)+' floral stores remain, plus '+weight(h.feed)+' supplemental food.';
-      log(g,msg,h,'harvest');return msg;
+      const where=lot.kind==='secondary'?' Second tank.':lot.kind==='review'?' Withheld from sale.':'';
+      log(g,msg+where,h,'harvest');return msg+where;
     }
     case 'brand':{
       const name=label(a.name);
@@ -130,16 +133,12 @@ export function honey(g,a){
       check(g.quality>=53,'The lot failed quality review. Set it aside.');
       const time=Math.ceil(n/(g.gear.warehouse?120:p.kind==='hand'?12:26));
       hours(g,time);
-      const fee=Math.round(g.bulkCost*oz/g.bulk);
-      g.bulk-=oz;g.bulkCost-=fee;p.qty-=n;
-      const batch={...p,id:id(g),day:g.day,qty:n,unit:p.unit+Math.round(fee/n),basis:p.unit*n+fee,quality:g.quality};
+      const {cost:fee,lot,score}=withdraw(g,oz);p.qty-=n;
+      const batch={...p,id:id(g),day:g.day,qty:n,unit:p.unit+Math.round(fee/n),basis:p.unit*n+fee,quality:score,source:lot};
       g.batches.push(batch);g.packs=g.packs.filter(p=>p.qty);
       return `Lot ${batch.id} sealed. ${n} × ${p.size} oz, about ${dollars(batch.unit)} each before selling fees.`;
     }
-    case 'discard':{
-      check(g.bulk>0,'No stored crop.');g.discarded+=g.bulk;g.bulk=g.bulkCost=0;g.quality=100;
-      return 'Bulk lot removed from sale and recorded as waste.';
-    }
+    case 'discard':return discardOpen(g);
     case 'market':return market(g,a);
     case 'delegateMarket':{
       if(g.autoMarket){g.autoMarket=null;return 'Recurring market cover stopped.'}
@@ -159,14 +158,6 @@ export function honey(g,a){
       check(g.marketSales&&g.wax>=4,'Collect at least 4 oz of cappings wax after your market debut.');
       const n=g.wax;hours(g,1);g.wax=0;cash(g,Math.floor(n*1500/16),'Filtered wax • '+n+' oz');return 'Wax sold to a candle maker.';
     }
-    case 'wholesale':{
-      check(g.marketSales>=12&&g.reputation>=10,'Build a record of 12 market jars and 10 reputation first.');
-      const n=amount(a.qty,10,200)*16;
-      check(g.bulk>=n&&g.quality>=75,'The buyer needs more high-grade bulk honey.');
-      hours(g,2);g.bulkCost-=Math.round(g.bulkCost*n/g.bulk);g.bulk-=n;g.soldOz+=n;
-      cash(g,-(g.gear.truck?500:1200),'Bulk delivery');cash(g,n/16*705,'Wholesale • '+weight(n));award(g,'wholesale');
-      return 'Bulk delivery accepted.';
-    }
     case 'fulfill':{
       const o=g.webOrders.find(x=>x.id===+a.id);check(o&&o.until>=g.day,'This order has closed.');
       hours(g,1);consume(g,16,o.qty);cash(g,-o.shipping,'Parcel postage and packing');cash(g,o.price*o.qty,'Web order '+o.id);
@@ -176,10 +167,7 @@ export function honey(g,a){
   }
 }
 export function sellDay(g,w){
-  if(g.bulk&&!g.gear.warehouse&&w.temp>91&&roll(g,null,101)<.15){
-    g.quality=Math.max(40,g.quality-2);
-    if(g.quality<=76)log(g,'The hot shed is degrading the bulk lot. Check quality before packing.',null,'market');
-  }
+  shedDay(g,w);
   if(!marketIn(g.day)&&g.autoMarket&&g.lastMarket!==g.day&&jarCount(g,g.autoMarket.size)){
     const covered=crewHours(g)-(g.staff.used||0)>=4;
     const fee=covered?0:400;

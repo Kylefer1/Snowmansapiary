@@ -6,7 +6,7 @@
   color:var(--ink);font:16px/1.48 'Segoe UI',system-ui,sans-serif;background:var(--sand);color-scheme:light;
 }
 *{box-sizing:border-box}
-html{scroll-padding-top:12px;-webkit-text-size-adjust:100%}
+html{scroll-padding-top:calc(var(--lang-top,12px) + 48px);-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at center top,#fffbed,transparent 76%),var(--sand)}
 button,input,select{font:inherit;color:inherit;max-width:100%;min-width:0}
 button,a,select,input[type=checkbox],input[type=radio],summary{touch-action:manipulation;cursor:pointer}
@@ -473,3 +473,21 @@ form[data-form=levelStand] .actions{margin:0}
 [data-form=purchase] select{font-size:.9rem}
 @media(hover:hover){.survey button.plotMarker:hover:enabled:not([aria-pressed=true]){background:#fdd766;color:#133c30}}
 @media(max-width:360px){.survey button.plotMarker{min-width:40px;min-height:40px}}
+
+/* A long commercial manifest stays within the crew desk. */
+.crewList{max-height:19rem;overflow:auto;overflow-wrap:anywhere;scroll-padding-block:10px;scrollbar-gutter:stable}
+.crewDesk fieldset{margin:12px 0 0}
+.crewDesk .fields{align-items:end}
+.crewDesk .tick{min-height:48px;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.crewDesk .tick:focus-within{background:var(--soft)}
+.crewDesk [data-estimate] .hint:first-child{font-weight:650;color:var(--ink)}
+.crewDesk [data-estimate] .hint.warning{color:var(--warn)}
+.crewDesk [data-estimate]:empty,.crewDesk [data-candidates]:empty{display:none}
+.crewDesk [data-candidates] .hint+.hint{margin-top:12px}
+
+.buyers{margin-top:20px}
+.buyers .card form{gap:8px}
+.buyers .tick{min-height:44px;align-items:center}
+.buyers .card .stats{margin:9px 0}
+.buyers .card .stats>div{padding:10px 12px}
+.buyers .card .tag{margin-block:3px}

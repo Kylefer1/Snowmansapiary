@@ -1,9 +1,11 @@
-import {methods} from './extraction.js?v=1-2';
-import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-2';
-import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-2';
-import {check,amount,choice,label,sum} from './core.js?v=1-2';
-import {fresh} from './engine.js?v=1-2';
-import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-2';
+import {buyers,freight} from './buyers.js?v=1-3';
+import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-3';
+import {methods} from './extraction.js?v=1-3';
+import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-3';
+import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-3';
+import {check,amount,choice,label,sum} from './core.js?v=1-3';
+import {fresh} from './engine.js?v=1-3';
+import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-3';
 
 export const DB='snowmans-apiary.simulator.v1';
 export const SLOTS=['campaign-1','campaign-2','campaign-3','developer'];
@@ -39,7 +41,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -47,6 +49,11 @@ export function migrate(raw){
     g.settings={...fresh({},0).settings,...g.settings};
     g.archive??=[];g.broughtForward??=0;g.lab??=false;g.infinite??=false;
     for(const h of g.hives??[])h.crop??=0;
+  }
+  // An older save cannot date an unmarked sample relative to an active
+  // course. Ask for a fresh check once work ends.
+  if(g.version<4&&Array.isArray(g.hives)){
+    for(const h of g.hives)if(h?.course&&h.sample&&!h.sample.used)h.sample.inProgress=true;
   }
   // Version 2 boxes retain their original fit and drawn comb.
   // Only an explicit build, order or installation adds the new fields.
@@ -78,7 +85,121 @@ function partFields(p,key,onOrder=false){
     valid(p.unit===q.spec.unit&&p.depth===q.spec.depth,'The pending order price or component size is invalid.');
   }
 }
-function checkHive(h,sites,plots){
+function checkSample(s,until){
+  obj(s);integer(s.day,0,until);integer(s.count,0,300);
+  for(const key of ['used','crew','inProgress','delegated'])if(s[key]!==undefined)flags(s,[key]);
+  if(s.method!==undefined){
+    choice(s.method,TREATMENTS);integer(s.managed,s.day,Math.min(s.day+16,until));
+    valid(s.used&&s.count&&!s.inProgress,'Invalid management record.');flags(s,['delegated']);
+  }else valid(s.managed===undefined&&s.delegated===undefined,'Incomplete management record.');
+}
+function checkSales(g,unique){
+  if(g.nextBuyer){
+    enums(g.nextBuyer,['corner','pool']);
+    for(const [key,d] of Object.entries(g.nextBuyer))integer(d,0,g.day+buyers[key].wait);
+  }
+  const held=new Set(),records=new Set(),charges=new Set();
+  if(g.agreements!==undefined){
+    list(g.agreements,2);
+    for(const d of g.agreements){
+      obj(d);unique(d);choice(d.key,['bakery','pantry']);
+      valid(!held.has(d.key),'Duplicate buyer.');held.add(d.key);
+      const cfg=buyers[d.key];
+      flags(d,['auto','extended']);integer(d.qty,cfg.min,cfg.max);integer(d.rate,cfg.price,cfg.price);
+      integer(d.round,0,cfg.drops-1);integer(d.missed,0,Math.min(d.round,1));
+      integer(d.opens,-14,g.day+cfg.interval+7);integer(d.until,g.day,g.day+cfg.interval+14);
+      if(d.extended)integer(d.delayRound,0,d.round);
+      valid(d.until-d.opens===(d.extended&&d.delayRound===d.round?14:7),'Invalid delivery window.');
+      if(d.warning!==undefined)text(d.warning);
+    }
+  }
+  if(g.wholesaleLog!==undefined){
+    list(g.wholesaleLog,28);
+    let sold=0,open=0,upper=g.serial+1;
+    for(const r of g.wholesaleLog){
+      obj(r);unique(r);valid(r.id<upper);upper=r.id;
+      choice(r.key,buyers);const cfg=buyers[r.key];
+      flags(r,['truck','crew']);integer(r.day,0,g.lab?36524:g.day);integer(r.lot,1,r.id-1);
+      integer(r.qty,cfg.min,r.key==='pool'&&!r.truck?240:cfg.max);integer(r.score,cfg.floor,100);
+      integer(r.rate,cfg.price||212,cfg.price||264);integer(r.cost);integer(r.gross);integer(r.freight);
+      integer(r.margin,-1e13);integer(r.charge,r.id+1,g.serial);integer(r.payment,0,g.serial);
+      if(cfg.drops){
+        integer(r.deal,1,r.id-1);integer(r.round,1,cfg.drops);
+        const event=r.deal+'-'+r.round;valid(!records.has(event),'Duplicate shipment.');records.add(event);
+      }else valid(!r.deal&&!r.round&&!r.crew&&r.payment,'Invalid spot receipt.');
+      valid(r.gross===r.rate*r.qty&&r.freight===freight(r.key,r.qty,r.truck)&&r.margin===r.gross-r.freight-r.cost,'Wholesale totals do not reconcile.');
+      integer(r.due,0,36538);
+      if(!g.lab)valid(r.due===r.day+cfg.delay,'Invoice due date changed.');
+      const checkLedger=(id,cents,day,type)=>{
+        valid(!charges.has(id),'Duplicate invoice payment.');charges.add(id);
+        const row=g.ledger.find(entry=>entry.id===id);
+        if(row)valid(row.cents===cents&&row.day===day&&row.type===type,'Invalid shipment transaction.');
+        else valid(g.ledger.length===850&&id<g.ledger.at(-1).id,'Missing shipment transaction.');
+      };
+      checkLedger(r.charge,-r.freight,r.day,'expense');
+      if(r.payment){
+        integer(r.paid,0,g.lab?36524:g.day);valid(r.payment>r.charge&&r.paid===r.due,'Invalid invoice payment.');
+        checkLedger(r.payment,r.gross,r.paid,'sales');
+      }else{
+        valid(!r.paid&&r.due>g.day&&r.due<=g.day+cfg.delay,'Invalid unpaid invoice.');
+        open++;
+      }
+      sold+=r.qty*16;
+    }
+    valid(open<=4&&sold<=g.soldOz,'Invalid wholesale inventory.');
+  }
+}
+function checkLots(g,unique){
+  function trace(t){
+    obj(t);unique(t);integer(t.first,0,36524);integer(t.last,t.first,36524);
+    integer(t.loads);flags(t,['legacy']);list(t.sites,4);
+    for(const k of t.sites)choice(k,SITES);
+    valid(t.sites.length===new Set(t.sites).size&&t.loads>=t.sites.length);
+    valid(t.legacy||t.sites.length>0,'Missing harvest origin.');
+  }
+  if(g.tank){valid(g.bulk>0);trace(g.tank)}
+  if(!g.bulk)valid(!g.bulkCost,'Empty tank with extraction cost.');
+  if(g.sortFloor!==undefined){
+    integer(g.sortFloor);choice(String(g.sortFloor),sortOptions);valid(!g.sortFloor||!!g.gear.warehouse);
+  }
+  if(g.vats!==undefined){
+    list(g.vats,14);const seen=new Set();
+    for(const v of g.vats){
+      trace(v);choice(v.kind,rackTypes);integer(v.cost);integer(v.oz,1);integer(v.score,0,100);
+      if(v.kind!=='sealed'){
+        valid(!seen.has(v.kind),'Duplicate sorting tank.');seen.add(v.kind);
+        if(v.kind==='review')valid(v.score<passingScore,'Invalid withheld lot.');
+      }
+    }
+    valid(g.vats.length-seen.size<=12,'Too many sealed lots.');
+  }
+}
+function checkRoutes(rows,g,unique){
+  list(rows,12);
+  let upper=g.serial+1;
+  for(const r of rows){
+    obj(r);unique(r);integer(r.day,0,g.day);choice(r.site,SITES);
+    valid(r.id<upper,'Crew records are out of order.');upper=r.id;
+    choice(r.task,['survey','sample','winter','level','harvest','review']);list(r.stops,500);
+    const n=r.stops.length;
+    valid(n>0&&new Set(r.stops).size===n,'Duplicate or empty route.');
+    for(const h of r.stops)integer(h,1,r.id-1);
+    const away=SITES[r.site].miles;
+    integer(r.hours,1,1000);integer(r.travel,0,2);integer(r.trip);integer(r.total,r.trip);
+    valid(r.hours===n*(['winter','level'].includes(r.task)?2:1),'Crew hours do not reconcile.');
+    valid(!r.travel?!r.trip:away&&r.travel===(away>20?2:1)&&[39,85].includes(r.trip/away),'Invalid trip receipt.');
+    let supplies=0;
+    if(r.task==='review'){
+      choice(r.method,TREATMENTS);integer(r.minimum,1,300);supplies=TREATMENTS[r.method][1]*n;
+    }else if(r.task==='harvest'){
+      integer(r.crop,n,n*methods.powered.max);
+      supplies=n*methods.powered.fee+r.crop*methods.powered.rate;
+    }else supplies=({survey:0,sample:300,winter:1700,level:300})[r.task]*n;
+    valid(r.task==='harvest'||r.crop===0,'Only a harvest route can include a crop.');
+    valid(r.total===r.trip+supplies,'Route receipt does not reconcile.');
+  }
+}
+function checkHive(h,sites,plots,day){
   obj(h);integer(h.id,1);text(h.name,50);text(h.dead);
   valid(sites.has(h.site),'Hive has no site.');integer(h.plot,0,SITES[h.site].cap-1);
   const pos=h.site+'-'+h.plot;valid(!plots.has(pos),'Two hives occupy the same stand.');plots.add(pos);
@@ -118,7 +239,7 @@ function checkHive(h,sites,plots){
   if(h.review){valid(h.quarantine);integer(h.review.id,1);integer(h.review.due)}
   if(h.course){choice(h.course.key,TREATMENTS);integer(h.course.days,1,30)}
   const checkVisit=r=>{
-    obj(r);integer(r.day);text(r.text);
+    obj(r);integer(r.day);text(r.text);if(r.crew!==undefined)flags(r,['crew']);
     for(const k of ['adult','food','brood'])integer(r[k],0,1e6);
     if(r.handling){
       const v=r.handling;obj(v);integer(v.minutes,2,80);integer(v.frames,0,20);integer(v.smoke,0,3);
@@ -137,7 +258,11 @@ function checkHive(h,sites,plots){
   };
   if(h.reading)checkVisit(h.reading);
   if(h.history!==undefined){list(h.history,12);for(const r of h.history)checkVisit(r)}
-  if(h.sample){integer(h.sample.day);integer(h.sample.count,0,300)}
+  if(h.sample)checkSample(h.sample,day);
+  if(h.previousSamples!==undefined){
+    list(h.previousSamples,11);let until=h.sample?.day??day+1;
+    for(const s of h.previousSamples){checkSample(s,until-1);until=s.day}
+  }
   if(h.monitor){
     flags(h.monitor,['broken']);integer(h.monitor.battery,0,100);obj(h.monitor.readout);
     const r=h.monitor.readout;
@@ -189,6 +314,7 @@ export function validate(g,slot){
     const r=g.lastExtraction;
     integer(r.transaction,1,g.serial);integer(r.day);integer(r.hive,1,g.serial);choice(r.method,methods);integer(r.taken,16,methods[r.method].max*16);
     integer(r.net,1,r.taken);integer(r.spill,0,r.taken);integer(r.work,1,5);integer(r.fee);integer(r.wax);
+    if(r.lot!==undefined){integer(r.lot,1,g.serial);choice(r.destination,['open','review','secondary'])}
     const charge=g.ledger.find(p=>p.id===r.transaction),m=methods[r.method];
     if(charge)valid(charge.type==='expense'&&charge.cents===-r.fee&&charge.day===r.day,'Invalid extraction charge.');
     valid(r.work===m.work&&r.fee===m.fee+m.rate*r.taken/16&&(r.method==='drain'||!r.spill),'Invalid extraction totals.');
@@ -202,11 +328,13 @@ export function validate(g,slot){
   }
   const ids=new Set(),sites=new Set(),plots=new Set();
   function unique(x){integer(x.id,1,g.serial);valid(!ids.has(x.id),'Duplicate record ID.');ids.add(x.id)}
+  checkLots(g,unique);checkSales(g,unique);
+  if(g.routeHistory!==undefined)checkRoutes(g.routeHistory,g,unique);
   if(g.side){unique(g.side);integer(g.side.due,-36524)}
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots);if(h.review)unique(h.review)}
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
   if(g.departed!==undefined)integer(g.departed);
@@ -237,8 +365,8 @@ export function validate(g,slot){
     checkStamp(p);if(p.basis!==undefined)integer(p.basis);
     unique(p);integer(p.qty,1,1e6);choice(p.size,sizes);integer(p.unit);text(p.name,32);choice(p.art,styles);choice(p.ink,colors);choice(p.kind,labelCost);
   }
-  valid(g.harvested===g.bulk+jarOz(g)+g.soldOz+g.discarded,'Honey inventory does not reconcile.');
-  for(const p of g.batches){integer(p.day);integer(p.quality,0,100)}
+  valid(g.harvested===g.bulk+storedOz(g)+jarOz(g)+g.soldOz+g.discarded,'Honey inventory does not reconcile.');
+  for(const p of g.batches){if(p.source!==undefined)integer(p.source,1,g.serial);integer(p.day);integer(p.quality,0,100)}
   for(const p of g.spares){choice(p.key,PARTS);valid(validDepth(p.key,p.depth));partFields(p,p.key);choice(p.vendor,[...Object.keys(VENDORS),'self','used']);integer(p.returnBy,-36524);integer(p.age)}
   for(const o of [...g.orders,...g.spares]){unique(o);choice(o.key,PARTS);choice(o.width,[8,10]);if(o.qty!==undefined){integer(o.qty,1,40);choice(o.vendor,VENDORS);integer(o.due,-36500);partFields(o,o.key,true)}else{scalar(o.condition,0,100);integer(o.paid)}}
   if(g.staff.used!==undefined)integer(g.staff.used,0,2000);
@@ -308,12 +436,22 @@ export class Vault{
         const previous=read.result;
         if((previous?.rev??0)!==expected){problem=new Conflict();tx.abort();return}
         if(previous){
-          // The very first write on a prior public slot keeps the original
-          // bytes separately. Loading a file alone never initiates a rewrite.
-          if(backup!=='recovery'&&!previous.schema){
+          // Keep the original download and the first copy from each later
+          // schema separately. Existing backups are never replaced by upgrades.
+          if(backup!=='recovery'&&previous.schema!==VERSION){
             try{
-              const schema=JSON.parse(previous.raw).version;
-              if(schema===1||schema===2)store.put(previous,slot+':legacy');
+              const schema=previous.schema??JSON.parse(previous.raw).version;
+              if(Number.isInteger(schema)&&schema>0&&schema<VERSION){
+                const original=store.getKey(slot+':legacy');
+                original.onsuccess=()=>{
+                  if(original.result===undefined)store.put(previous,slot+':legacy');
+                  else{
+                    const key=slot+':pre-v'+schema;
+                    const earlier=store.getKey(key);
+                    earlier.onsuccess=()=>{if(earlier.result===undefined)store.put(previous,key)};
+                  }
+                };
+              }
             }catch{/* A damaged primary has its own route below. */}
           }
           if(backup==='recovery')store.put(previous,slot+':damaged');

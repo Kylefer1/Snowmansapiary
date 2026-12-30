@@ -1,26 +1,29 @@
-import {moveHours,moveCost} from './ground.js?v=1-2';
-import {updateLevel,levelDetails} from './ground-ui.js?v=1-2';
-import {PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-2';
-import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-2';
-import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-2';
-import {runAction} from './runner.js?v=1-2';
-import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-2';
-import {inspect} from './inspect.js?v=1-2';
-import {paintYard} from './yard.js?v=1-2';
-import {plan,travel} from './operations.js?v=1-2';
-import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-2';
-import {buyout,shopQuote} from './business.js?v=1-2';
-import {partPlan} from './woodware.js?v=1-2';
-import {reviewPart} from './craft-ui.js?v=1-2';
-import {showProof,bindStudio} from './labels.js?v=1-2';
-import {reviewReading} from './trends.js?v=1-2';
-import {harvestPlan} from './extraction.js?v=1-2';
-import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-2';
-import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-2';
-import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-2';
-import {startView,apiary} from './yard-ui.js?v=1-2';
-import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-2';
-import {developer,saves,pretty} from './settings-ui.js?v=1-2';
+import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-3';
+import {storageQuestion} from './lots-ui.js?v=1-3';
+import {moveHours,moveCost} from './ground.js?v=1-3';
+import {updateLevel,levelDetails} from './ground-ui.js?v=1-3';
+import {VERSION,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-3';
+import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-3';
+import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-3';
+import {runAction} from './runner.js?v=1-3';
+import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-3';
+import {inspect} from './inspect.js?v=1-3';
+import {paintYard} from './yard.js?v=1-3';
+import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-3';
+import {plan,travel} from './operations.js?v=1-3';
+import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-3';
+import {buyout,shopQuote} from './business.js?v=1-3';
+import {partPlan} from './woodware.js?v=1-3';
+import {reviewPart} from './craft-ui.js?v=1-3';
+import {showProof,bindStudio} from './labels.js?v=1-3';
+import {reviewReading} from './trends.js?v=1-3';
+import {harvestPlan} from './extraction.js?v=1-3';
+import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-3';
+import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-3';
+import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-3';
+import {startView,apiary} from './yard-ui.js?v=1-3';
+import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-3';
+import {developer,saves,pretty} from './settings-ui.js?v=1-3';
 
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
@@ -153,6 +156,8 @@ async function getMeta(){
   if(!vault)return;
   for(const k of SLOTS)u.meta[k]=meta(await vault.get(k));
   u.hasLegacy=!!await vault.get(slot+':legacy');
+  u.earlier=[];
+  if(u.hasLegacy)for(let n=1;n<VERSION;n++)if(await vault.get(slot+':pre-v'+n))u.earlier.push(n);
 }
 async function storeGame(game,backup=false,target=slot,expected=rev){
   check(!blocked||target!==slot||(recoverable&&backup==='recovery'),'Load the latest save first.');
@@ -267,6 +272,15 @@ async function clicked(el){
     if(!await confirmChoice('Move to '+PLOTS[key][0]+'?',PLOTS[key][1]+'. '+dollars(moveCost)+' and '+moveHours(site(g))+' work hours. The stand will take on the new slope. Guards need time to settle.','Move hive'))return;
     return action({type:k,key},true);
   }
+  if(k==='contract'){
+    const a={type:'contract',key,id,task:value};
+    if(!await confirmChoice(...deliveryQuestion(g,a)))return;
+    return action(a,true);
+  }
+  if(k==='storage'){
+    if(!await confirmChoice(...storageQuestion(g,key,id)))return;
+    return action({type:'storage',key,id},true);
+  }
   if(k==='inspect')return visit();
   if(k==='metric'){u.metric=key;repaint();return}
   if(k==='month'){u.offset=clamp((u.offset||0)+Number(key),0,11);u.pickedDay=null;repaint();return}
@@ -292,6 +306,12 @@ async function clicked(el){
   }
   if(k==='load')return loadSlot(key);
   if(k==='backup'){check(!blocked,'Load a valid game before backing up.');check(vault&&rev,'Start a local save first.');await vault.backup(slot,rev);tell('Recovery snapshot saved.');return}
+  if(k==='prior'){
+    check(u.earlier?.includes(+key),'Unknown previous version.');
+    const record=await vault?.get(slot+':pre-v'+Number(key));
+    check(record,'No original pre-update save here.');
+    return download(record.raw,slot+'-schema-'+Number(key));
+  }
   if(k==='legacy'){
     const prior=await vault?.get(slot+':legacy');
     check(prior,'No original pre-update save here.');
@@ -339,7 +359,7 @@ async function clicked(el){
     split:['Split this colony?','This transfers workers, brood and stores. The successor queen can fail.'],
     bees:['Sell a starter?','Workers, brood and food leave the donor permanently.'],
     loan:['Apply for secured credit?','If eligible, the loan funds immediately and repayments begin in 30 days.'],
-    discard:['Discard bulk inventory?','All unbottled honey in storage will be removed.'],
+    discard:['Discard bulk inventory?','Only the open tank is discarded. Other lots stay in place.'],
     mail:key==='pay'?['Pay an unverified demand?','This one-time charge uses game money. It may be fraudulent. Check the registry first.']:null,
     registry:key==='abandon'?['Abandon this filing?','Your application fee will not be refunded.']:null,
     care:key==='expansion'?['Add a second deep for $36.50?','Extra space can help with congestion. A weak colony has more comb to protect. Allow two hours and a 34 lb increase in stand load.']:key==='queen'?['Introduce a new queen?','The current queen or developing successor is replaced for $42.']:null
@@ -387,10 +407,17 @@ async function submitted(form){
     const note=STOCK[a.key][0]+' • '+countLabel(a.qty,'unit')+' when '+a.low+' or fewer remain. Today’s quote is '+dollars(estimate)+' including freight. Each order can spend up to '+dollars(a.limit)+' and must leave '+dollars(a.reserve)+' in cash. Daily checks continue in real time until canceled.';
     if(!await confirmChoice('Enable simulated reorders?',note,'Enable'))return;
   }
-  if(key==='route'){
-    const q=plan(g,a.key,a.qty);
-    check(q.stops.length,'No eligible stops or free crew hours. Check the weather, monitoring records and assignment.');
-    if(!await confirmChoice('Send the crew?',countLabel(q.stops.length,'visit')+' • '+countLabel(q.hrs,'crew hour')+' • '+dollars(q.fee)+' including travel.'+(q.crop?' Expected extraction '+q.crop+' lb.':''),'Dispatch'))return;
+  if(key==='agreement'||key==='wholesale'){
+    if(!await confirmChoice(...deliveryQuestion(g,a)))return;
+    return action(a,true);
+  }
+  if(key==='route'||key==='followUp'){
+    if(key==='followUp')Object.assign(a,{type:'route',key:'review',picks:picked(form)});
+    const q=plan(g,a.key,a.qty,a);
+    check(!q.issue,q.issue);
+    a.expected={day:g.day,serial:g.serial,site:g.location,fee:q.fee,stops:q.stops.map(s=>s.id)};
+    if(!await confirmChoice('Send the crew?',routeConfirmation(g,a,q),'Dispatch'))return;
+    return action(a,true);
   }
   if(key==='installLot')charge=24700*a.qty+travel(g,g.location).cost;
   if(key==='orderPart'||key==='build'){
@@ -429,6 +456,8 @@ function updateInput(e){
   if(e.target.id==='readingPicker')return reviewReading(e.target);
   const form=e.target.form;if(!form)return;
   const a=data(form),k=form.dataset.form;
+  if(k==='agreement'||k==='wholesale')return updateBuyer(g,form,a);
+  if(k==='followUp')return updateFollowUp(g,form,e.target);
   if(k==='levelStand')return updateLevel(form);
   if(k==='harvest')return updateHarvest(g,form,e.target.name);
   if(k==='orderPart'||k==='build')return reviewPart(g,form,{...a,type:k});

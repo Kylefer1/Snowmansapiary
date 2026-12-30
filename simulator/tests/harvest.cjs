@@ -33,8 +33,22 @@ run(async({newPage,enter,begin,click,form,screen})=>{
       await p.locator('summary').filter({hasText:'Compare extraction costs'}).click();await noOverflow(p);
       await p.getByText(/recovers its purchase cost/).scrollIntoViewIfNeeded();await screen(p,size+'-cost-table');
       await reset();await choose('hand');const spun=await take();assert.equal(spun.lastExtraction.work,3);assert.equal(spun.bulkCost,177);
+      await reset();await choose('club');
+      const one=await take(),label=one.tank.id;
+      await p.locator('summary').filter({hasText:/Separate lots/}).click();
+      await click(p,'storage','seal');await p.locator('#confirm button[value=no]').click();
+      assert.deepEqual((await record(p,slot)).g,one);
+      const inventory=await saved('storage','seal',true);assert.equal(inventory.vats[0].id,label);assert.equal(inventory.cash,67346);
+      await method.selectOption('club');await quantity.fill('6');const second=await take();
+      assert.equal(second.bulk,96);assert.equal(second.vats[0].oz,128);
+      await p.locator('[data-action=storage][data-key=open]').scrollIntoViewIfNeeded();
+      await noOverflow(p);await screen(p,size+'-lot-swap');
+      const swap=await saved('storage','open',true);assert.equal(swap.tank.id,label);
+      assert.equal(swap.bulkCost,1054);assert.equal(swap.hours,0);assert.equal(swap.cash,66328);
+      assert.equal(swap.vats[0].oz,96);assert.equal(swap.vats[0].cost,1018);
+      await p.reload();await p.locator('.labBar').waitFor();assert.deepEqual((await record(p,slot)).g,swap);
       await click(p,'campaign');await p.locator('#yard').waitFor();assert.deepEqual(await record(p),career);
-      console.log(size+' • Canceled quote, spill, seal service, clean run, press, hand extraction, balances and isolation passed.');
+      console.log(size+' • Canceled quote, spill, seal service, clean run, press, hand extraction, sealed lot exchange, balances and isolation passed.');
     }catch(e){await screen(p,'failed-'+size+'-harvest');throw e}finally{await p.context().close()}
   }
 }).catch(e=>{console.error(e);process.exitCode=1});

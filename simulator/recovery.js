@@ -1,6 +1,7 @@
-import {STANDS,PARTS,FEEDERS} from './data.js?v=1-2';
-import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-2';
-import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-2';
+import {fileSample} from './crew-care.js?v=1-3';
+import {STANDS,PARTS,FEEDERS} from './data.js?v=1-3';
+import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-3';
+import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-3';
 
 // An optional neighborhood report, entirely inside the game. A visiting
 // cluster enters once, with its own cohort record and no donor in this yard.
@@ -20,7 +21,7 @@ export function visitingSwarm(g,forced=false){
 export const mergeFee=1400;
 export const mergeHours=4;
 const busy=(g,h)=>h.quarantine||h.course||h.hold>0||h.pending>0||h.trip>0||h.rob>0||g.swarms.some(s=>s.origin===h.id);
-const recent=(g,h)=>h.reading?.central&&g.day-h.reading.day>=0&&g.day-h.reading.day<=14&&h.sample&&!h.sample.used&&g.day-h.sample.day>=0&&g.day-h.sample.day<=14;
+const recent=(g,h)=>h.reading?.central&&g.day-h.reading.day>=0&&g.day-h.reading.day<=14&&h.sample&&!h.sample.used&&!h.sample.inProgress&&g.day-h.sample.day>=0&&g.day-h.sample.day<=14;
 export const candidates=g=>g.hives.filter(h=>h.site===g.location&&h.id!==g.selected&&!h.dead);
 export function combineCheck(g,donor){
   const home=hive(g);
@@ -53,7 +54,7 @@ export function combine(g,donor){
   home.received+=incoming;
   // The incoming honey is reserve. No new retail crop is credited. A new
   // sample and visit are needed for this new population.
-  home.sample=null;home.reading=null;home.stress=clamp(home.stress+.82,0,7);
+  fileSample(home);home.reading=null;home.stress=clamp(home.stress+.82,0,7);
   const salvage=['board','body','frames','cover'].every(key=>donor.parts[key].condition>=55);
   if(salvage)g.gear.spare=(g.gear.spare||0)+1;
   for(const [key,part] of Object.entries(donor.parts)){

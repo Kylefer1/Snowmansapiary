@@ -1,6 +1,7 @@
-import {DAY,EPOCH,MONTHS,WEEK,BLOOMS} from './data.js?v=1-2';
-import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-2';
-import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-2';
+import {buyers} from './buyers.js?v=1-3';
+import {DAY,EPOCH,MONTHS,WEEK,BLOOMS} from './data.js?v=1-3';
+import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-3';
+import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-3';
 
 // Derived appointments only. Opening a calendar never enqueues or pays anything.
 export function monthPlan(g,offset=0){
@@ -20,6 +21,17 @@ export function monthPlan(g,offset=0){
   }
   for(const o of g.orders)add(o.due,'part-'+o.id,'Parts delivery • order '+o.id);
   for(const o of g.shop.stock)if(o.vendor!=='workshop'&&o.due>g.day)add(o.due,'stock-'+o.id,'Shop stock • lot '+o.id);
+  for(const d of g.agreements||[]){
+    const cfg=buyers[d.key];
+    for(let i=d.round;i<cfg.drops;i++){
+      const until=d.until+(i-d.round)*cfg.interval;
+      const start=i===d.round?d.opens:until-7;
+      const label=cfg.name+' • '+d.qty+' lb',ref='buyer-'+d.id+'-'+(i+1);
+      add(start,ref+'-open',label+' • delivery opens');
+      add(until,ref+'-close',label+' • delivery deadline');
+    }
+  }
+  for(const r of g.wholesaleLog||[])if(!r.payment)add(r.due,'invoice-'+r.id,'Invoice #'+r.id+' • '+dollars(r.gross)+' due');
   for(const o of g.webOrders)add(o.until,'parcel-'+o.id,'Ship order '+o.id+' by today');
   for(const swarm of g.swarms)if(swarm.reachable&&!swarm.attempted)add(swarm.until,'cluster-'+swarm.id,'Last day to check cluster '+swarm.id);
   if(g.side)add(g.side.due,'side-'+g.side.id,'Neighbor’s repair ready to deliver');

@@ -6,8 +6,8 @@ import {broodSurface} from '../hive-brood.js?v=health1';
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm} from '../hive-pests.js?v=health1';
 import {woodGrain,beePose,cellAt,random} from '../hive-art.js';
-import {species} from './observations.js?v=1-2';
-import {clamp} from './core.js?v=1-2';
+import {species} from './observations.js?v=1-3';
+import {clamp} from './core.js?v=1-3';
 
 const V=(...v)=>new T.Vector3(...v);
 function group(parent){const g=new T.Group();parent.add(g);return g}

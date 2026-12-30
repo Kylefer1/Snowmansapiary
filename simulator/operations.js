@@ -1,11 +1,14 @@
 // Optional crew routes spend actual worker capacity, use the same individual
 // actions as a manual visit, and never infer mite burden from hidden values.
-import {SITES,OFFERS} from './data.js?v=1-2';
-import {check,choice,amount,sky,site,stamp,hive,log,roll,profile,dollars,cash,hours,sum,id,award} from './core.js?v=1-2';
-import {workers,colony,food,harvestable,recommended,observe,brood} from './colony.js?v=1-2';
-import {manage,addHive,available,attend} from './apiary.js?v=1-2';
-import {honey,extractCost} from './honey.js?v=1-2';
-import {capacity} from './business.js?v=1-2';
+import {reviewStops,recordRoute} from './crew-care.js?v=1-3';
+import {pitch} from './ground.js?v=1-3';
+import {drawCharge} from './extraction.js?v=1-3';
+import {SITES,OFFERS,TREATMENTS} from './data.js?v=1-3';
+import {check,choice,amount,sky,site,stamp,hive,log,roll,profile,dollars,cash,hours,sum,id,award} from './core.js?v=1-3';
+import {workers,colony,food,harvestable,recommended,observe,brood} from './colony.js?v=1-3';
+import {manage,addHive,available,attend} from './apiary.js?v=1-3';
+import {honey} from './honey.js?v=1-3';
+import {capacity} from './business.js?v=1-3';
 
 export const jobs={
   survey:'Careful frame checks',
@@ -19,53 +22,76 @@ export function travel(g,key){
   const p=SITES[key];
   return (!p.miles||g.routes[key]===g.day)?{hours:0,cost:0}:{hours:p.miles>20?2:1,cost:Math.round(p.miles*(g.gear.truck?39:85))};
 }
-function eligible(g,h,key){
-  const w=sky(g);
+export const routeNames={...jobs,review:'Review sampled hives'};
+function ready(g,h,key,w){
   if(h.dead||h.site!==g.location||h.quarantine)return false;
   if(key==='survey')return (!h.reading||g.day-h.reading.day>=14)&&!h.rob&&w.temp>53&&!w.snow&&!w.wet;
-  if(key==='sample')return workers(h)>=1800&&(!h.sample||g.day-h.sample.day>=17);
-  if(key==='level')return h.tilt>2;
+  if(key==='sample')return !h.course&&workers(h)>=1800&&(!h.sample||g.day-h.sample.day>=17||((h.sample.used||h.sample.inProgress)&&h.sample.day<g.day));
+  if(key==='level')return h.tilt>2||Math.abs(pitch(h))>2;
   if(key==='winter')return !h.insulated;
-  return !!(h.reading&&g.day-h.reading.day<=21&&recommended(h)>=16);
+  return !!(h.reading&&g.day-h.reading.day<=21&&!h.hold&&recommended(h)>=16);
 }
-export function plan(g,key,n){
-  choice(key,jobs);n=amount(n,1,500);
-  const trip=travel(g,g.location);
-  const roster=g.hives.filter(h=>eligible(g,h,key));
+export function plan(g,key,n,options={}){
+  choice(key,routeNames);n=amount(n,1,500);
+  const trip=travel(g,g.location),w=sky(g);
+  const review=key==='review'?reviewStops(g,options,w):null;
+  const roster=review?review.ready:g.hives.filter(h=>ready(g,h,key,w));
+  if(key==='survey')roster.sort((a,b)=>(a.reading?.day??-1)-(b.reading?.day??-1)||a.plot-b.plot);
+  if(key==='sample')roster.sort((a,b)=>(a.sample?.day??-1)-(b.sample?.day??-1)||a.plot-b.plot);
   const hrs=key==='winter'||key==='level'?2:1;
   const limit=Math.max(0,Math.min(n,Math.floor(routeCapacity(g)/hrs),roster.length));
-  const stops=roster.slice(0,limit).map(h=>{
+  let allowed=roster.slice(0,limit);
+  if(options.picks!==undefined){
+    check(review&&Array.isArray(options.picks)&&options.picks.length<=limit,'Review your selection of colonies.');
+    const ids=new Set(options.picks);
+    allowed=allowed.filter(h=>ids.has(h.id));
+    check(ids.size===options.picks.length&&allowed.length===ids.size,'The list of eligible hives changed. Review it again.');
+  }
+  const stops=allowed.map(h=>{
     const crop=key==='harvest'?Math.min(96,Math.floor(recommended(h)/16)):0;
-    const fee=({level:300,survey:0,sample:300,winter:1700,harvest:extractCost(g,crop*16)})[key];
+    const fee=review?TREATMENTS[options.method][1]:key==='harvest'?drawCharge('powered',crop*16):({level:300,survey:0,sample:300,winter:1700})[key];
     return {id:h.id,qty:crop,fee};
   });
-  return {stops,hrs:limit*hrs,total:roster.length,travel:trip.hours,fee:trip.cost+sum(stops.map(x=>x.fee)),crop:sum(stops.map(s=>s.qty))};
+  const nStops=stops.length;
+  const expense=(nStops?trip.cost:0)+sum(stops.map(x=>x.fee));
+  const issue=!g.staff.count||g.staff.arrears?'Hire a paid crew first.':
+    key==='harvest'&&!g.gear.extractor?'A powered extractor is required for a commercial run.':
+    !roster.length?'No eligible stops for this job today.':
+    !limit?'Not enough unused crew hours.':
+    !nStops?'Choose at least one hive for the route.':
+    expense>g.cash&&!g.infinite?'The route exceeds the available cash. Replan with fewer stops.':
+    trip.hours>g.hours?'Allow time for travel.':'';
+  return {stops,hrs:nStops*hrs,total:roster.length,travel:nStops?trip.hours:0,trip:nStops?trip.cost:0,fee:expense,
+    crop:sum(stops.map(s=>s.qty)),blocked:review?.blocked||new Map(),issue};
 }
 export function runRoute(g,a){
-  check(g.staff.count&&!g.staff.arrears,'Hire a paid crew first.');
-  check(a.key!=='harvest'||g.gear.extractor,'A powered extractor is required for a commercial run.');
-  const q=plan(g,a.key,a.qty);
-  check(q.stops.length,'No eligible visits or no remaining crew hours. Check the weather and records.');
-  check(q.fee<=g.cash||g.infinite,'The route exceeds the available cash.');
-  check(q.travel<=g.hours,'Allow time for travel.');
+  const q=plan(g,a.key,a.qty,a);
+  check(!q.issue,q.issue);
+  if(a.expected){
+    check(a.expected.serial===g.serial&&a.expected.day===g.day&&a.expected.site===g.location&&a.expected.fee===q.fee&&a.expected.stops.length===q.stops.length&&q.stops.every((v,i)=>v.id===a.expected.stops[i]),'The route changed. Review it again.');
+  }
   const remember=g.selected,before=g.cash,prior=g.hours;
   for(const stop of q.stops){
     g.selected=stop.id;
-    // Temporarily allocate only this stop’s labor. The keeper pays for one
-    // round trip while all remaining hours belong to the assigned crew.
-    const h=hive(g);attend(g,h);const left=g.hours;g.hours+=2;
+    // Only the trip uses keeper time. Each stop receives the labor
+    // in its quote, even if the keeper has no hours left that day.
+    const h=hive(g);attend(g,h);const left=g.hours;g.hours+=q.hrs/q.stops.length;
     if(a.key==='survey'){
-      h.inspections++;h.stress+=.24*profile(g).risk;h.reading=observe(g,h);
+      h.inspections++;h.stress=Math.min(7,h.stress+.24*profile(g).risk);h.reading=observe(g,h);h.reading.crew=true;
+      h.history??=[];h.history.unshift({...h.reading});h.history.length=Math.min(12,h.history.length);
       log(g,'Crew visit • '+h.reading.text,h,'inspection');
-    }else if(a.key==='harvest')honey(g,{type:'harvest',qty:stop.qty,accept:false});
-    else manage(g,{type:'care',key:a.key});
+    }else if(a.key==='harvest')honey(g,{type:'harvest',method:'powered',qty:stop.qty,accept:false});
+    else if(a.key==='review')manage(g,{type:'treat',key:a.method,crew:true});
+    else manage(g,{type:'care',key:a.key,crew:true});
+    if(a.key!=='survey')check(g.hours===left,'Crew time did not reconcile.');
     g.hours=left;
   }
-  g.staff.used=(g.staff.used||0)+q.hrs;
   g.selected=remember;
+  g.staff.used=(g.staff.used||0)+q.hrs;
   check(g.infinite||before-g.cash===q.fee,'Route quote changed. Replan the trip.');
   check(g.hours===prior-q.travel,'Travel hours did not reconcile.');
-  const note=jobs[a.key]+' • '+q.stops.length+' stops, '+q.hrs+' crew hours, '+dollars(q.fee)+(q.crop?', '+q.crop+' lb extracted.':'.');
+  recordRoute(g,a,q);
+  const note=routeNames[a.key]+' • '+q.stops.length+' stops, '+q.hrs+' crew hours, '+dollars(q.fee)+(q.crop?', '+q.crop+' lb extracted.':'.');
   log(g,note,null,'crew');return note;
 }
 export function installLot(g,a){

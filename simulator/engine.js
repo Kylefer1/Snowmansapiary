@@ -1,12 +1,14 @@
-import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-2';
-import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-2';
-import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-2';
-import {manage,receive,addHive} from './apiary.js?v=1-2';
-import {superRoom,delayed} from './woodware.js?v=1-2';
-import {visitingSwarm} from './recovery.js?v=1-2';
-import {honey,jarPrice,sellDay} from './honey.js?v=1-2';
-import {runRoute,installLot} from './operations.js?v=1-2';
-import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-2';
+import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-3';
+import {storeAction} from './lots.js?v=1-3';
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-3';
+import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-3';
+import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-3';
+import {manage,receive,addHive} from './apiary.js?v=1-3';
+import {superRoom,delayed} from './woodware.js?v=1-3';
+import {visitingSwarm} from './recovery.js?v=1-3';
+import {honey,jarPrice,sellDay} from './honey.js?v=1-3';
+import {runRoute,installLot} from './operations.js?v=1-3';
+import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-3';
 
 export function fresh(options={},now=Date.now()){
   const difficulty=choice(options.difficulty||'standard',PROFILES);
@@ -67,7 +69,7 @@ function step(g){
   if(g.swarmWatch)visitingSwarm(g);
   for(const o of g.orders.filter(o=>o.due===g.day))if(!delayed(g,o,w))receive(g,o);
   g.orders=g.orders.filter(o=>o.due>g.day);
-  tradeDay(g,w);sellDay(g,w);
+  collect(g);tradeDay(g,w);sellDay(g,w);
   if(prior.flow>=.55&&w.flow<.55&&w.temp>55)log(g,'Bloom has thinned. Check accessible food and watch for fighting at entrances.',null,'field');
 }
 export function advance(g,days,stop=true){
@@ -75,7 +77,7 @@ export function advance(g,days,stop=true){
   days=amount(days,1,366);
   for(let i=0;i<days;i++){
     const before=g.serial,losses=g.hives.filter(h=>h.dead).length;step(g);
-    if(stop&&(g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
+    if(stop&&(attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
   }
 }
 // Calendar catch-up never runs inside a render. Write the resulting state and
@@ -97,12 +99,13 @@ export function syncClock(g,now){
     g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
     g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
     updates.some(x=>x.kind==='loss')?'Open the journal to review what happened. A cleared stand can hold another colony.':
+    attention(g)?'A delivery deadline is close. Review the contract and open tank in Market.':
     g.webOrders.length?'There are orders waiting in Market. Check stock and shipping.':
     'Check entrance activity and the forecast before deciding whether to open a box.';
   g.returnNote={day:g.day,from:start,ref,summary,news:highlights,suggestion};
   log(g,summary,null,'return');return summary;
 }
-const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','wholesale','fulfill']);
+const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','fulfill']);
 const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
 const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate']);
 export function apply(g,a,now=Date.now()){
@@ -156,6 +159,8 @@ function execute(g,a,now){
   }
   if(a.type==='start'||a.type==='bargain')return manage(g,a);
   check(g.started,'Choose your first hive.');
+  if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
+  if(a.type==='storage')return storeAction(g,a);
   if(a.type==='route')return runRoute(g,a);
   if(a.type==='installLot')return installLot(g,a);
   if(honeyActions.has(a.type))return honey(g,a);
@@ -212,9 +217,17 @@ export function scenario(key,now=Date.now()){
     log(g,'The worn drain unit may leak. Review the yield before choosing a method, or service it first.',h,'harvest');
   }
   if(key==='pests'){h.mites=6.5;h.beetles=6;h.moth=4;h.ants=3;h.spider=true}
-  if(['shop','office','commercial'].includes(key)){
+  if(['shop','office','commercial','delivery'].includes(key)){
     cash(g,1600000,'Developer scenario funds','developer');g.reputation=37;
     g.proof=true;g.marketSales=22;g.income=0;g.skill=8;
+  }
+  if(key==='delivery'){
+    g.day=90;g.hours=10;g.gear.truck=g.gear.warehouse=1;g.registered=g.name;
+    g.staff.count=2;g.staff.level=1;g.staff.task='none';
+    g.harvested=g.bulk=160*16;g.quality=72;g.bulkCost=6700;
+    storeAction(g,{type:'storage',key:'seal'});
+    g.bulk=420*16;g.harvested+=g.bulk;g.quality=92;g.bulkCost=22600;
+    log(g,'Two buyer scores, two lots. Check the open tank in Honey house and visit Market to compare delivery terms.',null,'market');
   }
   if(key==='office'){g.search=g.name;business(g,{type:'registry',key:'file',basis:'use',goods:'honey'});g.mark.stage='action';g.mark.due=g.day+90;notice(g,'Clarification requested','Resolve the description in the registry.')}
   if(key==='shop'){business(g,{type:'openShop'});business(g,{type:'craft'});business(g,{type:'hire'});g.staff.task='shop'}
@@ -259,17 +272,17 @@ function labAction(g,a){
           else h.monitor.readout=null;
         }
         if(diff<0){
-          h.reading=null;h.sample=null;h.prey=[];h.lastHunt=null;h.visit=0;
+          h.reading=null;h.sample=null;delete h.previousSamples;h.prey=[];h.lastHunt=null;h.visit=0;
         }
       }
       for(const part of g.spares)shift(part,'returnBy');
-      if(diff<0){g.directDay=g.shop.last=-1;g.routes={};delete g.returnNote}
+      if(diff<0){g.directDay=g.shop.last=-1;g.routes={};delete g.routeHistory;delete g.returnNote}
       for(const x of [...g.orders,...g.shop.stock,g.mark,g.side])shift(x,'due');
       for(const x of [...g.swarms,...g.webOrders,g.web])shift(x,'until');
       for(const x of g.swarms)x.day=clamp(x.day+diff,0,day);
       // A jump must not qualify a young firm for credit or reset the 30-day payroll cycle.
       g.founded=clamp((g.founded??0)+diff,-36524,day);
-      shift(g.loan,'next');g.day=day;g.lastMarket=-1;g.weather='natural';g.weatherUntil=-1;
+      shiftDates(g,diff);shift(g.loan,'next');g.day=day;g.lastMarket=-1;g.weather='natural';g.weatherUntil=-1;
       const weather=sky(g);
       for(const h of g.hives)if(h.monitor)telemetry(g,h,weather);
       break;
@@ -284,7 +297,7 @@ function labAction(g,a){
       h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(superRoom(h),h.honey):0;h.feed=amount(a.feed,0,100)*16;
       h.mites=amount(a.mites,0,450)/10;h.viral=amount(a.viral,0,60)/10;
       h.beetles=amount(a.beetles,0,12);h.moth=amount(a.moth,0,12);
-      h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;
+      h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;delete h.previousSamples;
       if(h.monitor&&!h.monitor.broken&&h.monitor.battery)telemetry(g,h);
       break;
     }
@@ -320,7 +333,7 @@ function labAction(g,a){
       break;
     case 'inventory':{
       const oz=amount(n,0,100000)*16;
-      delete g.lastExtraction;g.harvested+=oz-g.bulk;g.bulk=oz;g.bulkCost=0;g.quality=98;g.wax=amount(a.wax,0,100000);g.gear.spare=amount(a.spares,0,1000);break;
+      delete g.lastExtraction;delete g.tank;g.harvested+=oz-g.bulk;g.bulk=oz;g.bulkCost=0;g.quality=98;g.wax=amount(a.wax,0,100000);g.gear.spare=amount(a.spares,0,1000);break;
     }
     case 'property':choice(n,SITES);if(!g.sites.some(l=>l.key===n))g.sites.push(land(n));if(n==='range')g.gear.truck=1;break;
     case 'scale':commercial(g,amount(n,1,1000));break;

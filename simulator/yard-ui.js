@@ -1,14 +1,14 @@
-import {PREP} from './ground.js?v=1-2';
-import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-2';
-import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-2';
-import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-2';
-import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-2';
-import {planner,recentReport} from './calendar.js?v=1-2';
-import {offerPrice} from './apiary.js?v=1-2';
-import {trendView} from './trends.js?v=1-2';
-import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-2';
-import {allJars} from './honey.js?v=1-2';
-import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-2';
+import {PREP} from './ground.js?v=1-3';
+import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-3';
+import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-3';
+import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-3';
+import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-3';
+import {planner,recentReport} from './calendar.js?v=1-3';
+import {offerPrice} from './apiary.js?v=1-3';
+import {trendView} from './trends.js?v=1-3';
+import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-3';
+import {allJars} from './honey.js?v=1-3';
+import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-3';
 
 export const siteTitles=g=>Object.fromEntries(g.sites.map(l=>[l.key,SITES[l.key].name]));
 export const hiveTitles=g=>Object.fromEntries(g.hives.filter(h=>h.site===g.location).map(h=>[h.id,h.name+(h.dead?' • lost':'')]));

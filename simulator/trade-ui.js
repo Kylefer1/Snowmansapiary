@@ -1,14 +1,18 @@
-import {harvestForm,harvestOptions} from './harvest-ui.js?v=1-2';
-import {workshopParts,onStand} from './craft-ui.js?v=1-2';
-import {GEAR,VENDORS,STOCK,SITES,EVENTS,PROFILES} from './data.js?v=1-2';
-import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt,sum,countLabel} from './core.js?v=1-2';
-import {jobs,routeCapacity,travel,plan} from './operations.js?v=1-2';
-import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js?v=1-2';
-import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,inventoryValue,shopQuote} from './business.js?v=1-2';
-import {sizes,jarCount,jarOz,allJars,packCost,marketCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js?v=1-2';
-import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=1-2';
-import {studio,compareLabels} from './labels.js?v=1-2';
-import {siteTitles,hiveTitles} from './yard-ui.js?v=1-2';
+import {buyerBoard,buyerIntro} from './buyers-ui.js?v=1-3';
+import {receivable} from './buyers.js?v=1-3';
+import {lotTools} from './lots-ui.js?v=1-3';
+import {harvestForm,harvestOptions} from './harvest-ui.js?v=1-3';
+import {workshopParts,onStand} from './craft-ui.js?v=1-3';
+import {GEAR,VENDORS,STOCK,SITES,EVENTS,PROFILES} from './data.js?v=1-3';
+import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt,sum,countLabel} from './core.js?v=1-3';
+import {crewDesk,sampleBook} from './crew-ui.js?v=1-3';
+import {jobs,routeCapacity,travel,plan} from './operations.js?v=1-3';
+import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js?v=1-3';
+import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,inventoryValue,shopQuote} from './business.js?v=1-3';
+import {sizes,jarCount,jarOz,allJars,packCost,marketCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js?v=1-3';
+import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=1-3';
+import {studio,compareLabels} from './labels.js?v=1-3';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=1-3';
 
 const cols=(...items)=>`<div class="columns">${items.join('')}</div>`;
 const split=(left,right)=>`<div class="split">${left}${right}</div>`;
@@ -82,14 +86,16 @@ function packaging(g,u){
 }
 export function honeyHouse(g,u){
   const h=hive(g);
-  const lots=box('Bottling bench',list([['Bulk honey',weight(g.bulk)],['Lot quality',g.bulk?g.quality+' / 100':'—'],['Wax',g.wax+' oz'],['Sealed stock',countLabel(allJars(g),'jar')]])+
+  const lots=box('Bottling bench',list([['Open tank',weight(g.bulk)],['Buyer score',g.bulk?g.quality+' / 100':'—'],['Wax',g.wax+' oz'],['Sealed stock',countLabel(allJars(g),'jar')]])+
+    lotTools(g)+
     (g.packs.length?g.packs.map(p=>form('bottle',hidden('id',p.id)+qty(Math.min(p.qty,Math.max(1,Math.floor(g.bulk/p.size))),p.qty,playerCopy(p.name)+' • '+p.qty+' × '+p.size+' oz available'),'Bottle lot '+p.id)).join(''):hint('Buy a complete packaging set for every jar you want to fill.'))+
     (g.quality<53?b('discard','Discard failed bulk lot','','danger'):'')+
-    (g.batches.length?fold('Sealed lots',g.batches.map(o=>line('Lot '+o.id+' • '+playerCopy(o.name),o.qty+' × '+o.size+' oz • '+esc(o.art)+' • '+dollars(o.unit)+' each',fold('View label',jar(o.name,o.art,o.ink,o.size,o.motif)))).join(''),true)+nav('market','Go to market '+icon('arrow'),'primary'):''));
+    (g.batches.length?fold('Sealed lots',g.batches.map(o=>line('Lot '+o.id+' • '+playerCopy(o.name),o.qty+' × '+o.size+' oz • '+esc(o.art)+' • '+dollars(o.unit)+' each'+(o.source?' • '+o.quality+' / 100 · #'+o.source:''),fold('View label',jar(o.name,o.art,o.ink,o.size,o.motif)))).join(''),true)+nav('market','Go to market '+icon('arrow'),'primary'):''));
   return page('From comb to jar','Honey house','Check the frames, harvest a surplus, proof the label, then buy packaging and fill your jars.',
     cols(`<div>${crop(g,h)}${lots}</div>`,proof(g,u),packaging(g,u)));
 }
 export function marketView(g,u){
+  if(u.section==='buyers')return buyerBoard(g);
   const next=marketIn(g.day),when=next||g.lastMarket===g.day?(next||7):0;
   const detail=`<div class="marketBanner">${icon('market',38)}<div><strong>Prairie County farmers market</strong><small>Every simulated Saturday • 9 am to 1 pm • 4 work hours</small></div>${tag(when?'Next in '+when+'d':'Open now','gold')}</div>`;
   const stall=box('Plan your stall',list(sizes.map(s=>[s+' oz jars',jarCount(g,s)]).concat([['Table & canopy',g.gear.canopy?'Owned':'$5 rental'],['Stall fee','$7'],['Trip',g.gear.truck?'$2':'$3']]))+
@@ -108,7 +114,7 @@ export function marketView(g,u){
       row(b('wax','Sell wax • $15 / lb'),b('pollinate','Grower route • $22'),b('bees','Sell queenless starter'),b('sellQueen','Sell laying queen'))+
       hint('The first market sale opens these channels. A pollination trip diverts a strong colony for 14 days and can earn $118. A queenless starter moves real workers, brood and stores for $118 less $19 delivery.')+
       fold('Breeder agreement',jump(g)+hint('The buyer pays $44 for a mated queen. A $6 carrier and six attendants leave with her. This opens after a market sale and three careful visits. The donor needs an established queen, young brood and food, a strong workforce, a recent low mite sample, a flight window and no holds. A failed succession can leave it queenless.')));
-  const contracts=box('Bulk contracts',hint('A retailer wants at least 10 lb of grade 75 or better at $7.05 per pound. Requires 12 jars sold at market and 10 reputation. Delivery costs '+(g.gear.truck?'$5.':'$12.'))+form('wholesale',qty(10,200,'Pounds to deliver'),'Deliver bulk contract'))+
+  const contracts=buyerIntro(g)+
     box('Web orders',g.webOrders.length?g.webOrders.map(o=>line('Order '+o.id+' • '+o.qty+' × 16 oz',dollars(o.price)+' each, '+dollars(o.shipping)+' postage. Due '+stamp(o.until),b('fulfill','Ship',o.id))).join(''):hint('No outstanding parcels. Open a fictional storefront from your business desk.')+nav('office','Business desk'));
   return page('Sales & contracts','Market','Your first honey customer comes from a local Saturday stall. The market runs on your game clock.',detail+cols(stall,`<div>${receipts}</div>`,`<div>${contracts}</div>`));
 }
@@ -118,7 +124,7 @@ function accounts(g){
   const schedule=payments.length?fold('Projected payments • '+payments.length,
     hint('On-time payments. Total interest '+dollars(sum(payments.map(r=>r.interest)))+'. Missed payments can increase the amount due.')+
     payments.map(r=>line(stamp(r.due,true)+' • '+dollars(r.interest+r.principal),dollars(r.principal)+' principal • '+dollars(r.interest)+' interest • '+dollars(r.balance)+' remaining')).join('')):'';
-  const statement=box('Balance sheet',list([['Cash',dollars(g.cash)],['Estimated assets',dollars(assets(g))],['Liabilities',dollars(liabilities(g))],['Equity',dollars(g.cash+assets(g)-liabilities(g))],['Sales to date',dollars(g.income)],['Operating costs',dollars(g.expenses)],['Operating surplus',dollars(net)],['Net cash movement',dollars(g.cash-(g.endowment||40000))]])+
+  const statement=box('Balance sheet',list([['Cash',dollars(g.cash)],['Estimated assets',dollars(assets(g))],['Unpaid invoices',dollars(receivable(g))],['Liabilities',dollars(liabilities(g))],['Equity',dollars(g.cash+assets(g)-liabilities(g))],['Sales to date',dollars(g.income)],['Operating costs',dollars(g.expenses)],['Operating surplus',dollars(net)],['Net cash movement',dollars(g.cash-(g.endowment||40000))]])+
     hint('Owner time is tracked in hours. Assets are estimated at game resale values. Operating surplus excludes capital purchases, principal and owner time. It is not a tax return.')+
     fold('Annual results',g.annual.map(y=>line(y.year,dollars(y.operating)+' operating result • '+dollars(y.cash)+' closing cash')).join('')||hint('The books close on December 31.')));
   const credit=box('Community lender',g.strict?hint('Self-funded pledge active. No borrowing.'):loan?list([['Outstanding',dollars(loan.balance)],['Payment',dollars(loan.payment)],['APR',Number((loan.rate*100).toFixed(2))+'%'],['Due',stamp(loan.next)],['Missed',loan.missed],['Months left',loan.months]])+
@@ -145,6 +151,7 @@ function properties(g){
   const crew=box('Crew routes',jump(g)+list([['Free crew hours',routeCapacity(g)],['Assigned today',st.used||0],['Trip charge',dollars(travel(g,g.location).cost)],['Home travel hours',travel(g,g.location).hours]])+
     hint('Set the crew to Unassigned before advancing to reserve their time. Each route charges one round trip and uses the same supplies as individual visits. Inspect in fair weather. Harvest requires the powered extractor and leaves 60 lb per colony.')+
     form('route',select('key','Task',jobs,'survey')+number('qty','Maximum stops',Math.min(20,Math.max(1,routeCapacity(g))),1,500),'Review route')+
+    sub('crew','Sample follow-up & route receipts')+
     fold('Eligible stands today',Object.entries(jobs).map(([k,t])=>line(t,plan(g,k,1).total+' eligible colonies')).join('')));
   const install=box('Expand in groups',hint('A paid crew and a truck can install local nucs and equipment on free stands. Each $247 set includes a queen, workers, brood, food, a pine deep, a drawn super and a timber stand.')+
     form('installLot',qty(1,100,'New colonies • 1 crew hour each'),'Review installation'));
@@ -181,8 +188,8 @@ function web(g){
 export function office(g,u){
   const k=u.section;
   return page('Accounts & operations','Business desk','All businesses, properties, documents, customers and payments are fictional.',
-    tabs({home:'Ledger',sites:'Land & team',register:'Registry',mail:'Inbox ('+g.mail.filter(m=>!m.result).length+')',web:'Website'},k)+
-    (k==='sites'?properties(g):k==='register'?register(g):k==='mail'?inbox(g):k==='web'?web(g):accounts(g)));
+    tabs({home:'Ledger',sites:'Land & team',crew:'Crew desk',register:'Registry',mail:'Inbox ('+g.mail.filter(m=>!m.result).length+')',web:'Website'},k)+
+    (k==='sites'?properties(g):k==='crew'?crewDesk(g,jump(g)):k==='register'?register(g):k==='mail'?inbox(g):k==='web'?web(g):accounts(g)));
 }
 function notebook(h){
   const history=h.history?.length?h.history:h.reading?[h.reading]:[];
@@ -202,7 +209,7 @@ function notebook(h){
   const diff=(a,b)=>a===b?'even':(a>b?'+':'')+(a-b);
   const trends=prior?list([['Frame sides',diff(current.adult,prior.adult)],['Food, lb',diff(current.food,prior.food)]])+hint('Estimated change since '+stamp(prior.day,true)+'.'):'';
   const visitSummary=v=>v?`<br>${v.minutes} min • ${v.frames} lifts • ${v.rough?'rough':'careful'} • ${v.smoke===3?'excess smoke':v.smoke?'smoke × '+v.smoke:'no smoke'}${v.losses?' • '+v.losses+' handling losses':''}${v.stung?' • sting':''}`:'';
-  const entries=history.map(r=>line(stamp(r.day,true)+(r.faces?.length?' • '+r.faces.map(side).join(', '):''),esc(r.text)+`<br>About ${r.adult} frame sides of bees • ${r.central===false?'brood unobserved':r.brood+' brood equivalents'} • ${r.food} lb stores`+visitSummary(r.handling))).join('');
+  const entries=history.map(r=>line(stamp(r.day,true)+(r.crew?' • Crew':'')+(r.faces?.length?' • '+r.faces.map(side).join(', '):''),esc(r.text)+`<br>About ${r.adult} frame sides of bees • ${r.central===false?'brood unobserved':r.brood+' brood equivalents'} • ${r.food} lb stores`+visitSummary(r.handling))).join('');
   const pictures=history.slice(0,2).map(sketch).join('');
   return fold('Compare visits • '+history.length, (pictures?`<div class="sketches">${pictures}</div><small>Comb sketch • cream honey, amber brood, gold pollen and dark empty cells. A sample of the last central face viewed, or the outer comb if that was all you saw.</small>`:'')+trends+entries,true);
 }
@@ -210,7 +217,7 @@ export function journal(g,u){
   const h=hive(g);
   const achievements=Object.entries(EVENTS).filter(([k])=>Object.hasOwn(g.milestones,k));
   const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
-    hint(sampleText(h))+notebook(h)+entries(h.notes):hint('No selected hive.'))+
+    hint(sampleText(h))+sampleBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
     (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
   const timeline=box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))));
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));

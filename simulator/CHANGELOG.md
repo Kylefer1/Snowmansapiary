@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.3
+
+- Review mite samples across a property, select individual colonies for crew follow-up, and compare the costs, dates and hours in the journal and route receipts.
+- Seal, exchange and track lots in Honey house. Enable optional sorting at a packing house. Verify the source, cost and score of a packed lot. Failed stock stays out of sales.
+- Compare limited local purchases, weekly co-op quotes and scheduled deliveries. Track freight, delayed payments, extensions, missed loads and employee cover. Try **Two lots & delivery terms** in Developer Options.
+- Keep earlier save formats downloadable across consecutive upgrades. A previous sample taken during an active management window does not substitute for a follow-up check.
+- Add English and Spanish controls and exercise the new decisions in dark touch and light desktop layouts.
+
 ## December 30, 2026 • Beta 1.2
 
 - If the 3D download takes time, open the illustrated hive immediately or wait for automatic fallback. The lid controls appear as soon as the scene is ready.

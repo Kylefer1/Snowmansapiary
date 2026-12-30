@@ -30,12 +30,20 @@ In **Workshop → Parts & orders**, compare width, depth, wood, starter and fini
 
 Use **Honey house → Compare extraction costs** for an eight-pound comparison. Choose a method and amount to see net yield, time, cost, remaining floral food and possible losses. The in-hive collector is an optional fictional device with no real mechanism. Try its worn-seal scenario on a test save.
 
+## Crew visits, storage and wholesale
+
+- **Business desk → Land & team** hires or trains staff and quotes route costs. An unassigned crew holds its time for your orders. Reserve four hours for a delegated market. Automatic deliveries then take their shifts before regular counter and yard duties.
+- Select **Mite monitoring**, then open **Crew desk**. Review dated counts and availability, choose a simulated method, set your own count filter and uncheck individual hives. Changing a filter resets the selection. A quote covers supply costs and at most one trip that day. Every dispatch takes a recovery copy. No mite management starts automatically. The game filter has no real treatment meaning.
+- **Honey house → Separate lots** stores honey away from the open tank. Seal a good run before extracting a different crop. A packing house sorts future runs when you enable the option. A failed game check withholds a lot. Reopening a batch may require paying to seal the current one first.
+- **Market → Compare buyers & deliveries** opens after the regular market view. Sell 12 jars through Saturday stalls and build 10 reputation to trade. Compare a smaller grocer order with the co-op rate. Review a bakery or store agreement, delivery dates, required crew time and delayed income. Only the open tank supplies these buyers. Committing to more than you can supply can cost reputation.
+- In **Developer Options**, try **Two lots & delivery terms**. Sign for three bakery deliveries of 40 lb. With cover on, step seven days and review the unpaid invoice. Step seven more days and compare the receipt with the cash ledger. The sealed lot should still be there.
+
 ## Save safety
 
 - Three campaigns and one developer save live in IndexedDB on the current browser origin. Old Snowman's games have their own state. The simulator never enumerates, clears or imports their slots.
 - Export before moving between the local preview, production, another device, browser or private window. Open an empty campaign at the destination before importing a campaign file. A developer file always targets the developer slot. Replacements require confirmation. Use fictional names and notes, since an export includes them.
 - The previous action, a manual backup and a pre-change copy are separate. A damaged primary remains available for download. Recover through **Saves & settings → Restore a local snapshot**. If another tab saved first, load its revision before making changes. With blocked browser storage, play in memory and export before leaving.
-- The first write over an earlier public save keeps the original separately. Download it through **Restore a local snapshot → Export pre-update save** for the earlier release. A new save file needs the newer game. Keep both exports before rolling back.
+- The first write over an earlier public save keeps the original separately. Subsequent schema upgrades keep another versioned download. Download it through **Restore a local snapshot → Export pre-update save** for the earlier release. A new save file needs the newer game. Keep both exports before rolling back.
 - No account or cloud recovery exists. Clearing site data removes the local slots. A local JSON file is editable by its owner. The separation between play and testing is for avoiding accidents, with no claim of tamper resistance or competitive scores.
 
 ## Developer Options • beta testing controls
@@ -74,12 +82,14 @@ node simulator/tests/workshop.cjs
 node simulator/tests/harvest.cjs
 node simulator/tests/terrain.cjs
 node simulator/tests/language.cjs
+node simulator/tests/crew.cjs
+node simulator/tests/buyers.cjs
 node simulator/tests/upgrades.cjs
 ```
 
 Before a release, set the version in `tests/release-assets.mjs` and run `node simulator/tests/release-assets.mjs --write` once. The script pins the local module graph, worker, styles and entry scripts to one cache key. It leaves shared site files and URLs untouched. The usual check above is read-only.
 
-The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export.
+The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export. Set `SIM_EARLIER=1.2` to replay `c8cc464c983ab636e625e7a6cbd5bb2e74655c74` or `SIM_EARLIER=chain` to step from 1.1 through 1.2 and verify both earlier downloads.
 
 Each browser script starts a loopback server by default, uses fresh headless contexts, and writes visual evidence in a sibling `simulator-evidence` directory outside the site. `SIM_BROWSER` chooses a Chromium channel. `SIM_CASE` selects one named case in the play, enterprise, handling or regression suite. `SIM_PUBLIC=1` exercises the deployed site. `SIM_PREVIEW=1` targets the author's loopback preview on port 48473. Never set both. The public checks use local browser state and read-only site requests. They perform no external transactions.
 
@@ -90,8 +100,9 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
-| `es-workshop.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
-| `honey.js`, `business.js`, `operations.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
+| `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
+| `es-workshop.js`, `es-care.js`, `es-orders.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |
 | `app.js`, `ui.js`, `*-ui.js`, `labels.js`, `calendar.js`, `trends.js` | Input, accessible controls, calendar projections, pricing and label artwork |
 | `yard.js`, `inspect.js`, `observations.js`, `view3d.js`, `lift-control.js` | Original landscape, visit state machine, representative comb and specimen views |
@@ -105,4 +116,4 @@ See [data dictionary](DATA.md), [evidence and tuning](SOURCES.md), [verification
 
 ## Release and rollback
 
-Release updates under `simulator/` only. The first release added the Games card. Preserve the existing Games page, its shared language files and concurrent site work. Compare the release tree with current main before publishing. Recheck the shared viewer imports and old Games routes. Revert the latest simulator update to return to its predecessor. For complete removal, revert simulator-only updates newest first, then revert [the original entry and files](https://github.com/Kylefer1/Snowmansapiary/commit/0ffb24964f637221b033abf11beb8943f4b49c9a). If another site change has touched the same page, keep its edits and remove only the simulator card. Do not delete browser storage or reset branch history. Recheck Games and prior game links after a rollback.
+Release updates under `simulator/` only. The first release added the Games card. Preserve the existing Games page, its shared language files and concurrent site work. Compare the release tree with current main before publishing. Recheck the shared viewer imports and old Games routes. Revert each commit in the deployed simulator release, newest first, to return to its predecessor. Beta 1.2 contains two commits. For complete removal, revert simulator-only updates newest first, then revert [the original entry and files](https://github.com/Kylefer1/Snowmansapiary/commit/0ffb24964f637221b033abf11beb8943f4b49c9a). If another site change has touched the same page, keep its edits and remove only the simulator card. Do not delete browser storage or reset branch history. Recheck Games and prior game links after a rollback.

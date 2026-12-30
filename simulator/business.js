@@ -1,10 +1,12 @@
-import {resetGround,setLevel} from './ground.js?v=1-2';
-import {drainResale} from './extraction.js?v=1-2';
-import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-2';
-import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-2';
-import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-2';
-import {attend} from './apiary.js?v=1-2';
-import {jarOz,jarCount} from './honey.js?v=1-2';
+import {receivable,runDeliveries} from './buyers.js?v=1-3';
+import {resetGround,setLevel} from './ground.js?v=1-3';
+import {drainResale} from './extraction.js?v=1-3';
+import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-3';
+import {acceptedOz} from './lots.js?v=1-3';
+import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-3';
+import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-3';
+import {attend} from './apiary.js?v=1-3';
+import {jarOz,jarCount} from './honey.js?v=1-3';
 
 export const conflict=name=>/clover bend|prairie sun|blue creek/i.test(name);
 export const slug=g=>g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'my-yard';
@@ -19,7 +21,7 @@ export function assets(g){
   const spares=sum(g.spares.map(p=>Math.floor(Math.min(PARTS[p.key][1],p.paid)*p.condition/205)));
   const landValue=sum(g.sites.filter(l=>l.key!=='orchard').map(l=>l.value));
   const packages=sum(g.packs.map(p=>p.unit*p.qty));
-  return Math.floor(gear*.55+bees+spares+landValue*.85+inventoryValue(g)+packages+(g.bulk+jarOz(g))*38);
+  return Math.floor(gear*.55+bees+spares+landValue*.85+inventoryValue(g)+packages+(acceptedOz(g)+jarOz(g))*38+receivable(g));
 }
 export const liabilities=g=>(g.loan?.balance||0)+g.staff.arrears+sum(g.sites.map(s=>s.arrears))+g.shop.arrears;
 export function buyout(g){
@@ -318,8 +320,9 @@ export function business(g,a){
       cash(g,4400,'Local queen delivery');award(g,'queenSale');
       return 'Queen delivered. Expect a brood gap and a risk of failed succession.';
     }
-    case 'retire':check(!liabilities(g),'Settle debt before retiring.');g.retired=true;g.paused=true;return 'Career closed. Your journal and balance sheet remain.';
+    case 'retire':check(!g.agreements?.length&&!receivable(g),'Finish agreements and collect outstanding invoices before retiring.');check(!liabilities(g),'Settle debt before retiring.');g.retired=true;g.paused=true;return 'Career closed. Your journal and balance sheet remain.';
     case 'sellBusiness':{
+      check(!g.agreements?.length,'Complete or cancel active supply agreements before selling.');
       const value=buyout(g);check(g.income>g.expenses&&g.reputation>=20&&value>0,'A buyer needs earnings, reputation and a positive valuation.');
       award(g,'sale');g.exitValue=g.cash+value;g.retired=true;g.paused=true;
       return 'Sale agreed. Net proceeds including cash '+dollars(g.exitValue)+'. The closed books remain available.';
@@ -376,7 +379,7 @@ function repay(g){
       if(lot)closeLand(g,lot.key,true);
       else{
         const gear=Object.keys(g.gear).find(k=>g.gear[k]&&k!=='truck');
-        if(gear){g.gear[gear]--;cash(g,Math.floor(GEAR[gear][1]*.38),'Forced sale • '+GEAR[gear][0],'asset')}
+        if(gear){g.gear[gear]--;if(gear==='warehouse')delete g.sortFloor;cash(g,Math.floor(GEAR[gear][1]*.38),'Forced sale • '+GEAR[gear][0],'asset')}
       }
       const payment=Math.min(g.cash,l.balance);
       if(payment){cash(g,-payment,'Collateral proceeds applied','loan');l.balance-=payment}
@@ -394,9 +397,11 @@ export function tradeDay(g,w){
   paperDay(g);
   // Set aside a four-hour shift for the seller before assigning yard work.
   const atMarket=g.autoMarket&&!marketIn(g.day)&&jarCount(g,g.autoMarket.size)&&capacity(g)>=4;
-  const work=capacity(g)-(atMarket?4:0);
+  const reserved=atMarket?4:0;
+  runDeliveries(g,reserved);
+  const work=Math.max(0,capacity(g)-(g.staff.used||0)-reserved);
   if(work>=3&&g.staff.task==='shop'&&g.shop.open&&!g.shop.arrears&&g.shop.stock.some(x=>x.due<=g.day&&x.qty)&&g.shop.last!==g.day){
-    counter(g,true);g.staff.used=3;
+    counter(g,true);g.staff.used=(g.staff.used||0)+3;
   }
   if(work&&g.staff.task==='yard'){
     const living=active(g),n=Math.min(work,living.length);
@@ -405,7 +410,7 @@ export function tradeDay(g,w){
       h.snow=h.spill=0;h.weeds=Math.min(h.weeds,24);if(h.rob)h.reduced=true;
       if(h.tilt>2.6)setLevel(h,1);
     }
-    g.staff.last=n;g.staff.used=n;
+    g.staff.last=n;g.staff.used=(g.staff.used||0)+n;
   }else g.staff.last=0;
   replenish(g);
   for(const h of g.hives)if(h.trip>0&&h.trip===g.day){

@@ -1,8 +1,8 @@
 import {cases,flatPest,mm} from '../hive-pests.js?v=health1';
 import {combArt,beesOnFrame,beePose,flatBee,cellAt} from '../hive-art.js';
-import {clamp,noise,sum} from './core.js?v=1-2';
-import {superRoom,built} from './woodware.js?v=1-2';
-import {workers,brood} from './colony.js?v=1-2';
+import {clamp,noise,sum} from './core.js?v=1-3';
+import {superRoom,built} from './woodware.js?v=1-3';
+import {workers,brood} from './colony.js?v=1-3';
 
 export const species=[
   ...cases.slice(0,3).map(x=>({name:x.title,size:x.size,body:x.lesson+' '+x.limits,features:x.parts.map(p=>p[0]).join(' · '),scale:x.scale,span:x.span})),

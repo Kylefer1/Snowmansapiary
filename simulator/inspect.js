@@ -1,8 +1,8 @@
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-2';
-import {clamp,hive,sky} from './core.js?v=1-2';
-import {entrance,smokeState} from './colony.js?v=1-2';
-import {frameGrip} from './lift-control.js?v=1-2';
-import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js?v=1-2';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-3';
+import {clamp,hive,sky} from './core.js?v=1-3';
+import {entrance,smokeState} from './colony.js?v=1-3';
+import {frameGrip} from './lift-control.js?v=1-3';
+import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js?v=1-3';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
@@ -265,7 +265,7 @@ export async function inspect(g,commit,buzz){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-2'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-3'),skip]);
       if(closing)return;
       scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&innerWidth>720&&navigator.hardwareConcurrency>=4)):illustrated(canvas);
     }

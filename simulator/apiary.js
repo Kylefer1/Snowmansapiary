@@ -1,10 +1,11 @@
-import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-2';
-import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-2';
-import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-2';
+import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-3';
+import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-3';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-3';
 
-import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-2';
-import {adjust,prepare,setLevel,shift} from './ground.js?v=1-2';
-import {combine} from './recovery.js?v=1-2';
+import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-3';
+import {adjust,prepare,setLevel,shift} from './ground.js?v=1-3';
+import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-3';
+import {combine} from './recovery.js?v=1-3';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
 export const available=(g,k)=>Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!g.hives.some(h=>h.site===k&&h.plot===i));
@@ -189,6 +190,7 @@ export function manage(g,a){
       const [name,price]=GEAR[choice(key,GEAR)];check(g.gear[key]>0,'That item is unavailable.');
       check(!(key==='truck'&&g.sites.some(s=>s.key==='range')),'The ranch needs a truck.');
       g.gear[key]--;cash(g,Math.floor(price*.46),'Resale • '+name,'asset');
+      if(key==='warehouse')delete g.sortFloor;
       if(key==='printer')g.roll=g.prints=0;
       if(key==='inkjet')g.sheetStock=g.inkPrints=0;
       return name+' sold at used value.';
@@ -317,14 +319,9 @@ export function manage(g,a){
     return 'Feeder filled. Check for spills and unusual traffic.';
   }
   if(a.type==='treat'){
-    const [name,price,length]=TREATMENTS[choice(key,TREATMENTS)],w=sky(g);
-    check(h.sample&&g.day-h.sample.day<=16&&!h.sample.used,'Take a new mite sample before choosing management.');
-    check(h.sample.count>0,'No mites counted. Monitor and resample instead.');
-    check(!h.course,'A management window is already in progress.');
-    if(key==='break')check(queenReady(h),'A brood break requires a laying queen.');
-    if(key==='oxalic')check(g.gear.vaporizer&&sum(h.eggs.slice(9))<1250,'This scenario requires equipment and little capped brood.');
-    if(key==='rotation')check(w.temp>=52&&w.temp<=84&&!w.snow,'Outside this fictional management window.');
-    cash(g,-price,name);hours(g,1);h.sample.used=true;
+    const reason=managementGate(g,h,key);check(!reason,reason);
+    const [name,price,length]=TREATMENTS[key];
+    cash(g,-price,name);hours(g,1);recordCare(g,h,key,a.crew);
     h.repeats=h.lastMethod===key?h.repeats+1:0;h.lastMethod=key;h.course={key,days:length};
     if(key==='break')h.breakDays=length;else{h.hold=length+5;h.stress+=.35}
     log(g,name+' started. Follow up with a new sample after the window.',h,'care');return 'Management recorded. Results vary.';
@@ -358,7 +355,7 @@ export function manage(g,a){
       check(!h.sample||h.sample.day<g.day,'You already sampled today.');
       check(workers(h)>=1800,'Too few workers to sample.');
       const count=Math.max(0,Math.round(3*h.mites+(roll(g,h,24)-.5)*Math.sqrt(12*h.mites)));
-      h.sample={day:g.day,count,used:false};h.stress+=.19;
+      noteSample(g,h,count,a.crew);h.stress+=.19;
     }],
     monitor:['Install monitor',10900,1,()=>{
       check(!h.monitor,'Monitor already fitted.');check(g.skill>=3||g.milestones.market!==undefined,'Complete three gentle inspection days or your first market sale.');

@@ -1,9 +1,9 @@
-import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-2';
-import {hive,stamp,date,dollars} from './core.js?v=1-2';
-import {brood,workers} from './colony.js?v=1-2';
-import {SLOTS} from './vault.js?v=1-2';
-import {siteTitles,hiveTitles} from './yard-ui.js?v=1-2';
-import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-2';
+import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-3';
+import {hive,stamp,date,dollars} from './core.js?v=1-3';
+import {brood,workers} from './colony.js?v=1-3';
+import {SLOTS} from './vault.js?v=1-3';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=1-3';
+import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-3';
 export const pretty=slot=>slot==='developer'?'Developer save':'Campaign '+slot.at(-1);
 const dev=(k,txt,v='',kind='')=>b('developer',txt,k,kind,`data-value="${esc(v)}"`);
 const mapTitles=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,v.name||v.title]));
@@ -19,7 +19,7 @@ export function saves(g,u){
     row(b('import','Import file'),b('backup','Make backup'),b('export','Export current',u.slot))+
     fold('Restore a local snapshot',hint('Every action keeps one previous version. Manual backups and pre-change snapshots are separate. Restore never changes another game.')+
       row(b('restore','Previous version','previous'),b('restore','Manual backup','backup'),b('restore','Before major change','safety'))+
-      (u.hasLegacy?hint('Your original pre-update file is still available. Download it to open with the earlier version.')+b('legacy','Export pre-update save'):''))+
+      (u.hasLegacy?hint('Your original pre-update file is still available. Download it to open with the earlier version.')+row(b('legacy','Export pre-update save'),...(u.earlier||[]).map(n=>b('prior','Export schema '+n,n))):''))+
     (g.retired&&g.exitValue&&!g.lab?b('enterprise','Start over with sale proceeds','','primary'):''));
   const prefs=g.settings;
   const appearance=`<label>Appearance<select data-appearance-picker>${Object.entries({system:'Match device',light:'Light',dark:'Dark'}).map(([v,title])=>`<option value="${v}" ${document.documentElement.dataset.appearance===v?'selected':''}>${title}</option>`).join('')}</select></label>`;
@@ -39,7 +39,7 @@ export function developer(g,u){
   const h=hive(g),test=g.lab;
   const intro=`<section class="page">${lead('Beta testing controls','Developer Options',test?'You are in a separate local test save. Developer actions take a recovery snapshot.':'Try infinite money, jump through seasons, stress-test a colony or explore advanced business features. No changes flow back to your campaign.')}`;
   const scenarios=box('Seeded scenarios',hint('Each preset replaces only the developer save. You can export your current test first.')+
-    Object.entries({spring:'First spring',dry:'Drought & low flow',swarm:'Swarm in the yard',winter:'Snowbound hive',pests:'Mites, beetle, moth & spider',shop:'Equipment counter',commercial:'201 hives & a crew',office:'Office action & fake fee',recovery:'Weak queenless neighbor',harvest:'Harvest with worn seals'}).map(([key,title])=>line(title,'Seed '+DEV_SEEDS[key],b('scenario','Load',key))).join('')+
+    Object.entries({spring:'First spring',dry:'Drought & low flow',swarm:'Swarm in the yard',winter:'Snowbound hive',pests:'Mites, beetle, moth & spider',shop:'Equipment counter',commercial:'201 hives & a crew',office:'Office action & fake fee',recovery:'Weak queenless neighbor',harvest:'Harvest with worn seals',delivery:'Two lots & delivery terms'}).map(([key,title])=>line(title,'Seed '+DEV_SEEDS[key],b('scenario','Load',key))).join('')+
     (test?b('resetLab','Reset test save','','danger'):''),'tint');
   if(!test)return intro+`<div class="split">${box('Start a test copy',hint('Campaign, ledger, milestones and inventory remain separate. The copy starts in manual Season mode. If you haven’t bought bees, the test copy gets a starter hive.')+
     row(b('fork','Copy to Developer Options','','primary'),u.meta.developer?b('load','Resume test save','developer'):'',g.started?b('export','Export campaign',u.slot):''))}${scenarios}</div></section>`;
@@ -61,7 +61,7 @@ export function developer(g,u){
       tick('quarantine','Suspect brood disease • movement hold',h.quarantine)+hint('Applies all fields, redistributes age groups and clears old readings. A lost colony is revived.'),'Apply colony values','colony'):hint('Select a populated property first.')));
   const triggers=box('Reproduce an event',row(...Object.entries({swarm:'Swarm',visitor:'Visiting swarm',robbing:'Robbing',ants:'Ant trail',spider:'Spider',bee:'Single bee catch',fly:'Fly catch',sting:'Sting',handling:'Rough handling',sensor:'Sensor failure',loss:'Colony loss',clear:'Resolve events'}).map(([k,t])=>dev('event',t,k,k==='loss'?'danger':'')))+hint('One prey event per day. Resolving a nearby swarm returns its actual workers and queen.'));
   const goods=box('Inventory & land',dev('unlock','Unlock gear, skills, monitor & trade','','primary')+
-    form('developer',fields(number('value','Bulk honey lb',Math.floor(g.bulk/16),0,100000),number('wax','Wax oz',g.wax,0,100000))+number('spares','Spare hive kits',g.gear.spare||0,0,1000),'Set inventory','inventory')+
+    form('developer',fields(number('value','Open tank honey lb',Math.floor(g.bulk/16),0,100000),number('wax','Wax oz',g.wax,0,100000))+number('spares','Spare hive kits',g.gear.spare||0,0,1000),'Set inventory','inventory')+
     form('developer',select('value','Property',mapTitles(SITES),'orchard'),'Add property','property')+
     form('developer',number('value','Ranch hives to add',100,1,1000),'Add colonies','scale'));
   const paperwork=box('Sales & paperwork',dev('market','Stage Saturday with 12 jars','','primary')+hint('Simulates through the next available Saturday and supplies a test batch.')+

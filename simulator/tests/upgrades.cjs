@@ -1,19 +1,30 @@
-// Reproduce the first public build in a fresh, synthetic browser profile.
+// Reproduce a prior public build in a fresh, synthetic browser profile.
 // The original Git commit must be available locally. Never use personal files.
 const run=require('./harness.cjs');
 const {record,changed}=require('./browser-utils.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {execFileSync}=require('node:child_process');
-const first=process.env.SIM_EARLIER==='1.1'?'13bf79961ef43a9c9f375922235c1da4af6ed871':'0ffb24964f637221b033abf11beb8943f4b49c9a';
+const builds={
+  '1.0':'0ffb24964f637221b033abf11beb8943f4b49c9a',
+  '1.1':'13bf79961ef43a9c9f375922235c1da4af6ed871',
+  '1.2':'c8cc464c983ab636e625e7a6cbd5bb2e74655c74'
+};
+const chain=process.env.SIM_EARLIER==='chain';
+const earlier=chain?'1.1':process.env.SIM_EARLIER||'1.0',first=builds[earlier];
+assert.ok(first&&/^[a-f0-9]{40}$/.test(first));
 run(async({newPage,screen,enter,click,begin,root})=>{
   const git=(...args)=>execFileSync('git',args,{cwd:root});
   const historical=new Map();
-  const types={html:'text/html',js:'text/javascript',css:'text/css'};
-  for(const file of git('ls-tree','--name-only',first+':simulator').toString().trim().split('\n')){
-    const ext=file.split('.').pop();
-    if(types[ext])historical.set('/simulator/'+file,{body:git('show',first+':simulator/'+file),contentType:types[ext]+'; charset=utf-8'});
+  function readBuild(first){
+    historical.clear();
+    const types={html:'text/html',js:'text/javascript',css:'text/css'};
+    for(const file of git('ls-tree','--name-only',first+':simulator').toString().trim().split('\n')){
+      const ext=file.split('.').pop();
+      if(types[ext])historical.set('/simulator/'+file,{body:git('show',first+':simulator/'+file),contentType:types[ext]+'; charset=utf-8'});
+    }
+    assert.ok(historical.has('/simulator/app.js'));
   }
-  assert.ok(historical.has('/simulator/app.js'));
+  readBuild(first);
   const p=await newPage(false);
   const tab=k=>click(p,'nav',k),lab='developer';
   const dev=(k,n)=>changed(p,()=>p.locator('[data-action=developer][data-key="'+k+'"]'+(n?'[data-value="'+n+'"]':'')).first().click(),lab);
@@ -31,8 +42,8 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     },slot);
   };
   try{
-    // Only the initial simulator is served from the old commit. Games,
-    // other assets and every subsequent reload use the target host.
+    // Historic simulator files come from Git until the route is removed.
+    // Shared assets and Games come from the target host throughout.
     const path='**/simulator/**';
     await p.route(path,r=>{
       const file=new URL(r.request().url()).pathname.replace(/\/$/,'/index.html');
@@ -44,10 +55,19 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     const career=await record(p);
     await tab('developer');await changed(p,()=>click(p,'fork'),lab);
     await dev('unlock');await dev('infinite');await dev('step',7);
+    let old;
+    if(chain){
+      old=await record(p,lab);
+      readBuild(builds['1.2']);
+      await p.reload();await p.locator('.labBar').waitFor();
+      await tab('developer');await dev('step',7);
+      assert.equal((await record(p,lab)).g.version,3);
+      assert.deepEqual(await record(p,lab+':legacy'),old);
+    }
     const original=await record(p,lab);
     const initialRows=original.g.hives[0].monitor.series?.length||0;
-    assert.equal(initialRows,process.env.SIM_EARLIER==='1.1'?8:0);
-    assert.equal(original.g.version,2);
+    assert.equal(initialRows,chain?15:earlier==='1.0'?0:8);
+    assert.equal(original.g.version,chain||earlier==='1.2'?3:2);
     await tab('save');const a=await file('campaign-1'),b=await file(lab);
     await p.unroute(path);
     // Losing the optional notification channel must not disable IndexedDB.
@@ -58,10 +78,11 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await tab('yard');await click(p,'section','monitor');if(initialRows)await p.locator('#readingPicker').waitFor();else await p.getByText(/A new trend starts/).waitFor();
     await tab('developer');const stepped=await dev('step',7);
     assert.equal(stepped.hives[0].monitor.series.length,initialRows+7);
-    assert.equal(stepped.version,3);
-    assert.deepEqual(await record(p,lab+':legacy'),original);
+    assert.equal(stepped.version,4);
+    assert.deepEqual(await record(p,lab+':legacy'),old||original);
+    if(chain)assert.deepEqual(await record(p,lab+':pre-v3'),original);
     await tab('save');await p.getByText('Restore a local snapshot').click();
-    const [legacy]=await Promise.all([p.waitForEvent('download'),click(p,'legacy')]);
+    const [legacy]=await Promise.all([p.waitForEvent('download'),chain?click(p,'prior','3'):click(p,'legacy')]);
     assert.deepEqual(fs.readFileSync(await legacy.path()),b.buffer);
     assert.equal(stepped.day,original.g.day+7);assert.ok(stepped.infinite);
     await click(p,'campaign');await p.locator('#yard').waitFor();
@@ -69,16 +90,17 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await tab('save');await click(p,'load','campaign-2');
     await p.locator('form[data-form=intro]').waitFor();
     const copy=await restore(a,'campaign-2');
-    assert.deepEqual(copy,{...career.g,version:3,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
+    assert.deepEqual(copy,{...career.g,version:4,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
     const labCopy=await restore(b,lab);
-    assert.deepEqual(labCopy,{...original.g,version:3,clock:labCopy.clock});
+    assert.deepEqual(labCopy,{...original.g,version:4,clock:labCopy.clock});
     assert.deepEqual((await record(p,'developer:safety')).g,stepped);
     assert.deepEqual(await record(p),career);
     assert.deepEqual((await record(p,'campaign-2')).g,copy);
     await p.reload();await p.locator('.labBar').waitFor();
     assert.deepEqual((await record(p,lab)).g,labCopy);
-    assert.deepEqual(await record(p,lab+':legacy'),original);
-    console.log('Original public campaign and developer files, in-place upgrade, manual import, theme and storage without BroadcastChannel passed.');
+    assert.deepEqual(await record(p,lab+':legacy'),old||original);
+    if(chain)assert.deepEqual(await record(p,lab+':pre-v3'),original);
+    console.log(chain?'1.1 through 1.2':earlier,'Original public campaign and developer files, in-place upgrade, manual import, theme and storage without BroadcastChannel passed.');
   }catch(e){await screen(p,'failed-upgrade');throw e}
   finally{await p.context().close()}
 }).catch(e=>{console.error(e);process.exitCode=1});

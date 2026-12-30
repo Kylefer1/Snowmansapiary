@@ -1,5 +1,22 @@
 # Beekeeping Simulator verification
 
+## Beta 1.3 • December 30, 2026
+
+The [1.2 release](https://github.com/Kylefer1/Snowmansapiary/commit/c8cc464c983ab636e625e7a6cbd5bb2e74655c74) passed all 14 public browser scripts, including saves from both earlier releases, after [Pages deployed it](https://github.com/Kylefer1/Snowmansapiary/actions/runs/52690241885). All 43 ordinary runtime URLs and 35 versioned URLs matched Git byte for byte.
+
+The 1.3 candidate passed 69 model tests with no skips on Node 24. The browser pass used 16 scripts with 19 runs in headless Chrome 159. Tests opened Games with fresh, isolated profiles, including a light desktop, a dark touch viewport, English and Spanish. No physical handset, Safari or Firefox testing. All numbers below describe game outcomes.
+
+| Check | Observed result |
+| --- | --- |
+| `crew.cjs` | A crew sampled 16 colonies for $3 each and paid $17.94 for the trip. Selecting five potential follow-ups and excluding one gave a quote for $26. Canceling cost nothing. Accepting used four more crew hours and no second trip. The receipt named only the four selected hives and survived reload. The untouched campaign still matched its original record. |
+| `harvest.cjs` | An eight-pound lot and a six-pound lot swapped positions. Each retained its own cost ($10.54 and $10.18 including $3.10 storage apiece). Eight jars accounted for the first lot and eight 92-cent sets. Separate tests held a failed lot out of circulation, kept the lower-scoring batch apart and refused a swap that the keeper could not afford. |
+| `buyers.cjs` | A bakery ordered three 40 lb deliveries. The crew shipped from the open tank on day 93. The $187.20 receivable cleared once on day 100, including across a reload. The first lot cost $21.52 and freight cost $8.50. Margin was $157.18 before fixed costs and wages. A sealed 160 lb lot stayed intact. Switching off cover returned scheduling to the player. |
+| Self-funded local order | Seed 713 started with a $400 campaign. After three stalls, 24 jars and 12 reputation, a ten-pound grocer order earned $50.70 after the costs attached to that load. Day 114 closed with $340.30 and 34 lb sold. This run took a risk with the bees’ winter reserve. It does not demonstrate an assured second spring. |
+| Contracts and calendar | Extension, cancellation, late windows, missed deliveries, arrears, crew scheduling, buyer requirements, open invoices, a clock jump, and refusal without lost stock all passed. An invoice counts toward assets before payment. Only settlement credits the cash ledger. |
+| Two years on a ranch | Two 201-hive developer runs shared a seed, staff, market, insulation and survey policy. Without pest follow-up there were no survivors after 730 days, 15,561 lb sold and $24,319.30 in cash. The other run paid for 1,044 samples and 279 individually selected interventions, with 71 living colonies, 23,865 lb sold and $35,896.77 cash. Wages and upkeep were current in both. This pair tests the simulated consequences of choices. It cannot estimate real pest-control effectiveness. |
+| `upgrades.cjs` | Fresh 1.0, 1.1 and 1.2 saves and imports all opened. Another run carried 1.1 to 1.2 to 1.3 in a single profile. Both earlier schema downloads matched the pre-upgrade files. Tests included browsers with tab broadcasts disabled. |
+| Scale | The model advanced 1,001 hives by 30 days in 1,042 ms during the full run. The serialized game used 1,766,228 characters. In Chrome, installing and saving the colonies took 562 ms. The 30-day step with save and UI took 1,158 ms. Twelve selected crew stops and switching to the last hive survived reload. These are observations from one machine. |
+
 ## Beta 1.2 • December 30, 2026
 
 The [Beta 1.1 release](https://github.com/Kylefer1/Snowmansapiary/commit/13bf79961ef43a9c9f375922235c1da4af6ed871) passed its nine public browser suites after [Pages deployment](https://github.com/Kylefer1/Snowmansapiary/actions/runs/52682393003). All 32 runtime files checked at that point matched the published Git commit.

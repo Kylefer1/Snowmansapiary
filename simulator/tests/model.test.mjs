@@ -1,8 +1,12 @@
+import {activeDeal,currentRate,agreementPlan,receivable,shipPlan} from '../buyers.js';
+import {storedOz,keepPlan,acceptedOz,sealCost} from '../lots.js';
 import {cross,pitch} from '../ground.js';
 import {harvestPlan,drainReason,installReason} from '../extraction.js';
 import {partPlan,defective,partGate,fitIssues,superRoom} from '../woodware.js';
 import {room,capacity} from '../colony.js';
 import {monthPlan} from '../calendar.js';
+import {plan,routeCapacity} from '../operations.js';
+import {managementGate,sampleState,tally} from '../crew-care.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fresh,apply,advance,transition,syncClock,sandbox,scenario,nextEnterprise} from '../engine.js';
@@ -701,7 +705,7 @@ test('A storm delays freight once. Original orders from the first beta keep thei
   prior.version=2;const saved=decode(JSON.stringify(prior));
   const cash=g.cash;advance(g,2,false);advance(saved,2,false);
   assert.equal(g.orders[0].late,true);assert.equal(g.orders[0].due,3);assert.equal(g.spares.length,0);assert.equal(g.cash,cash);
-  assert.equal(saved.version,3);assert.equal(saved.spares.length,3);
+  assert.equal(saved.version,4);assert.equal(saved.spares.length,3);
   assert.equal(saved.spares[0].depth,'medium');assert.equal(saved.spares[0].paid,3800);assert.equal(saved.spares[0].drawn,undefined);
   const restored=decode(encode(g));advance(restored,3,false);advance(g,3,false);assert.deepEqual(g,restored);
   assert.equal(g.cash,cash);assert.equal(g.orders.length,0);assert.equal(g.spares.length,3);check(g);
@@ -874,4 +878,317 @@ test('Seeded short gusts affect exposed sites. Straps, shelter and the flight sc
   assert.equal(screen.log.filter(x=>x.text.includes('mph gust')).length,0);
   const a=copy(strapped);a.lab=true;dev(a,'weather','wind',{days:1});
   assert.equal(sky(a).gust,41);
+});
+
+const reviewPlan=(g,opts={})=>plan(g,'review',opts.qty||12,{method:'break',minimum:1,...opts});
+const dispatch=(g,opts={})=>act(g,'route',{key:'review',qty:12,method:'break',minimum:1,...opts});
+const labCrew=()=>{
+  const g=scenario('commercial',now);g.staff.task='none';
+  dev(g,'weather','sun',{days:30});advance(g,1,false);
+  return g;
+};
+test('Crew desk uses observed counts, dates and selections without ranking the hidden load',()=>{
+  const g=labCrew();
+  advance(g,20,false);
+  const [a,b,c,d,e,f,h,i,j,k]=g.hives.slice(1);
+  for(const x of [a,b,c,d,e,f,h,i,j,k])x.sample={day:g.day,count:12,used:false};
+  a.sample.day-=16;a.sample.count=3;a.mites=.1;
+  b.sample.count=18;c.sample.count=17;c.mites=44;
+  d.sample.day-=17;e.sample.count=0;f.sample.used=true;
+  h.quarantine=true;i.queen='absent';j.course={key:'break',days:6};k.sample.count=2;
+  const before=copy(g),q=reviewPlan(g,{minimum:3});
+  assert.deepEqual(q.stops.map(r=>r.id),[a.id,b.id,c.id]);
+  assert.equal(q.blocked.get('A brood break requires a laying queen.'),1);
+  assert.deepEqual(tally(g),{positive:5,clear:1,follow:1,old:1,active:1,hold:1,none:190,lost:0});
+  assert.deepEqual(g,before);
+  assert.equal(reviewPlan(g,{minimum:18}).total,1);
+  assert.equal(reviewPlan(g,{minimum:300}).fee,0);
+  assert.throws(()=>dispatch(g,{minimum:0}),/whole/);
+  assert.throws(()=>dispatch(g,{picks:[e.id]}),/selection|eligible/);
+  assert.throws(()=>dispatch(g,{picks:[a.id,a.id]}),/eligible/);
+  assert.throws(()=>dispatch(g,{picks:[]}),/choose at least/i);
+  assert.throws(()=>dispatch(g,{expected:{day:g.day,serial:g.serial+1}}),/changed/);
+  assert.deepEqual(g,before);
+  const picks=[c.id,a.id],cost=reviewPlan(g,{minimum:3,picks});
+  dispatch(g,{minimum:3,picks});
+  assert.equal(g.cash,before.cash-cost.fee);assert.equal(g.hours,before.hours-2);assert.equal(g.staff.used,2);
+  assert.deepEqual(g.routeHistory[0].stops,[a.id,c.id]);assert.equal(g.routeHistory[0].trip,46*39);
+  assert.ok(!b.course&&a.course&&c.course);assert.equal(a.sample.managed,g.day);
+  assert.ok(a.sample.delegated&&a.sample.used&&a.sample.method==='break');
+  assert.equal(reviewPlan(g,{minimum:3}).fee,650);assert.equal(reviewPlan(g).travel,0);
+  assert.throws(()=>dispatch(g,{minimum:3,picks}),/eligible|selection/);
+  check(g);
+});
+test('Crew and keeper share gates, paid course, brood pause, hold and follow-up rules',()=>{
+  for(const method of ['rotation','break','oxalic']){
+    const g=labCrew(),h=hive(g);h.mites=6;
+    act(g,'route',{key:'sample',qty:1});assert.ok(h.sample.crew&&h.sample.count>0);
+    const block=message=>{
+      assert.match(managementGate(g,h,method),message);assert.equal(reviewPlan(g,{method}).stops.length,0);
+      assert.throws(()=>transition(g,{type:'treat',key:method}),message);
+    };
+    if(method==='rotation'){dev(g,'weather','heat',{days:10});block(/window/);dev(g,'weather','sun',{days:20})}
+    if(method==='oxalic'){block(/equipment/);g.gear.vaporizer=1;block(/brood/);h.eggs.fill(0);delete h.superCells}
+    h.quarantine=true;block(/review/);h.quarantine=false;
+    const direct=copy(g),start=g.cash,available=g.hours;
+    act(direct,'treat',{key:method});dispatch(g,{method,qty:1});
+    const individual=hive(direct);
+    assert.equal(g.cash,direct.cash);assert.equal(g.hours,available);assert.equal(direct.hours,available-1);
+    assert.equal(g.staff.used,2);assert.equal(g.routeHistory[0].total,start-g.cash);
+    assert.equal(h.hold,individual.hold);assert.equal(h.breakDays,individual.breakDays);
+    assert.equal(sampleState(g,h),'active');assert.deepEqual(h.course,individual.course);
+    assert.throws(()=>dispatch(g,{method}),/eligible/);
+    const length=h.course.days;
+    advance(g,length,false);
+    assert.equal(sampleState(g,h),'follow');
+    // Simulate other stands having their own current samples.
+    for(const other of g.hives)if(other.id!==h.id)other.sample={day:g.day,count:0,used:false};
+    act(g,'route',{key:'sample',qty:1});
+    assert.equal(h.sample.day,g.day);assert.equal(h.previousSamples.length,1);assert.equal(h.previousSamples[0].method,method);
+    assert.equal(h.previousSamples[0].managed,1);assert.ok(h.sample.crew&&!h.sample.used);
+    check(g);
+  }
+});
+test('Crew dispatch protects funds, travel time, arrears and deferred hives',()=>{
+  const g=labCrew();g.staff.count=1;g.staff.level=0;
+  assert.equal(routeCapacity(g),5);
+  const quote=plan(g,'sample',500);assert.equal(quote.stops.length,5);assert.equal(quote.fee,1500+46*39);
+  dev(g,'cash',quote.fee-1);
+  assert.throws(()=>transition(g,{type:'route',key:'sample',qty:5}),/exceeds/);
+  dev(g,'cash',quote.fee);g.hours=1;assert.throws(()=>transition(g,{type:'route',key:'sample',qty:5}),/travel/);
+  g.hours=2;g.staff.arrears=100;assert.match(plan(g,'sample',1).issue,/paid/);g.staff.arrears=0;
+  act(g,'route',{key:'sample',qty:500});assert.equal(g.cash,0);assert.equal(g.hours,0);
+  assert.equal(g.staff.used,5);assert.equal(g.routeHistory.length,1);
+  assert.throws(()=>transition(g,{type:'route',key:'survey',qty:1}),/crew hours/);
+  assert.equal(g.hives.filter(h=>h.sample).length,5);assert.equal(g.hives.filter(h=>h.history?.length).length,0);
+  check(g);
+});
+test('An early recheck cannot clear an active window. The dated sample book is bounded and validated.',()=>{
+  const g=scenario('pests',now),h=hive(g);
+  care(g,'sample');dev(g,'weather','sun',{days:20});act(g,'treat',{key:'rotation'});
+  advance(g,2,false);care(g,'sample');assert.equal(h.sample.inProgress,true);
+  advance(g,12,false);assert.equal(sampleState(g,h),'follow');
+  assert.throws(()=>transition(g,{type:'treat',key:'break'}),/sample again|no mites/i);
+  for(let n=0;n<14;n++){advance(g,1,false);care(g,'sample')}
+  assert.equal(h.previousSamples.length,11);assert.equal(h.previousSamples[0].day,g.day-1);
+  check(g);
+  for(const change of [x=>x.count=301,x=>x.day=g.day,x=>x.inProgress=7,x=>x.method='nonexistent']){
+    const bad=copy(g);change(hive(bad).previousSamples[0]);assert.throws(()=>encode(bad));
+  }
+  dev(g,'date',0);assert.equal(h.sample,null);assert.ok(!h.previousSamples);check(g);
+});
+test('The last twelve crew receipts round-trip with unique stops and reconciled costs',()=>{
+  const g=labCrew();
+  for(let n=0;n<14;n++)act(g,'route',{key:'sample',qty:2});
+  assert.equal(g.routeHistory.length,12);
+  assert.ok(g.routeHistory.every(r=>r.trip===0&&r.total===600));
+  check(g);
+  for(const change of [r=>r.hours++,r=>r.trip++,r=>r.total++,r=>r.day++,r=>r.stops[0]=r.stops[1],r=>r.task='mystery',r=>r.id=g.ledger[0].id]){
+    const bad=copy(g);change(bad.routeHistory[0]);assert.throws(()=>encode(bad));
+  }
+  dev(g,'date',0);assert.ok(!g.routeHistory);check(g);
+});
+
+test('Two operating years with crew routes, volume sales, and an optional sample review policy',()=>{
+  function run(review){
+    let g=scenario('commercial',now);
+    act(g,'assignment',{key:'none'});
+    const routes={};
+    function work(key,args={}){
+      const q=plan(g,key,500,args);
+      if(!q.issue){
+        act(g,'route',{key,qty:500,...args});
+        routes[key]=(routes[key]||0)+q.stops.length;
+      }
+    }
+    for(let i=1;i<=730;i++){
+      advance(g,1,false);
+      const d=i%365;
+      // A deterministic budget experiment. These are fictional filters, not
+      // guidance about sampling intervals or intervention in an actual apiary.
+      if(review&&d>22&&d<=182){
+        if((d-23)%70<4)work('sample');
+        if(tally(g).positive)work('review',{method:'rotation',minimum:6});
+      }
+      if(d>=70&&d<=174&&d%18<7){work('harvest');work('survey')}
+      if(d>180&&d<204)work('winter');
+      for(const [key,min,max] of [['corner',10,200],['pool',80,2000]]){
+        const qty=Math.min(max,Math.floor(g.bulk/16));
+        if(qty>=min&&!shipPlan(g,key,qty).issue)act(g,'wholesale',{key,qty});
+      }
+      if(i%90===0)g=decode(encode(g),'developer');
+    }
+    check(g);
+    assert.equal(g.staff.arrears,0);assert.equal(g.sites[1].arrears,0);
+    assert.equal(g.soldOz+g.bulk+storedOz(g)+g.discarded,g.harvested);
+    assert.ok(g.milestones.wholesale);
+    assert.ok(!g.infinite);
+    return {living:active(g).length,harvest:g.harvested/16,sales:g.soldOz/16,quality:g.quality,cash:g.cash,routes};
+  }
+  const baseline=run(false),managed=run(true);
+  assert.ok(managed.routes.sample>managed.routes.review&&managed.routes.review>0);
+  assert.ok(managed.living>baseline.living&&managed.sales>baseline.sales);
+  console.log('Two ranch paths •',JSON.stringify({baseline,managed}));
+});
+
+test('Two extraction lots exchange positions with exact costs and trace through a partial packing job',()=>{
+  const g=scenario('harvest',now);
+  act(g,'harvest',{method:'club',qty:8});
+  assert.equal(g.bulkCost,744);const first=g.tank.id;
+  const legacy=copy(g);delete legacy.tank;legacy.version=3;
+  const restored=decode(JSON.stringify(legacy),'developer');
+  act(restored,'storage',{key:'seal'});assert.ok(restored.vats[0].legacy);check(restored);
+  assert.equal(sealCost(g),310);act(g,'storage',{key:'seal'});
+  assert.equal(g.cash,67346);assert.ok(!g.bulk&&!g.bulkCost&&!g.tank);
+  assert.equal(g.vats[0].id,first);assert.equal(storedOz(g),128);
+  act(g,'harvest',{method:'club',qty:6});const other=g.tank.id;
+  assert.equal(keepPlan(g,'open',first).fee,310);
+  act(g,'storage',{key:'open',id:first});assert.equal(g.hours,0);
+  assert.equal(g.vats[0].cost,1018);assert.equal(g.vats[0].id,other);
+  assert.equal(g.bulk,128);assert.equal(g.bulkCost,1054);assert.equal(g.tank.id,first);
+  assert.equal(g.harvested,g.bulk+storedOz(g));assert.equal(g.cash,66328);
+  assert.throws(()=>transition(g,{type:'storage',key:'open',id:first}),/no longer/);
+  assert.throws(()=>transition(g,{type:'storage',key:'discard',id:other}),/passed/);
+  advance(g,1,false);g.proof=true;
+  act(g,'jars',{key:'hand',qty:8,size:16});
+  for(const qty of [3,2,3])act(g,'bottle',{id:g.packs[0].id,qty});
+  assert.equal(g.bulkCost,0);assert.equal(g.bulk,0);
+  assert.equal(sum(g.batches.map(b=>b.basis)),8*92+1054);
+  assert.ok(g.batches.every(b=>b.source===first&&b.quality===98));check(g);
+  for(const mutate of [v=>v.oz++,v=>v.sites=['unknown'],v=>v.id=g.hives[0].id,v=>v.kind='unknown',v=>v.cost=-1]){
+    const bad=copy(g);mutate(bad.vats[0]);assert.throws(()=>encode(bad));
+  }
+});
+test('A packing house separates weaker lots, failed scores stay withheld and poor stock never improves a new run',()=>{
+  const g=scenario('harvest',now),h=hive(g);
+  assert.throws(()=>transition(g,{type:'storage',key:'sort',floor:88}),/packing/);
+  dev(g,'unlock');act(g,'storage',{key:'sort',floor:88});
+  const take=()=>act(g,'harvest',{method:'powered',qty:4});
+  take();const best=g.tank.id;
+  h.beetles=6;take();
+  assert.equal(g.quality,98);assert.equal(g.bulk,64);assert.equal(g.vats[0].score,80);
+  assert.equal(acceptedOz(g),128);assert.equal(g.lastExtraction.destination,'secondary');
+  h.beetles=12;h.damp=5;take();
+  const failed=g.vats[1];assert.equal(failed.kind,'review');assert.equal(g.bulk,64);
+  assert.equal(acceptedOz(g),128);assert.equal(g.harvested,192);
+  assert.throws(()=>transition(g,{type:'storage',key:'open',id:failed.id}),/failed/);
+  act(g,'storage',{key:'discard',id:failed.id});assert.equal(g.discarded,64);
+  const stale=copy(g);
+  stale.vats[0].score=50;stale.bulkCost=271;stale.quality=40;
+  hive(stale).beetles=5;hive(stale).damp=0;
+  act(stale,'harvest',{method:'powered',qty:4});
+  assert.ok(!stale.bulk&&stale.vats.length===2);assert.equal(stale.vats.find(v=>v.kind==='review').oz,128);
+  assert.equal(acceptedOz(stale),64);check(stale);
+  h.beetles=h.damp=0;take();assert.equal(g.tank.id,best);
+  assert.equal(g.bulk,128);assert.equal(storedOz(g),64);
+  act(g,'resell',{key:'warehouse'});assert.ok(!g.sortFloor);check(g);
+});
+test('Limited storage protects existing honey when a swap cannot be paid for',()=>{
+  const g=scenario('harvest',now);g.gear.extractor=1;
+  for(let i=0;i<2;i++){act(g,'harvest',{method:'powered',qty:2});act(g,'storage',{key:'seal'})}
+  act(g,'harvest',{method:'powered',qty:2});
+  assert.throws(()=>transition(g,{type:'storage',key:'seal'}),/No free/);
+  dev(g,'cash',309);const prior=encode(g);
+  assert.throws(()=>transition(g,{type:'storage',key:'open',id:g.vats[0].id}),/cash/);
+  assert.equal(encode(g),prior);dev(g,'cash',310);
+  act(g,'storage',{key:'open',id:g.vats[0].id});
+  assert.equal(g.cash,0);assert.equal(g.vats.length,2);check(g);
+});
+
+test('A self-funded grocer sale requires a real run of Saturday sales and a choice about reserves',()=>{
+  const g=begin();
+  assert.throws(()=>transition(g,{type:'wholesale',qty:10}),/12 market/);
+  visit(g);advance(g,100,false);visit(g);
+  assert.throws(()=>transition(g,{type:'harvest',qty:24}),/reserve/);
+  act(g,'harvest',{qty:24,accept:true});act(g,'brand',{name:g.name,art:'Sprig',ink:'Clover'});
+  act(g,'jars',{key:'hand',size:16,qty:24});act(g,'bottle',{id:g.packs[0].id,qty:24});
+  for(let i=0;i<3;i++){
+    if(i)advance(g,7,false);
+    act(g,'market',{size:16,price:1200});
+    if(i<2)assert.match(agreementPlan(g,'bakery',30).issue,/12 market/);
+  }
+  assert.equal(g.marketSales,24);assert.equal(g.reputation,12);assert.equal(g.cash,28960);
+  act(g,'harvest',{qty:10,accept:true});act(g,'wholesale',{qty:10});
+  assert.equal(g.day,114);assert.equal(g.cash,34030);assert.equal(g.wholesaleLog[0].margin,5070);
+  assert.ok(hive(g).honey<960);assert.equal(g.soldOz,34*16);assert.equal(g.bulk,0);
+  assert.equal(g.nextBuyer.corner,121);assert.equal(g.milestones.wholesale,g.day);
+  assert.throws(()=>transition(g,{type:'wholesale',qty:10}),/returns/);check(g);
+});
+const deal=(g,key='bakery',qty=40,auto=false)=>act(g,'agreement',{key,qty,auto});
+function runDeal(g,task,key='bakery'){return act(g,'contract',{key,task,id:activeDeal(g,key).id})}
+test('Crew ships only open honey. Receivables, bill dates and margins survive reload exactly once',()=>{
+  let g=scenario('delivery',now);
+  deal(g,'bakery',40,true);deal(g,'pantry',120,true);
+  assert.throws(()=>runDeal(g,'ship'),/window/);
+  const cashBefore=g.cash;
+  assert.ok(monthPlan(g,1).events.some(e=>e.day===93&&e.text.includes('bakery')));
+  advance(g,3,false);
+  assert.equal(g.staff.used,5);assert.equal(g.hours,10);assert.equal(g.income,0);
+  assert.equal(g.cash,cashBefore-3250);assert.equal(g.bulk,260*16);assert.equal(storedOz(g),160*16);
+  assert.equal(g.wholesaleLog.length,2);assert.equal(receivable(g),82920);
+  assert.equal(g.wholesaleLog[1].margin,15718);assert.ok(monthPlan(g).events.some(e=>e.day===100&&e.id.startsWith('invoice-')));
+  check(g);g=decode(encode(g));
+  assert.throws(()=>runDeal(g,'ship'),/window/);
+  advance(g,7,false);assert.equal(g.income,18720);assert.equal(receivable(g),64200);
+  const fee=g.wholesaleLog[1].payment;assert.equal(g.ledger.filter(x=>x.id===fee).length,1);
+  g=decode(encode(g));advance(g,7,false);assert.equal(g.income,82920);assert.equal(receivable(g),18720);
+  advance(g,21,false);assert.equal(receivable(g),0);
+  assert.equal(g.income,184560);assert.equal(g.soldOz,360*16);assert.equal(g.bulk,60*16);
+  assert.ok(g.milestones.repeat);assert.equal(g.wholesaleLog.length,5);
+  assert.equal(storedOz(g),160*16);check(g);
+  const state=encode(g);
+  for(const edit of [r=>r.qty++,r=>r.freight++,r=>r.gross++,r=>r.due++,r=>r.payment=0,r=>r.margin++,r=>r.lot=0,r=>r.key='missing']){
+    const bad=copy(g);edit(bad.wholesaleLog[1]);assert.throws(()=>encode(bad));
+  }
+  assert.equal(encode(g),state);
+});
+test('An extension is paid once and carries later delivery dates. Missed orders can close a relationship.',()=>{
+  const g=scenario('delivery',now);deal(g);const d=activeDeal(g,'bakery'),before=g.cash,rep=g.reputation;
+  runDeal(g,'extend');assert.equal(g.cash,before-1500);assert.equal(d.until,107);
+  assert.throws(()=>runDeal(g,'extend'),/already/);
+  advance(g,31,true);assert.equal(g.day,105);check(g);
+  advance(g,20,true);assert.equal(g.day,107);assert.equal(g.reputation,rep);
+  runDeal(g,'ship');assert.equal(d.opens,114);assert.equal(d.until,121);
+  assert.equal(g.soldOz,40*16);assert.equal(g.reputation,rep+2);
+  advance(g,15,false);assert.equal(d.missed,1);assert.equal(g.reputation,rep-4);
+  advance(g,14,false);assert.ok(!g.agreements.length);assert.equal(g.reputation,rep-10);
+  assert.equal(g.wholesaleLog.length,1);assert.equal(g.income,18720);assert.ok(!g.milestones.repeat);check(g);
+});
+test('Calendar mode preserves a decision window and never duplicates a pending delivery',()=>{
+  const g=scenario('delivery',now);deal(g);act(g,'mode',{key:'calendar'});
+  const from=g.clock;
+  syncClock(g,from+32*DAY);assert.equal(g.day,98);assert.match(g.returnNote.suggestion,/delivery/i);
+  assert.equal(g.clock,from+32*DAY);assert.equal(syncClock(g,from+32*DAY),'');
+  runDeal(g,'ship');runDeal(g,'cancel');assert.equal(g.agreements.length,0);assert.equal(receivable(g),18720);
+  assert.throws(()=>transition(g,{type:'retire'}),/invoices/);
+  act(g,'pause');syncClock(g,from+60*DAY);act(g,'pause');assert.equal(g.day,98);
+  syncClock(g,from+68*DAY);assert.equal(receivable(g),0);assert.equal(g.income,18720);check(g);
+});
+test('An unmet truck, quality, payroll or cost requirement leaves the cargo in storage',()=>{
+  const g=scenario('delivery',now);
+  g.registered='';assert.throws(()=>deal(g,'pantry',120),/name/);
+  g.registered=g.name;
+  deal(g,'pantry',120,true);
+  act(g,'resell',{key:'truck'});advance(g,3,false);assert.equal(g.soldOz,0);
+  assert.match(g.agreements[0].warning,/truck/);
+  act(g,'buy',{key:'truck'});g.staff.arrears=100;advance(g,1,false);
+  assert.match(g.agreements[0].warning,/crew/);
+  g.staff.arrears=0;g.quality=70;advance(g,1,false);assert.match(g.agreements[0].warning,/score/);
+  g.quality=90;dev(g,'cash',2399);advance(g,1,false);assert.match(g.agreements[0].warning,/charge/);
+  assert.equal(g.soldOz,0);assert.equal(g.bulk,420*16);
+  dev(g,'cash',2400);advance(g,1,false);assert.equal(g.cash,0);assert.equal(g.soldOz,120*16);
+  assert.equal(g.staff.used,3);assert.equal(receivable(g),64200);check(g);
+});
+test('Weekly co-op prices, shipping limits, old invoices and calendar jumps reconcile',()=>{
+  const g=scenario('delivery',now);deal(g,'bakery',30,true);
+  const rate=currentRate(g,'pool');assert.ok(rate>=212&&rate<=264);
+  act(g,'wholesale',{key:'pool',qty:85});assert.equal(g.income,rate*85);
+  assert.throws(()=>transition(g,{type:'wholesale',key:'pool',qty:80}),/returns/);
+  advance(g,3,false);const d=activeDeal(g,'bakery'),next=d.opens-g.day;
+  assert.equal(receivable(g),14040);const before=g.income;
+  for(const day of [35000,0,36500,4000]){
+    dev(g,'date',day);assert.equal(d.opens-day,next);assert.equal(g.wholesaleLog[0].due-day,7);
+    assert.equal(g.income,before);check(g);
+  }
+  advance(g,7,false);assert.equal(g.income,before+14040);assert.equal(receivable(g),0);check(g);
 });

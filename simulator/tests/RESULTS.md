@@ -1,5 +1,24 @@
 # Beekeeping Simulator verification
 
+## Beta 1.14 • December 30, 2026
+
+The served 1.13 preview matched 116 plain addresses and 108 pinned addresses after line-ending normalization. Seven checks through Games covered the sampling bench, both appearances, saves, first season, site links, language and library.
+
+The 1.14 candidate passed 190 Node 24 tests and 44 Chrome runs from 30 scripts. Syntax checks covered 140 scripts and modules. [The field notes](../SOURCES.md#a-jumping-spider-under-the-cover) link the biological observations and identify the illustrative dimensions, rates and movement assumptions.
+
+| Trial | Observed result |
+| --- | --- |
+| Under the lid | Fresh desktop, touch and deliberately WebGL-disabled profiles entered from Games. Tried six poses, checked seven anatomical anchors, magnification, the ruler, keyboard rotation, reduced motion, the same return position, a switch to Spanish at 320 pixels, dark mode and the fifteen links for the visitor. Links are checked for the correct destinations without following them during play. |
+| Saved evidence | One recorded fly stayed one throughout replay. No visit minutes or campaign money were consumed by the study. Recorded the active visitor and shelter, advanced through a molt, reloaded, checked the cast skin, moved the spider and returned to see only a trace. Older four-value entrance snapshots and new six-value observations both load. |
+| Regression | An initial translated fallback test searched for the English label. That failure uncovered an unrelated warning. Rebuilt inspector buttons lost their dialog ancestor before the yard handler ran. The rejected second interpretation caused no action. The handler now checks the event path. A test watches for new warning messages. |
+| Leg contacts | A complete movement sweep at 10 ms steps checked 5,514 planted contacts and 448 step starts. Largest computed ground slide was below 0.000001 mm. This checks the animation math, with no claim of biological precision. |
+| Paired stands | Across 160 seeded pairs over 35 game days, 12 worker catches, 413 flies and 5,175 days without a recorded catch occurred on the visitor side. Observed 320 retreats, 23 sheds and 22 departures. Each recorded worker catch removed one worker. No fixed rate is inferred for wild spiders. |
+| Animation sample | In separate headless Chrome profiles, an observer counted position-marker refreshes while playing, then after freezing the study. Illustrated, 3D light and 3D high produced 123, 116 and 112 updates over about 6.5 s each, and zero in each 0.9 s stationary sample. A first timing probe assumed a fixed delay to return and missed a marker. The repeat waited for the actual target. These are main-thread updates, not measured display frame rates. |
+| Commercial years | In the two-year trial the baseline sold 15,989 lb and ended with zero colonies. The managed route sold 24,534 lb and kept 59. These synthetic outcomes depend on many game choices. |
+| Performance | Chrome installed and saved 1,001 hives in 476 ms. A 30-day advance, save and overview took 1053 ms. |
+
+These checks use clean profiles, emulated touch and desktop Chrome. Physical phones, assistive technology, Safari and Firefox remain unverified.
+
 ## Beta 1.13 • December 30, 2026
 
 The served 1.12 preview matched 111 plain addresses and 103 pinned ones after line-ending normalization. Seven runs from Games verified the entrance notebook, earlier saves, appearance, opening career, translation, library and the other game links.

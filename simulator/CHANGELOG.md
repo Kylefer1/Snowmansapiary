@@ -1,5 +1,14 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.14
+
+- Improved the jumping spider model, including a coordinated gait, eye arrangement, segmented palps, reflective chelicerae, body markings and spinnerets. Added an illustrative safety line, approach, pause, launch, landing and retreat.
+- Added seven anatomy anchors, six labeled replay moments, a motion-free study and an illustrated version of the rim. Opening the anatomy panel keeps the selected moment and view.
+- Added quiet retreats, possible molts, shed skins, saved lid observations, overlapping weekly and monthly prey records and a separate developer exercise. Existing prey history and older entrance snapshots stay available.
+- Corrected the attribution and scope of the bee observation in Cook et al. Added eleven further sources, including comparative takeoff and eye tracking. The library now includes 96 distinct references. Save schema 15 reads versions 1–14.
+- Fixed a duplicate interpretation of clicks on inspection panels that repaint immediately. The earlier rejected yard action could show a spurious warning. Added a test that follows the same controls from Games.
+- Added procedural board grain in scene units at the rim, reduced rendering while paused and corrected the small prey count in both languages.
+
 ## December 30, 2026 • Beta 1.13
 
 - Added an English and Spanish Sampling bench with an optional drawer, timed collection, outside reading, eight-sheet history and a nine-sector interactive magnifier. The drawer stops collecting at the chosen time and can wait until the next visit. A filed sheet lists retained samples and brood checks over the same dates.

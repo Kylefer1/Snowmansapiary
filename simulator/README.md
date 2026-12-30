@@ -12,6 +12,15 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Study a jumper
+
+1. In **Developer Options**, load **A jumper on the rim**. This test begins with a recorded fly catch. Lift the lid and select **Replay today’s catch** or **Watch the rim**.
+2. Pause the replay or choose **In flight**. Select the spider or its study button. Try **Side eyes**, **Chelicerae** and **Spinnerets**. Return to the same instant. The six pose buttons work with reduced motion and illustrated graphics.
+3. Choose **Leave it**, finish the visit and go to **Apiary → Monitor → Wildlife log**. The log is available without purchasing a monitor. Open the field lesson and pin a dated observation.
+4. Advance one simulated day. With no catch that day, select **Molting retreat** in the developer events. Inspect again. Look for a shelter, then compare it with the next opening after three ordinary day steps. Choose whether to leave or move the visitor. The empty skin can still be visible on the wood.
+
+The sign under the cover is an observation. The detailed animal is a family-level example. A replay is a reconstruction and never withdraws a second worker.
+
 ### Compare a sample with a tray
 
 Open **Apiary → Health → Mite notebook → Sampling bench**. The drawer is optional. The bench includes a free illustrated sheet and a separate practice exercise. Neither counts as a visit.
@@ -186,6 +195,7 @@ node simulator/tests/library.cjs
 node simulator/tests/winter.cjs
 node simulator/tests/robbing.cjs
 node simulator/tests/mites.cjs
+node simulator/tests/jumper.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -213,6 +223,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `lid.js`, `lid-ui.js`, `lid-signs.js`, `jumper.js`, `jump-motion.js`, `jump-plate.js`, `jumper.css` | Visitor observations, life under the lid, model, movement, board grain and illustrated study |
 | `mites.js`, `mite-ui.js`, `tray-art.js`, `mites.css` | Cohort-sensitive readings, timed fall collection, schematic drawer, history and practice |
 | `robbery.js`, `door-ui.js`, `door-art.js`, `door.css` | Feeder accounts, neighboring encounters, entrance observations, loss records, two-site isolation and flight studies |
 | `winter.js`, `winter-ui.js`, `winter-art.js`, `winter.css` | Weather history, winter recruitment and wear, access to existing food, obstruction, outside checks and a separate practice hive |

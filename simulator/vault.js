@@ -1,3 +1,4 @@
+import {span} from './instruments.js?v=1-15';
 import {members,historyLimit,gustWatch} from './outlook.js?v=1-15';
 import {decisions,encounters} from './lid.js?v=1-15';
 import {samples} from './mites.js?v=1-15';
@@ -52,7 +53,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -498,6 +499,37 @@ function checkWinter(h,unique,day){
     valid(shut===(m.flight==='Obstructed')&&(m.flight!=='Possible'||!m.wet&&m.wind<22&&(m.high??m.temp)>=49),'Contradictory winter observation.');
   }
 }
+function verifyInstrument(g,h){
+  const s=h.monitor;
+  if(!s)return;
+  if(!h.dead&&!s.preJump)integer(s.readout.day,0,g.day);
+  if(s.offZero!==undefined)valid(g.lab&&s.offZero===true,'Scale faults belong to a test save.');
+  if(s.reference!==undefined){
+    const c=s.reference;list(c,3);valid(c.length===3&&!s.preJump);
+    integer(c[0],0,s.readout.day);integer(c[1],-30,220);integer(c[2],1900,2300);
+    valid(g.lab||(Math.abs(c[1])<=15&&Math.abs(c[2]-c[1]-2000)<=9));
+  }
+  if(s.trace===undefined)return;
+  list(s.trace,span);valid(!s.preJump&&s.trace.length>0);
+  let day=-1;
+  for(const row of s.trace){
+    list(row,17);valid(row.length===17);
+    integer(row[0],Math.max(0,day+1,s.readout.day-span+1),s.readout.day);
+    if(day>=0)valid((row[1]!==null)===(row[0]===day+1),'Invalid day trace across a gap.');
+    for(let i=1;i<=4;i++)if(row[1]===null)valid(row[i]===null);else integer(row[i],0,1e8);
+    for(const i of [5,6])integer(row[i],0,1e8);
+    integer(row[7],0,100);integer(row[8],0,2);integer(row[9],0,90);
+    for(const i of [10,11,12])integer(row[i],-100,220);
+    for(const i of [13,14,15])integer(row[i],0,100);
+    integer(row[16],0,511);valid(g.lab||!(row[16]&128),'Test controls cannot write campaign traces.');
+    const v=s.series?.find(r=>r[0]===row[0]);
+    if(v)valid(Math.round(row[6]/100)===v[4]&&row[7]===v[5]&&row[10]===v[6]&&row[13]===v[7],'Daily chart and trace disagree.');
+    day=row[0];
+  }
+  const last=s.trace.at(-1),r=s.readout;
+  valid(r.day===last[0]&&Math.round(last[6]/100)===r.mass&&last[10]===r.temp&&last[13]===r.humidity&&
+    (r.traffic===undefined||last[7]===r.traffic),'Trace and final reading disagree.');
+}
 function checkHive(h,sites,plots,day){
   obj(h);integer(h.id,1);text(h.name,50);text(h.dead);
   valid(sites.has(h.site),'Hive has no site.');integer(h.plot,0,SITES[h.site].cap-1);
@@ -760,7 +792,7 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
     if(h.sample?.id!==undefined)unique(h.sample);
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}

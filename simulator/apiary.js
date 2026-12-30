@@ -1,3 +1,4 @@
+import {reference,repairMeter} from './instruments.js?v=1-15';
 import {recordLid} from './lid.js?v=1-15';
 import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-15';
 import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-15';
@@ -471,7 +472,8 @@ export function manage(g,a){
       check(!h.monitor,'Monitor already fitted.');check(g.skill>=3||g.milestones.market!==undefined,'Complete three gentle inspection days or your first market sale.');
       h.monitor={battery:100,broken:false,readout:null};telemetry(g,h);
     }],
-    service:['Calibrate and change battery',950,1,()=>{check(h.monitor,'Fit a monitor first.');h.monitor.battery=100;h.monitor.broken=false;telemetry(g,h)}],
+    reference:['Check scale against a reference',0,1,()=>reference(g,h)],
+    service:['Calibrate and change battery',950,1,()=>{check(h.monitor,'Fit a monitor first.');repairMeter(h.monitor);telemetry(g,h)}],
     queen:['Introduce local queen',4200,2,()=>{check(!h.quarantine&&!h.course,'Wait for the review or management window to finish.');introduce(g,h,'local')}],
     expansion:['Second deep and matching frames',3650,2,()=>{
       check(!h.parts.expansion,'A second deep is already fitted.');

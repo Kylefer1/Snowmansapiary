@@ -1,3 +1,4 @@
+import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-15';
 import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-15';
 import {lidHistory} from './lid-ui.js?v=1-15';
 import {miteDesk,benchButton} from './mite-ui.js?v=1-15';
@@ -171,7 +172,8 @@ function terrain(g,h){
   const l=site(g),p=SITES[l.key],plot=PLOTS[h.plot%4];
   return lead('Site plan',esc(plot[0]),esc(plot[1]))+
   levelView(h)+
-  list([['Stand',STANDS[h.stand].name],['Stand wear',Math.round(100-h.wear)+'%'],['Estimated load',Math.round(standLoad(h))+' / '+STANDS[h.stand].limit+' lb']])+
+  list([['Stand',STANDS[h.stand].name],['Stand wear',Math.round(100-h.wear)+'%'],['Stand planning load',Math.round(standLoad(h))+' / '+STANDS[h.stand].limit+' lb']])+
+  hint('This conservative load allowance helps plan for equipment and stores. A platform reading can differ.')+
   (standLoad(h)>STANDS[h.stand].limit?hint('Above the stand rating. Watch for settlement and consider a stronger base.',true):'')+
   fold('Box capacity & load',spaceOptions(h))+
   row(care('level','Quick level • $3 / 2 h'),care('repair','Repair • $11'),care('trim','Trim grass'),care('barrier','Ant barriers • $4.50'))+
@@ -187,6 +189,7 @@ function monitor(g,h,u){
   const lastBrood=h.reading?.central?h.reading:h.history?.find(x=>x.central&&x.day<=g.day);
   const delta=prev?(r.delta>0?'+':'')+r.delta.toLocaleString():'—';
   return lead('Remote readings','Colony estimates','Traffic, weight and the last brood check help estimate strength. They cannot replace a mite sample.')+
+    scaleEntry(s)+hint('Fitting or servicing a monitor takes one work hour plus any site travel.')+
     (!r?hint('Complete three gentle inspection days or your first market sale to qualify.')+care('monitor','Fit monitor • $109','primary'):
     tag((offline?'STALE • '+(s.preJump?'before jump':s.broken?'sensor fault':!s.battery?'battery empty':'service needed'):'Reporting')+' • '+stamp(r.day,true),offline?'warn':'')+
     `<h3>${r.low.toLocaleString()}–${r.high.toLocaleString()} adult bees</h3>`+
@@ -194,6 +197,7 @@ function monitor(g,h,u){
     hint('Brood at last central check • '+(lastBrood?'about '+lastBrood.brood+' frame equivalents, '+stamp(lastBrood.day):'unobserved')+'.')+
     line('Battery • '+s.battery+'%',offline?'New readings resume after service.':'The estimated range widens as the battery runs down.',care('service','Service • $9.50'))+
     trendView(s,u.metric)+
+    (s.trace?.length?hint('The most recent air and humidity readings come from the probe near the middle.'):'')+
     lessonLink('sensor')+fold('How to read the monitor',hint('An adult estimate includes workers and drones. The shaded band is an approximate range, with more uncertainty as the equipment ages. The figure can change even when little happens.')+
       hint('Traffic is a game index from 0 to 100. Cold or snow can quiet a healthy colony. Sudden crowding around the entrance can also mean fighting. Watch the entrance and compare weight, recent brood observations and weather.')))+
     fold('Wildlife log',lidHistory(g,h)+lessonLink('spider')+
@@ -215,6 +219,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='scaleDesk'&&h&&!h.dead)return scaleDesk(g,h,u);
   if(u.section==='weatherDesk')return weatherDesk(g,u);
   if(u.section==='miteDesk'&&h&&!h.dead)return miteDesk(g,h,u);
   if(u.section==='doorDesk'&&h&&!h.dead)return doorDesk(g,h,u);

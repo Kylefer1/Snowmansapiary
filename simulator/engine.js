@@ -1,3 +1,4 @@
+import {activityMarker,marks,repairMeter} from './instruments.js?v=1-15';
 import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-15';
 import {shelter,uncover} from './lid.js?v=1-15';
 import {clearTray} from './mites.js?v=1-15';
@@ -83,6 +84,8 @@ function step(g){
   for(const o of g.orders.filter(o=>o.due===g.day))if(!delayed(g,o,w))receive(g,o);
   g.orders=g.orders.filter(o=>o.due>g.day);
   collect(g);tradeDay(g,w);sellDay(g,w);
+  // Take the evening reading after all transfers and return traffic.
+  for(const h of g.hives)if(h.monitor)telemetry(g,h,w);
 }
 export function advance(g,days,stop=true){
   check(!g.retired,'That career is closed.');check(g.started,'Choose a starter kit first.');
@@ -124,7 +127,7 @@ export function syncClock(g,now){
 }
 const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','fulfill']);
 const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','shopPolicy','bench','service','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
-const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate','giveBrood']);
+const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','drain','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate','giveBrood']);
 export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
   // Record the visible effect of a split, intervention or change in the test
@@ -134,7 +137,7 @@ export function apply(g,a,now=Date.now()){
     const group=a.type==='route'||a.type==='improve'||(experiment&&['weather','climate'].includes(a.key));
     const w=sky(g);
     for(const h of g.hives){
-      if(h.monitor&&(group||a.type==='giveBrood'&&h.id===+a.id||h.id===origin||h.id===g.selected))telemetry(g,h,w);
+      if(h.monitor&&(group||a.type==='giveBrood'&&h.id===+a.id||h.id===origin||h.id===g.selected))telemetry(g,h,w,activityMarker(a));
     }
   }
   return result;
@@ -226,7 +229,14 @@ export function sandbox(source,now=Date.now()){
 }
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
-  const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'?'liberal':'prairie'},now),now),h=hive(g);
+  const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='scale'){
+    g.day=46;g.hours=10;g.skill=5;h.honey=630;h.mites=.3;h.adult=adults(23400);
+    h.monitor={battery:100,broken:false,readout:null};telemetry(g,h);
+    advance(g,9,false);
+    h.monitor.offZero=true;telemetry(g,h,sky(g),marks.lab);
+    log(g,'The evening scale changed after the last flight. Check the reference before calling the gain a crop.',h,'watch');
+  }
   if(key==='outlook'){
     g.day=51;g.hours=10;h.honey=560;
     log(g,'A changeable week in Liberal. Save the outlook, plan a stop and compare the board with the sky.',h,'watch');
@@ -403,7 +413,7 @@ function labAction(g,a){
         if(diff&&h.cold)delete h.cold.alert;
         if(diff&&h.conflict){delete h.conflict.alert;delete h.conflict.lastTaken}
         if(diff&&h.monitor&&!h.dead){
-          h.monitor.series=[];
+          h.monitor.series=[];delete h.monitor.trace;delete h.monitor.reference;
           // Never retimestamp a disconnected instrument as if it had reported.
           if(h.monitor.broken||!h.monitor.battery)h.monitor.preJump=true;
           else h.monitor.readout=null;
@@ -483,8 +493,12 @@ function labAction(g,a){
         case 'bee':case 'fly':h.spider=true;uncover(h);check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
         case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;lose(h,1);break;
         case 'handling':h.stress=5;h.parts.frames.condition=53;break;
+        case 'tare':
+          check(h.monitor&&!h.monitor.broken&&h.monitor.battery,'A working monitor is required for a reference check.');
+          h.monitor.offZero=true;delete h.monitor.reference;break;
         case 'sensor':check(h.monitor,'Install a monitor first.');h.monitor.broken=true;break;
         case 'clear':
+          if(h.monitor&&(h.monitor.offZero||h.monitor.broken||!h.monitor.battery))repairMeter(h.monitor);
           clearContest(h);
           h.cells=h.ants=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;uncover(h);if(h.lid)h.lid.cast=0;h.review=null;
           clearEntrance(h);
@@ -507,7 +521,7 @@ function labAction(g,a){
     case 'unlock':
       for(const k of Object.keys(GEAR))g.gear[k]=k==='spare'?12:1;
       g.skill=28;g.fuel=99;g.roll=300;g.inkPrints=0;g.sheetStock=200;g.reputation=90;g.proof=true;g.marketSales=Math.max(45,g.marketSales);g.permitUntil=g.day+365;
-      if(h&&!h.dead){h.monitor={battery:100,broken:false,readout:null,series:h.monitor?.series??[]};telemetry(g,h)}
+      if(h&&!h.dead){h.monitor??={battery:100,broken:false,readout:null};repairMeter(h.monitor);telemetry(g,h,sky(g),marks.lab)}
       break;
     case 'inventory':{
       const oz=amount(n,0,100000)*16;

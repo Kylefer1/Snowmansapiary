@@ -8,6 +8,19 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  canyon:["Two morning flight patterns","https://pmc.ncbi.nlm.nih.gov/articles/PMC6316558/","study"],
+  beeLandscape:["Rain, handling and missing data","https://link.springer.com/article/10.1007/s13592-023-01012-0","study"],
+  senseReview:["Meikle and Holst • Continuous hive monitoring","https://link.springer.com/article/10.1007/s13592-014-0298-x","review"],
+  probeStudy:["Top bars and colony strength","https://pmc.ncbi.nlm.nih.gov/articles/PMC9175291/","study"],
+  gridTemp:["A temperature array in a brood box","https://www.mdpi.com/2673-4591/31/1/57","study"],
+  humidStudy:["Hive humidity in Western Europe","https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0200048","study"],
+  rhBasics:["NWS • Temperature and relative humidity","https://www.weather.gov/lmk/humidity","agency"],
+  loadStudy:["An electronic hive scale over time","https://www.mdpi.com/1424-8220/21/18/6032","study"],
+  artifacts:["NIST • Calibration checks","https://www.itl.nist.gov/div898/handbook/mpc/section3/mpc35.htm","agency"],
+  linearity:["NIST • Checking several loads","https://itl.nist.gov/div898/handbook/mpc/section4/mpc452.htm","agency"],
+  growthMass:["Worker development and weight","https://www.sciencedirect.com/science/article/pii/S1226861514001423","study"],
+  broodStages:["Identifying immature worker stages","https://www.apidologie.org/articles/apido/pdf/1993/04/Apidologie_0044-8435_1993_24_4_ART0010.pdf#page=3","study"],
+  droneSizes:["Adult drone weight groups","https://pubmed.ncbi.nlm.nih.gov/36555051/","study"],
   wxPoP:["NWS • Chance at one point","https://www.weather.gov/lmk/pops","agency"],
   wxLiberal:["NOAA • Liberal monthly normals","https://www.ncei.noaa.gov/access/services/data/v1?dataTypes=MLY-TMAX-NORMAL%2CMLY-TMIN-NORMAL%2CMLY-TAVG-NORMAL%2CMLY-PRCP-NORMAL%2CMLY-SNOW-NORMAL&dataset=normals-monthly-1991-2020&format=pdf&stations=USC00144695","agency"],
   wxWichita:["NOAA • Wichita monthly normals","https://www.ncei.noaa.gov/access/services/data/v1?dataTypes=MLY-TMAX-NORMAL%2CMLY-TMIN-NORMAL%2CMLY-TAVG-NORMAL%2CMLY-PRCP-NORMAL%2CMLY-SNOW-NORMAL&dataset=normals-monthly-1991-2020&format=pdf&stations=USW00003928","agency"],
@@ -82,7 +95,7 @@ export const papers={
   defense:["UC Davis • Colony defensiveness","https://cambp.ucdavis.edu/knowledge-base/safety/defensiveness","guide"],
   coldVisit:["Utah State • Planning an inspection","https://extension.usu.edu/answers/articles/how-often-should-i-inspect-my-beehive","guide"],
   dainat:["Dainat et al. • Estimating colony strength","https://link.springer.com/article/10.1007/s13592-019-00728-2","study"],
-  scaleStudy:["Hive weight and forager departures","https://pubmed.ncbi.nlm.nih.gov/29791462/","study"],
+  scaleStudy:["Hive weight and forager departures","https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0197589","study"],
   camera:["Combining scales and entrance cameras","https://pmc.ncbi.nlm.nih.gov/articles/PMC9269415/","study"],
   msSpace:["Mississippi State • Bee space and frames","https://extension.msstate.edu/sites/default/files/publications/P3594_web.pdf#page=4","guide"],
   boxes:["Texas A&M • Hive boxes","https://extensionentomology.tamu.edu/wp-content/uploads/2021/01/Beekeeping-Equipment-Hive-Boxes-ENTO-100.pdf","guide"],
@@ -585,22 +598,35 @@ export const topics={
     ]
   },
   "sensor": {
-    "tags": "scale hive weight mass traffic counter camera estimate coverage telemetry sensor monitor battery stale range báscula peso masa tráfico contador cámara estimación cobertura telemetría sensor monitor batería caducado intervalo",
+    "tags": "scale hive weight mass traffic counter camera estimate coverage telemetry sensor monitor battery stale range báscula peso masa tráfico contador cámara estimación cobertura telemetría sensor monitor batería caducado intervalo reference offset zero span weather humidity temperature probe work repairs calibration load referencia desvío cero escala clima humedad temperatura sonda reparación calibración carga",
     "refs": [
       "dainat",
       "scaleStudy",
-      "camera"
+      "camera",
+      "canyon",
+      "beeLandscape",
+      "senseReview",
+      "probeStudy",
+      "gridTemp",
+      "humidStudy",
+      "rhBasics",
+      "loadStudy",
+      "artifacts",
+      "linearity",
+      "growthMass",
+      "broodStages",
+      "droneSizes"
     ],
     "adjacent": [
-      "handling",
+      "weather",
       "swarm",
-      "stores"
+      "condensation"
     ],
     "signal": "The scale is lighter after breakfast. The estimated number of bees is also lower. Did the hive lose workers?",
-    "read": "In field studies, some morning weight loss followed the departure of foragers. Later gains can include returning bees and their loads. Cameras measure movement at the entrance. A separate visual method estimates adults from the area of comb covered by bees.",
-    "limit": "Weight includes more than bees. A count of crossings can include the same worker many times. Equipment changes, weather and a stale reading can all complicate comparisons.",
-    "compare": "Check the timestamp, battery and equipment log. Compare the entrance with the last frame estimate. A persistent change across comparable days is more informative than one low point.",
-    "model": "The game produces a daily estimate from its hidden population. The scale and traffic are separate signals. The displayed range is illustrative and has no statistical guarantee. The morning example describes real research at finer time resolution.",
+    "read": "Field scales can dip when foragers leave. A later gain can include bees, nectar or rain. Cameras see crossings. A visual survey estimates coverage on comb. Each observes a different part of the colony.",
+    "limit": "A worker can pass a camera many times. A fixed probe can be near the cluster one week and far from it the next. Neither one quiet entrance nor cool air near a wall proves that the nest has failed.",
+    "compare": "Compare similar days. Check the battery, recent work and the weather. Compare the two probes with the last frame check. Test an unexpected weight change with a reference. Two good readings cannot establish accuracy for every load.",
+    "model": "The game estimates adults from hidden cohorts. Its range is illustrative. Weight includes gear, bees, brood and stores. Earlier points on the trace are reconstructed from evening readings and daily conditions. Probe temperatures describe air. No instrument can certify a crop.",
     "choices": [
       [
         "Changed gear",

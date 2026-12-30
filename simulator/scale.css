@@ -1,0 +1,71 @@
+/* Weight and probe evidence, on a reduced-motion friendly read-only board. */
+.scaleDesk{--scaleLine:#1e6c53;--secondLine:#aa5a19}
+[data-theme=dark] .scaleDesk{--scaleLine:#92dbbb;--secondLine:#f5bd7e}
+.scaleDesk .sectionHead,.scaleHead,.traceDay,.scaleTabs,.scaleSummary,.scaleKeyline,.workTags{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.scaleDesk .sectionHead,.traceDay,.scaleSummary{justify-content:space-between;gap:8px 20px}
+.scaleDesk .sectionHead{margin-bottom:22px}
+.scaleHead{margin:16px 0}
+.scaleHead p,.traceDay .actions{margin:0}
+.scaleDesk button,.scaleDesk summary{min-height:44px;overflow-wrap:anywhere}
+.scaleGrid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(345px,1fr);gap:20px;align-items:start;margin-top:18px}
+.scaleDesk .traceCard{min-width:0;margin-top:16px}
+.scaleGrid .traceCard{margin:0}
+.scaleDesk .traceCard h3{margin-bottom:12px}
+.scaleDesk .traceCard h4{margin:22px 0 12px}
+.traceDay time{font:700 1.14rem var(--serif,Georgia,serif);display:inline-block;margin-right:7px}
+.traceDay{margin:12px 0}
+.scaleTabs{border-bottom:1px solid var(--line);padding-bottom:16px}
+.practiceDeck .actions{margin:18px 0}
+.scaleSummary{margin:18px 0 16px}
+.scaleSummary>div{display:grid;gap:3px}
+.scaleSummary strong{font-size:1.46rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.scaleSummary>div:nth-child(2){color:var(--secondLine)}
+.scaleKeyline{color:var(--muted);font-size:.87rem;gap:10px 20px}
+.scaleKeyline span{display:flex;align-items:center;gap:7px}
+.scaleKeyline span:before{content:"";width:24px;height:0;border-top:3px solid var(--scaleLine)}
+.scaleKeyline span+span:before{border-top:4px dotted var(--secondLine)}
+.scalePlot,.probeBoard{display:block;width:100%;height:auto}
+.scalePlot{margin:8px 0 4px}
+.scalePlot text{font:600 15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.scalePhases,.probeKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.scaleKey{font-size:.91rem;gap:6px}
+.scalePhases button,.probeKeys button{font-size:.91rem;min-width:0;padding:12px 7px;display:grid;grid-template-columns:min-content minmax(0,1fr);align-content:center;gap:5px 6px;line-height:1.3;text-align:left;box-shadow:none}
+.plateNumber{display:inline-flex;align-items:center;justify-content:center;width:1.48rem;height:1.48rem;font-size:.86rem;border-radius:50%;border:1px solid currentColor;font-weight:650}
+.scalePhases small{grid-column:2;font-weight:500;font-variant-numeric:tabular-nums;color:inherit}
+.traceCard .stats>div{min-width:0;overflow-wrap:anywhere}
+.traceCard dd{font-variant-numeric:tabular-nums}
+.traceCard .hint{font-size:.91rem}
+.traceCard .workTags{margin:15px 0 12px;gap:6px}
+@media(max-width:1090px){
+  .scalePhases,.probeKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .probeKeys button:last-child{grid-column:1/-1}
+}
+@media(max-width:870px){
+  .scaleGrid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .scalePhases,.probeKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .probeKeys button:last-child{grid-column:auto}
+  .scaleDesk .traceCard{padding:18px}
+}
+@media(max-width:575px){
+  .scaleDesk .traceCard{padding:15px}
+  .scaleTabs .scaleKey{flex:1 0 auto}
+  .scalePhases{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .probeKeys{grid-template-columns:minmax(0,1fr);gap:6px}
+  .probeKeys button{padding:8px 12px}
+  .scalePhases button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:5px;text-align:center}
+  .scalePhases button small{grid-column:1;font-size:.88rem}
+  .scaleSummary strong{font-size:1.19rem}
+  .scaleSummary{gap:6px 10px}
+  .scalePlot text{font-size:19px}
+}
+@media(max-width:395px){
+  .scalePhases button{padding:9px 4px}
+  .traceCard .stats{grid-template-columns:1fr}
+  .scaleKey{font-size:.87rem}
+}
+.probeMap{position:relative}
+.probeMap button.probePin{display:block;position:absolute;min-width:44px;width:12%;aspect-ratio:1;top:50%;left:43.8%;transform:translate(-50%,-50%);padding:0;background:transparent;border:0;border-radius:50%;box-shadow:none}
+.probeMap button[data-key="1"]{left:12.4%;top:43.61%}
+.probeMap button[data-key="2"]{left:89.2%;top:24.44%}
+.probeMap button.probePin:hover,.probeMap button.probePin:focus-visible{background:#ffdc7a26;outline:3px solid white;box-shadow:0 0 0 5px #254539}
+.probePin span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}

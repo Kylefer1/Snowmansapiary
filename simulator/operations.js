@@ -1,11 +1,12 @@
 // Optional crew routes spend actual worker capacity, use the same individual
 // actions as a manual visit, and never infer mite burden from hidden values.
+import {marks} from './instruments.js?v=1-15';
 import {reviewStops,recordRoute} from './crew-care.js?v=1-15';
 import {pitch} from './ground.js?v=1-15';
 import {drawCharge} from './extraction.js?v=1-15';
 import {SITES,OFFERS,TREATMENTS} from './data.js?v=1-15';
 import {check,choice,amount,sky,site,stamp,hive,log,roll,profile,dollars,cash,hours,sum,id,award} from './core.js?v=1-15';
-import {workers,colony,food,harvestable,recommended,observe,brood} from './colony.js?v=1-15';
+import {workers,colony,food,harvestable,recommended,observe,brood,telemetry} from './colony.js?v=1-15';
 import {manage,addHive,available,attend} from './apiary.js?v=1-15';
 import {honey} from './honey.js?v=1-15';
 import {capacity} from './business.js?v=1-15';
@@ -82,6 +83,7 @@ export function runRoute(g,a){
     else if(a.key==='review')manage(g,{type:'treat',key:a.method,crew:true});
     else manage(g,{type:'care',key:a.key,crew:true});
     if(a.key!=='survey')check(g.hours===left,'Crew time did not reconcile.');
+    if(h.monitor)telemetry(g,h,sky(g),marks.crew|(a.key==='harvest'?marks.harvest:0));
     g.hours=left;
   }
   g.selected=remember;

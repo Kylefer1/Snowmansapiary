@@ -1,3 +1,6 @@
+import {modelMass,testResult,col as meterCol,marks as meterFlags} from '../instruments.js';
+import {telemetry} from '../colony.js';
+import {scaleDesk,examples as weightExamples} from '../scale-ui.js';
 import {skyBase,daylight,normals as stationData,opportunity,thermalLoad,dayWeight} from '../atmosphere.js';
 import {forecast as outlook,projection,score as reviewWeather,atPlan,checkDay,members as forecasts} from '../outlook.js';
 import {weatherDesk,doorWeather} from '../weather-ui.js';
@@ -53,7 +56,7 @@ import {queenDesk} from '../queen-ui.js';
 import {fresh,apply,advance,transition,syncClock,sandbox,scenario,nextEnterprise} from '../engine.js';
 import {careerDays,localSeasonDay,hive,sky,sum,active,marketIn,cash,profile,stamp} from '../core.js';
 import {upperBrood,reservedFrames,food,workers,brood,strength,adults,harvestable,pressure,standLoad,depart,fail,spiderHunt} from '../colony.js';
-import {encode,decode,validate} from '../vault.js';
+import {encode,decode,validate,MAX_FILE} from '../vault.js';
 import {printingCost,cashPackCost,jarCount,jarOz,packCost,extractCost,marketCost} from '../honey.js';
 import {pollinationPlan,amortization,terms,buyout,tradeDay,liabilities,assets,tradeQuote} from '../business.js';
 import {DAY,DEV_SEEDS,SITES,VERSION} from '../data.js';
@@ -3153,6 +3156,257 @@ test('Matched yard trials separate sanitation, protected feeding and screen effe
   assert.ok(inside.leak<tray.leak&&inside.fights>0);
   assert.ok(all.loss<tray.loss&&all.left>tray.left&&all.honey<tray.honey);
 });
+test('Monitor is an earned purchase and a daily observer, with no changes to colony dynamics',()=>{
+  const g=begin(),h=hive(g);
+  assert.throws(()=>transition(g,{type:'care',key:'monitor'}),/gentle/);
+  assert.equal(h.monitor,null);
+  sale(g);advance(g,1,false);
+  const price=g.cash,work=g.hours;care(g,'monitor');
+  assert.equal(g.cash,price-10900);assert.equal(g.hours,work-1);
+  const s=h.monitor,initial=copy(s),before=encode(g);
+  assert.equal(initial.trace.length,1);
+  assert.deepEqual(s.trace[0].slice(1,5),[null,null,null,null]);
+  assert.ok(s.trace[0][meterCol.work]&meterFlags.equipment);
+  assert.equal(s.series[0][4],Math.round(s.trace[0][6]/100));
+  const control=decode(before,'campaign-1');hive(control).monitor=null;
+  advance(g,9,false);advance(control,9,false);
+  assert.equal(s.trace.length,10);assert.equal(h.dead,'');
+  assert.ok(s.trace[1].slice(1,5).every(Number.isInteger));
+  assert.deepEqual({...h,monitor:null},hive(control));check(g);
+  const after=decode(before,'campaign-1');advance(after,9,false);assert.deepEqual(after,g);
+});
+test('Platform weights count workers, drones, brood, wood and stores once, without stand or harvest double counting',()=>{
+  const h=hive(begin());
+  const blank=copy(h);
+  blank.adult.fill(0);blank.males=0;blank.eggs.fill(0);blank.drones.fill(0);
+  blank.honey=blank.feed=blank.nectar=blank.pollen=blank.crop=0;
+  const a=modelMass(blank);assert.equal(a.total,a.tare);
+  const t=copy(blank);
+  t.honey=352;t.nectar=16;t.crop=176;t.superCells=120;
+  assert.equal(modelMass(t).total-a.total,23);
+  t.stand='metal';t.wear=50;t.crop=0;t.superCells=0;
+  assert.equal(modelMass(t).total-a.total,23);
+  t.adult=[500,125,75,150,150];t.males=500;t.eggs[0]=50;t.eggs[10]=200;t.drones[17]=100;
+  const weighed=modelMass(t);
+  assert.ok(Math.abs(weighed.bees-(115000+120000)/453592.37)<1e-10);
+  assert.ok(Math.abs(weighed.brood-(50*.18+200*126+100*253)/453592.37)<1e-10);
+  t.pollen=146;assert.equal(modelMass(t).pollen,2.6);
+  t.parts.expansion={depth:'deep',width:10};assert.equal(modelMass(t).tare-a.tare,34);
+  t.width=8;assert.ok(modelMass(t).tare<a.tare+34);
+  t.insulated=true;t.parts.excluder={};assert.ok(modelMass(t).tare>=(a.tare+34)*.87+3);
+});
+test('A ground tray is off the platform, fitted feeders add weight and neither can create honey',()=>{
+  for(const key of ['open','entrance','frame','top','sealed','solid']){
+    const g=scenario('spring',now),h=hive(g);dev(g,'unlock');dev(g,'weather','sun',{days:1});
+    const before=h.honey;
+    act(g,'feeder',{key});const q=modelMass(h),s=h.monitor,row=s.trace.at(-1),reading=row[6];
+    const budget=g.cash;act(g,'feed',{qty:2,reserve:true});
+    assert.equal(g.cash,budget-32*(key==='solid'?15:8));
+    assert.equal(h.honey,before);assert.equal(h.crop,0);assert.equal(g.bulk,0);
+    assert.equal(modelMass(h).stores-q.stores,key==='open'?0:h.feed/16);
+    assert.ok(Math.abs(row[6]-reading-(key==='open'?0:h.feed*100/16))<1.01);
+    assert.ok(row[16]&meterFlags.feed);assert.ok(row[16]&meterFlags.equipment);
+    care(g,'emptyFeed');assert.equal(h.feed,0);assert.equal(row[6],reading);
+    assert.equal(s.trace.length,1);check(g);
+  }
+});
+test('An unexplained gain has a repeatable baseline and span error, paid service and an independent reference',()=>{
+  const g=scenario('scale',now),h=hive(g),s=h.monitor;
+  assert.deepEqual(g,scenario('scale',now));
+  assert.equal(g.day,55);assert.equal(s.trace.length,10);assert.equal(s.offZero,true);
+  const a=copy(s.trace),last=a.at(-1),prior=copy({...h,notes:[],monitor:null});
+  assert.ok(last[6]>last[5]+155&&last[16]&meterFlags.lab);
+  const time=g.hours,money=g.cash;
+  care(g,'reference');assert.equal(g.cash,money);assert.equal(g.hours,time-1);
+  const r=copy(s.reference);assert.equal(testResult(r),'Zero and span need review');
+  // Baseline and loaded readings round independently. At 91% battery
+  // a separate wear term also affects the 2.6% injected error.
+  assert.equal(s.battery,91);
+  assert.deepEqual(r,[55,155,2206]);
+  assert.equal(r[2]-r[1],2051);
+  const paid=copy(g);
+  assert.throws(()=>transition(g,{type:'care',key:'reference'}),/on file/);
+  assert.deepEqual(g,paid);check(g);
+  care(g,'service');assert.equal(g.cash,money-950);assert.equal(g.hours,time-2);
+  assert.equal(s.reference,undefined);assert.equal(s.offZero,undefined);
+  assert.ok(Math.abs(s.trace.at(-1)[6]-last[5])<=5);
+  care(g,'reference');assert.equal(g.cash,money-950);assert.equal(g.hours,time-3);
+  assert.equal(testResult(s.reference),'Within the game tolerance');
+  assert.equal(s.reference[2]-s.reference[1],2000);
+  assert.deepEqual({...h,notes:[],monitor:null},prior);
+  assert.deepEqual(s.trace.slice(0,-1),a.slice(0,-1));
+  assert.deepEqual(s.trace.at(-1).slice(0,6),last.slice(0,6));
+  assert.ok(s.trace.at(-1)[16]&meterFlags.service);assert.ok(s.trace.at(-1)[16]&meterFlags.study);
+  const c=decode(encode(g),'developer');assert.deepEqual(hive(c).monitor,s);
+  dev(g,'event','tare');assert.equal(s.reference,undefined);
+  assert.ok(Math.abs(s.trace.at(-1)[6]-last[6])<=5);dev(g,'event','clear');
+  assert.ok(Math.abs(s.trace.at(-1)[6]-last[5])<=5);check(g);
+});
+test('A span error uses the difference between loads, with separate checks for zero and span',()=>{
+  for(const [v,k] of [[[1,16,2016],'Check the zero'],[[1,12,2022],'Check the span'],[[1,15,2024],'Within the game tolerance'],[[1,-16,1974],'Zero and span need review']]){
+    assert.equal(testResult(v),k);
+  }
+  assert.equal(testResult(null),'');
+});
+test('Monitor clips day history, keeps true gaps and never invents an earlier path after servicing or a date jump',()=>{
+  const g=scenario('spring',now),h=hive(g);dev(g,'unlock');const s=h.monitor;
+  dev(g,'weather','sun',{days:42});advance(g,32,false);
+  assert.equal(s.trace.length,14);assert.equal(s.series.length,31);assert.equal(s.trace[0][0],g.day-13);
+  const prior=copy(s.trace);dev(g,'event','sensor');advance(g,3,false);
+  assert.equal(s.broken,true);assert.deepEqual(s.trace,prior);
+  assert.throws(()=>transition(g,{type:'care',key:'reference'}),/working monitor/);
+  const page=scaleDesk(g,h,{scaleTab:'trace'});assert.match(page,/Stale reading/);
+  assert.doesNotMatch(scaleDesk(g,h,{scaleTab:'bench'}),/data-key="reference"/);
+  care(g,'service');assert.deepEqual(s.trace.at(-1).slice(1,5),[null,null,null,null]);
+  assert.equal(s.trace.at(-1)[0]-s.trace.at(-2)[0],3);assert.equal(s.trace.length,12);
+  advance(g,1,false);assert.ok(s.trace.at(-1).slice(1,5).every(Number.isInteger));
+  care(g,'reference');check(g);
+  dev(g,'event','sensor');dev(g,'date',3);assert.equal(s.trace,undefined);
+  assert.equal(s.reference,undefined);assert.equal(s.preJump,true);check(g);
+  care(g,'service');assert.equal(s.trace.length,1);check(g);
+  dev(g,'date',255);assert.equal(s.trace.length,1);
+  assert.deepEqual(s.trace[0].slice(1,5),[null,null,null,null]);check(g);
+});
+test('The 1.15 meter upgrade keeps old days and begins the detailed series only at a new reading',()=>{
+  const legacy=scenario('spring',now);dev(legacy,'unlock');advance(legacy,8,false);
+  delete hive(legacy).monitor.trace;
+  legacy.version=16;
+  const migrated=decode(JSON.stringify(legacy),'developer'),h=hive(migrated),s=h.monitor;
+  assert.equal(migrated.version,VERSION);assert.deepEqual(s,hive(legacy).monitor);
+  assert.match(scaleDesk(migrated,h,{scaleTab:'trace'}),/No trace yet/);
+  advance(migrated,1,false);assert.equal(s.trace.length,1);
+  assert.deepEqual(s.series.slice(0,-1),hive(legacy).monitor.series);
+  assert.deepEqual(s.trace[0].slice(1,5),[null,null,null,null]);check(migrated);
+});
+test('Air sensors respond to a warm colony in snow while outside conditions still change by district',()=>{
+  const g=scenario('spring',now),h=hive(g);
+  dev(g,'unlock');dev(g,'weather','snow',{days:4});
+  h.adult=adults(21500);h.eggs.fill(410);h.drones.fill(0);
+  telemetry(g,h);const cold=copy(h.monitor.trace[0]);
+  assert.equal(cold[meterCol.weather],2);assert.equal(cold[meterCol.traffic],0);
+  assert.ok(cold[meterCol.center]>cold[meterCol.edge]&&cold[meterCol.edge]>cold[meterCol.outside]);
+  assert.equal(cold[meterCol.outside],sky(g).temp);
+  h.adult=adults(1800);h.eggs.fill(0);telemetry(g,h);
+  const weak=h.monitor.trace[0];assert.ok(weak[meterCol.center]<cold[meterCol.center]-20);
+  assert.equal(weak[meterCol.outside],cold[meterCol.outside]);
+  dev(g,'weather','sun',{days:4});const dry=weak[6];const before=modelMass(h);
+  dev(g,'weather','rain',{days:4});
+  assert.equal(weak[meterCol.weather],1);assert.ok(weak[6]>dry);assert.deepEqual(modelMass(h),before);
+  assert.equal(h.monitor.trace.length,1);assert.equal(weak[meterCol.outRh],sky(g).humidity);
+  for(const n of weak.slice(13,16))assert.ok(n>=0&&n<=100);
+});
+test('A crew tag identifies individual stops and scales report the transfer only once',()=>{
+  const g=scenario('commercial',now);g.staff.task='none';dev(g,'weather','sun',{days:12});
+  const batch=g.hives.filter(h=>h.site==='range');
+  for(const h of batch){
+    h.monitor={battery:100,broken:false,readout:null};telemetry(g,h);
+  }
+  advance(g,1,false);act(g,'route',{key:'survey',qty:12});
+  assert.equal(batch.filter(h=>h.monitor.trace.at(-1)[16]&meterFlags.crew).length,12);
+  const seen=batch.filter(h=>h.reading);
+  for(const h of seen){h.crop=200;h.honey=1120;telemetry(g,h)}
+  const before=seen.map(h=>h.monitor.trace.at(-1)[6]);
+  act(g,'route',{key:'harvest',qty:7});assert.equal(g.bulk,1120);
+  for(const [i,h] of seen.entries()){
+    const row=h.monitor.trace.at(-1);
+    assert.equal(Boolean(row[16]&meterFlags.harvest),h.harvested===160);
+    assert.ok(Math.abs(before[i]-row[6]-h.harvested/16*100)<=1);
+    assert.equal(h.monitor.series.length,2);
+  }
+  check(g);
+});
+test('Trace history stays comparable across splits, feeder changes and distant trips with a checked reference',()=>{
+  const g=scenario('commercial',now),h=hive(g);dev(g,'unlock');
+  assert.equal(h.site,'range');
+  const q=g.hours,start=g.cash;
+  care(g,'reference');
+  assert.equal(g.cash,start-Math.round(SITES.range.miles*39));assert.equal(g.hours,q-3);
+  const after=g.cash;care(g,'service');assert.equal(g.cash,after-950);
+  assert.equal(g.hours,q-4);check(g);
+  const f=scenario('spring',now),donor=hive(f);donor.adult=adults(31000);dev(f,'unlock');
+  const initial=modelMass(donor);
+  const last=donor.monitor.trace[0];
+  act(f,'split');assert.equal(f.hives.length,2);
+  assert.ok(last[6]<last[5]);assert.ok(last[16]&meterFlags.transfer);
+  const child=f.hives[1],post=modelMass(donor),born=modelMass(child);
+  assert.ok(Math.abs(post.bees+born.bees-initial.bees)<1e-10);
+  assert.ok(Math.abs(post.brood+born.brood-initial.brood)<1e-10);
+  assert.ok(Math.abs(post.stores+born.stores-initial.stores)<1e-10);
+  check(f);
+});
+test('No example, overlay, history selection or probe view changes a campaign or a developer observation',()=>{
+  for(const g of [begin(),scenario('scale',now)]){
+    const h=hive(g),raw=encode(g);
+    const start=scaleDesk(g,h,{scaleTab:h.monitor?'trace':'practice',overlay:false,pair:false,scaleCase:'flight'});
+    assert.ok(start.includes('class="scalePlot"'));assert.doesNotMatch(start,/NaN|undefined/);
+    for(const scaleTab of ['trace','probes','bench','practice']){
+      for(const setting of Object.keys(weightExamples))for(let phase=0;phase<6;phase++){
+        const html=scaleDesk(g,h,{scaleTab,scaleCase:setting,pair:true,overlay:true,probe:phase%3,phase});
+        assert.doesNotMatch(html,/undefined|NaN|Infinity|data-key="false"/);
+        if(scaleTab==='practice'){
+          assert.match(html,/All six points/);
+          assert.equal((html.match(/data-action="phase"/g)||[]).length,6);
+        }
+      }
+    }
+    assert.equal(encode(g),raw);check(g);
+  }
+});
+test('Damaged or oversized scale traces cannot change campaign status or revive missing measurements',()=>{
+  const g=scenario('scale',now);care(g,'reference');
+  for(const edit of [
+    s=>{s.reference[0]++},s=>{s.reference[1]=310},s=>{s.reference[2]=1830},
+    s=>{s.trace[2][0]++},s=>{s.trace[3].pop()},s=>{s.trace[1][6]=-1},
+    s=>{s.trace[4][4]=null},s=>{s.trace[5][9]=202},s=>{s.trace[2][13]++},
+    s=>{s.trace.at(-1)[6]+=130},s=>{s.trace[0][16]=512},s=>{s.trace.push(...s.trace)},
+    s=>{s.preJump=true},s=>{s.trace[0][1]=0},s=>{s.trace[1][1]=2.5}
+  ]){
+    const a=copy(g);edit(hive(a).monitor);
+    assert.throws(()=>decode(JSON.stringify(a),'developer'),String(edit));
+  }
+  const c=begin();sale(c);advance(c,1,false);care(c,'monitor');care(c,'reference');check(c);
+  for(const f of [s=>{s.offZero=true},s=>{s.trace[0][16]|=meterFlags.lab},s=>{s.reference[1]=19}]){
+    const raw=copy(c);f(hive(raw).monitor);
+    assert.throws(()=>decode(JSON.stringify(raw),'campaign-1'),String(f));
+  }
+  check(g);
+});
+
+test('One thousand and one working monitors retain a month in a normal portable save',()=>{
+  const g=scenario('commercial',now);dev(g,'scale',800);g.staff.task='none';
+  assert.equal(g.hives.length,1001);
+  for(const h of g.hives){
+    h.monitor={battery:100,broken:false,readout:null};telemetry(g,h);
+  }
+  advance(g,31,false);
+  for(const h of g.hives){
+    const s=h.monitor;
+    assert.equal(s.trace.length,14);assert.equal(s.series.length,31);
+    assert.equal(s.series.at(-1)[0],g.day);
+    assert.equal(s.trace[0][0],g.day-13);
+  }
+  const file=encode(g);
+  assert.ok(file.length<MAX_FILE*.5);
+  const restored=decode(file,'developer');assert.deepEqual(restored,g);
+  console.log('Scale sample •',g.hives.length,'monitors,',file.length,'characters in the portable save.');
+});
+test('A new reading reflects transfers after all colonies have taken their turn',()=>{
+  const g=scenario('raids',now);
+  const n=g.hives.filter(h=>!h.dead).length;assert.ok(n>=2);
+  for(const h of g.hives){
+    if(!h.dead){h.monitor={battery:100,broken:false,readout:null};telemetry(g,h)}
+  }
+  for(let i=0;i<9;i++){
+    advance(g,1,false);const restored=decode(encode(g),'developer');
+    for(const h of restored.hives)if(h.monitor&&!h.dead){
+      const before=copy(h.monitor);
+      telemetry(restored,h);
+      assert.deepEqual(h.monitor,before);
+    }
+  }
+  check(g);
+});
+
 test('Outlook leaves the original prairie weather stream intact and migrates old careers on a copy',()=>{
   const g=begin(),candidate=copy(g);
   candidate.version=15;delete candidate.outlooks;delete candidate.climate;

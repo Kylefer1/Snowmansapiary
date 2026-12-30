@@ -165,7 +165,7 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       // select the first of multiple buttons without checking its topic.
       const shortcuts=p.locator('main [data-read]:not([data-read=mites])');
       const topics=await shortcuts.evaluateAll(nodes=>nodes.map(e=>e.dataset.read));
-      assert.ok(topics.includes('stores')&&topics.includes('weather'));
+      assert.ok(topics.includes('stores')&&topics.includes('weather')&&topics.includes('sensor'));
       for(const k of topics){
         const link='main [data-read="'+k+'"]';
         assert.equal(await p.locator(link).count(),1);
@@ -192,13 +192,13 @@ run(async({newPage,enter,screen,begin,click,base})=>{
           await center('.caseExample');await shot('example-'+k);
         }
       }
-      assert.equal(urls.size,112);
+      assert.equal(urls.size,125);
       assert.ok(requests.every(url=>url.startsWith(base+'/')));
       await center('.caseSources');await shot('references');
       if(mobile)await language('en');
       await close();
       assert.deepEqual(await record(p),earned);
-      console.log(kind,'• 21 topics, 42 illustrated examples, 112 distinct source links, responsive guide and no off-site requests passed.');
+      console.log(kind,'• 21 topics, 42 illustrated examples, 125 distinct source links, responsive guide and no off-site requests passed.');
     }catch(e){
       await screen(p,kind+'-failed-library');
       // The standalone guide has no game toast. Never mask the failure

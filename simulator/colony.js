@@ -1,3 +1,4 @@
+import {observeScale} from './instruments.js?v=1-15';
 import {dayWeight} from './atmosphere.js?v=1-15';
 import {quietDay,sheltered} from './lid.js?v=1-15';
 import {trayDay,clearTray,sealed} from './mites.js?v=1-15';
@@ -316,9 +317,8 @@ export function liveDay(g,h,w,land,density,network,risk){
     if(h.cells>=7&&w.flight>.45&&roll(g,h,89)<h.swarmRisk*risk)depart(g,h);
   }else h.cells=0;
   if(h.drain)drainDay(g,h,w);
-  if(h.monitor&&!h.monitor.broken&&h.monitor.battery>0)telemetry(g,h,w);
 }
-export function telemetry(g,h,w=sky(g)){
+export function telemetry(g,h,w=sky(g),marker=0){
   const s=h.monitor;
   if(!s||h.dead||s.broken||s.battery<=0)return;
   const width=.07+(100-s.battery)*.0015;
@@ -329,8 +329,7 @@ export function telemetry(g,h,w=sky(g)){
   const free=exitOpen(h);
   const flight=free?w.flight*clamp(1-h.stress*.19):0;
   const traffic=Math.round(100*clamp((h.adult[3]/14500+h.rob*.13)*flight));
-  const mass=Math.round((food(h)+h.nectar)/16)+38+(h.parts.super?(h.parts.super.depth==='shallow'?11:17):0)+(h.parts.expansion?34:0);
-  const temp=Math.round(w.temp*.28+67-h.damp),humidity=Math.round(38+w.humidity*.2+h.damp*4);
+  const {mass,temp,humidity}=observeScale(g,h,w,traffic,marker);
   const series=s.series??=[];
   while(series.length&&series.at(-1)[0]>=g.day)series.pop();
   while(series.length&&series[0][0]<g.day-30)series.shift();

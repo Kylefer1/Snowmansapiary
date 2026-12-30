@@ -327,6 +327,26 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='scaleDesk'){
+    const h=hive(g);check(h&&!h.dead,'Select a living hive.');
+    Object.assign(u,{scaleDay:null,scaleTab:h.monitor?'trace':'practice',phase:null,probe:0,overlay:false,scaleCase:'flight',pair:false});
+    return jump('yard','scaleDesk');
+  }
+  if(['scaleTab','scaleDay','scaleOverlay','phase','probe','probePin','caseWeight','scalePair'].includes(k)){
+    if(k==='scaleTab'){u.scaleTab=key;u.phase=null}
+    if(k==='scaleDay'){u.scaleDay=key==='latest'?null:+key}
+    if(k==='scaleOverlay')u.overlay=!u.overlay;
+    if(k==='phase')u.phase=+key;
+    if(k==='probe'||k==='probePin')u.probe=+key;
+    if(k==='caseWeight'){u.scaleCase=key;u.pair=false;u.phase=null}
+    if(k==='scalePair')u.pair=!u.pair;
+    repaint();
+    if(innerWidth<870){
+      const show=k==='probe'||k==='probePin'?'.probeStage':k==='scalePair'||k==='scaleOverlay'?'.scaleSummary':null;
+      if(show)document.querySelector(show)?.scrollIntoView({block:'center'});
+    }
+    return;
+  }
   if(k==='weatherDesk'){
     Object.assign(u,{weatherDay:g.day+clamp(+key,0,6),weatherTab:'week',weatherMonth:null,readIssue:null,wxScore:1});
     return jump('yard','weatherDesk');

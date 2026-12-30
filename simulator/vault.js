@@ -1,3 +1,4 @@
+import {members,historyLimit,gustWatch} from './outlook.js?v=1-14';
 import {decisions,encounters} from './lid.js?v=1-14';
 import {samples} from './mites.js?v=1-14';
 import {guardable,accounting} from './robbery.js?v=1-14';
@@ -12,7 +13,7 @@ import {buyers,freight} from './buyers.js?v=1-14';
 import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-14';
 import {methods} from './extraction.js?v=1-14';
 import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-14';
-import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-14';
+import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,CLIMATES,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-14';
 import {check,amount,choice,label,sum} from './core.js?v=1-14';
 import {fresh} from './engine.js?v=1-14';
 import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-14';
@@ -51,7 +52,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -67,6 +68,7 @@ export function migrate(raw){
   }
   // Version 2 boxes retain their original fit and drawn comb.
   // Only an explicit build, order or installation adds the new fields.
+  if(g.version<16){g.climate='prairie';g.outlooks=[];delete g.weatherStop}
   g.version=VERSION;
   return g;
 }
@@ -484,15 +486,16 @@ function checkWinter(h,unique,day){
   integer(c.path,-210,210);integer(c.shut,0,366);integer(c.stalled,0,366);
   list(c.notes,8);let last=day+1;
   for(const m of c.notes){
-    enums(m,['id','day','temp','wind','wet','insulated','vent','door','rim','heft','flight']);
+    enums(m,['id','day','temp','wind','wet','insulated','vent','door','rim','heft','flight','high']);
     unique(m);integer(m.day,0,last-1);last=m.day;
     integer(m.temp,-80,180);integer(m.wind,0,140);
+    if(m.high!==undefined)integer(m.high,m.temp,170);
     flags(m,['wet','insulated']);choice(m.vent,['standard','quilt','upper']);
     choice(m.door,['Snow','Ice','Clear']);choice(m.rim,['Dry','Damp','Wet']);
     choice(m.heft,['Very light','Light','Moderate','Heavy']);
     choice(m.flight,['Possible','Obstructed','Weather limited']);
     const shut=m.door!=='Clear'&&m.vent!=='upper';
-    valid(shut===(m.flight==='Obstructed')&&(m.flight!=='Possible'||!m.wet&&m.wind<22&&m.temp>=49),'Contradictory winter observation.');
+    valid(shut===(m.flight==='Obstructed')&&(m.flight!=='Possible'||!m.wet&&m.wind<22&&(m.high??m.temp)>=49),'Contradictory winter observation.');
   }
 }
 function checkHive(h,sites,plots,day){
@@ -670,6 +673,42 @@ function checkCounter(g,unique){
   }
   valid(sum(b.jobs.map(j=>j.price))<=b.serviceCost&&b.jobs.length<=b.refunded+b.replaced+b.serviced);
 }
+// One archived issue per day. A forecast cannot supply a future observation
+// or an unflagged forced outcome to a campaign.
+function weatherRecords(g){
+  choice(g.climate,CLIMATES);
+  if(g.weatherStop!==undefined)integer(g.weatherStop,g.day,Math.min(36524,g.day+6));
+  list(g.outlooks,historyLimit);
+  let prior=g.day+1;
+  for(const sheet of g.outlooks){
+    enums(sheet,['issued','climate','days','seen']);
+    integer(sheet.issued,0,prior-1);prior=sheet.issued;
+    choice(sheet.climate,CLIMATES);valid(g.lab||sheet.climate===g.climate);
+    list(sheet.days,6);list(sheet.seen,6);
+    valid(sheet.days.length===6&&sheet.seen.length===Math.min(6,g.day-sheet.issued),'Invalid outlook dates.');
+    for(const [i,f] of sheet.days.entries()){
+      enums(f,['day','name','temp','min','max','wet','wind','gust','blow','good','snow','dry','test','exact']);
+      valid(f.day===sheet.issued+i+1);
+      choice(f.name,['Snow','Rain','Gusts','Freeze','Heat','Drought','Dearth','Sunny','Fair','Mixed']);
+      integer(f.temp,-40,140);integer(f.min,-40,f.temp);integer(f.max,f.temp,140);
+      integer(f.wind,0,90);integer(f.gust,f.wind,150);
+      flags(f,['test','exact']);
+      valid((g.lab||!f.test)&&(!f.exact||f.test));
+      integer(f.wet,f.test?0:1,f.exact?100:99);
+      for(const k of ['blow','good','snow','dry'])integer(f[k],0,members);
+      if(f.exact){
+        valid(f.min===f.max&&[0,100].includes(f.wet)&&[f.blow,f.good,f.snow,f.dry].every(x=>!x||x===members));
+        valid((f.blow>0)===(f.gust>=gustWatch)&&(f.snow===0||f.wet===100));
+      }
+    }
+    for(const o of sheet.seen){
+      enums(o,['temp','wind','gust','wet','snow','dry','good','test']);
+      integer(o.temp,-40,140);integer(o.wind,0,90);integer(o.gust,o.wind,150);
+      flags(o,['wet','snow','dry','good','test']);
+      valid((g.lab||!o.test)&&(!o.snow||o.wet&&!o.good));
+    }
+  }
+}
 export function validate(g,slot){
   inspectTree(g);shape(g,fresh({},0));
   valid(g.version===VERSION,'Version mismatch.');
@@ -680,7 +719,7 @@ export function validate(g,slot){
   text(g.name,32);text(g.registered,32);text(g.search,32);choice(g.difficulty,PROFILES);choice(g.mode,['season','calendar']);choice(g.weather,WEATHER);
   choice(g.ink,colors);choice(g.art,styles);choice(g.settings.quality,['auto','low','high','flat']);
   const checkStamp=o=>{if(o.motif!==undefined||o.art==='Custom')valid(validStamp(o.motif),'Invalid custom stamp.')};
-  checkStamp(g);verifyPins(g);
+  checkStamp(g);verifyPins(g);weatherRecords(g);
   if(g.inkPrints!==undefined||g.sheetStock!==undefined||g.gear.inkjet){integer(g.inkPrints,0,200);integer(g.sheetStock)}
   if(g.settings.speed!==undefined)choice(g.settings.speed,['slow','regular','fast']);
   for(const k of ['sound','ambient','motion','mentor'])valid(typeof g.settings[k]==='boolean','Invalid preference.');

@@ -1,3 +1,4 @@
+import {dayWeight} from './atmosphere.js?v=1-14';
 import {quietDay,sheltered} from './lid.js?v=1-14';
 import {trayDay,clearTray,sealed} from './mites.js?v=1-14';
 import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-14';
@@ -271,12 +272,12 @@ export function liveDay(g,h,w,land,density,network,risk){
   noteReview(g,h);updateQueen(g,h,w,risk);
   pests(g,h,w,risk,network);
   const chill=clamp((44-w.temp)/34);
-  const heat=coolingLoad(h,w,imp);
+  const heat=coolingLoad(h,w,imp,true);
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
   const exposure=(h.parts.super&&n<6800?.04:0)+(h.parts.expansion&&n<12500?.09:0);
   const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09-dutyCost(h));
   const building=woodDay(g,h,w);
-  const gain=flight*(1-building)*PLOTS[h.plot%4][3];
+  const gain=flight*(1-building)*PLOTS[h.plot%4][3]*dayWeight(w);
   const forage=h.adult[3]+h.adult[4]*.06;
   h.forage=Math.max(0,Math.round(forage*landRules.collect*gain*w.flow*(h.trip>0&&h.trip>=g.day?.69:1)));
   h.pollen=Math.min(146,h.pollen+Math.round(w.pollen*gain*forage*.00105));

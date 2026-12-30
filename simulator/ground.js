@@ -62,7 +62,8 @@ export function settlement(g,h,w,imp,overload){
   const stand=STANDS[h.stand],before=h.tilt,gradeHere=grade(h);
   const thaw=h.snow>0&&!w.snow&&w.temp>33,wet=(w.wet&&!w.snow)||thaw;
   const water=h.puddle||0;
-  h.puddle=clamp(water+(wet?gradeHere.retention*(imp.gravel?.22:1):0)-(imp.gravel?.94:w.temp>68?.61:.4),0,5);
+  const soak=thaw||w.inches===undefined?1:clamp(3*w.inches,.08,2.8);
+  h.puddle=clamp(water+(wet?gradeHere.retention*(imp.gravel?.22:1)*soak:0)-(imp.gravel?.94:w.temp>68?.61:.4),0,5);
   if(h.puddle>=1&&water<1)log(g,'Water is collecting by the feet at '+PLOTS[h.plot%4][0]+'. The softened soil is settling faster.',h,'yard');
   const y=pitch(h),wasLoose=100-h.wear;
   if(w.wet||thaw||overload||h.puddle>=1){

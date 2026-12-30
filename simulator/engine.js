@@ -1,3 +1,4 @@
+import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-14';
 import {shelter,uncover} from './lid.js?v=1-14';
 import {clearTray} from './mites.js?v=1-14';
 import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-14';
@@ -11,7 +12,7 @@ import {visitorTrial} from './gate-ecology.js?v=1-14';
 import {claimWindow,claims} from './counter-service.js?v=1-14';
 import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-14';
 import {storeAction} from './lots.js?v=1-14';
-import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-14';
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,CLIMATES,DEV_SEEDS,OFFERS} from './data.js?v=1-14';
 import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-14';
 import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-14';
 import {manage,receive,addHive} from './apiary.js?v=1-14';
@@ -29,6 +30,7 @@ export function fresh(options={},now=Date.now()){
     difficulty,custom:{},name:label(options.name||'Clover & Pine'),started:false,strict:!!options.strict,
     sideTrade:options.sideTrade!==false,negotiated:false,deal:0,retired:false,exitValue:0,
     serial:0,cash:0,broughtForward:0,ledger:[],income:0,expenses:0,openingProfit:0,annual:[],log:[],milestones:{},
+    climate:choice(options.climate??'prairie',CLIMATES),outlooks:[],
     weather:'natural',weatherUntil:-1,dryUntil:-1,location:'yard',sites:[land('yard')],researched:['yard'],
     selected:0,hiveCount:0,hives:[],swarms:[],archive:[],routes:{},spares:[],orders:[],gear:{},fuel:0,
     hours:10,skill:0,confidence:80,stings:0,restUntil:0,helpUntil:-1,side:null,sideNext:0,
@@ -42,7 +44,7 @@ export function fresh(options={},now=Date.now()){
   cash(g,40000,'Personal startup investment','capital');return g;
 }
 function step(g){
-  g.day++;const w=sky(g);
+  g.day++;const w=sky(g);checkDay(g,w);
   if(w.j===1){
     // Close December before booking any receipts or bills dated January 1.
     const net=g.income-g.expenses;
@@ -87,7 +89,7 @@ export function advance(g,days,stop=true){
   days=amount(days,1,366);
   for(let i=0;i<days;i++){
     const before=g.serial,losses=g.hives.filter(h=>h.dead).length;step(g);
-    if(stop&&(coldWatch(g)||fightWatch(g)||claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
+    if(stop&&(atPlan(g)||coldWatch(g)||fightWatch(g)||claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
   }
 }
 // Calendar catch-up never runs inside a render. Write the resulting state and
@@ -102,13 +104,14 @@ export function syncClock(g,now){
   g.clock+=elapsed*DAY;
   const held=!!g.pauseOnSwarm&&g.swarms.some(s=>s.id>ref);
   const cold=coldWatch(g),fight=fightWatch(g);
-  if(held||cold||fight)g.paused=true;
+  if(held||cold||fight||atPlan(g))g.paused=true;
   const news=g.log.filter(x=>x.id>ref).length;
   const summary=`While away, ${countLabel(g.day-start,'day')} passed. ${countLabel(news,'field and business note')}. Cash changed by ${((g.cash-before)/100).toFixed(2)} dollars.${elapsed>g.day-start?' Extra time was held for a care window.':''}`;
   const priorities=['loss','warning','queen','winter','care','landscape','market','milestone'];
   const updates=g.log.filter(x=>x.id>ref&&priorities.includes(x.kind)).sort((a,b)=>priorities.indexOf(a.kind)-priorities.indexOf(b.kind));
   const highlights=[...new Set(updates.map(x=>x.text))].slice(0,4);
-  const suggestion=fight?'Fighting at the entrance. Vacation pause is on. Compare the affected stands before resuming.':cold?'Winter warning. Vacation pause is on. Check entrance access and food before you resume.':held?'A swarm arrived. Vacation pause is on. Review the sighting and resume when ready.':g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
+  const suggestion=fight?'Fighting at the entrance. Vacation pause is on. Compare the affected stands before resuming.':cold?'Winter warning. Vacation pause is on. Check entrance access and food before you resume.':held?'A swarm arrived. Vacation pause is on. Review the sighting and resume when ready.':atPlan(g)?'Weather stop reached. Vacation pause is on. Open the weather notebook before resuming.':
+    g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
     g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
     g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
     updates.some(x=>x.kind==='loss')?'Open the journal to review what happened. A cleared stand can hold another colony.':
@@ -126,9 +129,9 @@ export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
   // Record the visible effect of a split, intervention or change in the test
   // yard immediately. A same-day refresh replaces that day's aggregate.
-  const experiment=a.type==='developer'&&['event','colony','weather','winterState'].includes(a.key);
+  const experiment=a.type==='developer'&&['event','colony','weather','climate','winterState'].includes(a.key);
   if(affectedReadings.has(a.type)||experiment){
-    const group=a.type==='route'||a.type==='improve'||(experiment&&a.key==='weather');
+    const group=a.type==='route'||a.type==='improve'||(experiment&&['weather','climate'].includes(a.key));
     const w=sky(g);
     for(const h of g.hives){
       if(h.monitor&&(group||a.type==='giveBrood'&&h.id===+a.id||h.id===origin||h.id===g.selected))telemetry(g,h,w);
@@ -181,10 +184,16 @@ function execute(g,a,now){
   }
   if(a.type==='advance'){
     check(g.mode==='season'&&!g.paused,'Resume Season mode for manual time controls.');
-    const from=g.day;advance(g,amount(a.days,1,31));if(fightWatch(g))return 'Fighting at the entrance. Check the affected stand before continuing.';if(coldWatch(g))return 'Winter warning. Check the affected stand before continuing.';return `${countLabel(g.day-from,'day')} passed. ${stamp(g.day)}.`;
+    const from=g.day;advance(g,amount(a.days,1,31));if(fightWatch(g))return 'Fighting at the entrance. Check the affected stand before continuing.';if(coldWatch(g))return 'Winter warning. Check the affected stand before continuing.';if(atPlan(g))return 'Weather stop reached. Check conditions before opening the hive.';return `${countLabel(g.day-from,'day')} passed. ${stamp(g.day)}.`;
   }
   if(a.type==='start'||a.type==='bargain')return manage(g,a);
   check(g.started,'Choose your first hive.');
+  if(a.type==='saveOutlook')return fileOutlook(g);
+  if(a.type==='weatherStop'){
+    if(a.key==='clear'){delete g.weatherStop;return 'Weather stop cleared.'}
+    g.weatherStop=amount(a.key,g.day+1,Math.min(36524,g.day+6));
+    return 'Weather stop planned. An earlier care window can still stop the clock.';
+  }
   if(a.type==='pinReading')return writeReading(g,a);
   if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
   if(a.type==='habitat')return changeBed(g,a.key);
@@ -203,7 +212,7 @@ export function transition(g,a,now=Date.now()){
 }
 export function nextEnterprise(g,now=Date.now()){
   check(g.retired&&g.exitValue>0,'A completed sale is required.');
-  const next=fresh({seed:1+(g.seed%2147483645),difficulty:g.difficulty,mode:g.mode,strict:g.strict,sideTrade:g.sideTrade},now);
+  const next=fresh({climate:g.climate,seed:1+(g.seed%2147483645),difficulty:g.difficulty,mode:g.mode,strict:g.strict,sideTrade:g.sideTrade},now);
   next.lab=g.lab;next.settings={...g.settings};
   next.cash=0;next.ledger=[];cash(next,g.exitValue,'Prior company proceeds','capital');
   next.name='New Meadow';next.endowment=g.exitValue;
@@ -217,7 +226,11 @@ export function sandbox(source,now=Date.now()){
 }
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
-  const g=sandbox(fresh({seed:DEV_SEEDS[key]},now),now),h=hive(g);
+  const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='outlook'){
+    g.day=51;g.hours=10;h.honey=560;
+    log(g,'A changeable week in Liberal. Save the outlook, plan a stop and compare the board with the sky.',h,'watch');
+  }
   if(key==='change'||key==='flight'){
     g.day=43;g.weather='sun';g.weatherUntil=g.day+32;g.hours=10;
     h.honey=670;h.adult=adults(17500);h.pollen=80;h.mites=.4;
@@ -370,9 +383,12 @@ function labAction(g,a){
     case 'cash':case 'add':{
       const value=amount(n,0,10000000000);cash(g,value-(a.key==='cash'?g.cash:0),'Developer adjustment','developer');break;
     }
+    case 'climate':
+      g.climate=choice(n,CLIMATES);g.dryUntil=-1;g.weatherUntil=-1;g.weather='natural';break;
     case 'weather':g.dryUntil=-1;g.weather=choice(n,WEATHER);g.weatherUntil=g.day+amount(a.days,1,366);break;
     case 'date':{
       const day=amount(n,0,36500),diff=day-g.day;
+      if(diff){g.outlooks=[];delete g.weatherStop}
       const shift=(x,k)=>{if(x&&Number.isInteger(x[k])&&x[k]>0)x[k]=Math.max(-1,x[k]+diff)};
       // A calendar warp changes today's weather and preserves remaining timers.
       for(const k of ['restUntil','helpUntil','permitUntil','weatherUntil','dryUntil','sideNext','adsUntil','followup'])shift(g,k);

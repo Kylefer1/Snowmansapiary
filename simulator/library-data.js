@@ -8,6 +8,21 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  wxPoP:["NWS • Chance at one point","https://www.weather.gov/lmk/pops","agency"],
+  wxLiberal:["NOAA • Liberal monthly normals","https://www.ncei.noaa.gov/access/services/data/v1?dataTypes=MLY-TMAX-NORMAL%2CMLY-TMIN-NORMAL%2CMLY-TAVG-NORMAL%2CMLY-PRCP-NORMAL%2CMLY-SNOW-NORMAL&dataset=normals-monthly-1991-2020&format=pdf&stations=USC00144695","agency"],
+  wxWichita:["NOAA • Wichita monthly normals","https://www.ncei.noaa.gov/access/services/data/v1?dataTypes=MLY-TMAX-NORMAL%2CMLY-TMIN-NORMAL%2CMLY-TAVG-NORMAL%2CMLY-PRCP-NORMAL%2CMLY-SNOW-NORMAL&dataset=normals-monthly-1991-2020&format=pdf&stations=USW00003928","agency"],
+  wxNormal:["NOAA • How normals are calculated","https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals","agency"],
+  wxWindKS:["NWS • Southwest Kansas wind data","https://www.weather.gov/ddc/climatenormals","agency"],
+  wxWindICT:["NWS • Wichita annual data","https://www.weather.gov/ict/yearly","agency"],
+  wxSolar:["NOAA • Daylight geometry","https://gml.noaa.gov/grad/solcalc/solareqns.PDF","agency"],
+  wxSnow:["NWS • Water and snowfall depth","https://www.weather.gov/arx/why_snowratios","agency"],
+  wxLayers:["NWS • Mixed precipitation","https://www.weather.gov/arx/why_wintrymix","agency"],
+  wxOrchard:["Karbassioon et al. • Seven apple orchards","https://pubmed.ncbi.nlm.nih.gov/36790571/","study"],
+  wxLight:["Clarke and Robert • Departures at two hives","https://research-information.bris.ac.uk/ws/portalfiles/portal/150994734/s13592_018_0565_3.pdf","study"],
+  wxAir:["Wind and visits to artificial flowers","https://www.sciencedirect.com/science/article/pii/S0003347220300026","study"],
+  wxMaine:["Maine Extension • A flight index","https://extension.umaine.edu/ipm/background-honeybee-flight-activity-index/","guide"],
+  wxChance:["ECMWF • Multiple possible forecasts","https://www.ecmwf.int/en/research/modelling-and-prediction/quantifying-forecast-uncertainty","guide"],
+  wxBrier:["Hudson • Checking a forecast","https://www.ecmwf.int/sites/default/files/elibrary/2017/17626-ensemble-verification-metrics.pdf#page=21","guide"],
   ksJump:["K-State • Kansas spiders","https://bookstore.ksre.ksu.edu/pubs/household-pests-of-kansas_MF3291.pdf#page=97","guide"],
   moJump:["Missouri • Bold jumper","https://mdc.mo.gov/discover-nature/field-guide/bold-jumper","agency"],
   boldFangs:["Penn State • Color patterns","https://extension.psu.edu/bold-jumper-spider","guide"],
@@ -72,6 +87,7 @@ export const papers={
   msSpace:["Mississippi State • Bee space and frames","https://extension.msstate.edu/sites/default/files/publications/P3594_web.pdf#page=4","guide"],
   boxes:["Texas A&M • Hive boxes","https://extensionentomology.tamu.edu/wp-content/uploads/2021/01/Beekeeping-Equipment-Hive-Boxes-ENTO-100.pdf","guide"],
   arkBoxes:["Arkansas • Woodenware guide","https://www.uaex.uada.edu/farm-ranch/special-programs/beekeeping/uabeeblog/woodenware-guide.aspx","guide"],
+  nassHoney25:["USDA NASS • Honey, 2025 crop","https://www.nass.usda.gov/Publications/Todays_Reports/reports/hony0326.pdf","agency"],
   okHarvest:["Oklahoma State • Harvest and costs","https://extension.okstate.edu/fact-sheets/beekeeping-honey-harvest-methods-costs-and-breakeven-calculations","guide"],
   feedGuide:["Honey Bee Health Coalition • Feeding and honey","https://entnemdept.ufl.edu/media/entnemdeptifasufledu/honeybee/pdfs/HBHC-Honey-Bee-Nutrition-Supplemental-Feeding-Guide-002.pdf#page=15","guide"],
   fda:["U.S. FDA • Labeling honey products","https://www.fda.gov/files/food/published/PDF---Guidance-for-Industry--Proper-Labeling-of-Honey-and-Honey-Products.pdf#page=5","agency"],
@@ -632,6 +648,7 @@ export const topics={
     "tags": "harvest floral honey feed sugar syrup purity ripening moisture fermentation hold crop package cosecha miel floral alimento azúcar jarabe pureza maduración humedad fermentación retención envasar",
     "refs": [
       "okHarvest",
+      "nassHoney25",
       "feedGuide",
       "fda",
       "ksMarket",
@@ -644,7 +661,7 @@ export const topics={
       "dearth"
     ],
     "signal": "A frame is heavy and glossy. Your colony also had a feeder last month. What can you honestly call floral honey?",
-    "read": "Bees reduce the water content of nectar as it ripens. Wet honey can ferment. Cappings give a clue to ripeness. Bees can also store supplemental syrup, so the history of the comb matters when keeping feed separate from a crop.",
+    "read": "Bees reduce the water content of nectar as it ripens. Wet honey can ferment. Cappings give a clue to ripeness. Bees can also store supplemental syrup, so the history of the comb matters when keeping feed separate from a crop. A new colony may need its entire first crop. The USDA’s 2025 U.S. average of 48 lb per producing colony excludes colonies with no harvest. The survey covered farms with at least five colonies. It cannot predict a first-year backyard yield.",
     "limit": "A capped surface cannot establish floral origin or give a precise moisture reading. Eligibility for sale depends on the product, its history and applicable local rules. No game label certifies real food.",
     "compare": "Follow a batch from its super through extraction and filling. Check the crop hold and the reserve left behind. Compare ounces removed, any processing loss and ounces actually packed.",
     "model": "When you confirm a refill, the bees keep any unextracted crop. Harvest pauses and ripening adds no new crop credit while any supplement remains. This conservative bookkeeping rule is a teaching simplification. Actual bees do not sort feed for the beekeeper.",
@@ -749,6 +766,50 @@ export const topics={
         "No record",
         "A demand mentions the right serial number and insists that a fee is urgent. The registry has no corresponding document.",
         "Copied details and pressure are warning signs. The game lets you verify, report or ignore the demand. A mistaken payment changes only the simulated ledger."
+      ]
+    ]
+  },
+  "weather": {
+    "tags": "forecast sun storm light weather winds wind rain outlook precipitation snow field calendar chance ensemble probability liberal wichita climate station weather pronóstico nubes sol tormenta luz viento lluvia nieve tiempo clima previsión probabilidad estación calendario",
+    "refs": [
+      "wxPoP",
+      "wxOrchard",
+      "wxLight",
+      "wxAir",
+      "wxMaine",
+      "coldVisit",
+      "weather",
+      "wxChance",
+      "wxBrier",
+      "wxNormal",
+      "wxLiberal",
+      "wxWichita",
+      "wxWindKS",
+      "wxWindICT",
+      "wxSolar",
+      "wxSnow",
+      "wxLayers"
+    ],
+    "adjacent": [
+      "dearth",
+      "water",
+      "handling"
+    ],
+    "signal": "Tomorrow shows a 30% chance of rain or snow. Another day looks dry but windy. Which one is better for a visit?",
+    "read": "A probability describes a wet event at a point during a time period. It says little about the duration. Temperature, light and wind also matter. A study of departures at two hives linked traffic to temperature and solar radiation. In another experiment, wind slowed visits to artificial flowers.",
+    "limit": "An orchard in Ireland, two monitored hives and a controlled flower array answer different questions. None sets a universal flight threshold for Kansas. A district forecast can miss shade, local wind and the time a shower arrives.",
+    "compare": "Save the outlook and plan a stop. Check actual conditions before opening the hive. Look at entrance traffic and soil moisture. Revisit after the sky clears. Compare errors at the same number of days ahead.",
+    "model": "The game generates 39 possible days for each lead time. The wet chance comes from the same signal with a separate probability calculation. Wind cutoffs, flight scores and how much rain reaches the soil are game assumptions. The optional station averages cannot predict a date.",
+    "choices": [
+      [
+        "A shower passes",
+        "The sun returns after a short shower. The landing board is quiet at first. Later, workers start arriving from the meadow.",
+        "Rain on a 30% day is possible. It may briefly disrupt trips and still help the plants. Repeated observations are needed to judge a forecast or a change in the colony."
+      ],
+      [
+        "Dry and gusty",
+        "The sky stays bright but the flower stems bend. Only a few bees start a trip, even though the field still holds nectar.",
+        "A dry forecast does not guarantee good flight. Compare a sheltered entrance and the exposed flowers. Check whether traffic recovers as the wind eases before blaming a queen or a pest."
       ]
     ]
   }

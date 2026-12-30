@@ -108,9 +108,11 @@ run(async({newPage,screen,enter,click,begin,root})=>{
     await tab('save');await click(p,'load','campaign-2');
     await p.locator('form[data-form=intro]').waitFor();
     const copy=await restore(a,'campaign-2');
-    assert.deepEqual(copy,{...career.g,version:current,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
+    // Schema 16 adds only an explicit model and an empty forecast history to pre-weather saves.
+    const defaults={climate:'prairie',outlooks:[]};
+    assert.deepEqual(copy,{...defaults,...career.g,version:current,clock:copy.clock});assert.ok(copy.clock>=career.g.clock);
     const labCopy=await restore(b,lab);
-    assert.deepEqual(labCopy,{...original.g,version:current,clock:labCopy.clock});
+    assert.deepEqual(labCopy,{...defaults,...original.g,version:current,clock:labCopy.clock});
     assert.deepEqual((await record(p,'developer:safety')).g,stepped);
     assert.deepEqual(await record(p),career);
     assert.deepEqual((await record(p,'campaign-2')).g,copy);

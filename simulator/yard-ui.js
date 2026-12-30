@@ -1,3 +1,4 @@
+import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-14';
 import {lidHistory} from './lid-ui.js?v=1-14';
 import {miteDesk,benchButton} from './mite-ui.js?v=1-14';
 import {doorDesk} from './door-ui.js?v=1-14';
@@ -12,7 +13,7 @@ import {watchBoard} from './gate-ui.js?v=1-14';
 import {watchReport,visitorRisk} from './gate-ecology.js?v=1-14';
 import {PREP} from './ground.js?v=1-14';
 import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-14';
-import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-14';
+import {PROFILES,CLIMATES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-14';
 import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-14';
 import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-14';
 import {planner,recentReport} from './calendar.js?v=1-14';
@@ -27,9 +28,9 @@ export const hiveTitles=g=>Object.fromEntries(g.hives.filter(h=>h.site===g.locat
 export function landscape(g,u){
   const w=sky(g);
   return `<div class="landscape ${!g.started?'preview':''}"><canvas id="yard" aria-label="Painted Kansas apiary with hives, surrounding fields, a road, wildflowers, trees and nearby houses."></canvas><div id="stands"></div>
-    <div class="sceneLabel">${icon('pin',16)}${g.started?SITES[g.location].name:'Liberal, Kansas'} <i></i> ${season(g.started?g.day:u.intro?u.firstDay||0:0)}</div>
+    <div class="sceneLabel">${icon('pin',16)}${g.started?SITES[g.location].name:u.climate==='wichita'?'Wichita, Kansas':'Liberal, Kansas'} <i></i> ${season(g.started?g.day:u.intro?u.firstDay||0:0)}</div>
     ${!g.started?`<div class="sceneTitle"><small>Snowman’s Apiary</small><h1 translate="no" data-player-copy>Beekeeping<br>Simulator<span>.</span></h1></div>
-      <span class="previewNote">${u.intro===2?'Stand preview • '+STANDS[u.stand].name:'Southwest Kansas • Your future backyard'}</span>`:
+      <span class="previewNote">${u.intro===2?'Stand preview • '+STANDS[u.stand].name:u.climate==='wichita'?'South-central Kansas • Your future backyard':'Southwest Kansas • Your future backyard'}</span>`:
     `<div class="skyLabel">${weatherIcon(w.name)}<strong>${w.temp}°F</strong>${w.name}</div>
     <span class="previewNote">${playerCopy(g.name)} <i></i> ${countAt(g,g.location)} of ${SITES[g.location].cap} stands</span>`}
   </div>`;
@@ -52,7 +53,10 @@ export function startView(g,u){
     </div>
     <fieldset><legend>Difficulty</legend><div class="choices compact">${Object.entries(PROFILES).map(([k,p])=>`<label><input type="radio" name="difficulty" value="${k}" ${u.difficulty===k?'checked':''}><span>${p.title}</span></label>`).join('')}</div>
     <small id="profile">${d.detail}</small></fieldset>
-    ${fold('More campaign settings',tick('strict','Strictly self-funded • no later loans',u.strict)+tick('sideTrade','Allow paid equipment work and a future shop',u.sideTrade)+number('seed','World seed • 713 is a friendly first summer',u.seed,1,2147483646))}
+    ${fold('More campaign settings',tick('strict','Strictly self-funded • no later loans',u.strict)+tick('sideTrade','Allow paid equipment work and a future shop',u.sideTrade)+
+      select('climate','Regional model',CLIMATES,u.climate)+
+      hint('Original prairie keeps the classic game pattern. The station options use 1991–2020 averages in a fictional season. This choice stays with the campaign.')+
+      number('seed','World seed • 713 favors an early harvest in Original prairie',u.seed,1,2147483646))}
     ${submit('Meet Mae & choose a hive '+icon('arrow'),'primary wide big')}
     </form>
     <small class="center">Any pace. No streaks. Take a vacation pause whenever you need it.</small>`;
@@ -76,12 +80,11 @@ export function startView(g,u){
   return `<div class="intro">${landscape(g,u)}<div class="startPane">${[welcome,sale,setup][u.intro]}</div></div>`;
 }
 export function calendar(g,u){
-  const w=localSky(g),next=marketIn(g.day),flowers=w.blooms,week=forecast(g),gusts=week.find(p=>p.gust>=32);
+  const w=localSky(g),next=marketIn(g.day),flowers=w.blooms,week=forecast(g);
   return `<section class="calendar"><div class="sectionHead"><h3>Seven-day outlook</h3>${tag(next===1?'Market tomorrow':next?'Market in '+next+' days':g.lastMarket===g.day?'Market complete':'Market today','gold')}</div>
-    <div class="forecast">${week.map((p,i)=>`<div class="${i===0?'today':''}" title="${p.name} • ±${p.uncertainty}°F"><small>${i===0?'Today':stamp(p.day).slice(0,3)}</small>${weatherIcon(p.name)}<strong>${p.temp}°</strong><small>${p.name}</small></div>`).join('')}</div>
+    ${summaryWeather(g,week)}
     <p class="bloom"><strong>${w.flow<.55?'Lean forage':'In bloom'}</strong> ${flowers.join(', ')||'No significant bloom'} ${w.drought?'• drought limits nectar':''}</p>
     ${fieldButton(site(g))}
-    ${gusts?hint('Gust risk • '+stamp(gusts.day)+'. Check exposed stands for movement. A flight screen or strap can help.'):''}
     ${planner(g,u)}${recentReport(g)}
     ${fold('Weather & season notes',list([['Wind',w.wind+' mph'],['Peak gust',w.gust+' mph'],['Humidity',w.humidity+'%'],['Daylight',w.light+' h'],['Flight',w.flight>.65?'Good':w.flight?'Limited':'Quiet']])+hint('Forecasts get less certain farther out. Spring favors buildup and swarming. Check flow and food through summer. Plan mite monitoring and stores before fall. Watch entrances and moisture in winter.'))}
     </section>`;
@@ -212,6 +215,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='weatherDesk')return weatherDesk(g,u);
   if(u.section==='miteDesk'&&h&&!h.dead)return miteDesk(g,h,u);
   if(u.section==='doorDesk'&&h&&!h.dead)return doorDesk(g,h,u);
   if(u.section==='winterDesk'&&h&&!h.dead)return winterDesk(g,h,u);

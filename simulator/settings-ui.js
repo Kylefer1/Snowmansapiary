@@ -1,6 +1,6 @@
 import {doorControls,fightPause} from './door-ui.js?v=1-14';
 import {winterControls,winterWatch} from './winter-ui.js?v=1-14';
-import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-14';
+import {SITES,PROFILES,DEV_SEEDS,WEATHER,CLIMATES} from './data.js?v=1-14';
 import {hive,stamp,date,dollars} from './core.js?v=1-14';
 import {brood,workers} from './colony.js?v=1-14';
 import {SLOTS} from './vault.js?v=1-14';
@@ -43,7 +43,7 @@ export function developer(g,u){
   const h=hive(g),test=g.lab;
   const intro=`<section class="page">${lead('Beta testing controls','Developer Options',test?'You are in a separate local test save. Developer actions take a recovery snapshot.':'Try infinite money, jump through seasons, stress-test a colony or explore advanced business features. No changes flow back to your campaign.')}`;
   const scenarios=box('Seeded scenarios',hint('Each preset replaces only the developer save. You can export your current test first.')+
-    Object.entries({spring:'First spring',gate:'First flights & barn swallow',meadow:'Dry meadow',alert:'Crop alert',wasps:'Yellowjackets in a dearth',raids:'Two stands in a dearth',tray:'Ants on the sampling tray',jumper:'A jumper on the rim',tracks:'Tracks under the stand',nursery:'Cold spring & queen cups',change:'Mother and daughter',flight:'Windy mating window',rescue:'A borrowed frame',dry:'Drought & low flow',swarm:'Swarm in the yard',scouts:'The scouts decide',high:'Beyond reach',winter:'Snowbound hive',gap:'Honey across a gap',legacy:'Autumn left a mark',pests:'Mites, beetle, moth & spider',shop:'Equipment counter',returns:'Feeder returns & warranties',commercial:'201 hives & a crew',office:'Office action & fake fee',recovery:'Weak queenless neighbor',harvest:'Harvest with worn seals',delivery:'Two lots & delivery terms'}).map(([key,title])=>line(title,'Seed '+DEV_SEEDS[key],b('scenario','Load',key))).join('')+
+    Object.entries({spring:'First spring',gate:'First flights & barn swallow',meadow:'Dry meadow',alert:'Crop alert',wasps:'Yellowjackets in a dearth',raids:'Two stands in a dearth',tray:'Ants on the sampling tray',jumper:'A jumper on the rim',outlook:'A changeable week in Liberal',tracks:'Tracks under the stand',nursery:'Cold spring & queen cups',change:'Mother and daughter',flight:'Windy mating window',rescue:'A borrowed frame',dry:'Drought & low flow',swarm:'Swarm in the yard',scouts:'The scouts decide',high:'Beyond reach',winter:'Snowbound hive',gap:'Honey across a gap',legacy:'Autumn left a mark',pests:'Mites, beetle, moth & spider',shop:'Equipment counter',returns:'Feeder returns & warranties',commercial:'201 hives & a crew',office:'Office action & fake fee',recovery:'Weak queenless neighbor',harvest:'Harvest with worn seals',delivery:'Two lots & delivery terms'}).map(([key,title])=>line(title,'Seed '+DEV_SEEDS[key],b('scenario','Load',key))).join('')+
     (test?b('resetLab','Reset test save','','danger'):''),'tint');
   if(!test)return intro+`<div class="split">${box('Start a test copy',hint('Campaign, ledger, milestones and inventory remain separate. The copy starts in manual Season mode. If you haven’t bought bees, the test copy gets a starter hive.')+
     row(b('fork','Copy to Developer Options','','primary'),u.meta.developer?b('load','Resume test save','developer'):'',g.started?b('export','Export campaign',u.slot):''))}${scenarios}</div></section>`;
@@ -55,6 +55,9 @@ export function developer(g,u){
     hint('Step runs the full model even while paused. Jumps reposition the calendar without charging for skipped days.')+
     row(...['Spring','Summer','Fall','Winter'].map((title,i)=>b('season',title,[3,6,9,12][i])))+
     form('warp',input('date','Jump to game date',date(g.day).toISOString().slice(0,10),'required type="date" min="2027-04-01" max="2127-03-01"'),'Jump to date')+
+    hint('Jumping to another date clears weather stops and saved outlooks in this test copy. Other records remain subject to their normal date rules.')+
+    form('developer',select('value','Regional model',CLIMATES,g.climate),'Change weather model','climate')+
+    hint('Changing the weather model releases fixed weather and drought. Saved issues keep their original forecasts.')+
     form('developer',fields(select('value','Weather',options(WEATHER),g.weather),number('days','Next days',14,1,366)),'Apply weather','weather'));
   const colony=box('Colony state',fields(select('location','Site',siteTitles(g),g.location),h?select('jumpHive','Hive',hiveTitles(g),g.selected):'')+
     (h?form('developer',fields(number('workers','Workers',Math.max(workers(h),500),500,95000),number('males','Drones',h.males,0,6000))+

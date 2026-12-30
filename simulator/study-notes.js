@@ -30,7 +30,8 @@ export const index={
   honey:{group:'business',kind:'honey',title:"Which stores can I sell?"},
   stall:{group:'business',kind:'honey',title:"What did the stall earn?"},
   debt:{group:'business',kind:'money',title:"Cash today, bills tomorrow"},
-  brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"}
+  brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"},
+  weather:{group:'season',kind:'weather',title:"Does a wet forecast rule out flight?"}
 };
 import {decisions,encounters} from './lid.js?v=1-14';
 const recordBounds={

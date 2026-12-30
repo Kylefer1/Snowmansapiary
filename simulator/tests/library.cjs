@@ -165,7 +165,7 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       // select the first of multiple buttons without checking its topic.
       const shortcuts=p.locator('main [data-read]:not([data-read=mites])');
       const topics=await shortcuts.evaluateAll(nodes=>nodes.map(e=>e.dataset.read));
-      assert.ok(topics.includes('stores'));
+      assert.ok(topics.includes('stores')&&topics.includes('weather'));
       for(const k of topics){
         const link='main [data-read="'+k+'"]';
         assert.equal(await p.locator(link).count(),1);
@@ -177,7 +177,7 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       if(mobile)await language('es');
       const keys=await book.locator('#readerIndex button[data-topic]').evaluateAll(els=>els.map(e=>e.dataset.topic));
       const urls=new Set();
-      assert.equal(keys.length,20);
+      assert.equal(keys.length,21);
       for(const k of keys){
         await turn(k);await fit();await visibleArt();
         const first=await page.locator('.caseText').innerText();
@@ -188,17 +188,17 @@ run(async({newPage,enter,screen,begin,click,base})=>{
           assert.match(href,/^https:\/\//);assert.match(rel,/noopener/);assert.match(rel,/noreferrer/);assert.equal(target,'_blank');urls.add(href);
         }
         if(mobile)assert.match(second,/Cómo interpretarlo/);
-        if(['robbing','dearth','stores','debt','brand'].includes(k)){
+        if(['robbing','dearth','stores','debt','brand','weather'].includes(k)){
           await center('.caseExample');await shot('example-'+k);
         }
       }
-      assert.equal(urls.size,96);
+      assert.equal(urls.size,112);
       assert.ok(requests.every(url=>url.startsWith(base+'/')));
       await center('.caseSources');await shot('references');
       if(mobile)await language('en');
       await close();
       assert.deepEqual(await record(p),earned);
-      console.log(kind,'• 20 topics, 40 illustrated examples, 96 distinct source links, responsive guide and no off-site requests passed.');
+      console.log(kind,'• 21 topics, 42 illustrated examples, 112 distinct source links, responsive guide and no off-site requests passed.');
     }catch(e){
       await screen(p,kind+'-failed-library');
       // The standalone guide has no game toast. Never mask the failure

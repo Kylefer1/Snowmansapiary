@@ -75,8 +75,9 @@ export function fieldReport(g,l=site(g),w=sky(g),n=densityAt(g,l)){
   const f=field(g,l),district=districts[l.key],land=SITES[l.key],j=w.j;
   const hardStop=g.lab&&g.weather==='dearth'&&g.day<=g.weatherUntil;
   const dry=clamp(1-f.moisture/landRules.dryPoint),rain=w.wet&&!w.snow;
-  const nectar=(hardStop?0:w.drought?.18:1)*(1-landRules.dryPenalty*dry)*(rain?landRules.rainFactor:1);
-  const pollen=(hardStop?0:w.drought?.34:1)*(1-.27*dry)*(rain?.81:1);
+  const washing=w.inches===undefined?1:clamp(w.inches*3.3,.08,1);
+  const nectar=(hardStop?0:w.drought?.18:1)*(1-landRules.dryPenalty*dry)*(rain?washing===1?landRules.rainFactor:1-(1-landRules.rainFactor)*washing:1);
+  const pollen=(hardStop?0:w.drought?.34:1)*(1-.27*dry)*(rain?1-.19*washing:1);
   const sources=plants.map((p,i)=>{
     const {start,end}=timing(g,l,p),final=end-Math.floor(Math.min(9,f.dry*.38));
     const cut=p.key==='alfalfa'&&f.closed>0;

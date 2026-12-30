@@ -126,7 +126,31 @@ function spider(b){
   return B(0,0,440,192,'#ad7841')+n(19,i=>group(0,i*11,L('M-5 3Q84 -6 197 2T440 1',i%2?'#eab57077':'#73441e88',2)))+
     E(132,108,87,57,'#52321472')+group(139,94,body,.98,4)+use(b?'bee':'fly',335,106,b?1.16:.81,19);
 }
+function weatherStudy(windy){
+  // Flying workers, a passing cloud and the exposed flower margin.
+  const sun=group(340,47,n(12,i=>group(0,0,L('M0 -29v-10',glow,2.8),1,i*30))+
+    E(0,0,24,24,'#ffdc77')+E(-6,-6,13,13,'#ffe9ad'));
+  const hills=P('M0 126Q135 59 262 115T445 84V192H0Z','#639268')+
+    P('M0 122Q171 180 340 126T455 135V192H0Z','#345f48');
+  const meadow=n(10,i=>{
+    const a=i%2?-3:7,j=i%3;
+    return group(25+44*i,202-j*4,L('M0 0Q-6 -18 0 -60','#b9cf7a',2.7)+
+      E(6,-32,12,4,'#81ad56',-31)+E(-7,-20,13,4,'#8bb25c',24)+
+      n(9,k=>group(0,-60,E(0,-9,4.2,8.4,j===1?'#e8c3db':glow),1,k*40))+
+      E(0,-60,7.2,7.2,j===1?'#b3574e':'#794623')+
+      E(-1,-62,4.3,3.4,amber),.61+.08*j+.031*i,windy?38+a:-a);
+  });
+  const cloud=group(79,44,E(0,4,72,14,'#9fbcb9')+E(-38,-2,26,16,silk)+E(-6,-11,35,23,silk)+
+    E(32,-6,27,17,silk)+E(16,1,53,13,'#b8cecc'));
+  if(windy)return sun+hills+meadow+use('bee',233,104,.68,-13)+
+    L('M18 39H218q35 -2 27 -20q-9 -16 -28 0M52 53h136q33 0 27 18q-5 15 -25 6',cream,3.2)+
+    L('M112 97h40M15 98h80q13 0 14 -11q-2 -14 -18 -8M273 88h106q30 0 29 -19q-5 -16 -20 -12',mint,2.4);
+  return sun+hills+cloud+meadow+n(15,i=>use('drip',20+(i*39)%127,74+Math.floor(i/5)*22+i%4,.39,17))+
+    L('M157 141Q197 71 256 89T325 57',mint,2.2)+use('bee',208,90,.65,-17)+
+    use('bee',284,88,.53,-8)+use('bee',383,116,.72,19);
+}
 function exterior(key,b){
+  if(key==='weather')return weatherStudy(b);
   const box=B(57,9,321,112,'#e8bc68')+B(62,17,310,91,'#f3d89a')+
     L('M71 29H365M71 85H365','#fff1cc')+B(108,91,224,23,'#142222')+
     B(37,115,360,20,'#a46632')+B(37,115,360,6,glow)+B(57,135,321,17,wood,2);

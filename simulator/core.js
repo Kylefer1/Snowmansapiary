@@ -1,4 +1,4 @@
-import {EPOCH, DAY, MONTHS, WEEK, SEASONS, PROFILES, EVENTS, SITES, BLOOMS} from './data.js?v=1-14';
+import {EPOCH, DAY, MONTHS, WEEK, SEASONS, PROFILES, EVENTS, SITES} from './data.js?v=1-14';
 
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 export const sum=a=>a.reduce((p,c)=>p+c,0);
@@ -30,12 +30,10 @@ export function amount(n,min,max){
 }
 export function choice(v,list){check(Array.isArray(list)?list.includes(v):typeof v==='string'&&Object.hasOwn(list,v),'Choose an available option.');return v}
 export function label(s,limit=32){s=String(s??'').trim().replace(/\s+/g,' ');check(s.length>0&&s.length<=limit&&!/[<>\u0000-\u001f]/u.test(s),'Use a short fictional name or note without angle brackets.');return s}
-// Independent weather and event streams keep rendering and navigation from consuming randomness.
-export function noise(seed,t,k=0){
-  let x=seed^Math.imul(t+371,0x9e3779b1)^Math.imul(k+11,0x85ebca6b);
-  x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);
-  return ((x^(x>>>16))>>>0)/4294967296;
-}
+import {noise} from './noise.js?v=1-14';
+export {noise};
+export {sky} from './atmosphere.js?v=1-14';
+export {forecast} from './outlook.js?v=1-14';
 export const roll=(g,h,k)=>noise(g.seed,g.day,(h?.id||0)*811+k);
 export function log(g,text,h=null,kind='field'){
   const row={id:id(g),day:g.day,kind,text,hive:h?.id||0};
@@ -92,36 +90,4 @@ export function attendSite(g,key){
     cash(g,-q.cost,'Round trip to '+SITES[key].name);
     hours(g,q.hours);g.routes[key]=g.day;
   }
-}
-export function sky(g,d=g.day){
-  const j=yday(d),t=(j-108)*Math.PI*2/365;
-  const r=n=>noise(g.seed,d,n);
-  const front=noise(g.seed,Math.floor(d/6),44);
-  const override=g.lab&&d<=g.weatherUntil?g.weather:'natural';
-  let temp=Math.round(57+27*Math.sin(t)+(front-.5)*16+(r(1)-.5)*12);
-  let wind=Math.round(4+r(2)*17),wet=r(3)<(.14+.085*Math.sin(t+.9));
-  let drought=(noise(g.seed,Math.floor((d+8)/26),59)<.13&&j>105&&j<268)||g.dryUntil>=d;
-  let snow=wet&&temp<=32;
-  if(override!=='natural'){
-    drought=override==='drought';snow=override==='snow';wet=snow||override==='rain';
-    temp=({heat:104,freeze:17,snow:24,drought:92,sun:78,dearth:83,rain:63,wind:69})[override];
-    wind=override==='wind'?32:9;
-  }
-  if(drought)wet=false;
-  const blooms=BLOOMS.filter(([,start,end])=>j>=start&&j<=end);
-  const bloom=clamp(sum(blooms.map(b=>b[3])),0,1.85);
-  const pollen=clamp(sum(blooms.map(b=>b[4])),0,1.35);
-  const flow=override==='dearth'?0:bloom*(drought?.18:1);
-  const flight=temp<49||snow||wind>28?0:clamp((temp-46)/17)*clamp((110-temp)/17)*(wet?.18:1)*clamp((29-wind)/10);
-  const name=snow?'Snow':wet?'Rain':wind>28?'Gusts':temp<33?'Freeze':temp>=96?'Heat':drought?'Drought':flow<.34&&temp>=55?'Dearth':r(5)<.48?'Sunny':'Fair';
-  const gust=override==='wind'?41:override==='natural'&&wet&&r(1717)<.18?32+Math.floor(r(1721)*14):wind+Math.floor(r(1719)*7);
-  return {temp,wind,gust,wet,snow,drought,flight,flow,pollen:pollen*(drought?.34:1),blooms:blooms.map(b=>b[0]),name,
-    humidity:Math.round(wet?91:drought?24:36+38*r(9)),light:Math.round((12+2.55*Math.sin(t+.46))*10)/10,j};
-}
-export function forecast(g,n=7){
-  return Array.from({length:n},(_,i)=>{
-    const w=sky(g,g.day+i),uncertainty=Math.ceil(i*.85);
-    return {day:g.day+i,gust:w.gust,name:i>1&&noise(g.seed,g.day,i+40)<.24?'Mixed':w.name,
-      temp:w.temp+Math.round((noise(g.seed,g.day,i+80)-.5)*uncertainty*2),uncertainty};
-  });
 }

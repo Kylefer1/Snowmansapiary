@@ -1,3 +1,4 @@
+import {thermalLoad} from './atmosphere.js?v=1-14';
 import {lowerBlocked,exitOpen} from './winter.js?v=1-14';
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
@@ -108,8 +109,8 @@ export function encounter(g,h,w,risk,eat,lose){
 
 // Shared game cooling index. A narrow lower door helps with intruders
 // but constrains cooling in hot weather. It does not seal the hive.
-export function coolingLoad(h,w,imp={}){
-  const base=clamp((w.temp-86)/19);
+export function coolingLoad(h,w,imp={},wholeDay=false){
+  const base=thermalLoad(w,wholeDay);
   const restriction=h.reduced?1.27:1;
   return base*restriction*(imp.shade ? .62 : 1)*(imp.water ? .54 : 1);
 }
@@ -120,7 +121,7 @@ export function watchReport(g,h,w=sky(g)){
   if(l)w=localSky(g,l,w);
   const hot=coolingLoad(h,w,imp);
   const beard=hot>.46+roll(g,h,625)*.25-clamp(sum(h.adult)/44000)*.14;
-  const v=h.wild,active=w.flight>.07&&w.temp>48&&exitOpen(h);
+  const v=h.wild,active=w.flight>.07&&(w.high??w.temp)>48&&exitOpen(h);
   const firstFlight=h.adult[1]>320&&w.flight>.43&&roll(g,h,620)<.21;
   const normal=h.adult[3]>2400&&w.flow>.75&&w.flight>.53;
   const mode=!active?'quiet':h.rob&&!w.wet&&w.flight>.16?'struggle':beard?'fan':firstFlight?'circuit':normal?'rush':'worker';

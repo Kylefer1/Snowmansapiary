@@ -1,3 +1,4 @@
+import {doorWeather} from './weather-ui.js?v=1-14';
 import {stamp,sky,travel,weight,dollars} from './core.js?v=1-14';
 import {FEEDERS} from './data.js?v=1-14';
 import {doorSigns,fitted,feederWear,guardable,accounting,reserveNotice} from './robbery.js?v=1-14';
@@ -41,10 +42,6 @@ function outside(g,h){
     v.challenges?'Guards are taking a closer look at arrivals. The source of a visitor cannot be read from flight direction alone.':
     v.mode==='fan'?'A warm colony may gather outside to help with cooling. Look for fighting and probing separately.':
       'Look at the paths as well as the number of bees. Repeated checks can separate a passing burst of traffic from a sustained fight.';
-  const forecast=Array.from({length:5},(_,i)=>{
-    const s=sky(g,g.day+i+1);
-    return `<li><time>${stamp(g.day+i+1)}</time><strong>${s.name}</strong><span>${s.temp}°F</span></li>`;
-  }).join('');
   const recordButton=notes[0]?.day===g.day?tag('Recorded today'):care('doorCheck','Record entrance • 1 h','primary');
   return box('Read this entrance',
     list([['Flight pattern',modeNames[v.mode]],['Traffic',traffic(v)],['Local nectar',w.flow<.55?'Scarce':w.flow>.95?'Abundant':'Mixed'],
@@ -55,7 +52,7 @@ function outside(g,h){
     hint('One check a day at most. It records the board and the feeder reading without taking a mite sample or lifting a frame.')+
     (close.length?fold('Other stands nearby',hint('Choose a stand to compare its entrance. This cannot identify which colony sent a visitor.')+row(...close.map(stand)),v.mode==='struggle'||v.challenges):'')+
     fightPause(g)+
-    fold('Five days ahead',`<ul class="doorWeather">${forecast}</ul>`+hint('Weather covers the district. Check the forage map for local flowering and drought.')+b('landscape','Forage map'))+
+    fold('Five days ahead',doorWeather(g)),
     (notes.length?fold('Compare entrance checks',notes.map(record).join(''),true):hint('Up to eight dated checks can be compared here.'))+
     (hot?hint('A narrower opening can constrain cooling in hot weather. Compare water and shade.',h.reduced):''),'doorWatch');
 }

@@ -55,10 +55,12 @@ export function borderAt(g,l){
 }
 function wetDay(f,w,dist){
   const rain=w.wet&&!w.snow;
-  const water=rain?landRules.rainSupply*dist.water:w.snow?2:0;
+  // The classic game has only a wet flag. Station scenarios have a depth.
+  const recharge=w.inches===undefined?1:clamp(2.6*w.inches,.05,2.8);
+  const water=rain?landRules.rainSupply*dist.water*recharge:w.snow?2*recharge:0;
   const use=(w.temp<36?.25:w.temp<56?1.34:w.temp<81?2.95:4.06)+(w.drought?1.9:0);
   f.moisture=clamp(Math.round(f.moisture+water-use),0,100);
-  f.dry=f.moisture<25||w.drought?Math.min(42,f.dry+1):Math.max(0,f.dry-(rain?6:1));
+  f.dry=f.moisture<25||w.drought?Math.min(42,f.dry+1):Math.max(0,f.dry-(rain?Math.max(1,Math.round(6*recharge)):1));
   for(const b of f.beds){
     if(b.spent)continue;
     const p=plotType(b.key);

@@ -1,3 +1,6 @@
+import {skyBase,daylight,normals as stationData,opportunity,thermalLoad,dayWeight} from '../atmosphere.js';
+import {forecast as outlook,projection,score as reviewWeather,atPlan,checkDay,members as forecasts} from '../outlook.js';
+import {weatherDesk,doorWeather} from '../weather-ui.js';
 import {motion as jumpPose,legPose,floor as rimFloor,preyPose,moments,flight as exampleJump,rimEnd} from '../jump-motion.js';
 import {shelter,sheltered,quietDay,catchBook,sign as lidSign,recordLid} from '../lid.js';
 import {lidHistory,movement as rimControls} from '../lid-ui.js';
@@ -2560,7 +2563,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,20);
+  assert.equal(Object.keys(readingIndex).length,21);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2583,7 +2586,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,20);check(g);
+    assert.equal(g.studyPins.length,21);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2646,7 +2649,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the forty examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the forty-two examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2656,7 +2659,7 @@ test('Field library artwork paints each of the forty examples with distinct, loc
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,40);
+  assert.equal(all.size,42);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3150,6 +3153,291 @@ test('Matched yard trials separate sanitation, protected feeding and screen effe
   assert.ok(inside.leak<tray.leak&&inside.fights>0);
   assert.ok(all.loss<tray.loss&&all.left>tray.left&&all.honey<tray.honey);
 });
+test('Outlook leaves the original prairie weather stream intact and migrates old careers on a copy',()=>{
+  const g=begin(),candidate=copy(g);
+  candidate.version=15;delete candidate.outlooks;delete candidate.climate;
+  const source=JSON.stringify(candidate),recovered=decode(source);
+  assert.equal(recovered.climate,'prairie');assert.deepEqual(recovered.outlooks,[]);
+  assert.deepEqual(recovered,g);assert.equal(JSON.stringify(candidate),source);
+  for(const [day,...values] of [
+    [0,52,"Fair",8,13,12.4,49,352941],
+    [34,65,"Fair",18,24,13.7,55,1000000],
+    [69,77,"Rain",18,37,14.5,91,180000],
+    [88,82,"Sunny",13,16,14.5,46,1000000],
+    [119,84,"Sunny",4,8,14,72,1000000],
+    [150,65,"Sunny",18,20,13,55,1000000],
+    [257,40,"Fair",8,9,9.5,60,0],
+    [303,34,"Fair",8,13,10,68,0],
+    [365,48,"Fair",11,12,12.4,40,0],
+    [511,78,"Sunny",16,22,13.1,40,1000000],
+    [1067,44,"Rain",6,12,11.2,91,0],
+    [33007,90,"Fair",15,20,13.5,71,1000000]
+  ]){
+    const w=sky(g,day);
+    assert.deepEqual([w.temp,w.name,w.wind,w.gust,w.light,w.humidity,Math.round(w.flight*1e6)],values);
+  }
+  assert.throws(()=>begin({climate:'live'}));
+  assert.throws(()=>dev(g,'climate','liberal'));
+});
+test('Outlook uses distinct stations, monthly means and a leap-day solar calculation',()=>{
+  for(const climate of ['liberal','wichita']){
+    for(const [start,end] of [[275,640],[641,1005]]){
+      const byMonth=Array.from({length:12},()=>({n:0,high:0,low:0,wet:0}));
+      for(let day=start;day<=end;day++){
+        const w=skyBase(day,climate),group=byMonth[w.m];
+        group.n++;group.high+=w.high;group.low+=w.low;group.wet+=w.wet;
+        assert.ok(w.high>w.low&&w.daylight>=9&&w.daylight<=15&&w.tail>=1);
+      }
+      assert.equal(byMonth[1].n,start===275?29:28);
+      byMonth.forEach((m,i)=>{
+        const values=stationData[climate][i];
+        assert.ok(Math.abs(m.high/m.n-values[0])<1e-9);
+        assert.ok(Math.abs(m.low/m.n-values[1])<1e-9);
+        assert.ok(Math.abs(m.wet-values[4])<1e-9);
+      });
+    }
+  }
+  assert.ok(daylight(172,365)>14&&daylight(355,365)<10);
+  assert.ok(daylight(172,365,37.6544)>daylight(355,365,37.6544));
+  assert.deepEqual(stationData.liberal[0],[47.6,19.7,33.7,.47,2.2,1.3,.2,0,3.5,1.7]);
+  assert.equal(stationData.wichita[4][4],11.3);
+});
+test('Outlook station validation across 1,200 reserved seeds preserves approximate normal years without fixing daily events',()=>{
+  const count=1200;
+  for(const [climate,ref] of [['liberal',[70.2,41.4,53.2,21.11,16.5,127.8,6.8,14.4,12.3,5]],['wichita',[68.8,46.5,87.1,34.31,12.4,102.7,9.2,12.7,11.5,10.7]]]){
+    const totals=Array(10).fill(0),g={climate,day:0,lab:false};
+    let wetDry=0,dryHot=0,min=365,max=0;
+    for(let i=1;i<=count;i++){
+      g.seed=130013+9733*i;
+      let wet=0;
+      for(let day=1006;day<=1370;day++){
+        const w=sky(g,day);
+        if(!(w.low<=w.temp&&w.temp<=w.high&&w.wind<=w.gust&&w.wet===(w.inches>0)&&w.snow===(w.snowIn>0)&&
+          w.flight>=0&&w.flight<=1&&(!w.snow||!w.flight&&w.wet)))assert.fail([i,day,JSON.stringify(w)]);
+        wet+=+w.wet;
+        if(w.drought&&w.wet)wetDry++;
+        if(!w.wet&&w.high>=100)dryHot++;
+        totals[0]+=w.high;totals[1]+=w.low;totals[2]+=+w.wet;totals[3]+=w.inches;
+        totals[4]+=+(w.high>=100);totals[5]+=+(w.low<=32);
+        totals[6]+=+w.snow;totals[7]+=w.snowIn;totals[8]+=w.wind;totals[9]+=+(w.inches>=1);
+      }
+      min=Math.min(min,wet);max=Math.max(max,wet);
+    }
+    const values=totals.map((x,i)=>+(x/count/([0,1,8].includes(i)?365:1)).toFixed(2));
+    console.log('Forecast station •',climate,JSON.stringify({values,min,max,wetDry,dryHot}));
+    values.forEach((x,i)=>assert.ok(Math.abs(x-ref[i])<[.3,.3,1.5,.8,2,3,1.1,1.5,.2,.6][i],climate+' '+i+' • '+x));
+    assert.ok(min<ref[2]&&max>ref[2]&&wetDry>0&&dryHot>0);
+  }
+});
+test('Outlook calibration, temperature spread, flight likelihood and gust warnings change with lead time',()=>{
+  const count=1350;
+  for(const climate of ['prairie','liberal','wichita']){
+    const days=Array.from({length:6},()=>({wet:0,p:0,brier:0,error:0,spread:0,inside:0,flight:0,gust:0}));
+    const bins=Array.from({length:5},()=>({n:0,wet:0,p:0}));
+    for(let i=1;i<=count;i++){
+      const g={climate,seed:i*2617+109,day:(i*37)%2227,lab:false};
+      const week=outlook(g);
+      for(let k=0;k<6;k++){
+        const d=days[k],f=week[k+1],w=sky(g,f.day),p=f.wet/100;
+        assert.ok(f.day===g.day+k+1&&!f.test&&!f.exact&&p>0&&p<1&&f.min<=f.temp&&f.temp<=f.max&&f.wind<=f.gust);
+        d.wet+=+w.wet;d.p+=p;d.brier+=(p-w.wet)**2;d.error+=Math.abs(f.temp-w.temp);
+        d.spread+=f.max-f.min;d.inside+=+(w.temp>=f.min&&w.temp<=f.max);
+        d.flight+=f.good/forecasts-+(w.flight>=.5);d.gust+=f.blow/forecasts-+(w.gust>=32);
+        const b=bins[Math.floor(p*5)];b.n++;b.wet+=+w.wet;b.p+=p;
+      }
+    }
+    const averages=days.map(d=>Object.fromEntries(Object.entries(d).map(([key,n])=>[key,+(n/count).toFixed(4)])));
+    const fitted=bins.map(({n,wet,p})=>[n,+(p/n).toFixed(4),+(wet/n).toFixed(4)]);
+    console.log('Forecast horizon •',climate,JSON.stringify({near:averages[0],far:averages[5],fitted}));
+    for(const d of averages){
+      assert.ok(Math.abs(d.p-d.wet)<.05&&d.inside>.72&&d.inside<.99&&Math.abs(d.flight)<.06&&Math.abs(d.gust)<.04);
+    }
+    assert.ok(averages[5].error>averages[0].error*2&&averages[5].spread>averages[0].spread*2);
+    assert.ok(averages[0].brier<averages[5].brier);
+    for(const [n,mean,wet] of fitted)assert.ok(n>70&&Math.abs(mean-wet)<.12);
+  }
+});
+
+test('Outlook forecasts preserve a reproducible miss, archive observations once and do not spend hours or alter colonies',()=>{
+  const g=scenario('outlook',now),control=copy(g),f=outlook(g);
+  assert.equal(g.climate,'liberal');assert.equal(g.day,51);assert.equal(g.seed,458);
+  assert.deepEqual(f.map(x=>x.day),[51,52,53,54,55,56,57]);
+  assert.deepEqual(f.slice(1,4).map(x=>[x.temp,x.wet]),[[65,82],[53,3],[55,29]]);
+  assert.equal(f[0].temp,sky(g).temp);assert.ok(f[0].exact);
+  assert.throws(()=>projection(g,g.day,58));assert.throws(()=>projection(g,g.day,50));
+  assert.deepEqual(g,control);
+  act(g,'saveOutlook');assert.deepEqual(g.outlooks[0].days,f.slice(1));
+  assert.throws(()=>act(g,'saveOutlook'),/already/);
+  assert.deepEqual({...g,outlooks:[]},control);
+  advance(g,3,false);
+  const before=copy(g.outlooks);
+  checkDay(g,sky(g));assert.deepEqual(g.outlooks,before);
+  assert.deepEqual(g.outlooks[0].seen.map(x=>[x.temp,x.wet]),[[64,true],[53,false],[47,true]]);
+  assert.deepEqual(g.outlooks[0].days,f.slice(1));
+  const d=sky(g);assert.deepEqual([d.inches,d.low,d.high],[.46,35,59]);
+  assert.ok(Math.abs(reviewWeather(g.outlooks,3).brier-.71**2)<1e-9);
+  const saved=decode(encode(g),'developer');
+  advance(g,8,false);advance(saved,8,false);advance(control,11,false);
+  assert.deepEqual(g,saved);assert.equal(g.outlooks[0].seen.length,6);
+  assert.deepEqual({...g,outlooks:[]},control);check(g);
+});
+test('Outlook probability scores use frequencies, separate lead times and leave unobserved or altered weather out',()=>{
+  const f={wet:30,temp:64,min:61,max:70},o={temp:60,wet:true};
+  const set=[{days:[f,f,{...f,test:true},f,f],seen:[o,{...o,temp:66,wet:false},o,{...o,test:true}]}];
+  const all=reviewWeather(set);
+  assert.deepEqual([all.n,all.wet,all.ignored,all.inside,all.meanError],[2,1,2,1,3]);
+  assert.ok(Math.abs(all.brier-.29)<1e-9);
+  assert.deepEqual(all.bins[1],{n:2,p:.6,wet:1});
+  assert.equal(reviewWeather(set,2).brier,.09);
+  assert.equal(reviewWeather(set,4).meanError,null);assert.equal(reviewWeather(set,5).brier,null);
+  const g=begin({climate:'wichita'});act(g,'saveOutlook');
+  for(let i=0;i<23;i++){advance(g,1,false);act(g,'saveOutlook')}
+  assert.equal(g.outlooks.length,16);assert.equal(g.outlooks.at(-1).issued,8);
+  assert.equal(reviewWeather(g.outlooks,6).n,10);assert.equal(reviewWeather(g.outlooks,1).n,15);check(g);
+});
+test('Outlook planned stops interrupt manual weeks and elapsed time, survive saves and never replay missed calendar time',()=>{
+  for(const mode of ['season','calendar']){
+    let g=begin({climate:'liberal',mode});
+    act(g,'saveOutlook');
+    assert.throws(()=>act(g,'weatherStop',{key:7}));
+    assert.throws(()=>act(g,'weatherStop',{key:0}));
+    act(g,'weatherStop',{key:2});act(g,'weatherStop',{key:'clear'});assert.equal(g.weatherStop,undefined);
+    act(g,'weatherStop',{key:3});g=decode(encode(g),'campaign-1');
+    if(mode==='calendar'){
+      syncClock(g,now+7*DAY);
+      assert.equal(g.paused,true);assert.match(g.returnNote.suggestion,/Weather stop/);
+      assert.equal(g.clock,now+7*DAY);
+      g=decode(encode(g),'campaign-1');
+      assert.equal(syncClock(g,now+DAY),'');assert.equal(syncClock(g,now+8*DAY),'');
+      assert.equal(g.day,3);apply(g,{type:'pause'},now+8*DAY);
+      assert.equal(syncClock(g,now+8*DAY),'');
+    }else assert.match(act(g,'advance',{days:7}),/Weather stop/);
+    assert.equal(g.day,3);assert.ok(atPlan(g));assert.equal(g.outlooks[0].seen.length,3);check(g);
+    if(mode==='calendar')syncClock(g,now+9*DAY);else act(g,'advance',{days:1});
+    assert.equal(g.day,4);assert.equal(g.weatherStop,undefined);check(g);
+  }
+});
+
+test('Outlook excludes forced or switched weather and clears test forecasts after a calendar warp',()=>{
+  const g=scenario('outlook',now);
+  act(g,'saveOutlook');advance(g,1,false);
+  dev(g,'weather','snow',{days:2});
+  act(g,'saveOutlook');
+  const first=g.outlooks[0].days;
+  assert.ok(first.slice(0,2).every(f=>f.exact&&f.test&&f.snow===39&&f.wet===100));
+  assert.ok(first.slice(2).every(f=>!f.exact&&!f.test));
+  advance(g,2,false);
+  assert.equal(reviewWeather(g.outlooks).n,1);assert.equal(reviewWeather(g.outlooks).ignored,4);check(g);
+  dev(g,'climate','wichita');assert.equal(g.weather,'natural');assert.equal(g.weatherUntil,-1);
+  act(g,'saveOutlook');dev(g,'step',1);
+  assert.equal(reviewWeather(g.outlooks).n,2);assert.equal(reviewWeather(g.outlooks).ignored,6);check(g);
+  act(g,'weatherStop',{key:g.day+2});dev(g,'date',g.day+70);
+  assert.deepEqual(g.outlooks,[]);assert.equal(g.weatherStop,undefined);check(g);
+  const dry=scenario('dry',now);
+  act(dry,'saveOutlook');advance(dry,6,false);
+  assert.ok(dry.outlooks[0].days.every(f=>f.test&&!f.exact&&!f.wet&&f.dry===39));
+  assert.equal(reviewWeather(dry.outlooks).ignored,6);check(dry);
+});
+test('Outlook validation rejects future evidence, invalid ranges, duplicate dates and developer weather in a campaign',()=>{
+  const g=begin({climate:'wichita'});act(g,'saveOutlook');advance(g,2,false);
+  act(g,'saveOutlook');check(g);
+  for(const change of [
+    (a,b)=>a.issued++,(a,b)=>a.seen.push(b.seen[0]),(a,b)=>b.issued=a.issued,
+    (a,b)=>b.days.reverse(),(a,b)=>b.days[1].temp=141,(a,b)=>b.days[3].good=40,
+    (a,b)=>b.days[4].wet=0,(a,b)=>b.days[5].test=true,(a,b)=>b.days[0].exact=true,
+    (a,b)=>b.days[0].min=b.days[0].max+1,(a,b)=>b.days[0].wind=b.days[0].gust+1,
+    (a,b)=>b.climate='liberal',(a,b)=>b.seen[0].test=true,(a,b)=>b.seen.pop(),
+    (a,b)=>Object.assign(b.seen[0],{snow:true,wet:true,good:true}),
+    (a,b,c)=>c.weatherStop=c.day-1,(a,b,c)=>c.weatherStop=c.day+7,(a,b,c)=>c.climate='gps'
+  ]){
+    const x=copy(g);change(...x.outlooks,x);
+    assert.throws(()=>decode(JSON.stringify(x),'campaign-1'),String(change));
+  }
+});
+test('Outlook daytime opportunity responds to weather and the weather views only describe observations',()=>{
+  const fair=opportunity(57,81,6,.08,0,false);
+  assert.ok(fair>.8);
+  for(const args of [[57,81,24,.08,0,false],[57,81,6,1,0,false],[57,81,6,.08,1,false],
+    [90,109,6,.08,0,false],[27,47,6,.08,0,false],[27,47,6,.08,.1,true]]){
+    assert.ok(opportunity(...args)<fair);
+  }
+  const g=begin({climate:'liberal'}),original=copy(g);
+  assert.match(weatherDesk(g,{weatherDay:3}),/39 possible days/);
+  assert.match(weatherDesk(g,{weatherDay:0}),/Precipitation includes/);
+  assert.match(weatherDesk(g,{weatherTab:'stations',weatherMonth:4}),/Dodge City/);
+  assert.match(doorWeather(g),/rain or snow/);assert.deepEqual(g,original);
+});
+
+test('Station daylight gives foragers a longer window, peak heat differs from daily work and cooling benefits from water',()=>{
+  const w={low:58,high:102,temp:80,wind:10,light:14.2,inches:0,snow:false},h={};
+  const points=[],sunny=opportunity(w.low,w.high,w.wind,.15,0,false,points);
+  assert.equal(points.length,9);
+  assert.ok(points.every(x=>x.temp>=w.low&&x.temp<=w.high&&x.flight>=0&&x.flight<=1));
+  assert.ok(sunny>0&&sunny<=1);
+  assert.ok(coolingLoad(h,w)>coolingLoad(h,w,{},true)&&coolingLoad(h,w,{},true)>0);
+  assert.equal(thermalLoad(w,true),coolingLoad(h,w,{},true));
+  assert.ok(coolingLoad(h,w,{water:true,shade:true},true)<coolingLoad(h,w,{},true));
+  assert.ok(dayWeight(w)>dayWeight({...w,light:10}));
+  const plain=sky(begin());
+  assert.equal(dayWeight(plain),1);assert.equal(coolingLoad(h,plain),coolingLoad(h,plain,{},true));
+  const stopped=[];assert.equal(opportunity(32,42,8,.7,.25,true,stopped),0);
+  assert.equal(stopped.length,9);assert.ok(stopped.every(a=>a.flight===0));
+});
+test('Station rain recharges local soil while washing a bloom. Snow depth changes lower access without a second supply of water',()=>{
+  const g=begin({climate:'wichita'});g.day=68;
+  const dry={...sky(g),snow:false,drought:false,water:0,wet:false,temp:69,flight:.7,inches:0};
+  const mist={...dry,wet:true,inches:.02},heavy={...mist,inches:.68};
+  const [a,b,c]=[dry,mist,heavy].map(weather=>{
+    const t=copy(g),land=t.sites[0],v=landscapeDay(t,land,weather,[hive(t)]);
+    return {moisture:field(t).moisture,flow:v.flow,pollen:v.pollen};
+  });
+  assert.ok(a.moisture<b.moisture&&b.moisture<c.moisture);
+  assert.ok(a.flow>b.flow&&b.flow>c.flow&&a.pollen>b.pollen&&b.pollen>c.pollen);
+  const t=begin({climate:'liberal'});t.day=275;
+  const u=hive(t),v=copy(u),w={...sky(t),temp:21,wet:true,snow:true,flight:0,inches:.5};
+  winterGround(t,u,{...w,snowIn:.8},0,false);
+  winterGround(t,v,{...w,snowIn:6},0,false);
+  assert.ok(u.snow<v.snow&&exitOpen(u)&&!exitOpen(v));
+});
+test('Station first market, original reserve, care and overwintering reconcile on both districts and after a save',()=>{
+  for(const climate of ['liberal','wichita']){
+    const g=begin({climate});act(g,'saveOutlook');sale(g);const h=hive(g);
+    assert.equal(g.receipt.margin,6740);assert.equal(g.cash,14300);assert.equal(g.receipt.sales,8);
+    assert.equal(jarCount(g,16),2);assert.equal(jarOz(g)+g.soldOz+g.bulk,160);
+    assert.equal(h.honey,climate==='liberal'?1033:1073);assert.ok(h.honey>=960);
+    care(g,'sample');advance(g,1,false);
+    while((sky(g).temp>84||sky(g).temp<52)&&g.day<120)advance(g,1,false);
+    act(g,'treat',{key:'rotation'});care(g,'provision');act(g,'saveOutlook');
+    const t=decode(encode(g));advance(t,365-t.day,false);advance(g,365-g.day,false);
+    assert.deepEqual(t,g);assert.equal(h.dead,'');assert.ok(h.wintered);
+    assert.equal(g.cash,6700);assert.equal(g.ledger.reduce((p,x)=>p+x.cents,0),6700);
+    assert.equal(reviewWeather(g.outlooks).n,12);check(g);
+  }
+});
+test('Station holdout in 96 starts per district includes loss, empty supers, reserves at risk and viable surpluses',()=>{
+  for(const climate of ['liberal','wichita']){
+    const bins=[0,0,0,0,0];let living=0,flightIndex=0,fieldWater=0;
+    for(let i=1;i<=96;i++){
+      const seed=i*1637+10987,g=begin({climate,seed}),h=hive(g);
+      visit(g);advance(g,100,false);
+      const r=harvestable(h);bins[h.dead?0:!r?1:r<160?2:h.honey<1120?3:4]++;
+      const f=field(g);fieldWater+=f.moisture;
+      flightIndex+=f.history.reduce((s,x)=>s+x.flight,0)/100;
+      assert.equal(g.cash,7900);assert.equal(g.harvested+g.income,0);
+      if(!h.dead){
+        care(g,'sample');advance(g,1,false);
+        while(g.day<121&&(sky(g).temp>84||sky(g).temp<52))advance(g,1,false);
+        if(h.sample?.count&&g.day<121)act(g,'treat',{key:'rotation'});
+        care(g,'provision');advance(g,365-g.day,false);
+        if(!h.dead)living++;
+      }
+      if(i%16===0)check(g);
+    }
+    console.log('Station holdout •',climate,JSON.stringify({bins,living,fieldWater,flightIndex:+flightIndex.toFixed(2)}));
+    assert.ok(bins.every(k=>k>0)&&bins[4]<48);assert.ok(living>10&&living<86);
+  }
+});
+
 test('Rim contacts hold through turns, rear feet release on launch and the landing closes the arc',()=>{
   const previous=new Map(),length=(a,b)=>Math.hypot(...a.map((x,k)=>x-b[k]));
   let contacts=0,worst=0,shifts=0;

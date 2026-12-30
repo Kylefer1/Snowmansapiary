@@ -20,7 +20,8 @@ export function winterGround(g,h,w,runoff,leak){
   const c=winterState(h,w),old=h.snow,wasIcy=!!c.ice;
   c.trend=Math.round((c.trend*4+w.temp*10)/5);
   if(c.path)c.path-=Math.sign(c.path);
-  if(w.snow)h.snow=Math.min(120,h.snow+1.5+roll(g,h,6)*3);
+  if(w.snow)h.snow=Math.min(120,w.snowIn===undefined?h.snow+1.5+roll(g,h,6)*3:
+    h.snow+Math.min(15,w.snowIn*(1+roll(g,h,6)*.6)));
   else if(w.temp>33)h.snow=Math.max(0,h.snow-(w.temp-32)*.39);
   if(w.temp>32){
     c.ice=Math.max(0,c.ice-1-Math.floor((w.temp-32)/5));
@@ -134,7 +135,7 @@ export function foodHeft(h){
   return oz<125?'Very light':oz<490?'Light':oz<900?'Moderate':'Heavy';
 }
 export function winterSigns(h,w){
-  return {temp:w.temp,wind:w.wind,wet:w.wet,insulated:h.insulated,vent:h.vent,
+  return {temp:w.temp,...(w.high!==undefined?{high:w.high}:{}),wind:w.wind,wet:w.wet,insulated:h.insulated,vent:h.vent,
     door:iced(h)?'Ice':h.snow>=3?'Snow':'Clear',rim:h.damp>2?'Wet':h.damp>.75?'Damp':'Dry',
     heft:foodHeft(h),flight:!exitOpen(h)?'Obstructed':mildFlight(h,w)?'Possible':'Weather limited'};
 }

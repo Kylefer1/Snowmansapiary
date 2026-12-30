@@ -117,7 +117,9 @@ details p{color:var(--muted);margin:12px 0 0}
 .snowReady #stage.game-hidden #snow{display:none}
 .snowReady #stage .siteFlakes{z-index:1}
 .winterControls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 14px;color:var(--muted);font:13px/1.5 system-ui;padding:8px 0 max(40px,env(safe-area-inset-bottom))}
+.winterControls.snowing{padding-bottom:max(calc(var(--snow-clearance,0px) + 15px),env(safe-area-inset-bottom))}
 .winterControls span{text-align:center}
+.snowReady :focus-visible{scroll-margin-bottom:min(28vh,275px)}
 .winterControls button{min-height:42px;padding:8px 14px;cursor:pointer;color:var(--accent);border:1px solid var(--honeyLine);border-radius:10px;background:#211b10;font:600 13px/1.4 system-ui}
 .winterControls button:hover{border-color:var(--accent)}
 .winterControls button:disabled{border:0;color:var(--muted);background:none;cursor:default}

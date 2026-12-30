@@ -12,6 +12,14 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Compare cash commitments
+
+Open **Business desk → Cash calendar**. Switch between 30, 60 and 90 days. **Earlier date**, **Later date** and **Lowest balance** select a point on the chart. The selected day's entries and closing cash also appear as text. Expand **All scheduled dates** to read everything without using the chart. Negative values show a funding gap. The game does not offer an overdraft.
+
+For a short exercise, choose **Developer Options → One day between two bills**. Compare **As invoiced** with **Receipts 14 days later**. Try **Preview two payments** on the supplier invoice. These are free comparisons. For the actual delay in the test save use **Delay next buyer payment by 14 days**. Review an agreement, check both amounts, then accept or cancel. Use normal calendar steps to see the three-day reminder. The 30-day developer step intentionally crosses that reminder. The field library question **What if the customer pays late?** has a separate pair of worked examples. A pinned note preserves today's figures even after collection.
+
+The standard equipment supplier form starts on **Pay in full now**. Established shops can request terms. A self-funded pledge, a honey-only path or a supplier without terms keeps this choice unavailable. The application asks only about the simulated business. All charges, agreements, invoices and messages stay inside this game.
+
 ### Follow a colony through a loss
 
 Open **Journal → Colony history**. Read the dated entrance checks, central frame observations and mite samples. See what they do and do not establish. The model timeline becomes available only for a colony that has closed. Its dates and interval counts help distinguish food leaving a stand, energy going unmet and a cluster unable to reach stores. A separate tally keeps departures, removals, combinations and test losses out of the biological death count.
@@ -254,6 +262,7 @@ node simulator/tests/keeper.cjs
 node simulator/tests/pollen.cjs
 node simulator/tests/nutrition.cjs
 node simulator/tests/history.cjs
+node simulator/tests/bills.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -281,6 +290,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `supplier-bills.js`, `cash-plan.js`, `cash-ui.js` | Bills, payments, supplier decisions and the cash calendar |
 | `loss-record.js`, `loss-trial.js`, `loss-ui.js` | Field evidence, post-closure history, equipment receipts and paired decision trials |
 | `nutrition.js`, `nursing-trial.js`, `nutrition-art.js`, `nutrition-ui.js` | Natural food and substitute ledgers, sampled comb plates and paired practice comparisons |
 | `pollen-watch.js`, `pollen-ui.js`, `pollen-lesson.js`, `pellet-poses.js`, `worker-legs.js`, `pollen-plate.js` | Incoming traffic, worker anatomy, replay and illustrated view |

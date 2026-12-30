@@ -1,5 +1,21 @@
 # Beekeeping Simulator verification
 
+## Beta 1.22 • December 30, 2026
+
+The 1.21 local preview matched 165 plain URLs and 157 tagged URLs. Eight runs through Games checked installation, colony history, display preferences, earlier saves, season, Spanish, the field library and wholesale orders.
+
+The 1.22 candidate passed 292 Node tests and 60 Chrome runs from 38 scripts. Syntax checks covered 187 modules and scripts. The cache audit covered 162 tagged URLs. See [trade credit and timing](../SOURCES.md#trade-credit-and-cash-timing) for evidence and assumptions.
+
+- A normal $400 career developed a trading record, ordered tools on terms and paid the supplier. Compared with immediate payment, the only new initial cash cost was $5 freight. Total goods, net exit value including cash and final operating costs reconciled. The self-funded commitment excluded credit. Borrowing and stock commitments share available cash. A standing order waited for its reserve, then used cash.
+- The two-invoice test started August 5 with $110. A shipment brought $374.40 on August 11. Goods cost $173.60 on August 12, wages $194 and rent $18 on August 29. The 30-day closing balance was $98.80. The 60- and 90-day projections without further sales ended at −$113.20 and −$325.20.
+- A 14-day slip produced a projected shortfall of $63.60 on August 12 with the same closing balance. Splitting the bill put the low point at $23.20. Accepting the plan spent $86.80 on August 5 and $86.80 on August 26. The late deposit arrived once on August 25. Reloading before the second payment gave the same final save. An unresolved shortfall held new orders at that supplier. Later cash did not trigger an unannounced retry. A manual settlement restored ordering.
+- A $6.07 voucher for a defective tool left $72.84 due. Only the next purchase from that seller used the credit. Combined limits, optional stops, past dues, missed and renegotiated dates, a funded note, property costs and a December balance crossing into January were verified separately. A 43-day catch-up reached the reminder, preserved it through another 16 days on vacation and resumed without duplicating charges.
+- Of 42 bills, the latest retained set kept 32 including an older unpaid invoice. Compaction and 870 further ledger entries preserved its amount. Tests rejected altered quantities, terms, dates, IDs, fees, duplicated invoices and mismatched carry totals. A schema 22 file acquired no invented bills.
+- Desktop keyboard and a dark 320-pixel touch viewport covered both previews, cancel and accept, signed terms, missed payments, actual settlement, the optional stop, reload, English and Spanish, and isolation from the campaign. The library has 27 questions, 54 illustrations and 174 distinct reference URLs.
+- The 1,001-hive Chrome exercise took 576 ms to install and save, then 2039 ms to simulate 30 days, save and refresh the overview. Times depend on equipment and current load.
+
+All finances belong to the game. The budget assumes obligations can be met and excludes unknown future costs. Physical phone hardware, assistive technology, Safari and Firefox remain unverified.
+
 ## Beta 1.21 • December 30, 2026
 
 The 1.20 local preview matched 160 plain URLs and 152 tagged URLs. Seven runs via Games covered installation, the pollen and brood exercise, themes, upgrade continuity, campaign play, Spanish controls and the library.

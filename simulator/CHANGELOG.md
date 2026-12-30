@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.22
+
+- Added a cash calendar with dated customer receipts, wages, rent, property payments, loan installments and supplier invoices. Compare a later receipt or split payment without changing the save.
+- Added optional supplier credit for established equipment shops. Freight, vouchers, early or late settlement, a one-time payment agreement and standing-order reserves now interact. The strict self-funded path remains available.
+- Added a developer case, a delayed buyer control and an illustrated two-part lesson in English and Spanish. A return summary can now show a delivery deadline alongside a colony warning.
+- Schema 23 opens an empty supplier ledger for earlier campaigns. Annual figures retain the cash result and show the effect of the change in unpaid stock. Suppliers cannot charge again after a reload.
+
 ## December 30, 2026 • Beta 1.21
 
 - Added a dated field record and a separate reconstruction after colony closure. Players can follow a decline, distinguish a shortage from inaccessible food and compare the earlier evidence to what happened. Up to 50 archived stands retain records and clearance receipts.

@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.7
+
+- Added an illustrated, keyboard-accessible forage map for each property, seasonal windows, flower details, distance, carrying capacity and the last eight weeks of weather and forage. The illustration changes with season, water, cutting and planted strips.
+- Connected nectar, pollen, seasonal ground moisture, growth, crowding, colony traffic, pollination eligibility and the food budget. Budget for irrigation, clearing and restoration. Perennial beds take growing days to establish. An annual can miss its window.
+- Added grower notices, optional coordination, a limited exposure model and field appointments in the calendar. **Dry meadow** and **Crop alert** are reproducible Developer Options trials.
+- Fixed travel on remote site improvements, an off-by-one on a previous border purchase, and unrelated records changing future retail quality or warranty draws. Schema 8 keeps earlier order and warranty outcomes.
+- Extended the English and Spanish interfaces and exercised the map in both themes. See [verification](tests/RESULTS.md) for test runs and limits.
+
 ## December 30, 2026 • Beta 1.6
 
 - Watch a hive from its landing board before lifting the lid. Follow returning foragers, short orientation flights, a cluster in the heat or a struggle at the door. Compare practice scenes and record live signs in the journal.

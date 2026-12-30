@@ -1,5 +1,27 @@
 # Beekeeping Simulator verification
 
+## Beta 1.7 • December 30, 2026
+
+The 1.6 laptop preview matched its Git content at 76 plain and 68 versioned addresses, after normalizing Windows line endings. The Games entry, entrance, appearance, chained upgrades, first season and language checks passed there.
+
+The 1.7 release candidate passed 111 Node 24 tests and 30 browser runs from 23 scripts. Each Chrome 159 run started with a fresh synthetic profile. Touch results use an emulated 390 × 844 viewport. Physical phones, Firefox, Safari and low-end graphics hardware remain unverified.
+
+| Trial | Observed result |
+| --- | --- |
+| First-season distribution | Standard, field kit, blocks, one first visit, then 100 unattended days for seeds 1–144. Fifteen colonies failed. Fifteen lived with no saleable surplus, six had less than ten pounds available, 103 could supply ten pounds only by reducing the 60 lb game reserve and five could supply ten above the reserve. None received unearned income. These counts depend on the model and seed selection. They are not field estimates. |
+| First sale and winter | The fixed first career bought the field kit and blocks for $321. A ten-pound extraction cost $7.80, ten complete packages cost $9.20, and the simulated Saturday market cost $15. Eight jars at $12 brought in $96. Cash ended at $143, with two jars left. Margin on the receipt was $67.40 after allocating only the units sold. Two matching browser runs reached day 365 with $67, 32,291 workers and 378 oz of floral honey. The strict no-sale survival test passed too. |
+| Beds and time | A border and prairie strip left $56.50 and one hour. Neither created instant nectar. The strip matured more slowly. A late planting flowered in autumn. Annual expiry, clearing, a new season, winter stall, false-clock jumps, time off, foreign records, duplicate IDs and counts beyond range were checked. A 50-day border imported from schema 7 was 51 days old after a suitable day. An earlier draft double-counted the transition day. |
+| Drought | In seed 614, the young autumn planting stayed at 26 growing days after a dry week. Watering once for $1.25 brought it to 33. Ground moisture beyond the planted bed was the same in both cases. Simulated rainfall improved the ground while limiting flights. A forced dearth yielded no new incoming nectar or pollen on the local report. |
+| Neighbor activity | In seed 150, 1,589 missed returns across three days were drawn from foragers alone. Replaying with a one-hour conversation produced no simulated exposure in that seed. A 60-seed test still included risk after coordination. A three-day advance, reload and four days matched uninterrupted play. Each scheduled event resolved once. A hay cut interrupted a single source for 13 days and then regrowth became available. |
+| Travel and growers | Annual ranch strips used $116 in materials and four hours plus a $17.94 trip and two travel hours. The next day a border and watering shared a single trip. Insufficient funds and insufficient hours left the original state intact. A grower contract required local bloom and charged $22. Home forage on the next day fell from 48 to 33 simulated ounces. The contract paid $118 once on day 14. |
+| Retail history | Logging an entrance watch before ordering changed general record IDs while preserving grades and covered units. Previous claims retained their dates. The day-2,010 test sold 15,716 items, covered 14,806 and serviced 996, with $2,365.63 in supplier credit used and $34,367.51 cash. |
+| Browser and language | Map and calendar selected all seven species with keyboard and touch. The profile switch, theme changes, cancellation, garden, journal, developer scenarios, pollination payments and trip charges survived reload. A broad Spanish date rule initially intercepted a contract containing dates. The corrected calendar rules left the bakery agreement fully translated. The four public builds, prior local releases 1.4–1.6 and the chained upgrade retained their earlier exports. |
+| Scale | The model advanced 1,001 hives by 30 days in 354 ms with 1,772,172 JSON characters. Chrome installed and saved the operation in 479 ms. Advancing, saving and redrawing took 854 ms, with twelve crew visits and stand selection also checked. Timings vary with hardware load. |
+
+The first local landscape draft cut flow too sharply. Of the same 144 unattended starts, 27 failed and none carried ten pounds above the planning reserve. A separate sweep over seasonal collection, rainfall and bloom shoulders informed the current settings. The comparison with 1.6 (15 failures, 11 living with zero surplus, three safe ten-pound crops) is a tuning check. The day-28 workshop and drain fixtures changed to 59 drawn and 90 acceptance as local flowering now affects wax work. Tests still check actual costs, compatibility, steps and recovery.
+
+The illustrated county uses four property mixes and seven flower groups. A ground score is a gameplay index. Simulated missed returns have no diagnostic or regulatory meaning. A browser’s optional request for the shared root favicon may return 404 in the minimal test server. All simulator-owned assets have checked versions.
+
 ## Beta 1.6 • December 30, 2026
 
 On the laptop, the 1.5 preview matched its Git files at all 64 plain and 56 versioned URLs after accounting for Windows line endings. The Games entry, first career, equipment shop, appearance, enterprise, Spanish and chained upgrades passed in fresh profiles there.

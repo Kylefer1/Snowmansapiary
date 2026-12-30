@@ -31,6 +31,15 @@ On **Apiary**, pick a hive and choose **Watch entrance**. At your current yard t
 - **Compare flight patterns** replays examples. Return to **Live entrance** to record actual signs, review the most recent twelve observations in the journal and compare conditions. Make another note after an opening, weather or water change. The same unchanged view cannot be logged twice in a row.
 - In **Protect the entrance**, check materials, price and labor before choosing a response. A narrower entrance can slow intruders but also increase heat stress. A screen stays on the box. A wildlife barrier goes with the stand. A mouse guard excludes new arrivals only while in good condition. All costs, activity and visit rates are fictional.
 
+### Read the forage map
+
+In **Apiary**, select **Forage map** below the seven-day outlook. Choose any of the seven numbers or use the bloom calendar. A flower can be open when the ground is dry or bees cannot fly. Compare the plant, the site's conditions and the eight-week field journal before deciding to plant or harvest.
+
+- A mixed border has its own space. A prairie strip, willow row or fall plugs take time to establish. Annual sunflowers need their own bed and clearing after the season. Check the first possible flowering time before spending money. Cold, darkness or drought can stall growth.
+- Irrigation covers those plantings. The drinking station helps bees at the hive. A remote property scales materials and labor. Physical work on a site shares a paid round trip for that game day.
+- Watch the calendar for a hay cutting or crop work. A grower conversation costs one work hour and can lower risk. Unusual flight losses have multiple possible causes. These events are entirely simulated.
+- In **Market**, a grower route takes some of a strong colony's foraging effort for two weeks. Check the cost, possible payment and expected food before accepting. The calendar shows when the grower checks the colony.
+
 ### Inspect a frame
 
 **Show box stands** lets you see the open stack and select a box on the rest in 3D. The box buttons also work with reduced graphics. A shallow super has fewer cell rows. On a frame with new wax, bare foundation and empty cells give different observations.
@@ -84,6 +93,8 @@ Choose **Copy to Developer Options** or a seeded scenario. A persistent banner i
 
 - **First flights & barn swallow**, **Yellowjackets in a dearth** and **Tracks under the stand** open three different conditions. From Apiary, choose Watch entrance. Compare a week with and without protection by loading the same preset again. The developer save can also trigger or clear signs directly.
 
+- **Dry meadow** starts with a young fall planting and a stand of sunflowers. Compare a week with and without watering. **Crop alert** has a pending neighbor event. Run it for seven days, reload the preset and contact the grower before repeating. The developer indices include missed returns. Normal saves show field observations only.
+
 ## Run locally
 
 Serve the **repository root** over HTTP so the same-origin hive modules and game page are both present. A local server is only a development convenience.
@@ -108,6 +119,7 @@ node simulator/tests/monitoring.cjs
 node simulator/tests/handling.cjs
 node simulator/tests/stands.cjs
 node simulator/tests/gate.cjs
+node simulator/tests/field.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -137,7 +149,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `counter-service.js`, `shop-ui.js` | Trade quality, stocking rules, credits, receipts, customer claims and transfers |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |
@@ -146,6 +158,8 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `comb-plan.js`, `frame-surface.js`, `frame-motion.js`, `wax-field.js` | Allocate the visible worker brood across the installed frames, project physical cell centers, place representative activity and instance detailed wax at close range |
 | `face-log.js`, `visit-work.js` | Validate the observed faces and types, account for work, weather exposure and losses |
 | `field-lens.js`, `comb-study.js`, `visitor-fly.js` | Cell studies, anatomy notes, model anchors and original geometry |
+| `flora.js`, `habitat.js` | Flower groups, plot maturity, soil, travel, landscape updates, scheduled field work and exposure accounting |
+| `field-ui.js`, `field-art.js`, `field.css` | District map, species selection, bloom calendar, journal and planting quotes |
 | `gate-ecology.js`, `gate-traffic.js`, `gate-stage.js` | Daily signs, losses, expenses, representative motion and shared camera projection |
 | `gate-ui.js`, `gate-view.js`, `gate-flat.js`, `gate-three.js` | Entrance controls, observation journal, practice patterns and graphics recovery |
 | `gate-lens.js`, `gate-visitors.js`, `gate-plate.js` | Comparative insect features, original yellowjacket and ant models and diagrams |

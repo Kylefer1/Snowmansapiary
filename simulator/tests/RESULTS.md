@@ -1,5 +1,21 @@
 # Beekeeping Simulator verification
 
+## Beta 1.10 • December 30, 2026
+
+The 1.9 preview matched its release at 92 plain and 84 versioned addresses after normalizing line endings. Seven local Chrome passes exercised Games, queen succession, appearance, chained imports, a first season, language and swarms.
+
+The 1.10 candidate passed 145 Node 24 tests and 36 Chrome runs from 26 scripts. These checks cover the educational interface, its evidence boundaries and playability. They cannot establish the biological accuracy of a forecast.
+
+| Trial | Observed result |
+| --- | --- |
+| Paired cases | From the guide, Chrome ran through all 20 questions and both illustrated examples for each. English on desktop and Spanish on a 320 px dark touch viewport both fit. The figures had 40 distinct drawings with defined paint references and unique local IDs. The reader included 65 distinct HTTPS sources with opener and referrer isolation. Source destinations were checked as link targets only. No third-party page opened or request left the host during this guide exercise. |
+| Practice and evidence | The calculator returned 0.33 per 100 for 1 counted on 300 adults, 3 for 9 and 100 for 300. All 301 integer choices were checked in the model. A pin made before sampling retained its missing observation after reload. A new sample deducted $3 once, could be copied into the exercise and remained separate from the saved example. Recalling 9, unpinning, then pinning 6 left the observed count intact. |
+| Reading on a visit | Keyboard and touch users could examine a capped cell, adjust the view, read both cases, visit beetles and spiders, change language and return to the cell. The title, stage, ruler, handling time, stage text and focus survived. Neither the save nor the unfinished journal note changed during those reading tasks. |
+| Matched simulation | All 23 seeded scenarios accepted all 20 pins. Each saved and reloaded case and its untouched counterpart received the same 28-day advance request with incident stops. Removing pins left identical state, including money, IDs and random sequence. A sensor failure and a date jump left an earlier pin alone. Duplicate records, extra text, invented observation fields, impossible dates and invalid counts were rejected. |
+| Scale and upgrades | Chrome installed and saved 1,001 hives in 469 ms. The 30-day run, save and overview took 989 ms. These values vary with load and hardware. Campaign and developer fixtures from 1.0 through 1.9 replayed. |
+
+Testing exposed a paint ID shared by a study illustration and the overlay. It could hide a mite on the second surface. The release uses separate IDs, checks actual SVG instance bounds, starts each new question at the top and keeps the previous reading position for a pin. At 768 px, the extra Spanish lesson link extended the tray below the tablet window. Matching the tray and header layout to the stacking breakpoint fixed that gap. The expanded inspection test passed at twelve sizes, including 760, 761, 768, 820 and 821 px wide. The mobile cases use emulation. Physical devices, Safari, Firefox, individual external-link availability and accessibility with a screen reader remain unverified.
+
 ## Beta 1.9 • December 30, 2026
 
 The 1.8 preview matched its Git content at all 87 plain and 79 versioned addresses after line-ending normalization. Seven Chrome passes there covered Games, scout decisions, appearance, chained upgrades, a first season, language and recovery.

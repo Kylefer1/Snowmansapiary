@@ -1,6 +1,6 @@
 # Save and simulation data dictionary
 
-Schema 10. The static client owns one game object per slot. Numeric currency is integer US cents. Weights are ounces unless a field below specifies otherwise. Time in the world is measured in whole simulated days. All rates, bounds and prices in this file describe the game. [Evidence and tuning](SOURCES.md) separates observations from assumptions.
+Schema 11. The static client owns one game object per slot. Numeric currency is integer US cents. Weights are ounces unless a field below specifies otherwise. Time in the world is measured in whole simulated days. All rates, bounds and prices in this file describe the game. [Evidence and tuning](SOURCES.md) separates observations from assumptions.
 
 ## Identity, isolation and replay
 
@@ -86,6 +86,26 @@ A capture attempt incurs one or two work hours, a possible $9 fee and travel. On
 | `comb`, `frameCrowd`, lens and pan | Transient, derived at inspection. `faceBudget` partitions each worker development group across eligible faces using cumulative integer intervals. Upper brood first leaves the deep distribution. The pictured patch can show fewer cells when comb is incomplete or occupancy is extreme. Drone brood remains an aggregate. The egg and pupa on the cutaway are examples, independent of these queues. |
 | Material balances | Each upper loss reduces that location tag and the parent cohort. Losses below subtract only from brood outside the upper subset. Drone and worker brood losses add to `broodLost` once. The visual honey band below uses `honey - crop`. The super uses `crop`. Neither adds feed to floral honey. |
 
+### Field library
+
+Schema 11 adds optional `studyPins`. The stable key is the topic name within a slot. Each question holds at most one pin. `writeReading` consumes no simulated day, labor, equipment, funds, serial or random draw. The ordinary transactional revision protects the save. Closing an unpinned example, changing language and browsing do not write to that save.
+
+A pin contains `key`, `example` (0 or 1), `day` and `record`. Only the mite exercise adds `count`, the practice value 0–300. A null record means the player had no suitable dated entry. A snapshot has capture `day`, observation `when` on or before that day, `stand` (hive ID or 0 for a shared record), and a bounded integer vector `values`. The current screen can resolve a surviving hive's display name by ID. Search text, journal prose, names and the hidden colony state are absent from this vector.
+
+| Evidence kind | Ordered snapshot fields |
+| --- | --- |
+| `sample` | Mites on 300 adults, used flag, management underway flag. Independent of the practice value. |
+| `visit` | Central check, eggs seen, cup or cell code, uneven pattern, transferred egg caveat, estimated lb, approximate frame sides covered, recorded pest traces (silk 1, beetle 2), recorded minutes, rough handling, chilling. Missing work details are omitted in the display. |
+| `stores` | Estimated lb and frame sides covered from an inspection. |
+| `gate` | Outside °F, wind mph, traffic index in the four activity names, index in six observed patterns. Practice animations never enter this record. |
+| `sensor` | Approximate adults, low and high estimates, stale flag, scale lb, traffic 0–100 or −1 if unavailable. Invalid or future instrument readings are excluded. |
+| `weather` | Outside °F, wind mph, humidity percent and daylight tenths of an hour. |
+| `honey` | Extracted bulk oz, sealed jars on hand, cumulative sales of jars at market. |
+| `money` | Cash, operating receipts, cumulative expenses and principal outstanding in cents. |
+| `brand` | Business filing, application and registered mark flags. No inbox content or identifiers. |
+
+A developer date jump preserves the dates of the examples already pinned. A past pin never supplies a current survey, claim, activity, harvest quantity or treatment decision. A paid sample, actual receipt or finished inspection updates its own record independently. Import rejects unknown keys, duplicate pins, surplus data, incompatible values and impossible dates. Earlier saves start without this optional collection.
+
 ### Landing board and wildlife
 
 | Owner | Units, bounds and interpretation |
@@ -169,4 +189,4 @@ A capture attempt incurs one or two work hours, a possible $9 fee and travel. On
 
 IndexedDB `snowmans-apiary.simulator.v1` has a `slots` store. The database version and save schema are independent. A row contains revision, raw JSON and a small display index. `campaign-1` through `campaign-3` and `developer` share no balances. Suffixes `:previous`, `:backup`, `:safety`, `:legacy` and `:damaged` distinguish snapshots. A single transaction reads the current revision, checks the caller's expected value, stores any snapshots and writes the new primary. BroadcastChannel is an early warning. The transactional check still works without it.
 
-Schema 10 reads schemas 1 through 9 on a copy. A raising or virgin queen without a tracked candidate keeps the earlier due date without removing a second worker. Her first worker egg confirms the new laying record. Earlier live swarms without a scout record start with their saved adults and food. Older pending arrivals keep their existing settlement check. The counter does not invent historical receipts for prior sales. It keeps prior visits without reconstructing evidence that was never observed. Earlier components keep their fit and existing drawn area. Older observations may lack trend, handling or visitor fields. Before the first write to an earlier public slot, its original bytes are stored separately at `:legacy`. If this already exists, the first copy from a later schema is saved under `:pre-vN` where N is its schema number. A prior check taken during a management window is marked for follow-up. The first write and this backup share one transaction. Optional notifications may be blocked without disabling the database. Version 1 imports fill preferences, legacy ledger and crop defaults on a copy. Future versions are refused. The save parser bounds sizes, nesting, numeric values and lists, checks types, options, spatial collisions, several cross-record references, transaction totals and inventory balance. It does not authenticate a file's author. Export size is bounded for import at 18 MiB. Keep a separate export for long careers. Device preference keys end in `.theme`, `.active` and `.campaign`. The game has no save synchronization endpoint.
+Schema 11 reads schemas 1 through 10 on a copy. A raising or virgin queen without a tracked candidate keeps the earlier due date without removing a second worker. Her first worker egg confirms the new laying record. Earlier live swarms without a scout record start with their saved adults and food. Older pending arrivals keep their existing settlement check. The counter does not invent historical receipts for prior sales. It keeps prior visits without reconstructing evidence that was never observed. Earlier components keep their fit and existing drawn area. Older observations may lack trend, handling or visitor fields. Before the first write to an earlier public slot, its original bytes are stored separately at `:legacy`. If this already exists, the first copy from a later schema is saved under `:pre-vN` where N is its schema number. A prior check taken during a management window is marked for follow-up. The first write and this backup share one transaction. Optional notifications may be blocked without disabling the database. Version 1 imports fill preferences, legacy ledger and crop defaults on a copy. Future versions are refused. The save parser bounds sizes, nesting, numeric values and lists, checks types, options, spatial collisions, several cross-record references, transaction totals and inventory balance. It does not authenticate a file's author. Export size is bounded for import at 18 MiB. Keep a separate export for long careers. Device preference keys end in `.theme`, `.active` and `.campaign`. The game has no save synchronization endpoint.

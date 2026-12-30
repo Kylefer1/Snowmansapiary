@@ -12,6 +12,15 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Learn from your own records
+
+Choose **Journal → Open field library**, or follow a question below an insect, cell or equipment record. Before the first purchase, the footer and standalone field guide offer the same material. Search in English or Spanish. The initial cases show different ways an observation might arise. The article explains the evidence, limits, possible next check and simplifications. Sources open only if selected.
+
+- Try **What does a mite count mean?** Switch to the second case. Six mites in a sample of 300 adults is two mites per 100 adults in the sample. The number of individual bees carrying those mites remains unknown. Move the practice slider or copy an existing count. Neither action takes a sample or authorizes a management choice.
+- Choose **Pin example in Journal**. Compare the dated record with a later observation. Each question holds one pin. Remove it to choose another example. A missing entry stays missing. The current record may come from a different hive, so compare IDs and dates.
+- In an inspection, open a question without leaving the current frame. Close the reader to return. The visit clock does not advance while reading. End the visit to save the findings before pinning. The simulation stops an automatic Season run when you open a lesson. Use Vacation to suspend a real-time calendar.
+- On a phone, choose **Browse topics**, then return to the lesson or pick another question. With a keyboard, Tab reaches the index, Enter selects the first search match and Escape closes the reader. No quiz gates or login bonuses apply.
+
 ### Run an equipment counter
 
 Open **Workshop → Equipment shop**. Use **Build 5 frames** to start small. Alternatively, place a supplier order. Each delivery is a distinct lot. Inspect the lot to see the quality of individual units. A star marks select stock, a dot means regular, an X marks a fault and an arrow shows a refit. Defects lose value. Refits take parts and time. Returning a faulty unit removes it from inventory, and the next eligible order applies the supplier credit automatically.
@@ -140,6 +149,7 @@ node simulator/tests/gate.cjs
 node simulator/tests/field.cjs
 node simulator/tests/swarm.cjs
 node simulator/tests/queen.cjs
+node simulator/tests/library.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -168,10 +178,11 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
 | `queens.js`, `queen-ui.js`, `queen-art.js`, `queen.css` | Replacement, mating opportunity, notebook comparisons, cutaways and observation reminders |
+| `reader.js`, `library-*.js`, `study-notes.js`, `library.css` | Contextual questions, sketches, sources, historical comparison, optional pins and the independent field guide entry |
 | `scouts.js`, `swarm-ui.js`, `swarm-art.js`, `swarm.css` | Recruitment, catch decisions, outcomes, original landscape, route controls and review |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js`, `es-swarm.js`, `es-queen.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js`, `es-swarm.js`, `es-queen.js`, `es-library.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `counter-service.js`, `shop-ui.js` | Trade quality, stocking rules, credits, receipts, customer claims and transfers |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |

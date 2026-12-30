@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.10
+
+- Added an English and Spanish **Field library**. Twenty questions each have two illustrated cases, a discussion of evidence and uncertainty, the in-game assumptions and links to the relevant sources. Lessons open from the Journal, the guide and related game controls.
+- Added a 300-adult practice calculator. A practice count cannot authorize treatment or enter the sample history. The lesson explains why a count of mites per 100 bees does not give the percentage of bees carrying mites.
+- Added optional dated pins that compare a past observation with the latest saved record. The reader leaves an unfinished journal draft alone and returns to the original 3D view. Schema 11 reads earlier saves without generating historical observations.
+- Moved an upgrade and backup note from below the field guide footer into the settings section. Separated paint and shape IDs so the mite and wax drawings display correctly. Fixed the scroll position when choosing a new question on small screens.
+
 ## December 30, 2026 • Beta 1.9
 
 - Added the **Queen notebook** with original cutaways, a 29-position brood calendar, four cell comparisons, dated inspection evidence and optional in-game review reminders. Linked the teaching material to extension guides and studies with differing timing estimates.

@@ -12,6 +12,14 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Follow a colony through a loss
+
+Open **Journal → Colony history**. Read the dated entrance checks, central frame observations and mite samples. See what they do and do not establish. The model timeline becomes available only for a colony that has closed. Its dates and interval counts help distinguish food leaving a stand, energy going unmet and a cluster unable to reach stores. A separate tally keeps departures, removals, combinations and test losses out of the biological death count.
+
+**Compare decisions** runs two teaching colonies through 32 days from a shared start. Select a case and compare doing nothing further with repairing the joints, reducing the entrance or both. Try moving the day marker and swapping the vertical measure. Compare the decision’s price and time against the food that remains and the size of the workforce. A matching pair illustrates one possibility.
+
+In **Developer Options → A gap under the cover**, read the journal before stepping four weeks. Continue after a care stop to see what happens if left alone. Try **Review colony history → Recovery budget**. Cancel first, check what happens to the honey and compare the price of replacing the colony with the cash available. After clearing, find **Open colony record** under the previous stand in Journal. The same wood cannot pay out twice. Use a new developer copy to try another response.
+
 ### Find food near the brood
 
 Open **Apiary → Health → Pollen & brood**. Lift a deep frame in a normal inspection and finish the visit. Under **Frame records**, select **Stored pollen** or **Open larvae** and choose a dated face. A second plate appears when that position, box and side have an earlier observation. Examine the other deep faces and the last entrance group. Open the field lesson to save the chosen sample and one question.
@@ -245,6 +253,7 @@ node simulator/tests/survey.cjs
 node simulator/tests/keeper.cjs
 node simulator/tests/pollen.cjs
 node simulator/tests/nutrition.cjs
+node simulator/tests/history.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -272,6 +281,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `loss-record.js`, `loss-trial.js`, `loss-ui.js` | Field evidence, post-closure history, equipment receipts and paired decision trials |
 | `nutrition.js`, `nursing-trial.js`, `nutrition-art.js`, `nutrition-ui.js` | Natural food and substitute ledgers, sampled comb plates and paired practice comparisons |
 | `pollen-watch.js`, `pollen-ui.js`, `pollen-lesson.js`, `pellet-poses.js`, `worker-legs.js`, `pollen-plate.js` | Incoming traffic, worker anatomy, replay and illustrated view |
 | `keeper.js`, `bellows.js`, `keeper-art.js`, `keeper-ui.js`, `keeper.css` | Gear, staffing, exposure, visit history and illustrative replays |

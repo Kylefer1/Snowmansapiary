@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.21
+
+- Added a dated field record and a separate reconstruction after colony closure. Players can follow a decline, distinguish a shortage from inaccessible food and compare the earlier evidence to what happened. Up to 50 archived stands retain records and clearance receipts.
+- Added a live replacement budget, an illustrated field lesson, a gap-under-the-cover developer trial and four paired 32-day decision exercises. Campaign money and observations stay separate from teaching copies.
+- Stopped new food raids from consuming a full day of defenders once a stand is empty. Visitor pressure can persist and wildlife losses remain independent.
+- Improved keyboard stepping, touch graph labels, Spanish dates across intervals and the disclosure of cash recovered from equipment. Schema 22 preserves earlier notes and leaves unavailable histories blank.
+
 ## December 30, 2026 • Beta 1.20
 
 - Linked pollen intake to returning workers, local bloom, flight conditions, stores and age of open brood. Tracked natural food and the cost of nursing in thousandths of a game unit, including transfers between colonies. Persistent gaps can reduce younger brood.

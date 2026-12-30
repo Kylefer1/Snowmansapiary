@@ -1,5 +1,28 @@
 # Beekeeping Simulator verification
 
+## Beta 1.21 • December 30, 2026
+
+The 1.20 local preview matched 160 plain URLs and 152 tagged URLs. Seven runs via Games covered installation, the pollen and brood exercise, themes, upgrade continuity, campaign play, Spanish controls and the library.
+
+The 1.21 candidate passed 279 Node tests and 58 Chrome runs from 37 scripts. Syntax checks covered 182 modules and scripts. The cache audit covered 157 tagged URLs. [Evidence and scope](../SOURCES.md#interpreting-a-loss) lists what the four practice cases can illustrate.
+
+- In the gap case, the first field check on August 10 records an opening. The first daily flag follows on August 11. A second entrance check on August 13 precedes the first raid on August 14. The first unmet energy need is August 24. The box closes September 1 with 584 adults and 209 developing bees. The two intervals with theft show 76 and 211 oz. All weeks together record 1,326 defenders lost and nine days short. A separate winter case retains 730 oz when the colony runs short of energy. No harvest or sale comes from those remaining stores.
+- In the independent wasp fixture, the final 22 oz taken by other bees are gone by day 13. Day 14 now retains the same 1,406 defenders lost instead of reaching 1,538. The earlier version's numbers are preserved in its test notes. The current trial still accounts for 330 oz taken by other bees, 35 oz taken by wasps, 98 wasp-related losses and three drowned workers. The remaining raid pressure falls without a second charge for defending an empty box.
+- Every decision path includes its time and price. The observed-only column costs nothing. Repair uses $11 and two hours. Reducing the entrance takes one hour. Both together take $11 and three hours. Each table entry below is the energy remaining at day 32 in the simulation. A closed colony is marked separately.
+
+| Teaching seed | No further visit | Repair | Reduce | Both |
+|---|---:|---:|---:|---:|
+| Open seam, 72 | Lost | 217 oz | 197 oz | 233 oz |
+| Heavy pressure, 14 | Lost | Lost | Lost | 238 oz |
+| A quieter spell, 7 | 214 oz | 220 oz | 222 oz | 232 oz |
+| Little left, 61 | Lost | 24 oz | Lost | 207 oz |
+
+- Clearing the first box adds $20.11 to $76 and leaves a gap of $156.89 against a $253 replacement. A single receipt survived 856 subsequent entries. A movement hold paid nothing. Sixty test closures kept the latest 50 files with distinct receipts. Altered records, duplicate credit references, amounts, notes and dates were rejected. Older saves retained their original notes without inferred causes. A manual replay and a 32-day calendar catch-up stopped at the same loss with the same record.
+- On desktop keyboard and a 320 px dark touch viewport, both practice and the archived history were accessible from Games. Consecutive Enter presses traversed intervals. Both weekdays in Spanish date ranges were verified in the journal and across wholesale deliveries. A saved example kept the chosen stand, date, observation counts and result through a reload. The library has 26 questions, 52 illustrations and 169 distinct reference URLs.
+- The 1,001-colony model test saved and reloaded six times over 180 days. Forty-one colonies had closed by then. All retained at most 16 weekly rows. The 180-day save used 4,858,233 JSON characters. The separate Chrome fixture took 525 ms to create and save, then 1501 ms for the 30-day advance, save and overview. Timing varies with device load.
+
+These fixed examples do not measure field risk or give advice on handling a dead colony. Physical phone hardware, assistive technology, Safari and Firefox remain unverified.
+
 ## Beta 1.20 • December 30, 2026
 
 The 1.19 preview on the laptop matched 154 plain URLs and 146 tagged URLs. Seven Chrome runs from Games on that origin checked the site, worker study, display preferences, earlier saves, season, language and library.

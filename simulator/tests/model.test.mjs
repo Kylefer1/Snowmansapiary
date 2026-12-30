@@ -1,3 +1,8 @@
+import {planFace,faceBudget} from '../comb-plan.js';
+import {cellGrid,readCell,fieldWidth,pitchMM,shapeKey} from '../frame-surface.js';
+import {frameCrowd,onComb,crowdLimit} from '../frame-motion.js';
+import {recordFace} from '../face-log.js';
+import {freshWork,recordForce,workMinutes} from '../visit-work.js';
 import {activeDeal,currentRate,agreementPlan,receivable,shipPlan} from '../buyers.js';
 import {storedOz,keepPlan,acceptedOz,sealCost} from '../lots.js';
 import {cross,pitch} from '../ground.js';
@@ -705,7 +710,7 @@ test('A storm delays freight once. Original orders from the first beta keep thei
   prior.version=2;const saved=decode(JSON.stringify(prior));
   const cash=g.cash;advance(g,2,false);advance(saved,2,false);
   assert.equal(g.orders[0].late,true);assert.equal(g.orders[0].due,3);assert.equal(g.spares.length,0);assert.equal(g.cash,cash);
-  assert.equal(saved.version,4);assert.equal(saved.spares.length,3);
+  assert.equal(saved.version,5);assert.equal(saved.spares.length,3);
   assert.equal(saved.spares[0].depth,'medium');assert.equal(saved.spares[0].paid,3800);assert.equal(saved.spares[0].drawn,undefined);
   const restored=decode(encode(g));advance(restored,3,false);advance(g,3,false);assert.deepEqual(g,restored);
   assert.equal(g.cash,cash);assert.equal(g.orders.length,0);assert.equal(g.spares.length,3);check(g);
@@ -1191,4 +1196,189 @@ test('Weekly co-op prices, shipping limits, old invoices and calendar jumps reco
     assert.equal(g.income,before);check(g);
   }
   advance(g,7,false);assert.equal(g.income,before+14040);assert.equal(receivable(g),0);check(g);
+});
+
+test('Frame notebook distinguishes boxes, selected specimens and actual visible cell evidence',()=>{
+  const g=begin(),h=hive(g),before=brood(h),log=new Map();
+  const frame={layer:'body',comb:{spots:[{u:.2,v:.34,what:5},{u:1.008,v:.9,what:0}]},cup:null};
+  const front=recordFace(log,frame,5,0);
+  assert.equal(front.types,32);assert.equal(front.seen,0);
+  front.seen|=1<<8;
+  assert.equal(recordFace(log,frame,5,0),front);
+  recordFace(log,{...frame,layer:'super'},5,0);
+  assert.equal(log.size,2);
+  const payload={frames:2,records:[...log.values()],seen:[8],centralSeen:true};
+  const bad=copy(payload);bad.records.push(copy(bad.records[0]));
+  assert.throws(()=>transition(g,{type:'inspection',minutes:12,smoke:0,...bad}),/Duplicate/);
+  visit(g,payload);assert.equal(h.reading.eggs,false);assert.equal(g.milestones.brood,undefined);
+  assert.equal(h.reading.brood,0);assert.deepEqual(h.reading.layers,['body','super']);
+  assert.deepEqual(h.reading.faces,['5-0']);assert.equal(h.reading.records.length,2);
+  assert.match(h.reading.text,/Drone sighted/);assert.doesNotMatch(h.reading.text,/Fresh eggs/);
+  assert.equal(brood(h),before);check(g);
+  frame.comb.spots.push({u:.4,v:.42,what:0});
+  recordFace(log,frame,5,1);advance(g,1,false);
+  visit(g,{...payload,records:[...log.values()]});
+  assert.ok(h.reading.eggs);assert.equal(g.milestones.brood,1);check(g);
+  for(const mutate of [r=>r.types=-1,r=>r.types=64,r=>r.layer='other',r=>r.side=3,r=>r.frame=0,r=>r.seen=64,r=>r.seen=512,r=>r.cup=4]){
+    const x=copy(g);mutate(hive(x).history[0].records[0]);assert.throws(()=>encode(x));
+  }
+  const old=copy(g);old.version=4;
+  for(const r of [hive(old).reading,...hive(old).history])delete r.records;
+  const prior=decode(JSON.stringify(old),'campaign-1');assert.equal(prior.version,5);
+  assert.equal(hive(prior).reading.records,undefined);check(prior);
+});
+test('Cold exposure affects only uncared-for cohorts, with matched weather and a separate upper queue',()=>{
+  const base=scenario('nursery',now),first=brood(hive(base));
+  const run=(level,weather='natural')=>{
+    const g=copy(base),h=hive(g);if(weather!=='natural')dev(g,'weather',weather,{days:3});
+    const q=freshWork();workMinutes(q,4,'open','body',true);q.fitted=level==='covered';
+    if(level!=='brief')workMinutes(q,26,level==='lifted'?'frame':'open','body',true);
+    workMinutes(q,5,'frame','body',true);
+    visit(g,{minutes:level==='brief'?9:35,work:q,faces:['5-0']});
+    assert.equal(first-brood(h),h.broodLost);assert.equal(h.reading.handling.work.chilled,!!h.broodLost);
+    assert.equal(h.honey,hive(base).honey);assert.equal(g.cash,base.cash);
+    check(g);return h.broodLost;
+  };
+  const brief=run('brief'),open=run('open'),covered=run('covered'),lifted=run('lifted');
+  assert.deepEqual([brief,open,covered,lifted],[0,438,39,615]);assert.equal(run('lifted','sun'),0);
+  const g=copy(base),h=hive(g),q=freshWork();
+  h.superCells=h.eggs.map((n,i)=>i<8?Math.floor(n*.8):0);
+  const tagged=upperBrood(h),below=brood(h)-tagged,drone=h.drones.slice();
+  workMinutes(q,40,'frame','super',true);
+  visit(g,{minutes:40,storageOnly:true,work:q,layers:['super']});
+  assert.ok(upperBrood(h)<tagged);assert.equal(h.broodLost,tagged-upperBrood(h));
+  assert.equal(brood(h)-upperBrood(h),below);assert.deepEqual(h.drones,drone);check(g);
+  const bad=copy(g);hive(bad).reading.handling.work.upperOpen=5;
+  assert.throws(()=>encode(bad),/minutes/);
+});
+test('Exposure data is bounded. A protected return trades an extra minute for quieter handling.',()=>{
+  const g=scenario('nursery',now),careful=copy(g);
+  const q=freshWork();workMinutes(q,6,'frame','body',true);
+  visit(g,{minutes:6,work:q});
+  const clear={...q,cleared:1,lifted:7,upperOpen:7};
+  visit(careful,{minutes:7,work:clear});assert.ok(hive(careful).stress<hive(g).stress);
+  assert.equal(hive(careful).reading.handling.work.cleared,1);check(careful);
+  const attempt=work=>transition(g,{type:'inspection',minutes:20,frames:1,smoke:0,work});
+  assert.throws(()=>attempt({...q,open:20}),/minutes/);
+  assert.throws(()=>attempt({...q,covered:3}),/minutes/);
+  assert.throws(()=>attempt({...q,forced:1}),/handling/);
+  assert.throws(()=>attempt({...q,cleared:2}),/record/);
+  g.gear.rest=0;assert.throws(()=>attempt(clear),/brush/);
+  const rough=copy(g);visit(rough,{rough:true,minutes:57,smoke:3,storageOnly:true,work:{...q,upperLifted:22,forced:1}});
+  assert.equal(hive(rough).parts.super.condition,hive(g).parts.super.condition-7);
+  assert.equal(hive(rough).parts.frames.condition,hive(g).parts.frames.condition);
+  assert.equal(hive(rough).reading.handling.work.damage,'super');check(rough);
+  dev(g,'event','charged');assert.equal(hive(g).cells,5);dev(g,'event','cup');assert.equal(hive(g).cells,2);
+  dev(g,'event','clear');assert.equal(hive(g).cells,0);check(g);
+});
+
+test('Mixed-box visits charge the last forced part and preserve unaffected equipment',()=>{
+  const base=scenario('nursery',now);
+  for(const place of ['cover','super','body','expansion']){
+    const g=copy(base),q=freshWork();workMinutes(q,22,'frame','body',true);
+    if(place!=='cover')recordForce(q,'cover');
+    recordForce(q,place);
+    visit(g,{rough:true,minutes:48,smoke:2,frames:3,storageOnly:false,work:q});
+    const hit=place==='body'?'frames':place,h=hive(g);
+    assert.equal(h.reading.handling.work.damage,hit);
+    for(const k of ['cover','frames','super','expansion']){
+      assert.equal(h.parts[k].condition,hive(base).parts[k].condition-(hit===k?7:0));
+    }
+    check(g);
+    const fake=copy(g);hive(fake).reading.handling.work.damage=hit==='cover'?'super':'cover';
+    assert.throws(()=>encode(fake),/damage/);
+  }
+  const q={...freshWork(),forced:1,forcedParts:['board']};
+  assert.throws(()=>visit(copy(base),{rough:true,work:q}),/handling locations/);
+});
+
+test('One cell pitch on three depths and correct hex selection at the corners and seams',()=>{
+  const g=begin(),h=hive(g);
+  assert.equal(shapeKey(h,'body'),'deep');assert.equal(shapeKey(h,'super'),'medium');
+  h.parts.super.depth='shallow';assert.equal(shapeKey(h,'super'),'shallow');
+  for(const [name,number] of [['deep',3520],['medium',2240],['shallow',1760]]){
+    const comb=cellGrid(name,(u,v,r,c)=>(r*2+c)%6);
+    assert.equal(comb.spots.length,number);assert.equal(comb.grid.length,number);
+    const {spots,height}=comb;
+    for(const spot of spots){
+      assert.equal(readCell(comb,spot.u,spot.v),spot.what);
+      assert.ok(spot.u>=0&&spot.u<=1&&spot.v>=0&&spot.v<=1);
+    }
+    const base=comb.cols+8,left=spots[base];
+    for(const i of [base+1,base-1,base+comb.cols,base+comb.cols+1,base-comb.cols,base-comb.cols+1]){
+      const right=spots[i],du=right.u-left.u,dv=right.v-left.v;
+      assert.ok(Math.abs(Math.hypot(du*fieldWidth,dv*height)-pitchMM)<1e-8);
+      for(const k of [.499,.501]){
+        assert.equal(readCell(comb,left.u+k*du,left.v+k*dv),k<.5?left.what:right.what);
+      }
+    }
+    assert.equal(readCell(comb,-.0001,.5),null);
+    assert.equal(readCell(comb,1,.999),spots.at(-1).what);
+    const blank=cellGrid(name,(u,v)=>v<.12?5:-1);
+    assert.equal(readCell(blank,.5,.5),-1);assert.equal(readCell(blank,.5,.06),5);
+    assert.ok(blank.spots.every(s=>s.what===5&&s.v<.12));
+  }
+});
+test('Representative activity respects queen, pest, cup and edge space without changing the colony',()=>{
+  const pests=[{index:0,site:{x:.436,y:.49}},{index:1,site:{x:.969,y:.33}},{index:2,site:{x:.32,y:.71}}];
+  const args={seed:431,height:202,count:12500,queen:true,drone:true,cup:{u:.69,v:.82},pests,storage:false,formed:1,outside:false,fullness:.39};
+  const standard=frameCrowd(args);
+  assert.deepEqual(frameCrowd(args),standard);
+  assert.ok(frameCrowd({...args,count:47000}).length>standard.length);
+  assert.ok(frameCrowd({...args,storage:true,height:105}).length<standard.length);
+  assert.ok(frameCrowd({...args,queen:false,drone:false,count:0}).length===0);
+  let clears=0;
+  for(let seed=0;seed<72;seed++){
+    const height=[105,130,202][seed%3];
+    const bees=frameCrowd({...args,height,seed,count:seed%2?8000:56000});
+    assert.equal(bees.filter(b=>b.queen).length,1);assert.equal(bees.filter(b=>b.drone).length,1);
+    assert.ok(bees.length<=crowdLimit);
+    for(const [i,b] of bees.entries()){
+      for(const o of bees.slice(i+1))assert.ok(Math.hypot(o.x-b.x,o.y-b.y)>=o.space+b.space);
+      const start=onComb(b,0,{swept:false}),end=onComb(b,0,{swept:true,motion:false});
+      const margin=p=>Math.min(p.x,p.y,fieldWidth-p.x,height-p.y);
+      assert.ok(margin(start)>=b.space-.5&&margin(end)>=b.space-.5);
+      if(b.moveX||b.moveY){
+        assert.ok(!b.queen&&!b.drone&&margin(start)<=22);
+        assert.ok(margin(end)>=margin(start));clears++;
+      }else assert.deepEqual(start,end);
+      assert.ok(Math.hypot(b.x-.436*fieldWidth,b.y-.49*height)>=14+b.space);
+    }
+  }
+  assert.ok(clears>72);
+});
+
+test('Young, open and capped worker brood occupy only their share across both faces and all boxes',()=>{
+  for(const start of [begin(),scenario('nursery',now)]){
+    const h=hive(start);h.superCells=h.eggs.map((x,i)=>Math.floor(x/(i+2)));
+    h.eggs[19]+=4300;
+    const before=copy(h);
+    const perBox={};
+    for(const layer of ['body','expansion','super']){
+      const sum=[0,0,0];
+      for(let i=1;i<=h.width;i++)for(const side of [0,1]){
+        const a=faceBudget(h,layer,i,side);
+        a.forEach((n,k)=>sum[k]+=n);
+        if(layer==='super'&&Math.abs(i-(h.width+1)/2)>.5)assert.deepEqual(a,[0,0,0]);
+      }
+      perBox[layer]=sum;
+    }
+    const bins=a=>[sum(a.slice(0,3)),sum(a.slice(3,9)),sum(a.slice(9))];
+    assert.deepEqual(perBox.super,bins(h.superCells));
+    assert.deepEqual(perBox.body.map((n,i)=>n+perBox.expansion[i]+perBox.super[i]),bins(h.eggs));
+    const n=Math.floor(h.width/2);
+    for(const layer of ['body','super']){
+      const a=planFace(h,layer,n,0,231),b=planFace(h,layer,n,0,231);
+      assert.deepEqual(a,b);assert.equal(a.upper,layer==='super');
+      const counts=[0,1,2].map(k=>a.comb.spots.filter(c=>c.what===k).length);
+      assert.deepEqual(counts,faceBudget(h,layer,n,0));
+    }
+    assert.deepEqual(h,before);
+    h.eggs.fill(0);h.superCells.fill(0);h.pollen=h.honey=h.crop=0;h.feed=440;
+    const empty=planFace(h,'body',n,0,496);
+    assert.ok(empty.comb.spots.every(s=>s.what===5));
+    h.honey=h.crop=340;
+    assert.equal(planFace(h,'body',n,0,496).comb.spots.some(s=>s.what===4),false);
+    assert.equal(planFace(h,'super',n,0,496).comb.spots.some(s=>s.what===4),true);
+  }
 });

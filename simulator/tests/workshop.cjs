@@ -46,6 +46,22 @@ run(async({newPage,screen,enter,click,form})=>{
       await screen(p,name+'-shallow-box');
       await click(p,'view','tool');await click(p,'view','lift');
       await p.getByText(/62% of the new comb/).first().waitFor();await noOverflow(p);
+      const v=k=>click(p,'view',k),canvas=p.locator('#inspect canvas');
+      await v('probe');for(let f=0;f<3;f++)await v('in');await p.waitForTimeout(620);
+      const b=await canvas.boundingBox();
+      const scale=await p.locator('.ruler').evaluate(e=>parseFloat(e.style.width)/parseFloat(e.textContent));
+      const touch=async (dx,dy)=>{
+        const position={x:b.width/2+scale*dx,y:b.height/2+scale*dy};
+        if(mobile)await canvas.tap({position});else await canvas.click({position});
+      };
+      await screen(p,name+'-shallow-guide');
+      await touch(0,29);
+      await p.locator('#viewNote').filter({hasText:'No comb here yet'}).waitFor({state:'attached'});
+      assert.equal(await p.locator('[data-key=back]').count(),0);
+      await touch(0,-20);
+      await p.locator('#viewTitle').filter({hasText:/Empty cell|Capped honey|Fresh egg|Curled larva|Capped brood/}).waitFor();
+      await v('back');
+      assert.deepEqual((await record(p)).g,grown);
       await action('view','finish');await p.locator('#inspect').waitFor({state:'hidden'});
       await parts();const build=p.locator('form[data-form=build]');
       await p.getByText('Build in the workshop',{exact:true}).click();

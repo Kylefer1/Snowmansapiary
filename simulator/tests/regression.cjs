@@ -85,6 +85,16 @@ run(async({newPage,screen,enter,click,form,begin,base,browser})=>{
     await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+27,cy-9,{steps:4});await p.mouse.up();
     const t=p.locator('.spot[data-key=species0]');
     await p.waitForTimeout(250);const coords=await t.boundingBox(),before=await p.locator('.ruler').evaluate(el=>el.style.width);
+    // Start the next pan directly on a small target and finish outside
+    // it. The release must not open either the mite or a cell beneath it.
+    const tx=coords.x+coords.width/2,ty=coords.y+coords.height/2;
+    await p.mouse.move(tx,ty);await p.mouse.down();await p.mouse.move(tx-50,ty+24,{steps:5});await p.mouse.up();
+    await p.waitForTimeout(110);
+    assert.match(await p.locator('#viewTitle').innerText(),/face B/);
+    const moved=await t.boundingBox();
+    assert.ok(Math.abs(moved.x-coords.x+50)<1&&Math.abs(moved.y-coords.y-24)<1);
+    await p.mouse.down();await p.mouse.move(tx,ty,{steps:5});await p.mouse.up();
+    await p.waitForTimeout(110);assert.deepEqual(await t.boundingBox(),coords);
     await t.click();await p.locator('#viewTitle').filter({hasText:'Varroa'}).waitFor();
     await view('right');await view('in');await p.keyboard.press('Escape');
     await p.locator('#viewTitle').filter({hasText:'face B'}).waitFor();await t.waitFor();await p.waitForTimeout(200);

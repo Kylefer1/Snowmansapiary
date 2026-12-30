@@ -1,3 +1,5 @@
+import {checkWork} from './visit-work.js?v=1-3';
+import {validateReport} from './face-log.js?v=1-3';
 import {buyers,freight} from './buyers.js?v=1-3';
 import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-3';
 import {methods} from './extraction.js?v=1-3';
@@ -41,7 +43,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -244,12 +246,24 @@ function checkHive(h,sites,plots,day){
     if(r.handling){
       const v=r.handling;obj(v);integer(v.minutes,2,80);integer(v.frames,0,20);integer(v.smoke,0,3);
       integer(v.smokeAge,0,v.minutes);integer(v.losses);flags(v,['rough','stung']);
+      if(v.work){
+        obj(v.work);checkWork(v.work,v.minutes,v.frames);flags(v.work,['chilled']);
+        choice(v.work.damage,['','cover','frames','expansion','super']);
+        if(v.work.damage&&v.work.forcedParts)valid(v.work.damage===v.work.forcedParts.at(-1),'The reported damage does not match the handling record.');
+        valid(!v.work.forced||v.rough,'Missing handling note.');
+      }
     }
     if(r.faces){
       list(r.faces,20);
       for(const face of r.faces){text(face,4);valid(/^(?:[1-9]|10)-[01]$/.test(face)&&+face.split('-')[0]<=h.width,'Invalid frame number.')}
     }
     if(r.layers){list(r.layers,3);for(const l of r.layers)choice(l,['body','expansion','super'])}
+    if(r.records!==undefined){
+      valid(!!r.handling&&!!r.faces&&!!r.layers,'Unattached frame record.');
+      validateReport(r.records,h.width,r.handling.frames);
+      for(const f of r.records)valid(r.layers.includes(f.layer)&&r.faces.includes(f.frame+'-'+f.side),'Unknown box or face.');
+      if(r.sketch)valid(r.records.some(f=>f.layer===r.sketch.layer&&f.frame+'-'+f.side===r.sketch.face),'Sketch from a different box.');
+    }
     if(r.sketch){
       if(r.sketch.layer)choice(r.sketch.layer,['body','expansion','super']);
       obj(r.sketch);text(r.sketch.pixels,240);

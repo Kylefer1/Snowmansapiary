@@ -190,6 +190,11 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key]},now),now),h=hive(g);
+  if(key==='nursery'){
+    h.parts.expansion={width:h.width,condition:94,depth:'deep',age:38};
+    h.cells=2;g.gear.rest=1;g.gear.precision=1;
+    log(g,'Cold spring trial. Compare a short visit with a prolonged opening on the same seed. Look for a queen cup on a central lower frame.',h,'care');
+  }
   if(key==='dry'){g.dryUntil=160;h.honey=850;h.feed=60}
   if(key==='swarm'){h.adult=adults(39000);h.cells=9;g.gear.net=g.gear.spare=1;depart(g,h);g.swarms[0].reachable=true}
   if(key==='winter'){
@@ -310,13 +315,16 @@ function labAction(g,a){
         case 'swarm':check(depart(g,h),'Use a laying colony with no swarm in flight.');g.swarms.at(-1).reachable=true;break;
         case 'robbing':h.rob=3;h.spill=1;break;
         case 'ants':h.ants=5;h.weeds=68;break;
+        case 'cup':case 'charged':
+          check(h.queen==='laying','Choose a laying colony for this observation.');
+          h.cells=n==='cup'?2:5;break;
         case 'spider':h.spider=true;break;
         case 'bee':case 'fly':h.spider=true;check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
         case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;lose(h,1);break;
         case 'handling':h.stress=5;h.parts.frames.condition=53;break;
         case 'sensor':check(h.monitor,'Install a monitor first.');h.monitor.broken=true;break;
         case 'clear':
-          h.ants=h.rob=h.spill=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
+          h.cells=h.ants=h.rob=h.spill=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
           g.restUntil=0;g.confidence=95;
           for(const s of g.swarms.filter(s=>s.origin===h.id)){
             s.adult.forEach((n,i)=>h.adult[i]+=n);h.honey+=s.honey;h.queen='laying';h.queenDue=0;h.line=s.line??null;h.queenAge=s.queenAge;h.exported-=sum(s.adult);

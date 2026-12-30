@@ -1,3 +1,5 @@
+import {sighted,cupNames} from './face-log.js?v=1-3';
+import {cellNames} from './field-lens.js?v=1-3';
 import {buyerBoard,buyerIntro} from './buyers-ui.js?v=1-3';
 import {receivable} from './buyers.js?v=1-3';
 import {lotTools} from './lots-ui.js?v=1-3';
@@ -203,13 +205,39 @@ function notebook(h){
       for(let i=0;i<240;i++)if(+pixels[i]===k)d+='M'+(4+i%24*8+(Math.floor(i/24)%2)*4)+' '+(3+Math.floor(i/24)*7)+'l4 2v4l-4 2-4-2v-4Z';
       return d?`<path fill="${fill}" stroke="#88451b" stroke-width=".6" d="${d}"/>`:'';
     });
-    return `<figure class="sketch"><svg viewBox="-1 0 198 76" role="img" aria-label="Comb sketch for frame ${side(face)}">${tiles.join('')}</svg><figcaption>${({body:'Lower deep',expansion:'Upper deep',super:'Honey super'})[r.sketch.layer]||'Frame'} ${side(face)} · ${stamp(r.day,true)}</figcaption></figure>`;
+    return `<figure class="sketch"><svg viewBox="-1 0 198 76" role="img" aria-label="Comb sketch for frame ${side(face)}">${tiles.join('')}</svg><figcaption><span>${({body:'Lower deep',expansion:'Upper deep',super:'Honey super'})[r.sketch.layer]||'Frame'}</span> ${side(face)} · ${stamp(r.day,true)}</figcaption></figure>`;
   };
   const current=history[0],prior=history[1];
   const diff=(a,b)=>a===b?'even':(a>b?'+':'')+(a-b);
   const trends=prior?list([['Frame sides',diff(current.adult,prior.adult)],['Food, lb',diff(current.food,prior.food)]])+hint('Estimated change since '+stamp(prior.day,true)+'.'):'';
+  const frameNotes=r=>{
+    if(!r.records?.length)return '';
+    const creatures=['Varroa mite','Small hive beetle','Wax moth larva','Worker honey bee','Queen honey bee','Jumping spider','Queen cup or cell','Fly','Drone honey bee'];
+    const titles={body:'Lower deep',expansion:'Upper deep',super:'Honey super'};
+    const lines=r.records.map(f=>{
+      const cells=cellNames.filter((_,i)=>sighted(f.types,i));
+      const names=creatures.filter((_,i)=>i!==6&&sighted(f.seen,i));
+      const heading=`<b>${titles[f.layer]}</b> ${f.frame}${f.side?'B':'A'}`;
+      const items=[...cells,...(f.cup?[cupNames[f.cup]]:[]),...names];
+      return `<li>${heading}<div>${items.map(x=>'<span'+(names.includes(x)?' class="ident"':'')+'>'+esc(x)+'</span>').join(' ')}</div></li>`;
+    });
+    return `<details class="faceReport"><summary>Observed frames <span>${r.records.length}</span></summary>
+      <small>Cell types in view and specimens you identified. The same side counts once per box.</small>
+      <ul>${lines.join('')}</ul></details>`;
+  };
   const visitSummary=v=>v?`<br>${v.minutes} min • ${v.frames} lifts • ${v.rough?'rough':'careful'} • ${v.smoke===3?'excess smoke':v.smoke?'smoke × '+v.smoke:'no smoke'}${v.losses?' • '+v.losses+' handling losses':''}${v.stung?' • sting':''}`:'';
-  const entries=history.map(r=>line(stamp(r.day,true)+(r.crew?' • Crew':'')+(r.faces?.length?' • '+r.faces.map(side).join(', '):''),esc(r.text)+`<br>About ${r.adult} frame sides of bees • ${r.central===false?'brood unobserved':r.brood+' brood equivalents'} • ${r.food} lb stores`+visitSummary(r.handling))).join('');
+  const sequence=r=>{
+    const q=r.handling?.work;if(!q)return '';
+    const messages=[];
+    if(q.fitted)messages.push('Covered bars');
+    if(q.cleared)messages.push('Edges brushed');
+    if(q.forced)messages.push('Forced movement');
+    if(q.chilled)messages.push('Brood chilled');
+    if(q.damage)messages.push(({frames:'Frame damage',expansion:'Upper deep damage',cover:'Cover damage',super:'Super damage'})[q.damage]);
+    if(!messages.length)return '';
+    return '<div class="visitNotes">'+messages.map(x=>tag(x,['Brood chilled','Forced movement','Upper deep damage','Super damage','Cover damage','Frame damage'].includes(x)?'warn':'')).join(' ')+'</div>';
+  };
+  const entries=history.map(r=>line(stamp(r.day,true)+(r.crew?' • Crew':'')+(!r.records&&r.faces?.length?' • '+r.faces.map(side).join(', '):''),esc(r.text)+`<br>About ${r.adult} frame sides of bees • ${r.central===false?'brood unobserved':r.brood+' brood equivalents'} • ${r.food} lb stores`+visitSummary(r.handling))+sequence(r)+frameNotes(r)).join('');
   const pictures=history.slice(0,2).map(sketch).join('');
   return fold('Compare visits • '+history.length, (pictures?`<div class="sketches">${pictures}</div><small>Comb sketch • cream honey, amber brood, gold pollen and dark empty cells. A sample of the last central face viewed, or the outer comb if that was all you saw.</small>`:'')+trends+entries,true);
 }

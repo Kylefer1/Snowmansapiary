@@ -69,6 +69,7 @@ run(async({newPage,click,form,screen,base})=>{
       await changed(p,()=>click(p,'view','finish'));
       await p.locator('footer a[href*="field-guide"]').first().click();await p.waitForURL('**/field-guide.html*');
       await p.getByText('Planifica el terreno',{exact:true}).waitFor();await p.getByText('Compara métodos de cosecha',{exact:true}).waitFor();
+      await p.getByText('El cuadro en tus manos',{exact:true}).waitFor();
       assert.equal(await p.locator('html').getAttribute('lang'),'es');await noOverflow(p);
       await toggle('en');
       console.log(size+' • Spanish Games entry, user name, quote, theme, confirmations, harvest, camera, notes and campaign isolation passed.');

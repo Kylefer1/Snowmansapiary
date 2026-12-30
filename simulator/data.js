@@ -1,7 +1,7 @@
 // Units are cents, ounces, people-hours, simulated days and degrees F.
 // All prices, risk indices and thresholds are balancing assumptions unless
 // otherwise identified in SOURCES.md. No treatment represents a dosage.
-export const VERSION = 4;
+export const VERSION = 5;
 export const DAY = 86400000;
 export const EPOCH = Date.UTC(2027, 3, 1);
 export const PROFILES = {
@@ -107,5 +107,5 @@ export const EVENTS = {
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 export const SEASONS = ['Winter','Spring','Summer','Fall'];
-export const DEV_SEEDS = { spring:713, dry:408, swarm:122, winter:902, pests:500, shop:606, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
+export const DEV_SEEDS = { spring:713, nursery:133, dry:408, swarm:122, winter:902, pests:500, shop:606, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
 export const PEG = {worker:21,drone:24,queen:16,egg:3,workerCap:9};

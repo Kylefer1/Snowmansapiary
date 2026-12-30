@@ -5,6 +5,8 @@ import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,
 import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-3';
 import {adjust,prepare,setLevel,shift} from './ground.js?v=1-3';
 import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-3';
+import {checkWork,cooledBrood,disruptionFactor} from './visit-work.js?v=1-3';
+import {evidence} from './face-log.js?v=1-3';
 import {combine} from './recovery.js?v=1-3';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
@@ -56,28 +58,46 @@ function makeTransfer(g,h,swarm){
 function inspection(g,h,a){
   const w=sky(g),p=profile(g);
   const duration=amount(a.minutes,2,80),frames=amount(a.frames,0,20),smoke=amount(a.smoke,0,3);
+  const work=a.work;
+  if(work){
+    checkWork(work,duration,frames);
+    check(!work.cleared||g.gear.rest,'A frame rest and brush are required.');
+    check(!work.forcedParts||work.forcedParts.every(k=>h.parts[k]),'The handling record names a missing part.');
+    check(!work.forced||a.rough,'Check the handling record.');
+  }
   if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
   hours(g,duration>45?2:1);h.inspections++;
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
   const technique=1-Math.min(.44,g.skill*.023);
   const smokeAge=amount(a.smokeAge??0,0,duration),effect=smokeState(smoke,smokeAge);
   const agitation=effect.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1));
-  const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*(w.flow<.45?1.28:1);
+  const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*(w.flow<.45?1.28:1)*(work?disruptionFactor(work,w):1);
   h.stress=Math.min(7,h.stress+disruption);
   let losses=a.rough?Math.round((3+roll(g,h,h.inspections+230)*17)*disruption*(g.gear.suit?1.05:1)):0;
   if(smoke===3)losses+=3;
   if(losses)losses=lose(h,losses);
-  if(a.rough&&roll(g,h,h.inspections+202)<.045*disruption&&queenReady(h))succession(g,h,'Rough handling injured the queen.');
-  if(a.rough&&disruption>2)h.parts.frames.condition=Math.max(0,h.parts.frames.condition-7);
+  const targets=work?.forcedParts;
+  const queenAtRisk=!targets?.length||targets.some(k=>k==='frames'||k==='expansion'||k==='super'&&h.superCells?.some(Boolean));
+  if(a.rough&&queenAtRisk&&roll(g,h,h.inspections+202)<.045*disruption&&queenReady(h))succession(g,h,'Rough handling injured the queen.');
+  let damage='';
+  if(a.rough&&disruption>2){
+    // One equipment loss per visit, charged to the last forced part.
+    damage=targets?.at(-1)||(frames&&a.storageOnly&&h.parts.super?'super':frames?'frames':'cover');
+    const part=h.parts[damage];part.condition=Math.max(0,part.condition-7);
+    log(g,damage==='cover'?'The cover took a knock. Check the seal.':damage==='expansion'?'A rough return damaged the upper deep.':damage==='super'?'A rough return damaged the honey super.':'Rough handling damaged the frame edges.',h,'care');
+  }
   const stung=roll(g,h,h.inspections+301)<Math.min(.85,h.stress*.087*(g.gear.suit?.34:1)*technique);
   if(stung){
     g.stings++;g.confidence=Math.max(0,g.confidence-13);lose(h,1);
     if(p.rest&&g.confidence<62)g.restUntil=g.day+3;
     log(g,'A guard stung through a gap. One worker lost. Protection reduces risk but cannot remove it.',h,'care');
   }else if(!a.rough)g.confidence=Math.min(100,g.confidence+3);
+  const chilled=work?cooledBrood(h,work,w,p.risk):0;
+  if(chilled)log(g,'Cold exposure during the visit caused brood loss. Compare the next brood pattern.',h,'care');
   if(frames){
-    const faces=Array.isArray(a.faces)?a.faces:[];
-    const central=a.centralSeen??(!faces.length||faces.some(code=>Math.abs(Number(code.split('-')[0])-(h.width+1)/2)/h.width<=.32));
+    const visit=a.records?.length?evidence(h,a.records,frames):null;
+    const faces=visit?.faces??(Array.isArray(a.faces)?a.faces:[]);
+    const central=visit?!!visit.broodTypes&&a.centralSeen!==false:a.centralSeen??(!faces.length||faces.some(code=>Math.abs(Number(code.split('-')[0])-(h.width+1)/2)/h.width<=.32));
     if(central&&!a.storageOnly&&h.parts.frames.condition<55&&!h.parts.frames.reviewed){
       // A one-time used-comb story, not a diagnosis or a prevalence estimate.
       h.parts.frames.reviewed=true;
@@ -86,19 +106,20 @@ function inspection(g,h,a){
         log(g,'Irregular brood and incomplete equipment history. The cause is uncertain. Movement and harvesting pause for a fictional inspector’s review.',h,'warning');
       }
     }
-    h.reading=observe(g,h,central&&!a.storageOnly);
+    h.reading=observe(g,h,central&&!a.storageOnly,visit);
     if(a.storageOnly)h.reading.text=h.reading.text.replace('Outside comb only','Honey super only');
-    const creatures=['Varroa seen • sample to estimate burden','Small hive beetle','Wax moth larva','Worker','Queen sighted','Jumping spider','Queen cup or cell','Fly'];
-    const found=(a.seen||[]).filter(k=>creatures[k]).map(k=>creatures[k]);
+    const creatures=['Varroa seen • sample to estimate burden','Small hive beetle','Wax moth larva','Worker','Queen sighted','Jumping spider','Queen cup or cell','Fly','Drone sighted'];
+    const found=(a.seen||[]).filter(k=>creatures[k]&&(!visit||k===5||k===7||(visit.seen&(1<<k)))).map(k=>creatures[k]);
     h.reading.faces=faces.slice(0,20);
-    if(a.upperSeen&&upperBrood(h)){
+    if((visit?visit.upper:a.upperSeen)&&upperBrood(h)){
       h.reading.upper=true;
       h.reading.text+=' · Brood in the honey super. Leave those frames on the hive.';
     }
-    if(a.layers)h.reading.layers=a.layers.slice(0,3);
+    if(visit||a.layers)h.reading.layers=(visit?.layers||a.layers).slice(0,3);
     if(a.sketch&&faces.includes(a.sketch.face)&&/^[0-5]{240}$/.test(a.sketch.pixels))h.reading.sketch={...a.sketch};
     if(found.length)h.reading.text+=' · '+found.join(', ');
     h.reading.handling={minutes:duration,frames,smoke,smokeAge,rough:!!a.rough,stung,losses};
+    if(work)h.reading.handling.work={...work,damage,chilled:!!chilled};
     h.history??=[];
     h.history.unshift({...h.reading});
     h.history.length=Math.min(12,h.history.length);
@@ -112,7 +133,7 @@ function inspection(g,h,a){
   }
   const note=frames?h.reading.text:'Lid check only';
   log(g,`${note}. ${duration} min, ${countLabel(frames,'frame lift')}. ${losses?countLabel(losses,'handling loss','handling losses')+'.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
-  return stung?'A sting interrupted the visit. See your journal.':'Visit saved. '+note+'.';
+  return stung?'A sting interrupted the visit. See your journal.':chilled?'Cold exposure caused brood loss. See your journal.':'Visit saved. '+note+'.';
 }
 export function manage(g,a){
   const h=hive(g),l=site(g),key=a.key;

@@ -2,7 +2,10 @@ import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-3';
 import {clamp,hive,sky} from './core.js?v=1-3';
 import {entrance,smokeState} from './colony.js?v=1-3';
 import {frameGrip} from './lift-control.js?v=1-3';
-import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js?v=1-3';
+import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-3';
+import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-3';
+import {recordFace} from './face-log.js?v=1-3';
+import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-3';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
@@ -11,17 +14,29 @@ export async function inspect(g,commit,buzz){
   const h=hive(g),w=sky(g),dialog=document.querySelector('#inspect');
   const abort=new AbortController(),signal=abort.signal;
   const boxes={body:'Lower deep',expansion:'Upper deep',super:h.parts.super?.depth==='shallow'?'Shallow super':'Honey super'};
-  const s={stage:'closed',layer:'body',subject:null,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,replay:0,hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
+  const s={stage:'closed',layer:'body',subject:null,detail:-1,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,replay:0,hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
     pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
-  let camera=null,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
+  let camera=null,toolsScroll=0,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
     minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(h,w),recordFailed=false;
-  const seen=new Set(),faces=new Set();
+  const seen=new Set(),faces=new Set(),recorded=new Map();
+  let currentFace=null,pins=[],forcedLift=false;
+  const work=freshWork();
+  function spend(n){
+    const used=Math.min(78-minutes,n);
+    workMinutes(work,used,s.stage,s.layer,!!h.parts.super);
+    minutes+=used;
+  }
+  function closingWork(){
+    const saved={...work};
+    workMinutes(saved,2,s.stage,s.layer,!!h.parts.super);
+    return saved;
+  }
   let sketch=null,centralSeen=false,storageOnly=true,upperSeen=false;
   const layers=new Set();
-  dialog.innerHTML=`<div class="visit"><div class="visitHead"><div><p class="kicker">${hiveName(h.name)} • ${w.temp}°F • ${w.name}</p><h2 id="viewTitle">At the entrance</h2></div><span id="elapsed"></span>${act('finish',icon('close')+'<span>End visit</span>','close')}</div>
+  dialog.innerHTML=`<div class="visit"><div class="visitHead"><div><p class="kicker">${hiveName(h.name)} • ${w.temp}°F • ${w.name}</p><h2 id="viewTitle">At the entrance</h2></div><span id="elapsed"></span>${act('finish',icon('close')+'<span>End visit</span>','close','aria-label="End visit"')}</div>
   <div class="visitBody"><div class="stage"><canvas tabindex="0" aria-label="Hive model. Arrow keys turn. Plus and minus zoom. F flips the frame. R resets the view."></canvas><div class="modelStatus">Opening field kit…</div><div class="ruler"></div><div class="smoke" aria-hidden="true"></div>
   <div class="orbit">${act('left','↶','', 'aria-label="Turn left"')}${act('right','↷','','aria-label="Turn right"')}${act('out',icon('minus'),'','aria-label="Zoom out"')}${act('in',icon('plus'),'','aria-label="Zoom in"')}${act('pan','Pan')}${act('reset','Reset')}</div></div>
-  <section class="visitPanel"><div id="viewTools"></div><div id="viewNote" role="status"></div></section></div></div>`;
+  <section class="visitPanel" aria-label="Inspection controls" tabindex="0"><div id="viewTools"></div><div id="viewNote" role="status"></div></section></div></div>`;
   const $=v=>dialog.querySelector(v);
   let canvas=$('canvas');
   dialog.showModal();document.body.classList.add('modal');
@@ -36,18 +51,65 @@ export async function inspect(g,commit,buzz){
     lift(){action('lift')},
     cancel(){inform('Frame seated. Drag farther or tap the arrow to lift gently.')}
   });
+  function specimenPanel(){
+    const index=s.subject,card=species[index],parts=studyParts(index,cases);
+    const title=index===6?frame.cup.kind:card.name;
+    let html=act('back',icon('back')+'Return to '+(s.stage==='frame'?'frame':'hive'),'primary')+
+      `<p class="kicker">${isCell(index)?'Cell study':'Field guide'}</p><h3>${esc(title)}</h3>`;
+    if(isCell(index)){
+      html+=`<p>${esc(card.body)}</p>`;
+      if(index<12){
+        const [day,stage,detail]=studyDays[s.study];
+        html+=`<div class="ageStrip"><p class="kicker">Worker development example</p>
+          <div role="group" aria-label="Choose an example day">${studyDays.map(([n],i)=>
+            act('age'+i,n,s.study===i?'active':'',`aria-pressed="${s.study===i}" aria-label="Day ${n}"`)).join('')}</div>
+          <p><strong>Day ${day} · ${stage}</strong></p><p>${detail}</p>
+          <small>This cutaway is a lesson. You cannot see through a wax cap. Changing the example leaves the hive and the calendar alone.</small></div>`;
+      }else html+=hint('This section shows one possible interior. The cutaway changes nothing in the hive.');
+      html+=`<p class="subtle">${esc(card.size)}</p>`;
+    }else{
+      html+=`<p>${esc(card.size)}</p>`;
+      if(parts.length){
+        html+=`<div class="lensBody"><div class="lensParts" role="group" aria-label="Anatomy">${parts.map(([name],i)=>
+          act('part'+i,esc(name),s.detail===i?'active':'',`aria-pressed="${s.detail===i}"`)).join('')}</div>`;
+        html+=s.detail>=0?`<p class="lensNote" role="status"><strong>${esc(parts[s.detail][0])}</strong> ${esc(parts[s.detail][1])}</p>`:'';
+        html+='</div>';
+      }else html+=`<p><strong>${esc(card.features)}</strong></p>`;
+      if(index===6)html+=hint(frame.cup.full?(h.queen==='raising'?'A replacement cell among brood can follow a queen loss. Position alone does not settle the reason.':'Developing cells along a crowded lower edge can suggest swarm preparation. Other causes are possible.'):'An empty cup on its own does not predict a swarm.');
+      html+=`<p>${esc(card.body)}</p>`;
+    }
+    return html;
+  }
+  function focusPart(index){
+    if(s.subject===null||!studyParts(s.subject,cases)[index])return;
+    const same=s.detail===index;
+    reset();s.detail=same?-1:index;
+    if(!same&&scene.mode!=='Illustrated'){
+      // The underside (especially a mite's legs) needs a different first view.
+      const angle=[
+        [[.17,.12],[-2.91,.16,.91],[.11,-.6]],
+        [[-.38,.28],[.48,.38],[2.93,-.16,1.08]],
+        [[-.34,.15,1.86],[-2.33,-.21,2.14],[-2.48,.12,1.94]]
+      ][s.subject]?.[index]||(
+        isBee(s.subject)?[[.47,.4],[.29,.05],[.84,.17],[-.46,-.2],[.73,-.12],[.12,-.17]][index]:
+        s.subject===5?[[.04,.02],[-.56,-.14],[.58,-.03]][index]:
+        s.subject===7?[[.04,-.14],[.94,.52,.85],[-1.72,.45,.99]][index]:[0,-.11]);
+      s.pitch=angle[0];s.yaw=angle[1];s.zoom=angle[2]??(s.subject<3?1.54:1.84);
+    }
+    refresh();$('[data-key="part'+index+'"]')?.focus({preventScroll:true});
+    $('.lensNote')?.scrollIntoView({block:'nearest'});
+  }
   function refresh(){
     const index=['closed','open','frame'].indexOf(s.stage);
     const lab=s.subject!==null,effect=smokeState(smoke,minutes-lastSmoke);
-    s.ready=tool&&index===1&&!lab&&!s.rim;s.cover=effect.cover;
+    s.ready=tool&&index===1&&!lab&&!s.rim&&!s.table;s.cover=effect.cover;
     if(!s.ready){s.pull=0;placeGrip(null)}
-    $('#viewTitle').textContent=lab?species[s.subject].name:s.stage==='frame'?`Frame ${s.frame} • face ${s.side?'B':'A'}`:title[index];
+    $('#viewTitle').textContent=lab?(s.subject===6?frame.cup.kind:species[s.subject].name):s.stage==='frame'?`Frame ${s.frame} • face ${s.side?'B':'A'}`:title[index];
     $('#elapsed').innerHTML=tag(minutes+' min • '+(rough||smoke===3?'Agitated':minutes>23?'Restless':'Calm'),rough||smoke===3?'warn':'');
     $('[data-key="pan"]').classList.toggle('active',pan);
     let html='';
     if(lab){
-      const a=species[s.subject];
-      html=act('back',icon('back')+'Return to '+(s.stage==='frame'?'frame':'hive'),'primary')+`<p class="kicker">Field guide</p><h3>${esc(a.name)}</h3><p>${esc(a.size)}</p><p><strong>${esc(a.features)}</strong></p><p>${esc(a.body)}</p>`;
+      html=specimenPanel();
       if(s.subject===5&&h.spider){
         const prey=h.prey.filter(p=>p[0]>g.day-30);
         html+=hint('Past 30 game days here • '+prey.filter(p=>p[1]==='bee').length+' bees and '+prey.filter(p=>p[1]==='fly').length+' flies.')+row(act('leave','Leave it'),act('move','Relocate'),act('remove','Remove','danger'));
@@ -62,35 +124,49 @@ export async function inspect(g,commit,buzz){
             scene?.mode.startsWith('3D')?act('watch',s.rim?'Back to hive':s.motion&&s.hunt?'Replay today’s catch':'Watch the rim','small'):'');
           if(s.rim)html+=row(act(s.hunt==='bee'?'species3':'species7',s.hunt==='bee'?'Study worker':'Study fly','small'),s.motion?act('replay','Replay','small'):'');
         }
+        if(!s.rim){
+          const stand=scene.mode.startsWith('3D')?act('table',s.table?'Back to the bars':'Show box stands',s.table?'active small':'small'):'';
+          html+=row(stand,work.fitted?tag('Spare bars covered'):act('cloth','Cover spare bars · 2 min','small'));
+          if(s.table)html+=hint('Tap a box to work there. The upper boxes and lid sit on a clean rest. Looking around takes no game time.');
+        }
         if(h.parts.super||h.parts.expansion)html+=row(...Object.keys(boxes).filter(k=>h.parts[k]).map(k=>act('box-'+k,boxes[k],s.layer===k?'active small':'small')));
         html+=`<div class="frames" aria-label="Choose a frame">${Array.from({length:h.width},(_,i)=>act('frame'+(i+1),i+1,i+1===s.frame?'active':'',`aria-label="Frame ${i+1}"`)).join('')}</div>`;
         html+=row(!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary'),act('yank','Force it','quiet'));
-        if(tool&&!s.rim)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
+        if(tool&&!s.rim&&!s.table)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
         html+=act('finish','Replace lid & record','wide');
       }
       if(index===2){
-        const present=[...frame.pests.map(p=>p.index),...(frame.queen?[4]:[]),3];
+        const present=[...frame.pests.map(p=>p.index),...(frame.queen?[4]:[]),3,...(frame.drone?[8]:[])];
         const wood=h.parts[s.layer==='body'?'frames':s.layer];
         if(wood?.drawn!==undefined)html+=hint(wood.drawn+'% of the new comb is drawn. '+(wood.drawn<100?'Building wax takes time and a good flow.':'These frames can carry a full load.'));
         html+=tag(boxes[s.layer])+(frame.upper?hint('Brood on a honey frame. Leave the two center frames for the bees.',true):'');
         html+=row(act('flip',icon('flip')+'Flip frame','primary'),act('return','Set frame back'));
         html+=`<p class="kicker">Look closer</p>`+row(...present.map(i=>act('species'+i,species[i].name,'small')));
         if(frame.cup)html+=act('cup',esc(frame.cup.kind),'visitor');
-        const cells=[...new Set(frame.comb.spots.map(x=>x.what))].sort();
+        const cells=cellNames.map((_,n)=>n).filter(n=>currentFace.types&(1<<n));
         html+=`<div class="cellList">${cells.map(i=>act('cell'+i,`<i class="swatch c${i}"></i>${cellNames[i]}`,'plain')).join('')}</div>`;
         html+=act('finish','Return frame & close hive','wide');
+        html+=row(act('probe',s.probe?'Tap bees & cells':'Focus on cells',s.probe?'active small':'small'),
+          g.gear.rest?(s.swept?tag('Edges brushed'):act('brush','Brush edges · 1 min','small')):'',
+          act('press','Press frame down quickly','quiet small'));
+        if(s.probe)html+=hint('Tap through the bees to study the cell under them. The list works at any zoom.');
       }
       html+=`<div class="tools">${act('smoke','Smoker • '+smoke+'/3','small',smoke>=Math.min(3,g.fuel)?'disabled':'')}${act('study','Study +5 min','small',!index?'disabled':'')}</div>`;
       html+=`<div class="smokerInfo"><span>${!smoke&&!g.fuel?'Empty':effect.label} • ${g.fuel-smoke} fuel left</span><label>Heat <meter min="0" max="1" value="${effect.heat}" high=".85" optimum=".35"></meter></label></div>`;
       if(smoke)html+=hint(smoke===3?'Excess smoke unsettled the colony.':effect.cover?'The effect is temporary. Guards can still respond.':'The smoke has dispersed. Check the guard response.',smoke===3);
-      if(!index&&w.temp<50)html+=hint('Chilly day. Consider an outside check only.',true);
+      const cold=exposure(closingWork(),w);
+      if(!index&&w.temp<55)html+=hint('Chilly day. Consider an outside check only.',true);
+      if(index&&w.temp<57)html+=hint(Math.max(cold.deep,cold.upper)>0?
+        'Cold air is reaching the brood. More time open can cost developing bees.':
+        'Cold weather. A cloth protects other bars. A lifted frame is still exposed.',Math.max(cold.deep,cold.upper)>0);
+      if(minutes>=78)html+=hint('End this visit to make another lift.',true);
     }
     $('#viewTools').innerHTML=(recordFailed?act('discardVisit','Leave unsaved visit','danger'):'')+html;
     $('#viewNote').textContent=message;
     dirty=true;
   }
   function reset(){
-    Object.assign(s,{rim:false,zoom:1,pitch:0,yaw:0,x:0,y:0});pan=false;dirty=true;
+    Object.assign(s,{rim:false,detail:-1,zoom:1,pitch:0,yaw:0,x:0,y:0});pan=false;dirty=true;
   }
   function inform(txt){message=txt;$('#viewNote').textContent=txt}
   function zoom(n){s.zoom=clamp(n,.7,s.subject!==null?3.2:s.rim?16:6);dirty=true}
@@ -103,18 +179,31 @@ export async function inspect(g,commit,buzz){
     dirty=true;
   }
   function identify(index){
-    if(index===6)return action('cup');
-    seen.add(index);
-    if(s.subject!==null)return;
-    camera={rim:s.rim,zoom:s.zoom,pitch:s.pitch,yaw:s.yaw,x:s.x,y:s.y,pan};
-    s.subject=index;reset();message='Drag to rotate the specimen. The scale bar follows magnification.';refresh();
+    if(s.subject!==null||!species[index])return;
+    if(index===6&&!frame?.cup)return;
+    if(!isCell(index)){
+      seen.add(index);
+      if(s.stage==='frame'&&currentFace)currentFace.seen|=1<<index;
+    }
+    toolsScroll=$('.visitPanel').scrollTop;
+    camera={table:s.table,rim:s.rim,zoom:s.zoom,pitch:s.pitch,yaw:s.yaw,x:s.x,y:s.y,pan};
+    s.subject=index;reset();s.study=cutawayDefault[index-9]??0;
+    message=isCell(index)?'Rotate the cutaway or choose another example. The hive clock stays still.':
+      scene.mode==='Illustrated'?'Use the anatomy buttons for identification.':'Drag to rotate the specimen. The scale bar follows magnification.';
+    refresh();$('[data-key="back"]')?.focus({preventScroll:true});
+    $('.visitPanel').scrollTop=0;
+    if(innerWidth<=720)dialog.scrollTop=0;
   }
   function back(){
-    s.subject=null;Object.assign(s,camera);pan=camera.pan;message='Returned to the same view.';refresh();
+    const id=s.subject;s.detail=-1;s.subject=null;Object.assign(s,camera);pan=camera.pan;
+    message='Returned to the same view.';refresh();$('.visitPanel').scrollTop=toolsScroll;
+    const key=isCell(id)?'cell'+(id-9):id===6?'cup':'species'+id;
+    $('[data-key="'+key+'"]')?.focus({preventScroll:true});
   }
   function prepare(){
     frame=preview&&!s.side?preview:frameData(g,h,s.frame,s.side,s.layer);
     preview=null;
+    currentFace=recordFace(recorded,frame,s.frame,s.side);
     upperSeen||=frame.upper;layers.add(s.layer);centralSeen||=!frame.outside;
     if(s.layer!=='super')storageOnly=false;
     const face=s.frame+'-'+s.side;
@@ -135,7 +224,7 @@ export async function inspect(g,commit,buzz){
     closing=true;
     if(!discard&&(s.stage!=='closed'||smoke)){
       try{
-        const result=await commit({type:'inspection',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,spiderChoice,faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
+        const result=await commit({type:'inspection',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,work:closingWork(),spiderChoice,records:[...recorded.values()],faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
         if(result===false)throw new Error('Visit could not be recorded. Check the save status.');
       }catch(e){
         closing=false;recordFailed=true;inform(e.message+' You can leave without recording this visit.');
@@ -158,7 +247,16 @@ export async function inspect(g,commit,buzz){
     if(key==='pan'){pan=!pan;return refresh()}
     if(key==='left'||key==='right'){const was=pan;pan=false;turn(key==='left'?-34:34,0);pan=was;return}
     if(key==='in'||key==='out')return zoom(s.zoom*(key==='in'?1.35:1/1.35));
+    if(key==='table'&&s.stage==='open'){
+      const next=!s.table;reset();s.table=next;
+      message=next?'The gold bar marks your active box. Select another box to move it into reach.':'Back to the numbered bars.';
+      return refresh();
+    }
+    if(key==='probe'&&s.stage==='frame'){
+      s.probe=!s.probe;return refresh();
+    }
     if(key==='watch'||key==='replay'){
+      s.table=false;
       if(s.rim&&key==='watch'){reset();message='Back to the whole box.'}
       else{
         reset();s.rim=true;s.replay++;s.pitch=-.37;s.yaw=.24;s.zoom=10;
@@ -166,43 +264,66 @@ export async function inspect(g,commit,buzz){
       }
       return refresh();
     }
-    if(key==='cup'&&frame?.cup){
-      seen.add(6);
-      return inform(frame.cup.kind+' • '+(frame.cup.full?(h.queen==='raising'?'A replacement cell among brood can follow a queen loss. Position alone does not settle the reason.':'Developing cells along a crowded lower edge can suggest swarm preparation. Other causes are possible.'):'An empty cup on its own does not predict a swarm.'));
+    if(key==='cup'&&frame?.cup)return identify(6);
+    if(key.startsWith('part')&&s.subject!==null)return focusPart(+key.slice(4));
+    if(key.startsWith('age')&&s.subject>=9&&s.subject<12){
+      const step=+key.slice(3);if(!studyDays[step])return;
+      reset();s.study=step;refresh();$('[data-key="'+key+'"]')?.focus({preventScroll:true});
+      return;
     }
     if(key.startsWith('species'))return identify(+key.slice(7));
-    if(key.startsWith('cell')){const n=+key.slice(4);return inform(cellNames[n]+' • '+cellInfo[n])}
+    if(key.startsWith('cell')&&s.stage==='frame'){
+      const n=+key.slice(4);if(currentFace?.types&(1<<n))return identify(9+n);
+    }
     if(['leave','move','remove'].includes(key)){
       spiderChoice=key;s.spider=key==='leave';back();if(!s.spider&&s.rim){reset();refresh()}return inform('Choice noted. It takes effect when you close the hive.');
     }
-    if(key==='open'||key==='quick'){
-      s.stage='open';rough=key==='quick';minutes+=rough?1:2;message=rough?'The guard buzz rises.':(h.parts.super||h.parts.expansion?'Lid and upper boxes supported on the rest. Choose a box and a numbered bar.':'Lid set on the rest. Pick a numbered bar.');reset();buzz(rough?1:.4);
+    if(minutes>=78&&key!=='return')return inform('End this visit to make another lift.');
+    if(key==='cloth'&&s.stage==='open'&&!work.fitted){
+      spend(2);s.cloth=work.fitted=true;
+      message='Cloth over the unused bars. The working gap stays clear.';
+    }else if(key==='brush'&&s.stage==='frame'&&!s.swept&&g.gear.rest){
+      spend(1);s.swept=true;s.clearAt=performance.now()*.001;work.cleared++;
+      message='The workers move away from the wood. Return the frame gently.';
+    }else if(key==='open'||key==='quick'){
+      s.stage='open';rough=key==='quick';if(rough)recordForce(work,'cover');spend(rough?1:2);message=rough?'The guard buzz rises.':(h.parts.super||h.parts.expansion?'Lid and upper boxes supported on the rest. Choose a box and a numbered bar.':'Lid set on the rest. Pick a numbered bar.');reset();buzz(rough?1:.4);
     }else if(key.startsWith('box-')){
       const layer=key.slice(4);if(!h.parts[layer]||s.layer===layer)return;
-      s.layer=layer;tool=false;minutes+=2;reset();
+      spend(2);work.moves++;s.layer=layer;tool=false;reset();
       message=boxes[layer]+' in reach. Other boxes are supported on the rest. Check the bars before lifting.';
     }else if(key.startsWith('frame')){
-      s.frame=Number(key.slice(5));message='Selected frame '+s.frame+'.';tool=false;
+      s.table=false;s.frame=Number(key.slice(5));message='Selected frame '+s.frame+'.';tool=false;
     }else if(key==='tool'){
-      tool=true;minutes++;message='The propolis seal gave way cleanly.';
+      s.table=false;tool=true;spend(1);message='The propolis seal gave way cleanly.';
     }else if(key==='lift'||key==='yank'){
       if(lifts>=20)return inform('Close this visit before lifting any more frames.');
-      s.startPull=s.pull;s.stage='frame';s.side=0;rough=rough||key==='yank';reset();lifts++;minutes+=key==='yank'?1:3;
+      forcedLift=key==='yank';if(forcedLift)recordForce(work,s.layer);
+      s.table=false;s.swept=false;s.probe=false;s.startPull=s.pull;s.stage='frame';s.side=0;
+      rough=rough||forcedLift;reset();lifts++;spend(forcedLift?1:3);
       prepare();message=frame.upper?'A brood patch among honey cells. Examine the middle frames.':s.layer==='super'?'This is the honey super. Compare empty cells to pale caps. Check the brood box for eggs.':'Tap a cell to identify its contents. Look for a patch of young brood.';buzz(rough?1:.35);
     }else if(key==='flip'&&s.stage==='frame'&&s.subject===null){
-      s.side=1-s.side;minutes++;prepare();message='Face '+(s.side?'B':'A')+'. Compare the pattern on both sides.';
+      s.side=1-s.side;spend(1);prepare();message='Face '+(s.side?'B':'A')+'. Compare the pattern on both sides.';
       if(s.motion&&scene.mode==='Illustrated')canvas.animate([{transform:'perspective(700px) rotateY(85deg)'},{transform:'perspective(700px) rotateY(0)'}],{duration:290,easing:'ease-out'});
-    }else if(key==='return'){
-      s.stage='open';tool=false;minutes++;reset();message='Frame seated. Choose another or close gently.';
+    }else if(key==='return'||key==='press'){
+      if(key==='press'){
+        if(!forcedLift)recordForce(work,s.layer);
+        rough=true;buzz(1);message='Workers scatter at the edge. The hard return can injure bees.';
+      }else{spend(1);message='Frame seated. Choose another or close gently.'}
+      s.stage='open';s.probe=false;s.swept=false;tool=false;reset();
     }else if(key==='study'){
-      minutes+=5;message='A longer look costs simulated time. There is no real-world timer.';
+      spend(5);message='A longer look costs simulated time. There is no real-world timer.';
     }else if(key==='smoke'&&smoke<Math.min(g.fuel,3)){
-      minutes++;smoke++;lastSmoke=Math.min(78,minutes);message=smoke===3?'Too much smoke. Agitation is rising.':'Smoke drifts away. Defenses can still rise.';
+      spend(1);smoke++;lastSmoke=Math.min(78,minutes);message=smoke===3?'Too much smoke. Agitation is rising.':'Smoke drifts away. Defenses can still rise.';
       if(s.motion)$('.smoke').animate([{opacity:.6,transform:'translateY(0)'},{opacity:0,transform:'translateY(-120px)'}],{duration:1500});
     }
     minutes=Math.min(78,minutes);refresh();
     const next={open:'tool',quick:'tool',tool:'lift',lift:'flip',yank:'flip',return:'tool'}[key];
-    if(next)$('[data-key="'+next+'"]')?.focus({preventScroll:true});
+    if(next){
+      const target=$('[data-key="'+next+'"]');
+      target?.focus({preventScroll:true});
+      if(['lift','open','quick','yank','return','press'].includes(key))$('.visitPanel').scrollTop=0;
+      else target?.scrollIntoView({block:'nearest'});
+    }
   }
   dialog.addEventListener('click',e=>{const b=e.target.closest('[data-action="view"]');if(b)action(b.dataset.key)},{signal});
   dialog.addEventListener('cancel',e=>{e.preventDefault();if(s.subject!==null)back();else finish()},{signal});
@@ -210,10 +331,17 @@ export async function inspect(g,commit,buzz){
   function distance(){const [a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
   function bind(){
     const point=e=>({x:e.clientX,y:e.clientY});
-    canvas.addEventListener('pointerdown',e=>{
-      if(!scene)return;
+    const start=e=>{
+      if(!scene||e.button!==0)return;
       canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));
       if(pointers.size===1){origin=point(e);travel=0}else{dist=distance();travel=22}
+    };
+    canvas.addEventListener('pointerdown',start,{signal});
+    // A large specimen target can cover the start of a pan. Capture it
+    // on the canvas too. An unmatched release is never a cell selection.
+    const surface=canvas;
+    stage.addEventListener('pointerdown',e=>{
+      if(surface===canvas&&e.target.closest('.spot'))start(e);
     },{signal});
     canvas.addEventListener('pointermove',e=>{
       const old=pointers.get(e.pointerId);if(!old)return;
@@ -221,19 +349,43 @@ export async function inspect(g,commit,buzz){
       if(pointers.size>1){const next=distance();zoom(s.zoom*next/Math.max(1,dist));dist=next;return}
       turn(dx,dy);
     },{signal});
+    function inspectCell(x,y){
+      const cell=scene.hit(x,y);
+      if(cell===-1)return inform('No comb here yet. Look closer to the top bar for drawn cells.');
+      if(cell!=null)action('cell'+cell);
+    }
     canvas.addEventListener('pointerup',e=>{
-      pointers.delete(e.pointerId);if(!origin||travel>8||s.subject!==null)return;
+      if(!pointers.delete(e.pointerId)||!origin)return;
+      const moved=travel>8||Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>8;
+      if(!pointers.size)origin=null;
+      if(moved||pointers.size)return;
       const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+      if(s.subject!==null){
+        const nearest=pins.map(p=>({...p,d:Math.hypot(p.x-x,p.y-y)})).sort((a,b)=>a.d-b.d)[0];
+        if(nearest?.d<=Math.max(26,Math.min(51,r.width*.065)))focusPart(nearest.i);
+        return;
+      }
+      if(s.stage==='frame'&&s.probe){
+        return inspectCell(x,y);
+      }
+      if(s.stage==='open'&&s.table){
+        const selected=scene.pickBox?.(x,y);
+        if(selected&&selected!==s.layer)action('box-'+selected);
+        else if(selected)action('table');
+        return;
+      }
       const targets=marks.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).filter(p=>p.d<(p.index===3?11:24));
       targets.sort((a,b)=>(a.d+(a.index===3?14:0))-(b.d+(b.index===3?14:0)));
       if(targets.length)return identify(targets[0].index);
-      if(s.stage==='frame'){const i=scene.hit(x,y);if(i!==null)action('cell'+i)}
+      if(s.stage==='frame')return inspectCell(x,y);
       if(s.stage==='open'){
         const bar=scene.pickBar?.(x,y);if(bar)action('frame'+bar);
       }
       if(s.stage==='closed')action('open');
     },{signal});
-    canvas.addEventListener('pointercancel',e=>pointers.delete(e.pointerId),{signal});
+    const release=e=>{pointers.delete(e.pointerId);if(!pointers.size)origin=null};
+    canvas.addEventListener('pointercancel',release,{signal});
+    canvas.addEventListener('lostpointercapture',release,{signal});
     canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(s.zoom*Math.exp(-e.deltaY*.0018))},{signal,passive:false});
     canvas.addEventListener('keydown',e=>{
       const d={ArrowLeft:[-28,0],ArrowRight:[28,0],ArrowDown:[0,28],ArrowUp:[0,-28]}[e.key];
@@ -245,7 +397,7 @@ export async function inspect(g,commit,buzz){
     signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   }
   function fallback(){
-    if(s.rim)reset();preview=null;s.pull=0;const old=canvas;canvas=old.cloneNode(false);old.replaceWith(canvas);scene=illustrated(canvas);
+    if(s.rim)reset();s.table=false;preview=null;s.pull=0;const old=canvas;canvas=old.cloneNode(false);old.replaceWith(canvas);scene=illustrated(canvas);
     if(frame)scene.setFrame(frame);$('.modelStatus').textContent=scene.mode+' • reduced graphics';
   }
   // The scene loads lazily. Leave End visit and the immediate illustrated
@@ -283,13 +435,22 @@ export async function inspect(g,commit,buzz){
     dirty=false;last=ms;
     try{
       const out=scene.draw(s,s.motion?ms*.001:0);marks=out.marks;
+      pins=out.pins||[];
+      const pin=pins[s.detail];
+      if(pin&&s.subject!==null){
+        let mark=$('.studyPin');
+        if(!mark){
+          mark=document.createElement('span');mark.className='studyPin';mark.setAttribute('aria-hidden','true');stage.append(mark);
+        }
+        mark.style.left=pin.x+'px';mark.style.top=pin.y+'px';
+      }else $('.studyPin')?.remove();
       placeGrip(out.grip);
       const mm=s.subject!==null?species[s.subject].scale:(s.zoom>2?10:25);
       const ruler=$('.ruler');ruler.hidden=s.stage!=='frame'&&s.subject===null&&!s.rim;
-      const len=mm*out.scale;
+      const len=mm*out.scale;ruler.classList.toggle('short',len<55);
       ruler.style.width=Math.min(145,len)+'px';ruler.textContent=(len>145?(mm*145/len).toFixed(1):mm)+' mm';
       const key=marks.find(p=>p.index===5||p.index===0);
-      if(key&&s.subject===null){
+      if(key&&s.subject===null&&!s.probe&&!s.table){
         let target=$('.spot');
         if(!target){target=document.createElement('button');target.className='spot';target.dataset.action='view';$('.stage').append(target)}
         target.classList.toggle('rim',s.rim);target.dataset.key='species'+key.index;target.setAttribute('aria-label','Magnify '+species[key.index].name);

@@ -379,20 +379,26 @@ export function entrance(h,w){
   if(h.leak)lines.push('Daylight through a seam.');
   return lines.join(' ');
 }
-export function observe(g,h,central=true){
-  const eggs=sum(h.eggs.slice(0,3)),b=brood(h),n=workers(h);
-  const cells=h.queen==='raising'?'Replacement cell after a brood gap':h.cells>4?'Charged cells along the lower edge':h.cells?'Empty cups alone prove little':'No conspicuous queen cells';
+export function observe(g,h,central=true,visit=null){
+  // A survey abstracts a full examination. Direct visits describe only
+  // the observed faces. Never infer all hidden brood from one outer face.
+  const eggs=visit?visit.broodTypes&1:sum(h.eggs.slice(0,3));
+  const b=visit&&!(visit.broodTypes&7)?0:brood(h),n=workers(h);
+  const cup=visit?visit.cup:h.queen==='raising'?3:h.cells>=4?2:h.cells?1:0;
+  const cells=['No conspicuous queen cells','Empty cups alone prove little','Developing cells along the lower edge','Replacement cell among brood'][cup];
   const pattern=eggs?'Fresh eggs':b?'Older brood, no fresh eggs':'No brood seen';
   const evidence=central?[pattern,b>6000?'broad brood patch':b?'small patch':'empty cells',cells]:['Outside comb only','Brood nest not checked'];
-  if(h.moth>1)evidence.push('silken tunnels');
-  if(h.beetles>1)evidence.push('dark beetles by the rim');
-  if(h.viral>.6)evidence.push('irregular cappings');
+  if(visit?visit.seen&4:h.moth>1)evidence.push('silken tunnels');
+  if(visit?visit.seen&2:h.beetles>1)evidence.push('dark beetles by the rim');
+  if(h.viral>.8&&(!visit||(visit.types&4)))evidence.push('irregular cappings');
   if(h.quarantine)evidence.push('suspect brood disease • isolate and seek expert advice');
   const finding={day:g.day,text:evidence.join(' · '),adult:Math.round(n/2200),brood:central?Math.round(b/3000):0,
     food:Math.round(food(h)/80)*5,eggs:central&&!!eggs,central,pressure:central&&pressure(h)>.88};
+  if(visit)finding.records=visit.records;
   if(central&&eggs&&b>1500&&!h.quarantine)award(g,'brood');
   return finding;
 }
+
 export function sampleText(h){
   return h.sample?`${stamp(h.sample.day)} • ${h.sample.count} mites / 300 adults, estimated ${(h.sample.count/3).toFixed(1)} per 100`:'No sample recorded';
 }

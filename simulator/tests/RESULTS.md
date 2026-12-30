@@ -1,5 +1,20 @@
 # Beekeeping Simulator verification
 
+## Beta 1.18 • December 30, 2026
+
+The previous laptop build, 1.17, matched 141 plain and 133 tagged assets. Chrome opened Games on that local origin and exercised both orientations of the worker comparison, appearance, older saves, the starter season, the library and language controls.
+
+The 1.18 candidate passed 242 Node tests, 52 Chrome runs from 34 scripts and the release check for 139 tagged assets. Syntax checks covered 163 scripts and modules. [The source notes](../SOURCES.md#smoke-clothing-and-confidence) separate the published findings, the illustrated equipment and this game's invented costs and response settings.
+
+- A fixed test of 280 starting seeds with the same artificial disturbance produced 79 reports with the starter set, 60 with long cuffs, 33 with the full suit and 26 with a suit and one practice lesson. All four configurations had some reports. These are software outcomes for a deliberately stressful case. They are unsuitable for estimating real sting rates, protective performance or a safe level of exposure.
+- A separate high-heat example with the same seeds produced zero to five modeled worker losses. The totals distinguished those workers from guards lost in a sting. Holding the visit at an entrance left brood exposure at zero. The tests exercised elapsed time, equipment condition, smoke dispersal, a second start, a short peak followed by a cool finish, and invalid event orders.
+- Keyboard and touch runs kept the starter reserve at $79 until a purchase. Long cuffs cost $20, the dexterity exercise $6.50, and service $3.50. Resale recovered $9.20. The ledger and closing $58.20 matched. A manual visit with one lift and three early smoke events used three fuel units. The history and a dated library pin survived a reload at minute 36. The stored visit showed the earlier peak even after the smoke dispersed.
+- The helper case charged $12.50 for one booking and one scheduling hour for the visit. Mae recorded two actions with the smoker. The owner's stings, skill, confidence and clothing were unchanged. A separate paid crew case checked shift hours. A return to the campaign matched the earlier save. The bilingual mobile check included dark mode at 320 px.
+- Early test scripts matched more than one copy of an equipment caption. The selectors now use the intended controls. The long-cuff illustration was adjusted before the full run. The library includes 23 questions, 46 original examples and 138 distinct source links.
+- The 1,001-hive Chrome fixture took 488 ms to create and save. A 30-day advance with persistence and the overview took 1168 ms. Timings vary with device load.
+
+The tests cover simulated decisions. They cannot establish real equipment safety, validate medical advice or substitute for supervised instruction. Physical phones, assistive technology, Safari and Firefox remain unverified.
+
 ## Beta 1.17 • December 30, 2026
 
 The laptop preview of 1.16 matched 135 plain and 127 tagged resources. Fresh Chrome profiles reopened the preview through Games, checked the scale and display options, upgraded older slots in sequence, played the starter season and exercised Spanish and the library.

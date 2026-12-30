@@ -12,6 +12,13 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Rehearse and review an inspection
+
+1. Open **Apiary → Keeper’s bench → Smoke and signals**. Compare **Early response**, **After the disturbance** and **Too much at once**. Jump between triangles or step a minute at a time. These fictional examples cost nothing. The clock advances only during actual hive actions.
+2. Under **What to wear**, compare long cuffs with the starter gloves. Look at the seams. **Practice with Mae** lets you pay for a single lesson on empty equipment. The three choices affect fine handling, planning or attention to guards. Only a careful personal visit with a lifted frame earns hands-on experience.
+3. After a visit, choose **Journal → Visit replay**. Review the person, clothing and events near the start and close. **Can guards still sting?** connects this record with two illustrations and the research. The story’s confidence score has no medical meaning.
+4. In **Developer Options → Worn cuffs in a dearth**, repair a cuff and compare the gear. Trigger **Sting**, then hire Mae or use a staff member with hours left. A helper’s visit uses no personal equipment. Return to your campaign to keep the trial separate.
+
 ### Estimate workers on a frame
 
 1. Choose **Journal → Practice a worker count** or open the same exercise through **Apiary → Monitor**. Try **The same patch**. Enlarge any section to inspect the workers. Count each thorax center once. Estimate a whole side directly, fill all ten boxes and use their sum, or reveal the count without answering.
@@ -221,6 +228,7 @@ node simulator/tests/jumper.cjs
 node simulator/tests/weather.cjs
 node simulator/tests/scale.cjs
 node simulator/tests/survey.cjs
+node simulator/tests/keeper.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -248,6 +256,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `keeper.js`, `bellows.js`, `keeper-art.js`, `keeper-ui.js`, `keeper.css` | Gear, staffing, exposure, visit history and illustrative replays |
 | `worker-survey.js`, `survey-plates.js`, `survey-paint.js`, `survey-ui.js`, `survey.css` | Worker observations, drawing geometry, original canvas illustrations, practice and persisted estimates |
 | `instruments.js`, `scale-ui.js`, `scale-art.js`, `scale.css` | Aggregate mass, evening readings and work log, daylight reconstruction, probe responses, examples and reference checks |
 | `noise.js`, `atmosphere.js`, `outlook.js`, `weather-ui.js`, `weather.css` | Keyed events, station tables, daylight, weather, probabilities, observations and forecast verification |

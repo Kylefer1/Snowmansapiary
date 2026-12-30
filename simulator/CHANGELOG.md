@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.18
+
+- Added a keeper’s bench with individual glove choices, visible wear, repair and resale effects, and three optional practice lessons. The original starting offers include a basic set of protective clothing at their existing price.
+- Separated heat, burn time, guard response and the full visit history. Added five comparison timelines, replay after closing, keyboard steps and a bilingual lesson with real research and safety boundaries.
+- Added recovery options and actual staffing charges to manual helper inspections. A helper uses personal equipment and reports their own sting. One worker loss is counted per simulated human sting. Personal practice credit is limited to once per game day.
+- Schema 19 retains up to twelve timed visits and links them to the corresponding frame records. Old visits keep their original summaries. Added a worn-clothing scenario in the separate developer slot.
+
 ## December 30, 2026 • Beta 1.17
 
 - Corrected the rough worker index to deep-frame equivalents across both faces. Preserved the original saved values. The independent brood index uses face equivalents.

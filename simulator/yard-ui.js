@@ -134,7 +134,7 @@ function home(g,h){
     <p>${esc(entrance(g,h,w))}</p>
     ${swarm}
     ${list([['Heft',foodHeft(h)],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
-    ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small>About ${countLabel(human.adult,'frame side')} covered • ${human.food} lb estimated food</small></div>`:''}
+    ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small><span>Worker frame equivalents</span> ≈ ${human.adult} • ${human.food} <span>lb stores</span></small></div>`:''}
     ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
     ${guide?mentor(guidance(g,h)):''}
     ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}

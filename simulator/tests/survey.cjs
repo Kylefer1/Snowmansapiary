@@ -131,6 +131,10 @@ run(async({newPage,enter,begin,screen,click,base})=>{
       assert.equal(v.survey.sheets.length,2);
       assert.deepEqual(v.survey.sheets.map(f=>f.side),[0,1]);
       assert.equal(seen.hours,start.g.hours-1);
+      const summary=p.locator('.reading small').first();
+      assert.match(await summary.innerText(),/Worker frame equivalents/);
+      await lang('es');assert.match(await summary.innerText(),/Cuadros equivalentes de obreras/);
+      await lang('en');
       const before=await read();await open();
       const a=v.survey.sheets[0],b=v.survey.sheets[1];
       await shot('observed','.surveyIntro');

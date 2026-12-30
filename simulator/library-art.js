@@ -1,6 +1,6 @@
 // Original field sketches for paired teaching cases. All numbers in these
 // drawings are illustrative. A case is never generated from a hidden hive.
-import {example} from './queen-art.js?v=1-20';
+import {example} from './queen-art.js?v=1-21';
 const colors=['#f0b24b','#fbdda1','#825024','#f9f2d8','#416e5a','#163f3a','#6ac6af','#192922'];
 const [amber,glow,wood,cream,sage,pine,mint,ink]=colors;
 const n=(length,fn)=>Array.from({length},(_,i)=>fn(i)).join('');

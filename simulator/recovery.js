@@ -1,12 +1,12 @@
-import {closeRecord} from './loss-record.js?v=1-20';
-import {sharePollen,dietRules} from './nutrition.js?v=1-20';
-import {contest,reserveNotice} from './robbery.js?v=1-20';
-import {carryExposure,canChangeFeed} from './winter.js?v=1-20';
-import {startSearch} from './scouts.js?v=1-20';
-import {fileSample} from './crew-care.js?v=1-20';
-import {STANDS,PARTS,FEEDERS} from './data.js?v=1-20';
-import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-20';
-import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-20';
+import {closeRecord} from './loss-record.js?v=1-21';
+import {sharePollen,dietRules} from './nutrition.js?v=1-21';
+import {contest,reserveNotice} from './robbery.js?v=1-21';
+import {carryExposure,canChangeFeed} from './winter.js?v=1-21';
+import {startSearch} from './scouts.js?v=1-21';
+import {fileSample} from './crew-care.js?v=1-21';
+import {STANDS,PARTS,FEEDERS} from './data.js?v=1-21';
+import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-21';
+import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-21';
 
 // An optional neighborhood report, entirely inside the game. A visiting
 // cluster enters once, with its own cohort record and no donor in this yard.

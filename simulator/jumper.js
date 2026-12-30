@@ -2,7 +2,7 @@
 // mouthparts are inspired by bold jumpers. Coordinates are millimeters.
 import * as T from '../vendor/three-0.170.0.min.js';
 import {random} from '../hive-art.js';
-import {legPose,motion} from './jump-motion.js?v=1-20';
+import {legPose,motion} from './jump-motion.js?v=1-21';
 
 const v=(...a)=>new T.Vector3(...a),up=v(0,1,0);
 const paint=(color,p={})=>new T.MeshStandardMaterial({color,roughness:.82,...p});

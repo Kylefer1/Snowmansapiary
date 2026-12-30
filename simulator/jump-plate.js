@@ -1,6 +1,6 @@
 // Canvas study for reduced graphics. The illustrated legs and all six
 // freeze-frames use the same stride and catch as the WebGL version.
-import {legPose,motion,preyPose,floor} from './jump-motion.js?v=1-20';
+import {legPose,motion,preyPose,floor} from './jump-motion.js?v=1-21';
 import {flatBee} from '../hive-art.js';
 const tau=2*Math.PI,still=motion(0,true);
 function spot(c,color,x,y,w,h,turn=0){

@@ -1,11 +1,11 @@
-import {diagramView} from './gate-plate.js?v=1-20';
-import {lenses,showSpecimen,studyFrame,referenceCamera} from './gate-lens.js?v=1-20';
-import {clamp} from './core.js?v=1-20';
-import {visitorNames,watchReport} from './gate-ecology.js?v=1-20';
-import {setObservation} from './gate-ui.js?v=1-20';
-import {activity,evidenceFor,lessons} from './gate-traffic.js?v=1-20';
-import {framing,marksFor,defaultCamera,focusGate,adjust} from './gate-stage.js?v=1-20';
-import {flatEntrance} from './gate-flat.js?v=1-20';
+import {diagramView} from './gate-plate.js?v=1-21';
+import {lenses,showSpecimen,studyFrame,referenceCamera} from './gate-lens.js?v=1-21';
+import {clamp} from './core.js?v=1-21';
+import {visitorNames,watchReport} from './gate-ecology.js?v=1-21';
+import {setObservation} from './gate-ui.js?v=1-21';
+import {activity,evidenceFor,lessons} from './gate-traffic.js?v=1-21';
+import {framing,marksFor,defaultCamera,focusGate,adjust} from './gate-stage.js?v=1-21';
+import {flatEntrance} from './gate-flat.js?v=1-21';
 
 // All view state lives outside the campaign. On lost context or slow loading,
 // the illustration is fully operable with the same notes, time and targets.
@@ -252,7 +252,7 @@ export function mountGate(g,h,u){
     let made;
     try{
       if(g.settings.quality==='flat')return;
-      const lib=await import('./gate-three.js?v=1-20');
+      const lib=await import('./gate-three.js?v=1-21');
       if(dead)return;
       const next=canvas.cloneNode(false);
       const high=g.settings.quality==='high'||g.settings.quality==='auto'&&innerWidth>=720&&navigator.hardwareConcurrency>=4;

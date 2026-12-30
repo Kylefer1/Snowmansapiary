@@ -1,11 +1,11 @@
 // Dialog-local navigation. Search and case choices stay in memory. Clicking
 // a source is the sole route out of the local reader.
-import {icon,esc} from './ui.js?v=1-20';
-import {stamp} from './core.js?v=1-20';
-import {index,shelves,reference} from './study-notes.js?v=1-20';
-import {topics,papers,scopes} from './library-data.js?v=1-20';
-import {recordCard,practiceCount,countLesson} from './library-compare.js?v=1-20';
-import {sceneFor} from './library-art.js?v=1-20';
+import {icon,esc} from './ui.js?v=1-21';
+import {stamp} from './core.js?v=1-21';
+import {index,shelves,reference} from './study-notes.js?v=1-21';
+import {topics,papers,scopes} from './library-data.js?v=1-21';
+import {recordCard,practiceCount,countLesson} from './library-compare.js?v=1-21';
+import {sceneFor} from './library-art.js?v=1-21';
 
 const foldText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const allKeys=Object.keys(shelves).flatMap(s=>Object.keys(index).filter(k=>index[k].group===s));

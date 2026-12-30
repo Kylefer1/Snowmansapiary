@@ -1,7 +1,7 @@
 // No reference to the player's game. Change a single decision in fresh
 // copies and allow the management and day code to price and resolve it.
-import {advance,apply,teachingStand} from './engine.js?v=1-20';
-import {hive,sum,choice} from './core.js?v=1-20';
+import {advance,apply,teachingStand} from './engine.js?v=1-21';
+import {hive,sum,choice} from './core.js?v=1-21';
 
 export const examples={
   seam:[72,'Open seam'],hard:[14,'Heavy pressure'],mild:[7,'A quieter spell'],edge:[61,'Little left']

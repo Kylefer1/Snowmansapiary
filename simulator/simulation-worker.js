@@ -1,5 +1,5 @@
 // A worker gets its own structured clone. Only the main thread can commit it.
-import {apply,syncClock} from './engine.js?v=1-20';
+import {apply,syncClock} from './engine.js?v=1-21';
 
 self.onmessage=({data:{game,action,now}})=>{
   try{

@@ -1,0 +1,46 @@
+.doorHead,.doorWeather li,.doorShop li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px}
+.doorDesk{overflow-wrap:anywhere}
+.doorHead{margin:0 0 16px}
+.doorHead h2,.doorHead .actions,.doorDesk .card,.doorStudy figure{margin:0}
+.doorHead h2{font-size:clamp(1.55rem,3.5vw,2.4rem)}
+.doorDesk .card h2{font-size:clamp(1.52rem,3.2vw,2rem)}
+.doorGrid,.doorGrid>div{display:grid;align-items:start;gap:18px}
+.doorGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.doorGrid *{min-width:0}
+.doorDesk .stats,.doorGrid>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.doorGrid>div>.card{grid-column:span 2}
+.doorDesk .stats dd{line-height:1.25;font-variant-numeric:tabular-nums}
+.doorDesk .actions>*{max-width:100%}
+.doorDesk button,.doorDesk summary,.doorDesk input{min-height:44px}
+.doorChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.doorChoices button{font-size:.91rem;padding:7px}
+.doorChoices button[aria-pressed=true]{color:#fff;background:var(--forest);border-color:var(--forest)}
+[data-theme=dark] .doorChoices button[aria-pressed=true]{color:#132f25;background:#a2dfbd;border-color:#a2dfbd}
+.doorDesk .doorStudy{background:linear-gradient(168deg,color-mix(in srgb,var(--cream) 83%,#dfa14e),var(--cream) 53%)}
+.flightMap{display:block;margin:12px 0 10px;width:100%;height:auto;aspect-ratio:480 / 260;border-radius:14px}
+.doorStudy figcaption{font-size:.94rem;line-height:1.5}
+.doorWeather,.doorShop{list-style:none;padding:0;margin:12px 0}
+.doorWeather li,.doorShop li,.doorPiece{border-top:1px solid var(--line);padding:11px 0}
+.doorWeather li strong{margin-left:auto}
+.doorWeather li span{min-width:4em;text-align:end}
+.doorShop li div{flex:1 1 150px}
+.doorShop small{display:block;margin-top:5px;color:var(--muted)}
+.doorShop strong{margin-right:10px}
+.doorShop li>button{min-width:76px}
+.doorDesk .doorPiece .stats{margin:9px 0}
+.doorDesk .doorPiece .actions:empty{display:none}
+.doorCare form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:12px 0}
+.doorCare form label{flex:1 1 126px}
+@media(max-width:900px){
+  .doorGrid{grid-template-columns:minmax(0,1fr)}
+  .doorGrid>div{display:contents}
+  .doorGrid>div>.card{grid-column:span 1}
+  .doorStudy{order:1}
+  .doorCare{order:2}
+  .doorMites{order:3}
+  .doorLedger{order:4}
+}
+@media(max-width:420px){
+  .doorChoices button{font-size:.82rem;padding:6px 4px}
+  .doorGrid{gap:12px}
+}

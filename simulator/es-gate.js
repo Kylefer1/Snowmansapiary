@@ -120,7 +120,7 @@
     "A low barrier keeps paws back from the landing board. It cannot exclude insects or small rodents.": "Una barrera baja mantiene las patas alejadas de la tabla de vuelo. Los insectos y roedores pequeños aún pueden pasar.",
     "A fitted grate narrows access for mice. It will not clear a nest already inside.": "La rejilla dificulta la entrada de ratones. Si ya hay un nido dentro, seguirá ahí.",
     "A local helper checks the signs and clears nesting debris in the simulation. Repair wear separately.": "En la simulación, un especialista revisa las señales y retira los restos del nido. Las reparaciones se hacen aparte.",
-    "Clean the feeder and approach. Old scent and returning visitors can linger.": "Limpia el alimentador y el acceso. Puede quedar olor y algunos visitantes podrían volver.",
+    "Clean the stand and approach. Old scent and returning visitors can linger.": "Limpia el soporte y el acceso. Puede quedar olor y algunos visitantes podrían volver.",
     "Restore the screen and fence. Check the mouse guard as a separate hive component.": "Repara la malla y la barrera. Revisa por separado la rejilla antirratones.",
     "Record a watch to compare this stand across seasons. A frame inspection has a separate record.": "Anota lo que ves para comparar esta base entre estaciones. La revisión de cuadros se registra aparte.",
     "Recent simulated visits. A passing bird or a single wasp does not imply a loss. These counts belong to this yard.": "Visitas simuladas recientes. Ver pasar un ave o una avispa no implica pérdidas. Las cifras corresponden a este apiario.",

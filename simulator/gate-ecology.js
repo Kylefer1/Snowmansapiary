@@ -18,7 +18,7 @@ export const fixtures={
   fence:['Fit a wildlife barrier',1300,2,'A low barrier keeps paws back from the landing board. It cannot exclude insects or small rodents.'],
   guard:['Fit a mouse guard',500,1,'A fitted grate narrows access for mice. It will not clear a nest already inside.'],
   support:['Call the wildlife helper',950,1,'A local helper checks the signs and clears nesting debris in the simulation. Repair wear separately.'],
-  tidy:['Clear spills & tall grass',0,1,'Clean the feeder and approach. Old scent and returning visitors can linger.'],
+  tidy:['Clear spills & tall grass',0,1,'Clean the stand and approach. Old scent and returning visitors can linger.'],
   service:['Service barriers',225,1,'Restore the screen and fence. Check the mouse guard as a separate hive component.']
 };
 export const activeGuard=h=>h.parts.guard?.condition>=30;
@@ -68,7 +68,7 @@ export function encounter(g,h,w,risk,eat,lose){
       if(roll(g,h,612)<clamp(pressure*(.09+weak*.17))){
         const count=lose(h,Math.max(1,Math.floor(pressure*(.42+weak*1.7))));
         const target=weak>.25||exposed>.7?Math.floor(pressure*.6):0;
-        const stolen=target?target-eat(h,target):0;
+        const stolen=target?target-eat(h,target,target,target,true):0;
         v.taken+=stolen;v.waspLoss+=count;
         trace(g,h,'wasp',count,stolen,v.waspLoss===count||g.day%9===0?
           'Yellowjackets keep returning to the entrance. Guards are struggling. Look for spills, cracks and exposed feed.':'');
@@ -84,7 +84,7 @@ export function encounter(g,h,w,risk,eat,lose){
   if(v?.mouse){
     const old=v.mouse++;
     if(old===1||old%5===0){
-      const target=old===1?7:3,amount=target-eat(h,target);
+      const target=old===1?7:3,amount=target-eat(h,target,target,target,true);
       v.gnawed+=amount;
       h.parts.frames.condition=Math.max(0,h.parts.frames.condition-(old===1?1.2:.48));
       trace(g,h,'mouse',0,amount);
@@ -123,7 +123,7 @@ export function watchReport(g,h,w=sky(g)){
   const v=h.wild,active=w.flight>.07&&w.temp>48&&exitOpen(h);
   const firstFlight=h.adult[1]>320&&w.flight>.43&&roll(g,h,620)<.21;
   const normal=h.adult[3]>2400&&w.flow>.75&&w.flight>.53;
-  const mode=!active?'quiet':h.rob?'struggle':beard?'fan':firstFlight?'circuit':normal?'rush':'worker';
+  const mode=!active?'quiet':h.rob&&!w.wet&&w.flight>.16?'struggle':beard?'fan':firstFlight?'circuit':normal?'rush':'worker';
   const signs=[mode];
   if(active&&v?.wasps>=.18)signs.push('wasp');
   if(v?.mouse)signs.push('mouse');
@@ -133,7 +133,7 @@ export function watchReport(g,h,w=sky(g)){
   if(h.leak||h.parts.cover.condition<30)signs.push('crack');
   if(lowerBlocked(h))signs.push('frost');
   if(active&&w.j>105&&w.j<272&&roll(g,null,621)<.23)signs.push('bird');
-  const volume=active?Math.max(1,Math.round(w.flight*(h.adult[3]/510+1)*(1-hot*.36)+(h.rob?4:0))):0;
+  const volume=active?Math.max(1,Math.round(w.flight*(h.adult[3]/510+1)*(1-hot*.36)+(mode==='struggle'?4:0))):0;
   // A broad visible band only. No virtual perfect count or mite reading.
   const traffic=!volume?'Still':volume<5?'Light':volume<14?'Steady':'Busy';
   return {day:g.day,mode,signs,traffic,temp:w.temp,wind:w.wind,weather:w.name,
@@ -166,7 +166,7 @@ export function outsideAction(g,h,key){
   if(key==='guard')h.parts.guard={width:h.width,age:0,condition:100,depth:'guard'};
   if(key==='support')v.mouse=0;
   if(key==='shield'||key==='fence')v[key]=100;
-  if(key==='tidy'){h.weeds=h.spill=h.fouling=0;h.ants*=.35}
+  if(key==='tidy'){h.weeds=h.spill=0;h.ants*=.35}
   if(key==='service'){
     if(v.shield)v.shield=100;
     if(v.fence)v.fence=100;

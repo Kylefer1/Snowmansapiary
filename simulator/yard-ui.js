@@ -1,3 +1,4 @@
+import {doorDesk} from './door-ui.js?v=1-11';
 import {winterDesk} from './winter-ui.js?v=1-11';
 import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-11';
 import {lessonLink} from './reader.js?v=1-11';
@@ -127,7 +128,7 @@ function home(g,h){
     ${swarm}
     ${list([['Heft',foodHeft(h)],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small>About ${countLabel(human.adult,'frame side')} covered • ${human.food} lb estimated food</small></div>`:''}
-    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
+    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
     ${guide?mentor(guidance(g,h)):''}
     ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
@@ -139,7 +140,7 @@ function health(g,h){
   (h.quarantine?box('Brood review',hint('Irregular brood can have several causes. This fictional movement hold also stops bee sales, parts transfers and harvest. Mite treatments cannot clear it.',true)+(h.review?hint('Inspector reply expected '+stamp(h.review.due)+'.'):care('review','Request inspection • 1 h','primary'))):'')+
   box('Mite notebook',`<p>${sampleText(h)}</p>${sample?tag((sample.day===g.day?'Today':countLabel(g.day-sample.day,'day')+' old')+(sample.used?' • used':'')):''}${h.course?hint('Management in progress • '+countLabel(h.course.days,'day')+' left.'):''}${row(care('sample','Sample • $3','primary'),care('clean','Clean up • $5'))}`+
     lessonLink('mites')+fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
-  box('Food & conflict',list([['Supplement',weight(h.feed)],['Feeder',h.feeder?FEEDERS[h.feeder][0]:'None'],['Entrance',h.reduced?'Reduced':'Open'],['Spills',h.spill>.12?'Sticky':'Clear']])+
+  box('Food & conflict',row(b('doorDesk','Entrance notebook','','primary'))+list([['Supplement',weight(h.feed)],['Feeder',h.feeder?FEEDERS[h.feeder][0]:'None'],['Entrance',h.reduced?'Reduced':'Open'],['Spills',h.spill>.12?'Sticky':'Clear']])+
     (h.feeder?form('feed',number('qty','Pounds to add • capacity '+FEEDERS[h.feeder][2]/16+' lb',1,1,8),'Refill • '+(h.feeder==='solid'?'$2.40':'$1.28')+' / lb'):'')+
     row(care('reduce','Guard entrance'),care('open','Open up'),care('trim','Clear spills'),h.feed?care('emptyFeed','Empty feeder • 1 h','quiet'):'')+
     lessonLink('robbing')+fold('Feeder choices',Object.entries(FEEDERS).map(([k,[name,cost,cap,,details]])=>line(name,details+' '+cap/16+' lb capacity.',h.feeder===k?tag('Fitted'):b('feeder',dollars(cost),k))).join(''),!h.feeder&&food(h)<140))+
@@ -209,6 +210,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='doorDesk'&&h&&!h.dead)return doorDesk(g,h,u);
   if(u.section==='winterDesk'&&h&&!h.dead)return winterDesk(g,h,u);
   if(u.section==='queenDesk'&&h&&!h.dead)return queenDesk(g,h,u);
   if(u.section==='scouts')return swarmDesk(g,u);

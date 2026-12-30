@@ -1,3 +1,7 @@
+import {accounting,contest,doorSigns,fightWatch,feederDay,robberyDay,yardTraffic,finishTraffic,setupFight,trialFeed} from '../robbery.js';
+import {lose as dropWorker,eat as takeFood} from '../colony.js';
+import {doorDesk,doorControls} from '../door-ui.js';
+import {flightPlate} from '../door-art.js';
 import {winterState,winterSigns,winterGround,foodPath,drawFood,seasonPlan,exitOpen,clearEntrance,carryExposure,coldWatch} from '../winter.js';
 import {foodTrial,winterDesk,winterControls} from '../winter-ui.js';
 import {winterDrawing} from '../winter-art.js';
@@ -1667,7 +1671,15 @@ test('Landing board pressure trial spends finite funds, protects a weak entrance
     assert.equal(v.observed.length,1);assert.ok(v.events.length<=16);check(g);
   }
   const weak=hive(open),covered=hive(safe);
-  assert.equal(weak.wild.waspLoss,99);assert.equal(weak.wild.taken,33);
+  // Competing bees now deplete stores separately from yellowjackets.
+  const attacks=weak.wild.events.filter(e=>e.key==='wasp');
+  assert.equal(attacks.length,14);
+  assert.equal(weak.wild.waspLoss,sum(attacks.map(e=>e.n)));
+  assert.equal(weak.wild.taken,sum(attacks.map(e=>e.oz)));
+  assert.equal(weak.wild.waspLoss,98);assert.equal(weak.wild.taken,35);
+  assert.equal(weak.conflict.defenders,1538);assert.equal(weak.conflict.drowned,3);
+  assert.equal(weak.conflict.honeyOz+weak.conflict.feedOz,330);
+  assert.equal(food(weak)+weak.consumed+weak.conflict.spillOz+330,432+weak.ripened);
   assert.equal(covered.wild.waspLoss+covered.wild.taken,0);
   assert.ok(weak.rob>covered.rob);assert.ok(food(covered)>food(weak));
 });
@@ -2905,4 +2917,226 @@ test('Paired winter setups replay identical starting colonies on 120 weather see
   assert.ok(deep.alive<asIs.alive);assert.ok(upper.foodUsed>quilt.foodUsed);
   assert.ok(past.workers<quilt.workers);assert.ok(solid.alive>gap.alive);
   console.log('Paired winter runs •',JSON.stringify(totals));
+});
+const assertTray=h=>{
+  const {input,output}=accounting(h);
+  assert.equal(input,output);
+  if(h.conflict){
+    const v=h.conflict;
+    assert.ok(h.lost>=v.drowned+v.travelers+v.defenders);
+    assert.ok(h.consumed>=v.drawn+v.otherFeed+v.otherHoney);
+    assert.ok(Number.isInteger(v.held)&&h.crop<=h.honey);
+  }
+};
+test('A raid is separate from colony demand. A short loop can precede a later fight in the same yard',()=>{
+  const g=scenario('raids',now),h=hive(g),other=g.hives[1];
+  assert.equal(doorSigns(g,h).mode,'circuit');assert.notEqual(doorSigns(g,other).mode,'struggle');
+  const stored=food(h),lost=h.lost,otherLoss=other.lost;
+  care(g,'doorCheck');const note=copy(h.conflict.notes[0]);const initial=encode(g);
+  assert.throws(()=>transition(g,{type:'care',key:'doorCheck'}),/already/);assert.equal(encode(g),initial);
+  act(g,'pauseOnFight');act(g,'advance',{days:28});
+  assert.equal(g.day,139);assert.ok(fightWatch(g));assert.equal(doorSigns(g,h).mode,'struggle');
+  const v=h.conflict;
+  assert.ok(v.defenders>0&&v.feedOz+v.honeyOz>0&&v.guards>0&&v.recruits>0);
+  assert.ok(v.contacts>0&&other.conflict.travelers>0);
+  assert.ok(h.lost>lost&&other.lost>otherLoss);
+  assert.equal(food(h)+h.consumed+v.spillOz+v.honeyOz+v.feedOz,stored+h.ripened);
+  assert.equal(g.income,0);assert.equal(h.crop,0);assert.equal(other.crop,0);
+  assert.deepEqual(v.notes,[note]);care(g,'doorCheck');
+  assert.equal(v.notes.length,2);assert.deepEqual(v.notes[1],note);
+  assert.equal(v.notes[0].mode,'struggle');assert.equal(v.notes[0].crumbs,false);
+  assert.equal(h.sample,null);
+  assert.equal(other.sample,null);
+  const resumed=decode(encode(g));advance(g,6,false);advance(resumed,6,false);
+  assert.deepEqual(resumed,g);assert.ok(h.rob>0);assert.ok(doorSigns(g,h).crumbs);
+  for(const j of g.hives)assertTray(j);check(g);
+});
+test('Entrance warning can hold real time once. No advance or repeated visit reward while paused',()=>{
+  const g=scenario('raids',now),n=g.day;g.mode='calendar';act(g,'pauseOnFight');
+  const next=now+17*DAY;syncClock(g,next);assert.ok(g.paused);assert.equal(g.day,n+2);
+  assert.equal(g.clock,next);assert.match(g.returnNote.suggestion,/Fighting/);
+  const previous=copy(g),back=decode(encode(g));syncClock(back,next-1000);
+  assert.deepEqual(back,previous);syncClock(back,next+31*DAY);assert.equal(back.day,g.day);assert.equal(back.cash,g.cash);
+  apply(back,{type:'pause'},next+31*DAY);syncClock(back,next+32*DAY);assert.equal(back.day,g.day+1);
+  assert.equal(fightWatch(back),false);check(back);
+  const free=scenario('raids',now);act(free,'advance',{days:7});assert.equal(free.day,n+7);
+  const off=copy(g);act(off,'pauseOnFight');assert.equal(fightWatch(off),false);assert.ok(off.paused);
+});
+test('Two fronts can be active at once. The visitor network follows stands, ignores off-site colonies and resolves independent of loop order',()=>{
+  const first=scenario('raids',now);dev(first,'event','robbing');
+  const other=first.hives[1];other.rob=3;other.spill=.9;
+  const second=copy(first);second.hives.reverse();
+  for(const x of [first,second])advance(x,5,false);
+  const key=h=>[h.id,h.adult,h.honey,h.feed,h.mites,h.lost,h.rob,h.conflict?.defenders,h.conflict?.travelers,h.conflict?.contacts];
+  const byId=g=>g.hives.map(key).sort((a,b)=>a[0]-b[0]);
+  assert.deepEqual(byId(first),byId(second));assert.ok(first.hives.every(h=>h.conflict?.contacts>0));
+  check(first);check(second);
+  const far=scenario('raids',now),near=copy(far);
+  assert.equal(yardTraffic([hive(far)]),null);
+  dev(far,'property','orchard');far.hives[1].site='orchard';
+  advance(far,4,false);advance(near,4,false);check(far);check(near);
+  assert.equal(far.hives[1].conflict?.contacts||0,0);
+  assert.equal(hive(far).conflict?.contacts||0,0);assert.ok(hive(near).conflict.contacts>0);
+});
+test('Restricted flight makes no new theft or defender losses. Guards, weather and normal activity can recover',()=>{
+  const g=scenario('raids',now);advance(g,3,false);
+  const h=hive(g),start=h.conflict;assert.ok(start.busy>0);
+  const spent=[start.defenders,start.honeyOz,start.feedOz,start.contacts];
+  dev(g,'weather','rain',{days:15});advance(g,12,false);
+  assert.equal(h.rob,0);assert.deepEqual([start.defenders,start.honeyOz,start.feedOz,start.contacts],spent);
+  assert.ok(start.guards<.04);assert.equal(start.busy,0);assertTray(h);check(g);
+});
+test('Stand cleanup cannot wash a full tray and servicing a worn screen never bills for a second one',()=>{
+  const g=scenario('raids',now),h=hive(g),before=g.cash;
+  h.fouling=.87;h.spill=.76;
+  care(g,'trim');assert.equal(h.spill,0);assert.equal(h.fouling,.87);
+  h.spill=.4;outside(g,'tidy');assert.equal(h.spill,0);assert.equal(h.fouling,.87);
+  care(g,'clean');assert.equal(h.fouling,.87);
+  outside(g,'shield');h.wild.shield=12;assert.equal(doorSigns(g,h).screen,false);
+  assert.throws(()=>transition(g,{type:'outside',key:'shield'}),/Already fitted/);
+  assert.match(doorDesk(g,h,{}),/Service barriers • \$2\.25/);assert.doesNotMatch(doorDesk(g,h,{}),/Robbing screen • \$8\.50/);
+  outside(g,'service');assert.equal(doorSigns(g,h).screen,true);assert.equal(g.cash,before-500-850-225);
+  assert.equal(h.feed,32);care(g,'emptyFeed');care(g,'washTray');assert.equal(h.fouling,0);
+  assertTray(h);check(g);
+  for(const invalid of [{rob:5.1},{fouling:1.2}]){
+    const bad=copy(g);Object.assign(hive(bad),invalid);assert.throws(()=>validate(bad));
+  }
+});
+test('The rim, liquid surface and entrance screen are separate expenses and have different effects',()=>{
+  const g=begin(),h=hive(g),before=g.cash;
+  act(g,'feeder',{key:'frame'});care(g,'trayGuard');
+  assert.equal(h.conflict.kit,100);assert.ok(!h.wild?.shield);assert.equal(g.cash,before-1200-325);
+  assert.throws(()=>transition(g,{type:'care',key:'trayGuard'}),/already/);
+  act(g,'feed',{qty:1});assert.equal(h.feed,16);assert.equal(h.conflict.charged,16);
+  assert.equal(g.cash,before-1200-325-128);
+  assert.throws(()=>transition(g,{type:'care',key:'washTray'}),/remove/);
+  const sticky=h.spill;act(g,'feeder',{key:'top'});assert.equal(h.conflict.kit,0);assert.equal(h.spill,sticky);
+  assert.equal(takeFood(h,5),0);assert.equal(takeFood(h,3,3,3,true),0);
+  assert.equal(h.conflict.otherFeed,3);assert.equal(h.conflict.drawn,5);
+  care(g,'emptyFeed');care(g,'washTray');assert.equal(h.conflict.removed,8);assert.equal(h.feedRemoved,8);
+  assert.equal(h.spill+h.fouling,0);assertTray(h);check(g);
+  assert.throws(()=>transition(g,{type:'care',key:'washTray'}));
+  const trial=scenario('gap',now);act(trial,'feeder',{key:'solid'});
+  assert.throws(()=>transition(trial,{type:'care',key:'trayGuard'}),/fitting/);
+});
+test('A refill never makes an edible supplement a floral crop. It needs explicit assent before reserving an existing crop',()=>{
+  const g=scenario('harvest',now),h=hive(g),initial=h.crop;
+  assert.equal(initial,560);act(g,'feeder',{key:'sealed'});
+  const raw=encode(g),money=g.cash,honey=h.honey;
+  for(const reserve of [undefined,false,'true'])assert.throws(()=>transition(g,{type:'feed',qty:2,reserve}),/Confirm/);
+  assert.equal(encode(g),raw);act(g,'feed',{qty:2,reserve:true});
+  assert.equal(h.crop,0);assert.equal(h.honey,honey);assert.equal(h.conflict.held,initial);
+  assert.equal(h.feed,32);assert.equal(g.cash,money-256);
+  assert.equal(harvestable(h),0);assert.throws(()=>transition(g,{type:'harvest',qty:1}));
+  assert.equal(g.bulk,0);assert.equal(h.harvested,0);assert.equal(h.hold,0);
+  dev(g,'weather','sun',{days:4});advance(g,1,false);
+  assert.equal(h.crop,0);assert.ok(h.ripened>0);
+  if(h.feed)care(g,'emptyFeed');
+  const old=h.ripened;advance(g,2,false);
+  assert.ok(h.crop>0&&h.crop<=h.ripened-old);assertTray(h);check(g);
+});
+test('Renewed feeds, kit wear, lab replacement and emptying balance through export',()=>{
+  const g=scenario('raids',now),h=hive(g);
+  act(g,'feeder',{key:'frame'});care(g,'trayGuard');
+  assert.equal(h.conflict.opening,32);assert.equal(h.conflict.kit,100);
+  act(g,'feed',{qty:2});assert.equal(h.conflict.charged,32);
+  advance(g,1,false);assert.ok(h.conflict.kit<100);
+  trialFeed(h,14);trialFeed(h,77);assert.equal(h.conflict.adjustUp,63);
+  care(g,'emptyFeed');act(g,'feed',{qty:1});
+  assertTray(h);assert.equal(h.feed,16);assert.equal(h.conflict.removed,77);check(g);
+  const base=encode(g);dev(g,'date',5);assertTray(h);
+  assert.equal(hive(decode(base)).conflict.removed,77);check(g);
+});
+test('Both kinds of common feeder protection reduce the matching loss in controlled trials without guaranteeing immunity',()=>{
+  const g=begin(),a=hive(g);a.feeder='frame';a.feed=80;a.fouling=.85;
+  const b=copy(a);contest(b).kit=100;
+  const w={temp:83,wet:false};
+  for(let i=1;i<=600;i++){
+    g.day=i;trialFeed(a,80);trialFeed(b,80);
+    b.conflict.kit=100;
+    feederDay(g,a,w,dropWorker);feederDay(g,b,w,dropWorker);
+  }
+  assert.ok(a.conflict.drowned>b.conflict.drowned&&b.conflict.drowned>0);
+  assert.ok(a.conflict.spillOz>b.conflict.spillOz&&b.conflict.spillOz>0);
+  assertTray(a);assertTray(b);
+});
+test('Visible entrance history omits hidden routes, controls, balances and mite state. The lab is isolated',()=>{
+  const g=begin(),h=hive(g);care(g,'doorCheck');
+  const m=h.conflict.notes[0],initial=encode(g);
+  for(const k of ['guards','recruits','mites','contacts','defenders','travelers','source','honey','drowned','honeyOz','feedOz'])assert.ok(!Object.hasOwn(m,k));
+  const examples=[];
+  for(const pathStudy of ['circuit','struggle','rush']){
+    const html=doorDesk(g,h,{pathStudy}),a=flightPlate(pathStudy);examples.push(a);
+    assert.ok(html.includes(a));assert.doesNotMatch(html,/Simulated loss record|NaN|undefined|name="recruit"/);
+    assert.match(html,/aria-pressed="true"/);assert.equal(encode(g),initial);
+    const ids=new Set(Array.from(a.matchAll(/ id="([^"]+)"/g),m=>m[1]));
+    for(const [,k] of a.matchAll(/(?:href="#|url[(]#)([-a-z]+)/ig))assert.ok(ids.has(k));
+  }
+  assert.equal(new Set(examples).size,3);
+  const setup={level:26,recruit:14,defence:22,residue:86,spill:11};
+  assert.throws(()=>transition(g,{type:'developer',key:'fightState',...setup}),/Developer Options/);
+  const fork=sandbox(g,now),j=hive(fork);
+  assert.match(doorControls(j),/Test entrance pressure/);dev(fork,'fightState',0,setup);
+  assert.deepEqual([j.rob,j.spill,j.fouling,j.conflict.guards,j.conflict.recruits],[2.6,1.1,.86,.22,1.4]);
+  assert.equal(food(h),food(j));assert.equal(h.lost,j.lost);assert.equal(h.mites,j.mites);
+  for(const bad of [{defence:111},{recruit:31},{spill:21},{level:3.4},{residue:-1}]){
+    assert.throws(()=>transition(fork,{type:'developer',key:'fightState',...setup,...bad}));
+  }
+  dev(fork,'event','clear');assert.equal(j.rob+j.conflict.guards+j.conflict.recruits,0);
+  assert.equal(j.conflict.notes.length,1);assert.equal(encode(g),initial);check(fork);
+});
+test('Earlier feeder inventories are intact. Save validation rejects false transfer totals and impossibly specific observations',()=>{
+  const a=begin();hive(a).feeder='entrance';hive(a).feed=29;
+  const raw=copy(a);raw.version=12;
+  const fresh=decode(JSON.stringify(raw));assert.deepEqual(fresh,a);
+  care(fresh,'doorCheck');assert.equal(hive(fresh).conflict.opening,29);check(fresh);
+  const g=scenario('raids',now);care(g,'doorCheck');advance(g,2,false);care(g,'doorCheck');
+  for(const f of [v=>v.feedOz++,v=>v.opening++,v=>v.drowned=1e8,v=>v.guards=1.23,v=>v.kit=-1,
+    v=>v.recruits=5,v=>v.busy=480,v=>v.notes[1].id=v.notes[0].id,v=>v.notes[1].day=v.notes[0].day,
+    v=>v.notes[1].mode='quiet',v=>v.notes[0].mites=1,v=>v.notes[1].crumbs=true,v=>v.notes[1].feeder='__proto__']){
+    const k=copy(g);f(hive(k).conflict);assert.throws(()=>decode(JSON.stringify(k)));
+  }
+  const before=encode(g);dev(g,'date',30);assert.deepEqual(hive(g).conflict.notes,[]);
+  assert.equal(hive(decode(before)).conflict.notes.length,2);check(g);
+});
+test('When stores run out after documented theft the loss survives stand clearance. A contact alone is not a diagnosis',()=>{
+  const g=scenario('raids',now),h=hive(g);advance(g,35,false);
+  assert.ok(h.conflict.honeyOz>0&&h.conflict.lastTaken<=h.deathDay);assert.equal(food(h),0);
+  assert.match(h.dead,/robbers took stores/);assert.ok(h.notes.some(x=>x.kind==='loss'&&x.text.includes(h.dead)));
+  act(g,'retireBox');check(g);
+  assert.equal(g.archive[0].reason,h.dead);assert.ok(g.archive[0].notes.some(x=>x.text.includes(h.dead)));
+  const blank=scenario('raids',now),j=hive(blank),v=contest(j);
+  v.contacts=2;v.lastTaken=blank.day;assert.throws(()=>validate(blank));
+  delete v.lastTaken;care(blank,'reduce');dev(blank,'weather','rain',{days:26});
+  j.honey=0;care(blank,'emptyFeed');advance(blank,20,false);
+  assert.ok(j.dead);assert.doesNotMatch(j.dead,/robbers/);check(blank);
+});
+test('Matched yard trials separate sanitation, protected feeding and screen effects across 150 dearth seeds',()=>{
+  const totals={};
+  for(const cfg of ['tray','clean','inside','screen','all']){
+    const v=totals[cfg]={fights:0,loss:0,travelers:0,honey:0,supplement:0,leak:0,left:0,contacts:0};
+    for(let seed=1;seed<=150;seed++){
+      const g=scenario('raids',now),h=hive(g),other=g.hives[1];g.seed=seed;
+      const stock=food(h);
+      if(cfg==='inside'||cfg==='all')act(g,'feeder',{key:'sealed'});
+      if(cfg==='screen'||cfg==='all')outside(g,'shield');
+      if(cfg==='clean'||cfg==='all')care(g,'trim');
+      if(cfg==='all')care(g,'reduce');
+      advance(g,14,false);
+      const r=h.conflict;
+      assertTray(h);assertTray(other);
+      assert.equal(food(h)+h.consumed+r.spillOz+r.honeyOz+r.feedOz,stock+h.ripened);
+      assert.equal(g.income+h.crop+h.harvested+other.crop,0);
+      if(r.alert!==undefined)v.fights++;
+      v.loss+=r.defenders;v.travelers+=other.conflict?.travelers||0;
+      v.honey+=r.honeyOz;v.supplement+=r.feedOz;v.leak+=r.spillOz;v.left+=food(h);v.contacts+=r.contacts;
+      if(seed%25===0)check(g);
+    }
+  }
+  console.log('Matched entrance trials •',JSON.stringify(totals));
+  const {tray,clean,inside,screen,all}=totals;
+  assert.ok(tray.fights>clean.fights&&tray.fights>inside.fights&&tray.fights>screen.fights);
+  assert.ok(tray.contacts>0&&tray.travelers>0&&tray.honey>0);
+  assert.ok(inside.leak<tray.leak&&inside.fights>0);
+  assert.ok(all.loss<tray.loss&&all.left>tray.left&&all.honey<tray.honey);
 });

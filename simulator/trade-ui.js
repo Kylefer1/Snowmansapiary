@@ -65,7 +65,7 @@ function crop(g,h){
   return box('Weigh the crop',jump(g)+
     (recent?list([['Ripened floral honey',weight(h.honey)],['Feed • never sold',weight(h.feed)],['Above 60 lb plan',safe+' lb'],['Available with risk',max+' lb']]):hint('A recent frame check is needed before weighing the crop.'))+
     (recent&&reservedFrames(h)?hint('Brood in the super. The two center frames stay on the hive. Available weight already excludes them.',true):'')+
-    (h.hold||h.quarantine?hint('Harvest on hold. Review your treatment and disease notes.',true):!recent?b('inspect','Inspect now','','primary'):!h.parts.super?b('care','Add super • $38','super'):!max?hint('Leave at least 15 lb in this scenario. A year without a surplus is possible.'):
+    (h.feed?hint('Harvest is on hold while supplement remains. Incoming food can support the colony. It cannot earn a crop credit during feeding.',true):h.hold||h.quarantine?hint('Harvest on hold. Review your treatment and disease notes.',true):!recent?b('inspect','Inspect now','','primary'):!h.parts.super?b('care','Add super • $38','super'):!max?hint('Leave at least 15 lb in this scenario. A year without a surplus is possible.'):
       harvestForm(g,h))+
     harvestOptions(g,h));
 }

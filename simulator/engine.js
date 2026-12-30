@@ -1,3 +1,4 @@
+import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-11';
 import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-11';
 import {writeReading} from './study-notes.js?v=1-11';
 import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-11';
@@ -59,8 +60,9 @@ function step(g){
       if(was<55&&l.nuisance>=55)log(g,'A neighbor reported bees around a water bowl. Consider water, a screen or a conversation.',null,'yard');
       if(l.nuisance>85&&g.day%14===0){g.reputation=Math.max(0,g.reputation-2);log(g,'Unresolved neighborhood complaints hurt repeat business.',null,'yard')}
     }
+    const network=yardTraffic(hives);
     for(let i=0;i<n;i++){
-      const h=hives[i];liveDay(g,h,local,l,n,n>1?hives[(i+1)%n]:null,risk);
+      const h=hives[i];liveDay(g,h,local,l,n,network,risk);
       if(h.pending&&h.pending<=g.day){
         h.pending=0;
         const aid=h.arrival?.help ? .75 : 1,follow=h.arrival?.checked ? .58 : 1;
@@ -70,6 +72,7 @@ function step(g){
         }else if(!h.dead){recordArrival(g,h,'stayed');log(g,'The caught swarm appears to be settling in.',h,'queen')}
       }
     }
+    finishTraffic(g,network,lose);
   }
   moveDay(g,w);
   if(g.swarmWatch)visitingSwarm(g);
@@ -82,7 +85,7 @@ export function advance(g,days,stop=true){
   days=amount(days,1,366);
   for(let i=0;i<days;i++){
     const before=g.serial,losses=g.hives.filter(h=>h.dead).length;step(g);
-    if(stop&&(coldWatch(g)||claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
+    if(stop&&(coldWatch(g)||fightWatch(g)||claimWindow(g)||attention(g)||g.swarms.some(s=>s.id>before)||g.hives.filter(h=>h.dead).length>losses))break;
   }
 }
 // Calendar catch-up never runs inside a render. Write the resulting state and
@@ -96,14 +99,14 @@ export function syncClock(g,now){
   advance(g,days,true);
   g.clock+=elapsed*DAY;
   const held=!!g.pauseOnSwarm&&g.swarms.some(s=>s.id>ref);
-  const cold=coldWatch(g);
-  if(held||cold)g.paused=true;
+  const cold=coldWatch(g),fight=fightWatch(g);
+  if(held||cold||fight)g.paused=true;
   const news=g.log.filter(x=>x.id>ref).length;
   const summary=`While away, ${countLabel(g.day-start,'day')} passed. ${countLabel(news,'field and business note')}. Cash changed by ${((g.cash-before)/100).toFixed(2)} dollars.${elapsed>g.day-start?' Extra time was held for a care window.':''}`;
   const priorities=['loss','warning','queen','winter','care','landscape','market','milestone'];
   const updates=g.log.filter(x=>x.id>ref&&priorities.includes(x.kind)).sort((a,b)=>priorities.indexOf(a.kind)-priorities.indexOf(b.kind));
   const highlights=[...new Set(updates.map(x=>x.text))].slice(0,4);
-  const suggestion=cold?'Winter warning. Vacation pause is on. Check entrance access and food before you resume.':held?'A swarm arrived. Vacation pause is on. Review the sighting and resume when ready.':g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
+  const suggestion=fight?'Fighting at the entrance. Vacation pause is on. Compare the affected stands before resuming.':cold?'Winter warning. Vacation pause is on. Check entrance access and food before you resume.':held?'A swarm arrived. Vacation pause is on. Review the sighting and resume when ready.':g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
     g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
     g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
     updates.some(x=>x.kind==='loss')?'Open the journal to review what happened. A cleared stand can hold another colony.':
@@ -155,6 +158,10 @@ function execute(g,a,now){
   if(a.type==='pause'){
     g.paused=!g.paused;g.clock=Math.max(now,g.clock);return g.paused?'Vacation pause on. No time passes.':'Vacation pause off.';
   }
+  if(a.type==='pauseOnFight'){
+    g.pauseOnFight=!g.pauseOnFight;
+    return g.pauseOnFight?'New entrance fights can stop time for a care decision.':'Automatic stops for new entrance fights are off.';
+  }
   if(a.type==='pauseOnCold'){
     g.pauseOnCold=!g.pauseOnCold;
     return g.pauseOnCold?'Winter warnings can stop time for a care decision.':'Automatic stops for winter warnings are off.';
@@ -172,7 +179,7 @@ function execute(g,a,now){
   }
   if(a.type==='advance'){
     check(g.mode==='season'&&!g.paused,'Resume Season mode for manual time controls.');
-    const from=g.day;advance(g,amount(a.days,1,31));if(coldWatch(g))return 'Winter warning. Check the affected stand before continuing.';return `${countLabel(g.day-from,'day')} passed. ${stamp(g.day)}.`;
+    const from=g.day;advance(g,amount(a.days,1,31));if(fightWatch(g))return 'Fighting at the entrance. Check the affected stand before continuing.';if(coldWatch(g))return 'Winter warning. Check the affected stand before continuing.';return `${countLabel(g.day-from,'day')} passed. ${stamp(g.day)}.`;
   }
   if(a.type==='start'||a.type==='bargain')return manage(g,a);
   check(g.started,'Choose your first hive.');
@@ -249,6 +256,15 @@ export function scenario(key,now=Date.now()){
   if(key==='gate'){
     g.day=73;g.weather='sun';g.weatherUntil=g.day+4;
     log(g,'Young workers are taking short flights in good weather. Watch the landing board before opening the hive.',h,'watch');
+  }
+  if(key==='raids'){
+    g.day=137;g.weather='dearth';g.weatherUntil=g.day+18;g.hours=10;
+    h.adult=adults(4600);h.honey=440;h.feeder='open';h.feed=32;h.spill=.82;
+    h.mites=3.8;h.eggs.fill(85);h.drones.fill(2);
+    const other=colony(g,{...OFFERS.field,workers:19400,brood:8600,super:0,mites:.61},2,'timber');
+    other.honey=690;
+    addHive(g,other);g.selected=h.id;
+    log(g,'Two stands share a dry yard. Compare the landing boards now and again after advancing. Watch stores and samples separately.',h,'watch');
   }
   if(key==='wasps'){
     g.day=137;g.weather='dearth';g.weatherUntil=g.day+18;
@@ -353,6 +369,7 @@ function labAction(g,a){
         if(h.trip<=day)h.trip=0;
         h.lastSwarm=clamp(h.lastSwarm+diff,-999,day);
         if(diff&&h.cold)delete h.cold.alert;
+        if(diff&&h.conflict){delete h.conflict.alert;delete h.conflict.lastTaken}
         if(diff&&h.monitor&&!h.dead){
           h.monitor.series=[];
           // Never retimestamp a disconnected instrument as if it had reported.
@@ -362,6 +379,7 @@ function labAction(g,a){
         if(diff<0){
           if(h.wild){h.wild.observed=[];h.wild.events=[]}
           if(h.cold)h.cold.notes=[];
+          if(h.conflict)h.conflict.notes=[];
           h.reading=null;h.sample=null;delete h.previousSamples;h.prey=[];h.lastHunt=null;h.visit=0;
         }
       }
@@ -383,6 +401,7 @@ function labAction(g,a){
       break;
     }
     case 'step':advance(g,amount(n,1,366),false);break;
+    case 'fightState':setupFight(g,h,a);break;
     case 'winterState':testWinter(g,h,a);break;
     case 'queenCondition':{
       check(h&&!h.dead&&h.queen==='laying','Choose a colony with a laying queen.');
@@ -397,7 +416,7 @@ function labAction(g,a){
       delete h.superCells;h.eggs.fill(0);const b=amount(a.brood,0,52000);
       h.eggs=h.eggs.map((_,i)=>Math.floor(b/21)+(i<b%21?1:0));h.drones.fill(0);
       h.queen=choice(a.queen,['laying','virgin','absent','raising']);h.queenDue=['virgin','raising'].includes(h.queen)?g.day+8:0;
-      h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(superRoom(h),h.honey):0;h.feed=amount(a.feed,0,100)*16;
+      h.honey=amount(a.honey,0,500)*16;h.crop=h.parts.super?Math.min(superRoom(h),h.honey):0;trialFeed(h,amount(a.feed,0,100)*16);
       h.mites=amount(a.mites,0,450)/10;h.viral=amount(a.viral,0,60)/10;
       h.beetles=amount(a.beetles,0,12);h.moth=amount(a.moth,0,12);
       h.quarantine=!!a.quarantine;h.review=h.line=h.reading=h.sample=null;delete h.previousSamples;delete h.exchange;
@@ -431,7 +450,8 @@ function labAction(g,a){
         case 'handling':h.stress=5;h.parts.frames.condition=53;break;
         case 'sensor':check(h.monitor,'Install a monitor first.');h.monitor.broken=true;break;
         case 'clear':
-          h.cells=h.ants=h.rob=h.spill=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
+          clearContest(h);
+          h.cells=h.ants=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
           clearEntrance(h);
           if(h.cold){h.cold.debt=h.cold.scar=h.cold.stalled=h.cold.draw=h.cold.path=0}
           if(h.wild)visitorTrial(h,'clear');

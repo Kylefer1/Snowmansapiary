@@ -87,9 +87,10 @@ export function addLongWorkers(h,newcomers){
 // Corridor is a limit on access to existing floral stores, never a second
 // inventory. A warm interval permits lateral movement. A cold spell depletes
 // the patch at the cluster. Warm-season arrangement changes the next path.
+export const liquidReach=w=>clamp((w.temp-32)/18);
 export function foodPath(h,w,n){
   const c=h.cold,loose=w.temp>=WINTER.thaw;
-  const liquid=w.temp<=32?0:clamp((w.temp-32)/18);
+  const liquid=liquidReach(w);
   const reach=h.feeder==='solid'?WINTER.solidReach:liquid;
   const slope=clamp((h.tilt-2.4)/3);
   const span=Math.max(10,Math.round((24+n*.012)*(1-.55*slope)*(c.path>0?2.5:c.path<0?.065:1)));

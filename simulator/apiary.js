@@ -1,3 +1,4 @@
+import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-11';
 import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-11';
 import {follow,queenFeatures} from './queens.js?v=1-11';
 import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-11';
@@ -391,7 +392,7 @@ export function manage(g,a){
   if(a.type==='feeder'){
     const f=FEEDERS[choice(key,FEEDERS)];check(h.feeder!==key,'That feeder is installed.');check(h.feed<=f[2],'This feeder cannot hold the remaining food. Wait until stores fit.');
     check(canChangeFeed(h,key),'Use or empty the remaining supplement before changing between liquid and solid food.');
-    hours(g,1);cash(g,-f[1],f[0],'asset');h.feeder=key;h.fouling=0;h.spill=0;
+    hours(g,1);cash(g,-f[1],f[0],'asset');h.feeder=key;replaceTray(h);
     log(g,f[0]+' installed. '+f[4],h,'care');return f[0]+' installed.';
   }
   if(a.type==='feed'){
@@ -399,8 +400,9 @@ export function manage(g,a){
     const solid=h.feeder==='solid',n=amount(a.qty,1,8)*16;
     check(solid||sky(g).temp>41,'Cold window in this scenario. Consider the solid food rim.');
     check(h.feed+n<=FEEDERS[h.feeder][2],'That exceeds remaining capacity.');
+    check(!reserveNotice(h)||a.reserve===true,'Confirm that the current unextracted crop stays with the bees before adding food.');
     hours(g,1);cash(g,-n*(solid?15:8),'Supplemental food • '+weight(n));
-    h.feed+=n;h.spill+=FEEDERS[h.feeder][3]*.44;log(g,weight(n)+' supplemental food. Kept separate from harvestable honey.',h,'feed');
+    loadTray(g,h,n);log(g,weight(n)+' supplemental food. Kept separate from harvestable honey.',h,'feed');
     return 'Feeder filled. Check for spills and unusual traffic.';
   }
   if(a.type==='treat'){
@@ -415,7 +417,7 @@ export function manage(g,a){
   const jobs={
     review:['Request a fictional brood review',0,1,()=>check(requestReview(g,h),'Only one review is needed for a suspect colony.')],
     level:['Level stand',300,2,()=>{setLevel(h)}],
-    trim:['Clear vegetation and spills',0,1,()=>{h.weeds=h.spill=h.fouling=0;h.ants*=.35}],
+    trim:['Clear vegetation and spills',0,1,()=>{h.weeds=h.spill=0;h.ants*=.35}],
     barrier:['Fit physical ant barriers',450,1,()=>{check(!h.barrier,'Already fitted.');h.barrier=true}],
     refinish:['Renew exterior finish',650,2,()=>{
       const wood=Object.values(h.parts).filter(p=>p.wood&&p.finish<95);
@@ -429,9 +431,15 @@ export function manage(g,a){
       h.stress+=.11;
     }],
     repair:['Repair joints and seal wood',1100,2,()=>{h.leak=false;for(const p of Object.values(h.parts))p.condition=Math.max(p.condition,Math.min(94,p.condition+32))}],
-    reduce:['Reduce entrance and clear spills',0,1,()=>{h.reduced=true;h.spill=0;h.rob*=.4}],
+    doorCheck:['Recorded an entrance comparison',0,1,()=>recordDoor(g,h)],
+    washTray:['Washed empty feeder and cleared spills',0,1,()=>cleanTray(h)],
+    trayGuard:['Fitted a feeder guard',325,1,()=>fitTray(h)],
+    reduce:['Reduce entrance and clear spills',0,1,()=>{
+      if(!h.reduced)h.rob*=.4;
+      h.reduced=true;h.spill=0;
+    }],
     open:['Restore full entrance',0,1,()=>{h.reduced=false}],
-    clean:['Clean trays and remove damaged comb',500,2,()=>{h.beetles*=.26;h.moth*=.22;h.fouling=h.spill=0}],
+    clean:['Clean trays and remove damaged comb',500,2,()=>{h.beetles*=.26;h.moth*=.22;h.spill=0;if(!h.feed)h.fouling=0}],
     snow:['Clear lower entrance',0,1,()=>clearEntrance(h)],
     inspectWinter:['Logged an outside winter check',0,1,()=>recordWinter(g,h)],
     arrange:['Positioned stores within the stack',0,2,()=>arrange(g,h)],
@@ -441,6 +449,7 @@ export function manage(g,a){
     }],
     emptyFeed:['Removed '+weight(h.feed)+' of supplemental food',0,1,()=>{
       check(h.feed,'The feeder is already empty.');
+      const v=contest(h);v.removed+=h.feed;v.elapsed=0;
       h.feedRemoved=(h.feedRemoved||0)+h.feed;h.feed=0;
     }],
     winter:['Fit insulation',1700,2,()=>{check(!h.insulated,'Already insulated.');h.insulated=true}],
@@ -474,7 +483,7 @@ export function manage(g,a){
       check(!h.wild?.mouse,'Fresh nesting signs. Ask the wildlife helper for a check before fitting a guard.');
       check(canChangeFeed(h,'top')&&h.feed<=FEEDERS.top[2],'Use or empty the remaining supplement before fitting the package feeder.');
       h.provisioned=g.day+1;h.barrier=true;h.insulated=true;h.parts.guard={width:h.width,condition:99,depth:'guard',age:0};
-      h.vent='quilt';h.feeder='top';h.leak=false;h.weeds=h.spill=0;setLevel(h);
+      h.vent='quilt';h.feeder='top';replaceTray(h);h.leak=false;h.weeds=h.spill=0;setLevel(h);
     }]
   };
   const [name,price,time,apply]=jobs[choice(key,jobs)];hours(g,time);

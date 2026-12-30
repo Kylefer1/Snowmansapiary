@@ -1,3 +1,4 @@
+import {guardable,accounting} from './robbery.js?v=1-11';
 import {verifyPins} from './study-notes.js?v=1-11';
 import {outcomes} from './scouts.js?v=1-11';
 import {districts,plotType,plots as habitatTypes} from './flora.js?v=1-11';
@@ -48,7 +49,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -389,6 +390,37 @@ function checkSuccession(g,h,refs){
   const src=q.seed;obj(src);choice(src.family,['open',...Object.keys(QUEENS)]);integer(src.depth,1,999);
   scalar(src.behavior,.3,2);scalar(src.selection,0,1);scalar(src.output,.5,1.4);
 }
+function checkConflict(h,unique,day){
+  scalar(h.rob,0,5);scalar(h.fouling,0,1);
+  const v=h.conflict;
+  if(v===undefined)return;
+  const counters=['spillOz','honeyOz','feedOz','drowned','defenders','travelers','contacts','opening','charged',
+    'moved','drawn','otherFeed','otherHoney','removed','adjustUp','adjustDown','held'];
+  enums(v,[...counters,'guards','recruits','pressure','busy','kit','elapsed','notes','alert','lastTaken']);
+  for(const k of counters)integer(v[k],0,1e12);
+  scalar(v.guards,0,1);scalar(v.recruits,0,3);scalar(v.pressure,0,2);
+  integer(v.busy,0,366);integer(v.elapsed,0,3650);integer(v.kit,0,100);
+  if(v.alert!==undefined)integer(v.alert,0,day);
+  if(v.lastTaken!==undefined){integer(v.lastTaken,0,day);valid(v.feedOz+v.honeyOz>0)}
+  valid(!v.kit||guardable(h),'This feeder cannot take that guard.');
+  valid(v.drowned+v.defenders+v.travelers<=h.lost,'Entrance losses exceed worker losses.');
+  valid(v.drawn+v.otherFeed+v.otherHoney<=h.consumed,'Food use exceeds removals.');
+  valid(v.removed<=(h.feedRemoved||0)&&v.charged%16===0,'Invalid supplement record.');
+  const {input,output}=accounting(h);
+  valid(input===output,'Feeder inventory does not reconcile.');
+  list(v.notes,8);let last=day+1;
+  for(const m of v.notes){
+    enums(m,['id','day','mode','traffic','screen','reduced','feeder','fill','condition','sticky','gap','wasp','crumbs','challenges']);
+    unique(m);integer(m.day,0,last-1);last=m.day;integer(m.fill,0,1e12);
+    if(m.feeder!==null)choice(m.feeder,FEEDERS);
+    choice(m.mode,['quiet','fan','struggle','rush','circuit','worker']);
+    choice(m.traffic,['Still','Light','Steady','Busy']);
+    choice(m.condition,['None','Heavy residue','Needs attention','Little residue']);
+    flags(m,['screen','reduced','sticky','gap','wasp','crumbs','challenges']);
+    valid((m.mode==='quiet')===(m.traffic==='Still')&&(m.mode!=='quiet'||!m.challenges&&!m.wasp)&&
+      (m.mode==='struggle'||!m.crumbs)&&(m.feeder===null)===(m.condition==='None'),'Inconsistent entrance observation.');
+  }
+}
 function checkWinter(h,unique,day){
   if(h.feedRemoved!==undefined)integer(h.feedRemoved,0,1e12);
   const c=h.cold;
@@ -641,9 +673,10 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);if(h.review)unique(h.review)}
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
+  if(g.pauseOnFight!==undefined)flags(g,['pauseOnFight']);
   if(g.pauseOnCold!==undefined)flags(g,['pauseOnCold']);
   if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
   if(g.departed!==undefined)integer(g.departed);

@@ -9,6 +9,7 @@ import {reviewCatch} from './scouts.js?v=1-11';
 import {mountSwarm} from './swarm-art.js?v=1-11';
 import {quoteBed} from './habitat.js?v=1-11';
 import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-11';
+import {fightWatch,reserveNotice} from './robbery.js?v=1-11';
 import {coldWatch} from './winter.js?v=1-11';
 import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-11';
 import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-11';
@@ -121,6 +122,14 @@ function shopAlert(){
   const n=claims(g).length;
   return n?`<div class="serviceAlert"><strong>${countLabel(n,'open claim')}</strong>${b('reviewShop','Review customer claims')}</div>`:'';
 }
+function fightNotice(){
+  if(!fightWatch(g)||u.page!=='yard')return '';
+  const group=g.hives.filter(h=>!h.dead&&h.conflict?.alert===g.day);
+  return `<div class="serviceAlert doorAlert">
+    <strong><span>New entrance fight</span> · ${group.length}</strong>
+    ${row(...group.slice(0,4).map(h=>b('fightVisit',hiveName(h.name),h.id)),group.length>4?b('section','All stands','map'):'')}
+  </div>`;
+}
 function coldNotice(){
   if(!coldWatch(g)||u.page!=='yard'||u.section!=='home')return '';
   const group=g.hives.filter(h=>!h.dead&&h.cold?.alert===g.day);
@@ -134,7 +143,7 @@ function returnNote(){
   if(!r||u.page!=='yard'||u.section!=='home'||r.day!==g.day)return '';
   const sighting=g.swarms.find(x=>x.id>r.ref&&x.site===g.location)||g.swarms.find(x=>x.id>r.ref);
   const held=r.suggestion.startsWith('A swarm arrived. Vacation pause is on.');
-  const showAdvice=(!r.suggestion.startsWith('Winter warning.')||g.paused)&&(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
+  const showAdvice=(!r.suggestion.startsWith('Fighting at the entrance. Vacation')||g.paused)&&(!r.suggestion.startsWith('Winter warning.')||g.paused)&&(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
   return `<aside class="returnNote card" aria-label="While away">
     <p class="kicker">Welcome back • ${stamp(r.from)} to ${stamp(r.day)}</p>
     <p>${esc(r.summary)}</p>
@@ -187,7 +196,7 @@ function repaint(reset=false){
   animEnd?.();observer?.disconnect();animEnd=null;observer=null;
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
-  main.innerHTML=(g.started?timebar()+returnNote()+coldNotice()+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
+  main.innerHTML=(g.started?timebar()+returnNote()+fightNotice()+coldNotice()+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
   main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
@@ -262,7 +271,7 @@ async function action(a,backup=false){
       u.page='yard';u.section='home';
     }
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
-    if(a.type==='advance'&&(coldWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
+    if(a.type==='advance'&&(coldWatch(game)||fightWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
     if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home'}
     // Leave unfinished journal entries and market forms intact behind the reader.
     if(a.type==='pinReading'){
@@ -316,6 +325,15 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(['doorStand','doorDesk','fightVisit'].includes(k)){
+    if(k!=='doorDesk'&&+key!==g.selected)await action({type:'select',id:+key});
+    const h=hive(g);check(h&&!h.dead,'Select a living hive.');
+    u.pathStudy='circuit';
+    return jump('yard','doorDesk');
+  }
+  if(k==='pathStudy'){
+    u.pathStudy=key;repaint();return;
+  }
   if(k==='coldStand'){
     await action({type:'select',id:+key});
     u.iceCase='above';u.iceDays=10;
@@ -569,6 +587,11 @@ async function submitted(form){
     Object.assign(u,{name:a.name,difficulty:a.difficulty,seed:+a.seed,mode:a.mode,align:a.align,firstDay:a.mode==='calendar'&&a.align?localSeasonDay():0,strict:a.strict,sideTrade:a.sideTrade,intro:1});repaint(true);return;
   }
   if(key==='purchase')return action({type:'newCareer',key:u.offer,stand:u.stand,plot:u.plot,prep:u.prep,difficulty:u.difficulty,name:u.name,seed:u.seed,mode:u.mode,align:u.align,strict:u.strict,sideTrade:u.sideTrade,refit:u.refit});
+  if(key==='feed'&&reserveNotice(hive(g))){
+    const h=hive(g);
+    if(!await confirmChoice('Reserve the unextracted crop?',h.crop+' oz • This food stays with the colony. Existing jars and stored lots are unchanged. Harvest pauses while supplement remains.','Reserve and refill'))return;
+    return action({...a,reserve:true},true);
+  }
   if(key==='levelStand'){
     const t=travel(g,g.location);
     if(!await confirmChoice('Adjust '+hive(g).name+'?',levelDetails(form)+' Allow '+dollars(300+t.cost)+' and '+(2+t.hours)+' work hours including travel.','Adjust base'))return;

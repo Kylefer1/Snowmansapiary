@@ -1,13 +1,14 @@
+import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-11';
 import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-11';
 import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-11';
 export {succession};
 import {startSearch,recordArrival} from './scouts.js?v=1-11';
 import {localSky,landRules} from './flora.js?v=1-11';
-import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-11';
+import {encounter,watchReport,coolingLoad} from './gate-ecology.js?v=1-11';
 import {settlement} from './ground.js?v=1-11';
 import {drainDay} from './extraction.js?v=1-11';
 import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-11';
-import {PEG, STANDS, PLOTS, FEEDERS, QUEENS} from './data.js?v=1-11';
+import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-11';
 import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-11';
 
 export const workers=h=>sum(h.adult);
@@ -22,7 +23,7 @@ export const queenReady=h=>h.queen==='laying'&&!h.breakDays;
 // superCells is a location tag on existing worker cohorts. Never add it to brood().
 export const upperBrood=h=>h.superCells?sum(h.superCells):0;
 export const reservedFrames=h=>upperBrood(h)?Math.min(h.crop,Math.ceil(superRoom(h)*2/h.width)):0;
-export const harvestable=h=>!h.dead&&h.parts.super&&h.hold<=0&&!h.quarantine?Math.max(0,Math.min(h.crop-reservedFrames(h),h.honey-240)):0;
+export const harvestable=h=>!h.dead&&!feedingOpen(h)&&h.parts.super&&h.hold<=0&&!h.quarantine?Math.max(0,Math.min(h.crop-reservedFrames(h),h.honey-240)):0;
 export const recommended=h=>Math.max(0,Math.min(harvestable(h),h.honey-960));
 const stack=(n,days)=>Array.from({length:days},(_,i)=>Math.floor(n/days)+(i<n%days?1:0));
 export const adults=n=>[.29,.24,.08,.39,0].map((x,i)=>i===3?n-Math.floor(n*.29)-Math.floor(n*.24)-Math.floor(n*.08):Math.floor(n*x));
@@ -67,10 +68,15 @@ export function lose(h,n){
   }
   return Math.round(n)-left;
 }
-export function eat(h,n,feedLimit=n,honeyLimit=n){
+export function eat(h,n,feedLimit=n,honeyLimit=n,other=false){
   const fromFeed=Math.min(h.feed,n,feedLimit);
-  h.feed-=fromFeed;
   const fromHoney=Math.min(h.honey,n-fromFeed,honeyLimit);
+  if(fromFeed||other){
+    const v=contest(h);
+    if(other){v.otherFeed+=fromFeed;v.otherHoney+=fromHoney}
+    else v.drawn+=fromFeed;
+  }
+  h.feed-=fromFeed;
   h.honey-=fromHoney;h.crop=Math.min(h.crop,h.honey);h.consumed+=fromFeed+fromHoney;
   return n-fromFeed-fromHoney;
 }
@@ -103,11 +109,11 @@ export function spiderHunt(g,h,prey){
   if(prey==='bee'||h.spiderFlies===1)log(g,'Under the lid, the jumping spider caught one '+(prey==='bee'?'worker.':'fly.'),h,'wildlife');
   return true;
 }
-function pests(g,h,w,risk,other){
+function pests(g,h,w,risk,network){
   const n=workers(h),unguarded=clamp(1-n/(h.parts.super?15000:8600));
   const before=h.mites, broodFactor=clamp(brood(h)/11000);
   const selection=workerSelection(h);
-  h.mites=clamp(h.mites+(h.mites+.08)*((.012-.0038*selection)*broodFactor-.002)+(h.rob?.009:0),.015,45);
+  h.mites=clamp(h.mites+(h.mites+.08)*((.012-.0038*selection)*broodFactor-.002),.015,45);
   if(h.course){
     const t=h.course;
     // Fictional pressure points, never percentages of clinical efficacy.
@@ -127,30 +133,13 @@ function pests(g,h,w,risk,other){
   h.moth=clamp(h.moth+(warm&&unguarded>.32?unguarded*.17:-.06),0,12);
   if(h.beetles>6||h.moth>5){h.parts.frames.condition=Math.max(0,h.parts.frames.condition-.33);h.nectar=Math.max(0,h.nectar-3)}
   const leak=h.leak||h.tilt>3||h.parts.cover.condition<30||fitIssues(h).exposed;
-  h.spill=clamp(h.spill-.07,0,2);
-  if(h.feeder&&h.feed){
-    const f=FEEDERS[h.feeder];
-    h.fouling=clamp(h.fouling+.014);
-    if(roll(g,h,52)<f[3]*(.14+h.fouling*.12)){h.feed=Math.max(0,h.feed-2);h.spill+=.37;if(h.fouling>.6)lose(h,1)}
-  }
+  feederDay(g,h,w,lose);
   const road=(STANDS[h.stand].contact+(h.weeds>40?1.6:0))*(h.barrier&&h.weeds<40?.16:1);
   const ants=h.ants;
   h.ants=clamp(h.ants+(warm?road*(.023+h.spill*.18)-.018:-.09),0,8);
   if(ants<1&&h.ants>=1)log(g,'A line of ants reaches the landing board. Look for spills, wide contacts and grass bridges.',h,'yard');
-  if(h.ants>3&&unguarded>.35&&g.day%3===0)eat(h,2);
-  const exposed=(h.feeder&&h.feed?FEEDERS[h.feeder][3]:0)+h.spill+(leak?.39:0);
-  const dearth=w.flow<.55&&w.flight>.16;
-  const threat=(exposed+unguarded*.2+h.stress*.14)*(h.reduced?.28:1)*(dearth?.18:.002)*risk*(protectedRush(h) ? .31 : 1);
-  if(!h.rob&&roll(g,h,32)<threat){
-    h.rob=1;log(g,'Bees probe gaps and fight at the entrance. Stores may be at risk. Look for exposed food.',h,'warning');
-  }
-  if(h.rob){
-    const lost=Math.ceil(h.rob*(4+unguarded*7));
-    eat(h,lost);lose(h,h.rob*(18+unguarded*28));
-    if(other&&!other.dead){other.mites+=.028;lose(other,3)}
-    h.rob=clamp(h.rob-(protectedRush(h) ? .49 : 0)+((h.reduced&&!h.spill)||!dearth?-.65:exposed>.25?.55:-.21),0,5);
-    if(!h.rob)log(g,'The fighting has eased. Recheck food and mite pressure.',h,'care');
-  }
+  if(h.ants>3&&unguarded>.35&&g.day%3===0)eat(h,2,2,2,true);
+  robberyDay(g,h,w,risk,unguarded,leak,network,lose);
   if(!h.spider&&warm&&roll(g,h,45)<.005)h.spider=true;
   if(h.spider){
     const hunt=roll(g,h,42);
@@ -263,21 +252,22 @@ function age(g,h,w,danger,risk){
   }
   locateBrood(g,h);
 }
-export function liveDay(g,h,w,land,density,other,risk){
+export function liveDay(g,h,w,land,density,network,risk){
   if(h.dead)return;
   reviewBrood(g,h);if(h.dead)return;
+  const fedToday=feedingOpen(h);
   const {blocked,trapped}=ground(g,h,w,land);
   const n=workers(h),imp=land.improved;
   w=localSky(g,land,w,density);
   h.stress=clamp(h.stress*.61,0,7);
   if(h.exchange&&h.exchange.elapsed<7)h.exchange.elapsed++;
   noteReview(g,h);updateQueen(g,h,w,risk);
-  pests(g,h,w,risk,other);
+  pests(g,h,w,risk,network);
   const chill=clamp((44-w.temp)/34);
   const heat=coolingLoad(h,w,imp);
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
   const exposure=(h.parts.super&&n<6800?.04:0)+(h.parts.expansion&&n<12500?.09:0);
-  const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09);
+  const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09-dutyCost(h));
   const building=woodDay(g,h,w);
   const gain=flight*(1-building)*PLOTS[h.plot%4][3];
   const forage=h.adult[3]+h.adult[4]*.06;
@@ -286,7 +276,7 @@ export function liveDay(g,h,w,land,density,other,risk){
   h.nectar+=h.forage;
   // Only incoming floral nectar enters the ripening pool. Feed is consumed separately.
   const ripe=Math.min(Math.max(0,capacity(h)-h.honey),Math.floor(h.nectar*(w.wet?.18:.46)));
-  h.honey+=ripe;if(h.parts.super&&!h.hold)h.crop=Math.min(Math.max(superRoom(h),h.crop),h.honey,h.crop+ripe);h.ripened+=ripe;h.nectar=Math.min(150,h.nectar-ripe);
+  h.honey+=ripe;if(h.parts.super&&!h.hold&&!fedToday)h.crop=Math.min(Math.max(superRoom(h),h.crop),h.honey,h.crop+ripe);h.ripened+=ripe;h.nectar=Math.min(150,h.nectar-ripe);
   const cluster=clamp((12.4-w.light)/1.65);
   const maintenance=(n+h.males)*(.00031-.00022*cluster+.00014*heat);
   const demand=Math.max(1,Math.round(maintenance+brood(h)*.00035+chill*.8+exposure*12+cold*1.65));
@@ -299,6 +289,11 @@ export function liveDay(g,h,w,land,density,other,risk){
   const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+heat*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
   age(g,h,w,danger,risk);
   if(workers(h)<420||h.starved>Math.ceil(8/risk)){
+    // Surface a recent, recorded loss of food without deciding which visitors caused it.
+    if(h.starved&&inaccessible)return fail(g,h,'Food remained in the hive, but the cluster could not draw enough of it.');
+    const recent=h.conflict?.lastTaken;
+    if(h.starved&&short&&recent!==undefined&&g.day-recent<=21)
+      return fail(g,h,'Food ran short after robbers took stores. What remained could not cover colony demand.');
     return fail(g,h,h.starved?'Food became unavailable during a run of poor days.':h.viral>1?'Mite and virus pressure weakened successive cohorts.':h.damp>2?'Blocked airflow and wet comb weakened a small cluster.':h.queen!=='laying'?'Worker losses outlasted the brood supply.':'Too few workers remained to sustain the nest.');
   }
   if(w.j>=300)h.lastCold=g.day;

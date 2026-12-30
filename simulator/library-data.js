@@ -79,7 +79,14 @@ export const papers={
   perBee:["Colony size and winter food use in England","https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1570-7458.1968.tb02048.x","study"],
   north:["UF/IFAS • Upward movement and excluders","https://ask.ifas.ufl.edu/publication/IN1006","guide"],
   coldFood:["Oregon State • Liquid food in cold weather","https://extension.oregonstate.edu/ask-extension/featured/temps-are-dropping-should-i-change-diet-my-bees","guide"],
-  sugar:["Minnesota Bee Lab • Food within reach","https://beelab.umn.edu/feeding-sugar-winter","guide"]
+  sugar:["Minnesota Bee Lab • Food within reach","https://beelab.umn.edu/feeding-sugar-winter","guide"],
+  guardStudy:["Couvillon et al. • Rapid changes in guarding","https://www.sciencedirect.com/science/article/pii/S0003347208003503","study"],
+  raidStudy:["Grume et al. • Defense and foraging during raids","https://www.sciencedirect.com/science/article/pii/S0003347220303808","study"],
+  robSigns:["The BeeMD • Signs at entrances and seams","https://idtools.org/tools/1077/index.cfm?entityID=8494&packageID=1180","guide"],
+  robContact:["Peck and Seeley • Mites and robbing","https://pubmed.ncbi.nlm.nih.gov/31226130/","study"],
+  robVisitors:["Visitors and changes in mite burden","https://pubmed.ncbi.nlm.nih.gov/33782493/","study"],
+  tray:["Mississippi State • Feeders and drowning","https://extension.msstate.edu/sites/default/files/publications/P3594_web.pdf#page=12","guide"],
+  honestCrop:["Extension • Syrup in harvest supers","https://ask.extension.org/kb/faq.php?id=938971","guide"]
 };
 export const topics={
   "mites": {
@@ -88,7 +95,9 @@ export const topics={
       "ifasCount",
       "lee",
       "psMite",
-      "epa"
+      "epa",
+      "robContact",
+      "robVisitors"
     ],
     "adjacent": [
       "winter",
@@ -98,7 +107,7 @@ export const topics={
     "signal": "A reddish oval rides on a worker. You found a mite. How many others did you miss?",
     "read": "Varroa mites feed on bees. Adult females enter brood cells before capping and reproduce under the cap. An adult-bee sample describes mites found on the sampled adults. It misses mites in sealed brood.",
     "limit": "A zero count can occur even when mites are present. The age mix of workers, the amount of brood and the timing of sampling all matter. A count of mites per 100 adults is different from a percentage of bees carrying mites.",
-    "compare": "Open Health to record a simulated sample. Compare dates and brood observations. A later sample can help assess changes after management.",
+    "compare": "Record a sample and compare its date with brood, management and entrance observations. Colonies exchange visitors. A change in a later count does not tell you by itself whether mites arrived, reproduced or were sampled differently.",
     "model": "Each game sample represents 300 adults. Its error, 16-day review window, costs and management gates are fictional. This exercise gives no treatment threshold or dosing advice.",
     "choices": [
       [
@@ -237,12 +246,18 @@ export const topics={
     ]
   },
   "robbing": {
-    "tags": "robbing orientation flights fighting entrance guards feeding syrup spill attack pillaje orientación vuelos pelea piquera guardianas alimento jarabe derrame ataque",
+    "tags": "robbing orientation flights fighting entrance guards feeding syrup spill attack pillaje orientación vuelos pelea piquera guardianas alimento jarabe derrame ataque feeder drowning recruitment screen neighbors nectar dearth ahogamiento alimentador malla vecinos escasez",
     "refs": [
       "rob",
       "orient",
       "ariz",
-      "msBook"
+      "msBook",
+      "guardStudy",
+      "raidStudy",
+      "robSigns",
+      "tray",
+      "robContact",
+      "robVisitors"
     ],
     "adjacent": [
       "water",
@@ -250,10 +265,10 @@ export const topics={
       "mites"
     ],
     "signal": "A cloud of bees appears at the entrance. Is this a new group learning the yard or a colony under pressure?",
-    "read": "Young workers take short learning flights near the entrance. Returning foragers also make a busy doorway. During robbing, bees from outside try to enter and leave with food. Fighting, repeated probing of cracks and wax fragments add useful clues.",
-    "limit": "The number of bees in the air alone cannot distinguish these events. A nectar shortage and spilled feed increase concern, especially at a small colony.",
-    "compare": "Use Watch entrance and record a short observation. Compare the flight paths, signs of fighting, food left in the box, exposed feeders and recent forage. Recheck other stands on the property.",
-    "model": "The game shows one leading pattern with additional signs. A screen, cleanup or a different feeder changes the risk. Conflict can still occur. The moving dots are a small sample of the traffic.",
+    "read": "Young workers can loop near the entrance as they learn the area. Pollen carriers often return directly. Robbers look for stored food, sometimes at more than one seam. Successful visitors can bring others. Guards can change the way they check arrivals, even challenging nestmates.",
+    "limit": "Fighting, repeated probing and wax flakes during a dearth make robbing plausible. Heavy traffic alone does not. One study tracked mite surges as colonies were robbed. Another linked mite population growth to outside visitors without singling out that route. A fight cannot identify a mite source.",
+    "compare": "Record an entrance check before changing anything. Compare another date and a nearby stand. Check spills, feeder design and guard traffic. A feeder guard can limit drowning in liquid. A robbing screen changes access to the entrance. They serve different purposes.",
+    "model": "The game uses day steps. Recruitment and defense can change much faster in real colonies. A neighboring stand can pay a cost in workers or pick up mite pressure during a contact. The flight paths are examples. They cannot reveal where a bee lives.",
     "choices": [
       [
         "Short loops",
@@ -585,7 +600,9 @@ export const topics={
       "okHarvest",
       "feedGuide",
       "fda",
-      "ksMarket"
+      "ksMarket",
+      "honestCrop",
+      "tray"
     ],
     "adjacent": [
       "stores",
@@ -596,7 +613,7 @@ export const topics={
     "read": "Bees reduce the water content of nectar as it ripens. Wet honey can ferment. Cappings give a clue to ripeness. Bees can also store supplemental syrup, so the history of the comb matters when keeping feed separate from a crop.",
     "limit": "A capped surface cannot establish floral origin or give a precise moisture reading. Eligibility for sale depends on the product, its history and applicable local rules. No game label certifies real food.",
     "compare": "Follow a batch from its super through extraction and filling. Check the crop hold and the reserve left behind. Compare ounces removed, any processing loss and ounces actually packed.",
-    "model": "The game tracks incoming nectar, ripe floral stores and supplemental feed separately. Only eligible floral stores can enter the crop. Ripening and quality are approximations. Reality has no automatic sorting step.",
+    "model": "When you confirm a refill, the bees keep any unextracted crop. Harvest pauses and ripening adds no new crop credit while any supplement remains. This conservative bookkeeping rule is a teaching simplification. Actual bees do not sort feed for the beekeeper.",
     "choices": [
       [
         "Recorded lot",

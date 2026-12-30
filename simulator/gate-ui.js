@@ -47,7 +47,7 @@ function yardTools(g,h){
     row(b('care',h.reduced?'Restore full width • 1 h':'Reduce & clear spills • 1 h',h.reduced?'open':'reduce'),
         h.snow>=3?b('care','Clear snow • 1 h','snow'):'')+
     fold('Compare barriers & cleanup',tools.join(''),!!v?.mouse)+
-    row(b('gateTo','Food & conflict','health'),b('gateTo','Ground & repairs','site')),'guardTools');
+    row(b('doorDesk','Entrance notebook'),b('gateTo','Food & conflict','health'),b('gateTo','Ground & repairs','site')),'guardTools');
 }
 function fieldNotes(g,h){
   const v=h.wild;

@@ -1,3 +1,4 @@
+import {doorControls,fightPause} from './door-ui.js?v=1-11';
 import {winterControls,winterWatch} from './winter-ui.js?v=1-11';
 import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-11';
 import {hive,stamp,date,dollars} from './core.js?v=1-11';
@@ -30,7 +31,7 @@ export function saves(g,u){
     hint('Audio starts only after an interaction. The illustrated mode uses the same findings as the 3D model.'))+
     box('Time & vacation',hint('Season mode waits for you. Real time simulates one game day per elapsed 24 hours, with a 45-day cap and stops for swarms or losses. Switching clocks preserves the current game date.')+
       (g.started?fold('Vacation at sightings',hint('Optional in real time. A new swarm can start vacation pause automatically. Resume from the yard when you are ready.')+b('pauseOnSwarm',g.pauseOnSwarm?'Stop automatic vacation':'Pause at new swarms','','','aria-pressed="'+!!g.pauseOnSwarm+'"')):'')+
-      (g.started?winterWatch(g):'')+
+      (g.started?winterWatch(g)+fightPause(g):'')+
       row(b('pause',g.paused?'End vacation':'Vacation pause'),b('mode',g.mode==='calendar'?'Use Season mode':'Use Real time',g.mode==='calendar'?'season':'calendar')));
   const difficulty=box('Difficulty',form('difficulty',select('key','Profile',mapTitles(PROFILES),g.difficulty)+Object.values(PROFILES).map(v=>hint('<strong>'+v.title+'</strong> • '+v.detail)).join('')+
     fold('Custom overrides',tick('custom','Use custom risk and recovery',!!g.custom.risk)+number('risk','Risk scale %',Math.round((g.custom.risk||1)*100),50,160)+number('grace','Swarm window • days',g.custom.grace||3,2,9)+tick('rest','Confidence recovery days',g.custom.rest??false)),'Change difficulty'))+
@@ -42,7 +43,7 @@ export function developer(g,u){
   const h=hive(g),test=g.lab;
   const intro=`<section class="page">${lead('Beta testing controls','Developer Options',test?'You are in a separate local test save. Developer actions take a recovery snapshot.':'Try infinite money, jump through seasons, stress-test a colony or explore advanced business features. No changes flow back to your campaign.')}`;
   const scenarios=box('Seeded scenarios',hint('Each preset replaces only the developer save. You can export your current test first.')+
-    Object.entries({spring:'First spring',gate:'First flights & barn swallow',meadow:'Dry meadow',alert:'Crop alert',wasps:'Yellowjackets in a dearth',tracks:'Tracks under the stand',nursery:'Cold spring & queen cups',change:'Mother and daughter',flight:'Windy mating window',rescue:'A borrowed frame',dry:'Drought & low flow',swarm:'Swarm in the yard',scouts:'The scouts decide',high:'Beyond reach',winter:'Snowbound hive',gap:'Honey across a gap',legacy:'Autumn left a mark',pests:'Mites, beetle, moth & spider',shop:'Equipment counter',returns:'Feeder returns & warranties',commercial:'201 hives & a crew',office:'Office action & fake fee',recovery:'Weak queenless neighbor',harvest:'Harvest with worn seals',delivery:'Two lots & delivery terms'}).map(([key,title])=>line(title,'Seed '+DEV_SEEDS[key],b('scenario','Load',key))).join('')+
+    Object.entries({spring:'First spring',gate:'First flights & barn swallow',meadow:'Dry meadow',alert:'Crop alert',wasps:'Yellowjackets in a dearth',raids:'Two stands in a dearth',tracks:'Tracks under the stand',nursery:'Cold spring & queen cups',change:'Mother and daughter',flight:'Windy mating window',rescue:'A borrowed frame',dry:'Drought & low flow',swarm:'Swarm in the yard',scouts:'The scouts decide',high:'Beyond reach',winter:'Snowbound hive',gap:'Honey across a gap',legacy:'Autumn left a mark',pests:'Mites, beetle, moth & spider',shop:'Equipment counter',returns:'Feeder returns & warranties',commercial:'201 hives & a crew',office:'Office action & fake fee',recovery:'Weak queenless neighbor',harvest:'Harvest with worn seals',delivery:'Two lots & delivery terms'}).map(([key,title])=>line(title,'Seed '+DEV_SEEDS[key],b('scenario','Load',key))).join('')+
     (test?b('resetLab','Reset test save','','danger'):''),'tint');
   if(!test)return intro+`<div class="split">${box('Start a test copy',hint('Campaign, ledger, milestones and inventory remain separate. The copy starts in manual Season mode. If you haven’t bought bees, the test copy gets a starter hive.')+
     row(b('fork','Copy to Developer Options','','primary'),u.meta.developer?b('load','Resume test save','developer'):'',g.started?b('export','Export campaign',u.slot):''))}${scenarios}</div></section>`;
@@ -61,7 +62,7 @@ export function developer(g,u){
       fields(number('honey','Floral lb',Math.floor(h.honey/16),0,500),number('feed','Feed lb',Math.floor(h.feed/16),0,100))+
       fields(number('mites','Mites per 100',Math.round(h.mites*10)/10,0,45,.1),number('viral','Viral stress',Math.round(h.viral*10)/10,0,6,.1))+
       fields(number('beetles','Beetle pressure',Math.round(h.beetles),0,12),number('moth','Moth pressure',Math.round(h.moth),0,12))+
-      tick('quarantine','Suspect brood disease • movement hold',h.quarantine)+hint('Applies all fields, redistributes age groups and clears old readings. A lost colony is revived.'),'Apply colony values','colony')+winterControls(h)+
+      tick('quarantine','Suspect brood disease • movement hold',h.quarantine)+hint('Applies all fields, redistributes age groups and clears old readings. A lost colony is revived.'),'Apply colony values','colony')+winterControls(h)+doorControls(h)+
       (!h.dead&&h.queen==='laying'?fold('Test an aging queen',
         form('developer',fields(number('value','Queen age in days',Math.min(2400,h.queenAge),0,2400),number('wear','Laying stress index',Math.round((h.decline||0)*100),0,80))+
           hint('The 0–80 scale is fictional. Raise the age and index to explore an uneven brood pattern without forcing a replacement.'),'Set queen condition','queenCondition')):''):hint('Select a populated property first.')));

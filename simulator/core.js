@@ -81,6 +81,18 @@ export function message(g,from,subject,body,tag='notice',fee=0){
   g.mail.unshift(mail);g.mail.length=Math.min(g.mail.length,65);return mail;
 }
 export function land(key){return {key,improved:{},nuisance:0,permit:true,value:SITES[key].price,arrears:0}}
+export function travel(g,key){
+  const p=SITES[key];
+  return (!p.miles||g.routes[key]===g.day)?{hours:0,cost:0}:{hours:p.miles>20?2:1,cost:Math.round(p.miles*(g.gear.truck?39:85))};
+}
+export function attendSite(g,key){
+  check(g.day>=g.restUntil||(g.staff.count&&!g.staff.arrears)||g.helpUntil>=g.day,'Take a confidence break, hire help, or work on the business today.');
+  const q=travel(g,key);
+  if(q.cost){
+    cash(g,-q.cost,'Round trip to '+SITES[key].name);
+    hours(g,q.hours);g.routes[key]=g.day;
+  }
+}
 export function sky(g,d=g.day){
   const j=yday(d),t=(j-108)*Math.PI*2/365;
   const r=n=>noise(g.seed,d,n);

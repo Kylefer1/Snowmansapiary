@@ -1,6 +1,7 @@
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
 // to the existing worker and food accounts, with no harvest credit.
+import {localSky} from './flora.js?v=1-6';
 import {FEEDERS} from './data.js?v=1-6';
 import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-6';
 
@@ -114,7 +115,8 @@ export function coolingLoad(h,w,imp={}){
 const visibleConditions=['day','temp','wind','weather','traffic','reduced','guard','screen','water','shade'];
 export const sameWatch=(a,b)=>!!a&&visibleConditions.every(k=>a[k]===b[k])&&a.signs.join()===b.signs.join();
 export function watchReport(g,h,w=sky(g)){
-  const imp=g.sites.find(s=>s.key===h.site)?.improved||{};
+  const l=g.sites.find(s=>s.key===h.site),imp=l?.improved||{};
+  if(l)w=localSky(g,l,w);
   const hot=coolingLoad(h,w,imp);
   const beard=hot>.46+roll(g,h,625)*.25-clamp(sum(h.adult)/44000)*.14;
   const v=h.wild,active=w.flight>.07&&w.temp>48&&(!h.snow||h.snow<3||h.vent==='upper');

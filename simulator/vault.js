@@ -1,5 +1,6 @@
+import {districts,plotType,plots as habitatTypes} from './flora.js?v=1-6';
 import {outsideModes,visitorNames} from './gate-ecology.js?v=1-6';
-import {faultDay} from './counter-service.js?v=1-6';
+import {faultDay,coverageDraw} from './counter-service.js?v=1-6';
 import {checkWork} from './visit-work.js?v=1-6';
 import {validateReport} from './face-log.js?v=1-6';
 import {buyers,freight} from './buyers.js?v=1-6';
@@ -45,7 +46,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -203,7 +204,46 @@ function checkRoutes(rows,g,unique){
     valid(r.total===r.trip+supplies,'Route receipt does not reconcile.');
   }
 }
+function checkField(l,unique,day){
+  const f=l.field;
+  if(f===undefined)return;
+  obj(f);integer(f.moisture,0,100);integer(f.dry,0,42);integer(f.water,0,10);
+  integer(f.lastWater,-1,day);integer(f.loss);integer(f.closed,0,13);integer(f.drift,0,3);
+  flags(f,['coordination']);
+  const max=districts[l.key].beds;
+  list(f.beds,max+1);
+  const ids=new Set();
+  for(const bed of f.beds){
+    obj(bed);choice(bed.key,['border',...Object.keys(habitatTypes)]);
+    valid(!ids.has(bed.key),'Duplicate planted strip.');ids.add(bed.key);
+    integer(bed.growth,0,plotType(bed.key).peak);integer(bed.condition,10,100);flags(bed,['spent']);
+    valid(!bed.spent||plotType(bed.key).life==='annual','Invalid planting life cycle.');
+  }
+  valid(ids.has('border')===!!l.improved.blooms,'Border and purchase history differ.');
+  valid(f.beds.length-Number(ids.has('border'))<=max,'Over capacity for this site.');
+  if(f.next!==null){
+    obj(f.next);unique(f.next);choice(f.next.type,['cut','drift']);
+    integer(f.next.day,day+1,day+7);
+  }
+  list(f.events,12);let prev=day,affected=0;
+  for(const e of f.events){
+    obj(e);unique(e);integer(e.day,0,prev);prev=e.day;
+    choice(e.k,['cut','risk','shelter','loss']);
+    integer(e.affected,0,140000000);valid((e.k==='loss')===(e.affected>0));affected+=e.affected;
+  }
+  valid(affected<=f.loss,'More losses than the site has recorded.');
+  list(f.history,56);prev=day;affected=0;
+  for(const h of f.history){
+    obj(h);integer(h.day,0,prev);prev=h.day-1;
+    integer(h.flow,0,400);integer(h.pollen,0,260);integer(h.water,0,100);
+    integer(h.flight,0,100);flags(h,['risk','dry','rain']);
+    integer(h.lost,0,140000000);valid(!h.lost||h.risk);
+    affected+=h.lost;
+  }
+  valid(affected<=f.loss,'Field journal exceeds recorded losses.');
+}
 function checkWild(h,unique,day){
+  if(h.fieldLoss!==undefined)integer(h.fieldLoss,0,h.lost);
   if(h.wild===undefined)return;
   const v=h.wild;
   obj(v);integer(v.shield,0,100);integer(v.fence,0,100);scalar(v.wasps,0,8);
@@ -334,7 +374,13 @@ function checkCounter(g,unique){
     choice(p.floor,[0,60,85]);choice(p.term,[0,14,30]);
     valid(p.floor||!p.term,'Untested new stock cannot be warranted.');
   };
+  if(shop.batches!==undefined)integer(shop.batches,1,g.serial);
+  const batches=new Set();
   for(const o of shop.stock){
+    if(o.batch!==undefined){
+      integer(o.batch,1,shop.batches||0);valid(!batches.has(o.batch),'Duplicate supplier batch.');
+      batches.add(o.batch);
+    }
     unique(o);choice(o.key,STOCK);choice(o.vendor,[...Object.keys(VENDORS),'workshop']);
     integer(o.qty,1,100);integer(o.cost,1,100000);integer(o.price,25,160000);integer(o.due,-36524);scalar(o.grade,0,100);
     if(o.grades!==undefined){
@@ -378,12 +424,17 @@ function checkCounter(g,unique){
     valid(r.customers>=units+returns&&r.units===units&&r.revenue===revenue&&r.cost===cost&&r.refits===refits&&r.returns===returns,'Invalid equipment receipt.');
     receipts.set(r.id,r);
   }
+  const promises=new Set();
   for(const c of b.active){
+    if(c.sequence!==undefined){
+      integer(c.sequence,1,b.covered);valid(!promises.has(c.sequence),'Duplicate warranty number.');
+      promises.add(c.sequence);
+    }
     unique(c);integer(c.receipt,1,c.id-1);integer(c.lot,1,c.receipt-1);choice(c.key,STOCK);flags(c,['late']);
     policy(c);valid(c.term);grade(c.quality,c.floor);integer(c.price,25,160000);integer(c.issued,0,b.days);
     const age=b.days-c.issued,receipt=receipts.get(c.receipt);
     if(receipt)valid(receipt.floor===c.floor&&receipt.term===c.term&&receipt.items.some(i=>i.key===c.key&&i.lot===c.lot&&i.price===c.price),'Coverage differs from receipt.');
-    valid(c.fault===faultDay(g.seed,c.id,c.term,c.quality),'Invalid service date.');
+    valid(c.fault===faultDay(g.seed,coverageDraw(c),c.term,c.quality),'Invalid service date.');
     if(c.fault&&c.fault<=age)valid(c.opened===c.issued+c.fault&&c.late===(b.days-c.opened>10),'Invalid claim age.');
     else valid(c.opened===undefined&&age<=c.term&&!c.late,'Invalid claim status.');
   }
@@ -443,7 +494,7 @@ export function validate(g,slot){
   if(g.routeHistory!==undefined)checkRoutes(g.routeHistory,g,unique);
   if(g.side){unique(g.side);integer(g.side.due,-36524)}
   list(g.sites,4);
-  for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value)}
+  for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
   list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkWild(h,unique,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');

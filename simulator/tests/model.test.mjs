@@ -1,3 +1,5 @@
+import {field,fieldReport,localSky} from '../flora.js';
+import {landscapeDay,quoteBed} from '../habitat.js';
 import {studyFrame,referenceCamera,lenses} from '../gate-lens.js';
 import {diagramView} from '../gate-plate.js';
 import {activeGuard,protectedRush,coolingLoad,watchReport,encounter,exteriorValue} from '../gate-ecology.js';
@@ -26,7 +28,7 @@ import {careerDays,localSeasonDay,hive,sky,sum,active,marketIn,cash,profile,stam
 import {upperBrood,reservedFrames,food,workers,brood,strength,adults,harvestable,pressure,standLoad,depart,fail,spiderHunt} from '../colony.js';
 import {encode,decode,validate} from '../vault.js';
 import {printingCost,cashPackCost,jarCount,jarOz,packCost,extractCost,marketCost} from '../honey.js';
-import {amortization,terms,buyout,tradeDay,liabilities,assets,tradeQuote} from '../business.js';
+import {pollinationPlan,amortization,terms,buyout,tradeDay,liabilities,assets,tradeQuote} from '../business.js';
 import {DAY,DEV_SEEDS,SITES,VERSION} from '../data.js';
 
 const now=Date.UTC(2027,2,8);
@@ -702,7 +704,7 @@ test('The parts bench bills freight once, checks every joint, recovers defects a
   assert.equal(h.parts.super.drawn,8);assert.equal(h.parts.super.age,0);assert.equal(g.hours,9);
   assert.equal(g.log.filter(x=>/fitted. Condition/.test(x.text)).length,1);
   assert.ok(room(h)>before);const fitted=room(h);
-  advance(g,28,false);assert.equal(h.parts.super.age,28);assert.equal(h.parts.super.drawn,62);assert.ok(room(h)>fitted);
+  advance(g,28,false);assert.equal(h.parts.super.age,28);assert.equal(h.parts.super.drawn,59);assert.ok(room(h)>fitted);
   assert.ok(h.crop>0&&h.crop<=superRoom(h));assert.ok(h.parts.super.finish<100);
   assert.throws(()=>transition(g,{type:'part',key:'install',id:other.id}),/still holds/);
   assert.equal(g.spares.length,1);assert.equal(g.harvested,0);check(g);
@@ -780,7 +782,7 @@ test('Collector acceptance depends on the flow and cannot bypass a visit, holds,
   const h=hive(g);assert.match(installReason(h),/excluder/);
   care(g,'excluder');act(g,'drain',{key:'fit'});assert.equal(g.cash,10300);assert.equal(g.hours,2);
   const dry=copy(g);dev(dry,'weather','dearth',{days:31});advance(dry,28,false);
-  assert.equal(hive(dry).drain.acceptance,0);advance(g,28,false);assert.equal(h.drain.acceptance,93);
+  assert.equal(hive(dry).drain.acceptance,0);advance(g,28,false);assert.equal(h.drain.acceptance,90);
   assert.throws(()=>transition(g,{type:'harvest',method:'drain',qty:1}),/Inspect/);
   visit(g);h.hold=3;
   assert.throws(()=>transition(g,{type:'harvest',method:'drain',qty:1}),/hold/);
@@ -1787,4 +1789,254 @@ test('Visitor landmarks track the same part through view rotations, resets and d
     }
   }
   assert.equal(count,15);
+});
+
+const bed=(g,key)=>act(g,'habitat',{key});
+const source=(g,key)=>fieldReport(g).sources.find(q=>q.key===key);
+test('Flower strips mature on growing days. A border occupies its own space and has no instant yield',()=>{
+  const g=begin(),before=copy(g),initial=fieldReport(g);
+  assert.equal(initial.sources.length,7);assert.deepEqual(g,before);
+  act(g,'improve',{key:'blooms'});bed(g,'meadow');
+  assert.equal(g.cash,5650);assert.equal(g.hours,1);
+  assert.deepEqual(field(g).beds.map(b=>[b.key,b.growth]),[['border',0],['meadow',0]]);
+  assert.deepEqual(fieldReport(g),initial);
+  let snapshot=encode(g);
+  assert.throws(()=>transition(g,{type:'habitat',key:'meadow'}),/Already planted/);
+  assert.throws(()=>transition(g,{type:'habitat',key:'late'}),/work hours/);
+  assert.equal(encode(g),snapshot);
+  advance(g,1,false);bed(g,'late');
+  assert.equal(g.cash,4530);assert.equal(g.hours,8);
+  assert.throws(()=>transition(g,{type:'habitat',key:'heads'}),/full/);
+  advance(g,33,false);assert.equal(source(g,'clover').near,0);
+  advance(g,2,false);assert.ok(source(g,'clover').near>0);
+  assert.equal(field(g).beds[0].growth,36);assert.equal(g.harvested,0);
+  advance(g,36,false);assert.ok(source(g,'clover').near>.2);
+  advance(g,72,false);assert.equal(source(g,'clover').near,0);assert.ok(source(g,'goldenrod').near>0);
+  assert.equal(field(g).history.length,56);check(g);
+});
+test('Rest, cash and travel gate remote habitat work. A call can be made from the house',()=>{
+  const g=scenario('spring',now);
+  dev(g,'property','orchard');act(g,'location',{key:'orchard'});
+  const q=quoteBed(g,'heads');
+  assert.deepEqual([q.materials,q.work,q.trip.cost,q.trip.hours],[2175,3,595,1]);
+  g.restUntil=g.day+2;
+  assert.throws(()=>transition(g,{type:'improve',key:'blooms'}),/confidence/);
+  assert.throws(()=>transition(g,{type:'habitat',key:'heads'}),/confidence/);
+  bed(g,'call');assert.deepEqual(g.routes,{});assert.equal(g.hours,5);assert.equal(g.cash,7900);
+  assert.equal(field(g).coordination,true);assert.equal(field(g,g.sites[0]).coordination,false);
+  assert.throws(()=>transition(g,{type:'habitat',key:'call'}),/already coordinating/);
+  advance(g,2,false);dev(g,'cash',2700);
+  const snap=encode(g);
+  assert.throws(()=>transition(g,{type:'habitat',key:'heads'}));assert.equal(encode(g),snap);
+  dev(g,'add',5200);bed(g,'heads');assert.equal(g.cash,5130);assert.equal(g.hours,6);
+  assert.equal(g.routes.orchard,g.day);assert.equal(quoteBed(g,'water').trip.cost,0);check(g);
+});
+test('Ranch plots scale materials and labor. One trip covers stand work and irrigation across a large yard',()=>{
+  const g=scenario('commercial',now),start=g.cash,q=quoteBed(g,'heads');
+  assert.deepEqual([q.materials,q.work,q.trip.cost,q.trip.hours,q.time],[11600,4,1794,2,6]);
+  bed(g,'heads');assert.equal(g.hours,0);assert.equal(start-g.cash,13394);
+  assert.throws(()=>transition(g,{type:'habitat',key:'water'}),/hours/);
+  assert.equal(field(g).water,0);advance(g,1,false);const cash=g.cash;
+  act(g,'improve',{key:'blooms'});bed(g,'water');
+  assert.equal(cash-g.cash,1794+800+2000);
+  assert.equal(g.hours,3);assert.equal(field(g).history.length,1);
+  assert.equal(field(g).beds.length,2);assert.equal(field(g,g.sites[0]).beds.length,0);
+  assert.equal(fieldReport(g).density,200);check(g);
+});
+test('Drought, ground moisture and irrigation change growth and trip length. Rain reduces flight even with wet soil',()=>{
+  const dry=scenario('meadow',now),wet=copy(dry),rain=copy(dry);
+  bed(wet,'water');dev(rain,'weather','rain',{days:8});
+  assert.equal(wet.cash,dry.cash-125);assert.equal(wet.hours,dry.hours-1);
+  assert.throws(()=>transition(wet,{type:'habitat',key:'water'}),/still have water/);
+  for(const g of [dry,wet,rain]){advance(g,7,false);check(g)}
+  assert.deepEqual(field(dry).beds.map(b=>[b.growth,b.condition]),[[60,93],[26,93]]);
+  assert.deepEqual(field(wet).beds.map(b=>[b.growth,b.condition]),[[66,100],[33,100]]);
+  assert.equal(field(wet).moisture,field(dry).moisture);assert.equal(field(wet).water,3);
+  assert.equal(field(rain).moisture,100);assert.equal(field(rain).history[0].rain,true);
+  assert.ok(fieldReport(wet).flow>fieldReport(dry).flow);
+  assert.ok(fieldReport(rain).flow>fieldReport(wet).flow);
+  assert.ok(fieldReport(wet).distance<fieldReport(dry).distance);
+  assert.ok(sky(rain).flight<sky(dry).flight);
+  assert.ok(!wet.sites[0].improved.water);assert.equal(wet.income,0);
+  bed(dry,'tend');assert.equal(dry.cash,7525);assert.ok(field(dry).beds.every(b=>b.condition===100));
+  advance(wet,3,false);assert.equal(field(wet).water,0);
+  assert.equal(field(wet).history[0].flow,Math.round(fieldReport(wet).flow*100));check(wet);
+});
+test('A spent annual needs clearing. Winter and snow halt growth and dearth blocks all fresh pollen and nectar',()=>{
+  const g=scenario('spring',now);
+  bed(g,'heads');bed(g,'late');advance(g,183,false);const f=field(g);
+  assert.ok(!f.beds[0].spent);advance(g,1,false);assert.equal(f.beds[0].spent,true);
+  assert.equal(f.beds[1].spent,false);const age=f.beds[1].growth,bank=g.cash,hours=g.hours;
+  bed(g,'clear');assert.deepEqual(f.beds.map(b=>b.key),['late']);
+  assert.equal(g.cash,bank);assert.equal(g.hours,hours-1);
+  assert.match(quoteBed(g,'heads').issue,/spring/);
+  dev(g,'date',259);bed(g,'creek');dev(g,'weather','snow',{days:8});advance(g,7,false);
+  assert.deepEqual(f.beds.map(b=>b.growth),[age,0]);
+  assert.deepEqual([fieldReport(g).capacity,fieldReport(g).distance,fieldReport(g).strain],[0,0,0]);
+  dev(g,'date',138);assert.match(quoteBed(g,'heads').issue,/full/);
+  dev(g,'weather','dearth',{days:8});let r=fieldReport(g);
+  assert.ok(r.blooms.length);assert.ok(r.hardStop);
+  assert.equal(r.flow,0);assert.equal(r.pollen,0);assert.equal(r.capacity,0);
+  assert.equal(localSky(g).pollen,0);assert.equal(localSky(g).flow,0);
+  const trial=scenario('spring',now);dev(trial,'date',138);
+  assert.match(quoteBed(trial,'heads').warning,/too late/);check(g);
+});
+test('Site mix, weather and density separate the forage capacity from the legal limit and the county forecast',()=>{
+  const g=scenario('spring',now),w=sky(g);dev(g,'property','orchard');
+  const [yard,orchard]=g.sites,a=fieldReport(g,yard,w,1),b=fieldReport(g,orchard,w,1);
+  assert.ok(b.flow>a.flow);assert.ok(b.distance<a.distance);
+  assert.equal(a.strain,0);assert.equal(a.sources[1].p.name,'Fruit trees');
+  const busy=fieldReport(g,yard,w,SITES.yard.cap);
+  assert.ok(busy.strain>0);assert.ok(busy.flow<a.flow&&busy.pollen<a.pollen);
+  assert.equal(localSky(g,yard,w).flow,a.flow);
+  assert.equal(localSky(g,orchard,w,1).flow,b.flow);
+  assert.deepEqual(sky(g),w);
+  const bloom=fieldReport(g,yard,w,1);
+  assert.deepEqual(bloom,fieldReport(decode(encode(g)),undefined,w,1));check(g);
+});
+test('A hay cutting has one scheduled ID, one field closure and a later bloom in the same window',()=>{
+  const g=scenario('gate',now);dev(g,'event','cut');
+  const original=field(g).next.id;
+  assert.throws(()=>transition(g,{type:'developer',key:'event',value:'drift'}),/already a field notice/);
+  advance(g,3,false);assert.ok(source(g,'alfalfa').flow>0);
+  const t=decode(encode(g),'developer');advance(t,1,false);
+  let f=field(t);assert.equal(f.closed,13);assert.equal(f.events[0].id,original);assert.equal(f.next,null);
+  assert.ok(source(t,'alfalfa').cut);assert.equal(source(t,'alfalfa').weight,0);
+  assert.ok(source(t,'clover').flow>0);
+  advance(t,12,false);assert.equal(f.closed,1);
+  advance(t,1,false);assert.ok(source(t,'alfalfa').flow>0);
+  assert.equal(f.events.filter(e=>e.id===original).length,1);check(t);
+});
+
+test('Crop work draws from foragers only. Coordination can help, and a split save applies the risk just once',()=>{
+  const g=scenario('alert',now),prepared=copy(g),interrupted=copy(g),blocked=copy(g);
+  const event=field(g).next.id;
+  bed(prepared,'call');dev(blocked,'weather','snow',{days:8});
+  advance(g,7,false);advance(prepared,7,false);advance(blocked,7,false);
+  advance(interrupted,3,false);const t=decode(encode(interrupted),'developer');advance(t,4,false);
+  assert.deepEqual(t,g);const f=field(g),h=hive(g);
+  assert.equal(f.loss,1589);assert.equal(h.fieldLoss,f.loss);assert.ok(h.lost>=h.fieldLoss);
+  assert.equal(field(prepared).loss,0);assert.equal(field(blocked).loss,0);
+  assert.equal(f.events.filter(e=>e.id===event).length,1);
+  assert.equal(f.events.find(e=>e.id===event).k,'risk');
+  assert.equal(field(prepared).events.find(e=>e.id===event).k,'shelter');
+  assert.equal(sum(f.events.map(e=>e.affected)),f.loss);assert.equal(sum(f.history.map(e=>e.lost)),f.loss);
+  assert.equal(f.history.filter(e=>e.lost).length,3);
+  assert.ok(workers(h)<workers(hive(prepared)));assert.ok(h.honey<hive(prepared).honey);
+  assert.equal(g.cash,prepared.cash);assert.equal(g.reputation,prepared.reputation);
+  for(const x of [g,prepared,blocked])check(x);
+  const test=scenario('alert',now),loc=test.sites[0],a=hive(test);
+  // Isolate the landscape tick from normal age-based worker turnover.
+  test.day=field(test).next.day;const before=a.adult.slice(),lost=a.lost;
+  landscapeDay(test,loc,sky(test),[a]);assert.deepEqual(a.adult.slice(0,3),before.slice(0,3));
+  assert.equal(before[3]-a.adult[3],a.fieldLoss);assert.equal(a.lost-lost,a.fieldLoss);
+  assert.ok(a.fieldLoss>0);check(test);
+});
+test('The same grower choice can have different outcomes. A new warning cannot double-charge or double-count',()=>{
+  const sample={risk:0,shelter:0};
+  for(let seed=1;seed<=60;seed++){
+    const g=scenario('alert',now);g.seed=seed;bed(g,'call');
+    const original=field(g).next.id;advance(g,4,false);
+    const e=field(g).events.find(q=>q.id===original);sample[e.k]++;
+    assert.equal(g.cash,7900);assert.equal(g.income,0);check(g);
+  }
+  assert.ok(sample.risk>0&&sample.shelter>sample.risk);
+});
+test('The field journal advances once per calendar day. Pauses and developer jumps preserve work and deadlines',()=>{
+  const g=scenario('alert',now);bed(g,'meadow');bed(g,'water');const f=field(g);
+  advance(g,1,false);assert.equal(f.history.length,1);
+  const next=f.next.id,age=f.beds[0].growth;
+  for(const n of [355,0,101]){
+    dev(g,'date',n);assert.equal(f.next.day,g.day+3);assert.equal(f.next.id,next);
+    assert.equal(f.water,9);assert.equal(f.beds[0].growth,age);assert.equal(f.history.length,0);check(g);
+  }
+  g.mode='calendar';g.paused=true;syncClock(g,now+20*DAY);
+  assert.equal(g.day,101);assert.equal(f.water,9);
+  g.paused=false;syncClock(g,now+27*DAY);
+  assert.equal(g.day,108);assert.equal(f.history.length,7);assert.equal(f.water,2);
+  assert.equal(f.events.filter(e=>e.id===next).length,1);
+  const snapshot=encode(g);syncClock(g,now+27*DAY);syncClock(g,now+9*DAY);
+  assert.equal(snapshot,encode(g));check(g);
+});
+test('Schema 7 planted borders resume once on the original timeline without growing during date jumps',()=>{
+  const old=begin();act(old,'improve',{key:'blooms'});advance(old,50,false);
+  const l=old.sites[0];delete l.field;old.version=7;
+  const raw=JSON.stringify(old),m=decode(raw,'campaign-1'),t=sandbox(m,now);
+  assert.equal(m.version,VERSION);assert.equal(m.sites[0].field,undefined);
+  assert.equal(field(m).beds[0].growth,50);assert.equal(field(m).events.length,0);
+  assert.equal(field(m).loss,0);assert.equal(m.cash,old.cash);assert.equal(m.serial,old.serial);
+  assert.deepEqual(m.ledger,old.ledger);assert.deepEqual(m.hives,old.hives);
+  dev(t,'date',330);assert.equal(field(t).beds[0].growth,50);
+  advance(m,1,false);assert.equal(field(m).beds.length,1);assert.equal(field(m).beds[0].growth,51);
+  assert.equal(field(m).history.length,1);assert.equal(JSON.stringify(old),raw);check(m);check(t);
+});
+test('Reject conflicting site, event, history and affected-worker data with the original slot untouched',()=>{
+  const g=scenario('alert',now);bed(g,'meadow');advance(g,7,false);dev(g,'event','cut');
+  const initial=encode(g);
+  for(const damage of [
+    f=>f.next.day=g.day,f=>f.next.id=f.events[0].id,f=>f.next.type='bogus',f=>f.water=11,f=>f.moisture=-1,
+    f=>f.loss=0,f=>f.beds.push(copy(f.beds[0])),f=>f.beds[0].growth=500,f=>f.beds[0].spent=true,
+    f=>f.history[0].day++,f=>f.history[1].day=f.history[0].day,f=>f.history.find(e=>e.lost).risk=false,
+    f=>f.events[0].k='shelter',f=>f.beds[0].key='border',
+    (_,bad)=>hive(bad).fieldLoss=hive(bad).lost+1
+  ]){
+    const bad=copy(g);damage(field(bad),bad);
+    assert.throws(()=>decode(JSON.stringify(bad),'developer'),undefined,String(damage));
+  }
+  assert.equal(encode(g),initial);
+});
+test('Ecology and observation IDs do not redraw supplier quality or warranty coverage. Reject duplicated sequences',()=>{
+  const g=scenario('office',now),t=copy(g);
+  for(const x of [g,t]){
+    act(x,'openShop');if(x===g)outside(x,'record');
+    act(x,'supplies',{key:'feeder',qty:15,vendor:'coop'});
+    act(x,'shopPolicy',{floor:60,term:30,reserve:12000});
+    advance(x,4,false);inspectLot(x,'inspect');act(x,'counter');
+    act(x,'supplies',{key:'frame',qty:5,vendor:'mill'});check(x);
+  }
+  assert.notEqual(g.shop.stock[0].id,t.shop.stock[0].id);
+  assert.equal(g.shop.batches,2);
+  assert.deepEqual(g.shop.stock.map(o=>[o.batch,o.grades]),t.shop.stock.map(o=>[o.batch,o.grades]));
+  const risk=x=>x.shop.service.active.map(c=>[c.sequence,c.quality,c.fault,c.term]);
+  assert.ok(risk(g).length>=2);assert.deepEqual(risk(g),risk(t));
+  for(const damage of [sh=>sh.stock[1].batch=sh.stock[0].batch,sh=>sh.service.active[1].sequence=sh.service.active[0].sequence]){
+    const bad=copy(g);damage(bad.shop);assert.throws(()=>decode(JSON.stringify(bad)),/Duplicate/);
+  }
+  const previous=warrantyRun();previous.version=7;delete previous.shop.batches;
+  for(const o of previous.shop.stock)delete o.batch;
+  for(const c of previous.shop.service.active)delete c.sequence;
+  const migrated=decode(JSON.stringify(previous));advance(migrated,28);
+  assert.equal(migrated.day,3);assert.equal(claims(migrated).length,1);check(migrated);
+});
+test('First-summer survey includes live colonies with no crop, failed yards and a harvest above the planning reserve',()=>{
+  const bins=[0,0,0,0,0];
+  for(let seed=1;seed<=144;seed++){
+    const g=begin({seed});visit(g);advance(g,100,false);const h=hive(g),surplus=harvestable(h);
+    const bin=h.dead?0:!surplus?1:surplus<160?2:h.honey<1120?3:4;
+    bins[bin]++;assert.equal(g.income,0);assert.equal(g.harvested,0);
+    assert.equal(field(g).history.length,56);validate(g);
+  }
+  assert.ok(bins.every(n=>n>0));assert.ok(bins[0]<36&&bins[4]<72);
+  console.log('Day 100 survey, failed, living zero, under ten pounds, reserve risk, reserve intact',bins);
+});
+test('Calendar lists field work and irrigation without side effects. Grower contracts depend on local bloom',()=>{
+  const g=scenario('alert',now);bed(g,'meadow');bed(g,'water');
+  const before=encode(g),original=field(g).next.id;
+  const events=[...monthPlan(g).events,...monthPlan(g,1).events];
+  assert.ok(events.some(e=>e.id==='field-'+original&&e.day===118));
+  assert.ok(events.some(e=>e.id==='water-yard-124'&&e.day===124));
+  assert.equal(encode(g),before);
+  const t=scenario('harvest',now);dev(t,'unlock');const blocked=copy(t);
+  dev(blocked,'date',118);dev(blocked,'weather','sun',{days:4});
+  assert.ok(sky(blocked).flow>.5&&localSky(blocked).flow<.5);
+  assert.throws(()=>transition(blocked,{type:'pollinate'}),/local bloom/);
+  assert.equal(pollinationPlan(blocked).cost,2200);
+  const alt=copy(t),money=t.cash,shift=t.hours;
+  act(t,'pollinate');assert.equal(t.cash,money-2200);assert.equal(t.hours,shift-2);
+  assert.throws(()=>transition(t,{type:'pollinate'}),/already/);
+  assert.ok(monthPlan(t).events.some(e=>e.id==='trip-106'&&e.day===106));
+  advance(t,1,false);advance(alt,1,false);assert.ok(hive(t).forage<hive(alt).forage);
+  advance(t,12,false);assert.equal(t.income,0);
+  const finish=decode(encode(t));advance(finish,1,false);assert.equal(finish.cash,money+9600);
+  assert.equal(hive(finish).trip,0);advance(finish,2,false);assert.equal(finish.income,11800);check(finish);
 });

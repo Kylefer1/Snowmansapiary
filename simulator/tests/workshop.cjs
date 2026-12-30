@@ -36,7 +36,7 @@ run(async({newPage,screen,enter,click,form})=>{
       assert.equal(returned.cash,6846);assert.equal(returned.spares.length,2);assert.equal(returned.income,0);
       const fitted=await changed(p,async()=>{await button(good.id,'install').click();await yes()});
       assert.equal(fitted.hives[0].parts.super.drawn,8);assert.equal(fitted.hours,9);
-      const grown=await action('advance',28);assert.equal(grown.hives[0].parts.super.drawn,62);
+      const grown=await action('advance',28);assert.equal(grown.hives[0].parts.super.drawn,59);
       assert.equal(await button(spare.id,'install').count(),0);
       await p.getByText(/still holds floral stores/).first().waitFor();
       await p.reload();await p.locator('#yard').waitFor();assert.deepEqual((await record(p)).g,grown);await noOverflow(p);
@@ -45,7 +45,7 @@ run(async({newPage,screen,enter,click,form})=>{
       await p.getByRole('button',{name:'Shallow super'}).waitFor();await p.waitForTimeout(660);
       await screen(p,name+'-shallow-box');
       await click(p,'view','tool');await click(p,'view','lift');
-      await p.getByText(/62% of the new comb/).first().waitFor();await noOverflow(p);
+      await p.getByText(/59% of the new comb/).first().waitFor();await noOverflow(p);
       const v=k=>click(p,'view',k),canvas=p.locator('#inspect canvas');
       await v('probe');for(let f=0;f<3;f++)await v('in');await p.waitForTimeout(620);
       const b=await canvas.boundingBox();

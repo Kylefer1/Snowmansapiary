@@ -57,6 +57,10 @@ export function stockPlan(g,o){
     acceptable:values.filter(v=>Math.abs(v)>=60&&Math.abs(v)<85).length,
     top:values.filter(v=>Math.abs(v)>=85).length,reworked:values.filter(v=>v<0).length};
 }
+// Offsets preserve the original first supplier and first coverage draws
+// of the returns preset. Older lots and promises retain their old keys.
+const batchDraw=o=>o.batch===undefined?o.id:o.batch+9;
+export const coverageDraw=c=>c.sequence===undefined?c.id:c.sequence+16;
 function review(g,o,time,delegated=false){
   const b=counters(g);
   if(delegated)g.staff.used=(g.staff.used||0)+time;else hours(g,time);
@@ -64,7 +68,7 @@ function review(g,o,time,delegated=false){
   // inspection never rerolls quality. Negative entries identify refits.
   o.grades=Array.from({length:o.qty},(_,i)=>{
     const spread=o.vendor==='surplus'?26:o.vendor==='workshop'?20:15;
-    const draw=noise(g.seed,o.id,i+617),failure=noise(g.seed,o.id,i+1229);
+    const draw=noise(g.seed,batchDraw(o),i+617),failure=noise(g.seed,batchDraw(o),i+1229);
     const flaw=failure<(.022+(100-o.grade)*.0035);
     return clamp(Math.round(o.grade+(2*draw-1)*spread-(flaw?52:0)),1,100);
   });
@@ -166,8 +170,8 @@ export function faultDay(seed,number,term,quality){
 function recordSale(g,b,receipt,o,quality){
   const number=id(g);
   const age=b.days,term=b.term;
-  const due=faultDay(g.seed,number,term,quality);
-  b.active.push({id:number,key:o.key,receipt:receipt.id,lot:o.id,price:o.price,floor:b.floor,term,
+  const sequence=b.covered+1,due=faultDay(g.seed,coverageDraw({sequence}),term,quality);
+  b.active.push({id:number,sequence,key:o.key,receipt:receipt.id,lot:o.id,price:o.price,floor:b.floor,term,
     issued:age,quality,fault:due,late:false});
   b.covered++;
 }
@@ -246,7 +250,7 @@ export function serve(g,delegated=false){
     const n=Math.min(readyUnits(g,lot),customers,demand,left);
     if(!n)continue;
     customers-=n;
-    const returnsDue=lot.grades?0:roll(g,lot,191)<(100-lot.grade)*.003?1:0;
+    const returnsDue=lot.grades?0:roll(g,{id:batchDraw(lot)},191)<(100-lot.grade)*.003?1:0;
     if(b){
       const refits=receipt.refits;
       for(let i=0;i<n;i++){

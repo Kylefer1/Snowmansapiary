@@ -1,3 +1,4 @@
+import {localSky} from './flora.js?v=1-6';
 import {exteriorValue} from './gate-ecology.js?v=1-6';
 import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookValue,retailDay,retailShift,
   claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-6';
@@ -6,7 +7,7 @@ import {resetGround,setLevel} from './ground.js?v=1-6';
 import {drainResale} from './extraction.js?v=1-6';
 import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-6';
 import {acceptedOz} from './lots.js?v=1-6';
-import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-6';
+import {travel,careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-6';
 import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-6';
 import {attend} from './apiary.js?v=1-6';
 import {jarOz,jarCount} from './honey.js?v=1-6';
@@ -69,12 +70,18 @@ export function amortization(g){
   }
   return plan;
 }
+// A wildlife note or a field journal entry must not reroll goods. Count
+// shipments and handmade batches independently from general record IDs.
+function nextBatch(sh){
+  sh.batches=(sh.batches??Math.max(0,...sh.stock.map(o=>o.id)))+1;
+  return sh.batches;
+}
 function placeLot(g,key,vendor,qty,standing=false){
   const sh=g.shop;
   check(sh.open&&sh.stock.length<70,'Open a counter with free inventory space.');
   check(vendor!=='surplus'||roll(g,null,157)>=.16,'The surplus shelf is empty today.');
   const {cost,charge,goods}=tradeQuote(g,key,vendor,qty);
-  const o={id:id(g),key,qty,cost,vendor,grade:VENDORS[vendor][3],
+  const o={id:id(g),batch:nextBatch(sh),key,qty,cost,vendor,grade:VENDORS[vendor][3],
     due:g.day+VENDORS[vendor][2]+(g.difficulty==='realistic'?2:0),price:STOCK[key][2]};
   cash(g,-charge,(standing?'Standing order ':'Trade stock ')+o.id+' • '+qty+' × '+STOCK[key][0]+' & freight');
   debitCredit(g,vendor,goods);intake(g,qty);
@@ -229,6 +236,14 @@ function website(g,a){
   if(a.key==='ads'){check(w.shop&&g.adsUntil<g.day,'Open the store or wait for the promotion to end.');cash(g,-2400,'Local promotion');g.adsUntil=g.day+29}
   return 'Your simulated site was updated.';
 }
+export function pollinationPlan(g,h=hive(g)){
+  const trip=h?travel(g,h.site):{hours:0,cost:0};
+  const unavailable=!h||h.dead||!g.marketSales||workers(h)<=16000||!queenReady(h)||h.quarantine;
+  const issue=unavailable?'A strong available colony, a floral window and a sales record are required.':
+    h.trip>g.day?'This colony is already on a grower route.':
+    localSky(g,g.sites.find(l=>l.key===h.site)).flow<=.5?'Too little local bloom for a grower route. Check the forage map.':'';
+  return {issue,trip,cost:2200+trip.cost,time:2+trip.hours,until:g.day+14};
+}
 export function business(g,a){
   const h=hive(g),k=a.key,sh=g.shop,staff=g.staff;
   switch(a.type){
@@ -299,7 +314,7 @@ export function business(g,a){
     }
     case 'craft':{
       check(sh.open&&sh.stock.length<70,'Open a counter with free inventory space.');hours(g,3);cash(g,-1000,'Frame kit materials');
-      intake(g,5);sh.stock.push({id:id(g),key:'frame',qty:5,cost:200,vendor:'workshop',grade:Math.min(97,65+g.skill),due:g.day,price:550});return 'Five frames assembled.';
+      intake(g,5);sh.stock.push({id:id(g),batch:nextBatch(sh),key:'frame',qty:5,cost:200,vendor:'workshop',grade:Math.min(97,65+g.skill),due:g.day,price:550});return 'Five frames assembled.';
     }
     case 'price':{
       const lot=sh.stock.find(x=>x.id===+a.id);check(lot,'Lot sold out.');lot.price=amount(a.price,25,160000);return 'Retail price adjusted.';
@@ -308,8 +323,8 @@ export function business(g,a){
     case 'shopPolicy':case 'bench':case 'service':return deskAction(g,a);
     case 'settleShop':check(sh.arrears,'Counter rent is current.');cash(g,-sh.arrears,'Counter arrears');sh.arrears=0;return 'Counter reopened.';
     case 'pollinate':{
-      attend(g,h);check(g.marketSales&&workers(h)>16000&&queenReady(h)&&!h.quarantine&&h.trip<g.day&&sky(g).flow>.5,'A strong available colony, a floral window and a sales record are required.');
-      cash(g,-2200,'Grower route cost');hours(g,2);h.trip=g.day+14;return 'Pollination assignment booked. Foragers diverted for two weeks.';
+      const p=pollinationPlan(g,h);check(!p.issue,p.issue);attend(g,h);
+      cash(g,-2200,'Grower route cost');hours(g,2);h.trip=p.until;return 'Pollination assignment booked. Foragers diverted for two weeks.';
     }
     case 'bees':{
       attend(g,h);check(g.marketSales&&workers(h)>23000&&brood(h)>7000&&h.honey>460&&!h.quarantine&&queenReady(h),'A strong, provisioned, healthy donor and previous sales are required.');

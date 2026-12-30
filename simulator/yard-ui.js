@@ -1,3 +1,5 @@
+import {forageView,fieldButton} from './field-ui.js?v=1-6';
+import {localSky} from './flora.js?v=1-6';
 import {watchBoard} from './gate-ui.js?v=1-6';
 import {watchReport,visitorRisk} from './gate-ecology.js?v=1-6';
 import {PREP} from './ground.js?v=1-6';
@@ -66,10 +68,11 @@ export function startView(g,u){
   return `<div class="intro">${landscape(g,u)}<div class="startPane">${[welcome,sale,setup][u.intro]}</div></div>`;
 }
 export function calendar(g,u){
-  const w=sky(g),next=marketIn(g.day),flowers=w.blooms,week=forecast(g),gusts=week.find(p=>p.gust>=32);
+  const w=localSky(g),next=marketIn(g.day),flowers=w.blooms,week=forecast(g),gusts=week.find(p=>p.gust>=32);
   return `<section class="calendar"><div class="sectionHead"><h3>Seven-day outlook</h3>${tag(next===1?'Market tomorrow':next?'Market in '+next+' days':g.lastMarket===g.day?'Market complete':'Market today','gold')}</div>
     <div class="forecast">${week.map((p,i)=>`<div class="${i===0?'today':''}" title="${p.name} • ±${p.uncertainty}°F"><small>${i===0?'Today':stamp(p.day).slice(0,3)}</small>${weatherIcon(p.name)}<strong>${p.temp}°</strong><small>${p.name}</small></div>`).join('')}</div>
     <p class="bloom"><strong>${w.flow<.55?'Lean forage':'In bloom'}</strong> ${flowers.join(', ')||'No significant bloom'} ${w.drought?'• drought limits nectar':''}</p>
+    ${fieldButton(site(g))}
     ${gusts?hint('Gust risk • '+stamp(gusts.day)+'. Check exposed stands for movement. A flight screen or strap can help.'):''}
     ${planner(g,u)}${recentReport(g)}
     ${fold('Weather & season notes',list([['Wind',w.wind+' mph'],['Peak gust',w.gust+' mph'],['Humidity',w.humidity+'%'],['Daylight',w.light+' h'],['Flight',w.flight>.65?'Good':w.flight?'Limited':'Quiet']])+hint('Forecasts get less certain farther out. Spring favors buildup and swarming. Check flow and food through summer. Plan mite monitoring and stores before fall. Watch entrances and moisture in winter.'))}
@@ -211,6 +214,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='forage')return forageView(g,u);
   if(u.section==='watch'&&h&&!h.dead)return watchBoard(g,h);
   const main=!h||u.section==='map'?overview(g):h.dead?home(g,h):u.section==='health'?health(g,h):u.section==='site'?terrain(g,h):u.section==='monitor'?monitor(g,h,u):home(g,h);
   return `<div class="yardGrid"><div class="yardColumn">${landscape(g,u)}${calendar(g,u)}</div><section class="workspace">

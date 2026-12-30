@@ -1,3 +1,5 @@
+import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-6';
+import {initialField,planted} from './flora.js?v=1-6';
 import {visitorTrial} from './gate-ecology.js?v=1-6';
 import {claimWindow,claims} from './counter-service.js?v=1-6';
 import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-6';
@@ -33,7 +35,7 @@ export function fresh(options={},now=Date.now()){
   cash(g,40000,'Personal startup investment','capital');return g;
 }
 function step(g){
-  const prior=sky(g);g.day++;const w=sky(g);
+  g.day++;const w=sky(g);
   if(w.j===1){
     // Close December before booking any receipts or bills dated January 1.
     const net=g.income-g.expenses;
@@ -47,13 +49,14 @@ function step(g){
   for(const h of g.hives)if(!h.dead)bySite.get(h.site).hives.push(h);
   for(const {land:l,hives} of bySite.values()){
     const n=hives.length;
+    const local=landscapeDay(g,l,w,hives);
     if(l.key==='yard'&&n>1){
       const was=l.nuisance;l.nuisance=clamp(was+w.flight*(n-1)*.19-(l.improved.water?.12:0)-(l.improved.hedge?.37:0),0,100);
       if(was<55&&l.nuisance>=55)log(g,'A neighbor reported bees around a water bowl. Consider water, a screen or a conversation.',null,'yard');
       if(l.nuisance>85&&g.day%14===0){g.reputation=Math.max(0,g.reputation-2);log(g,'Unresolved neighborhood complaints hurt repeat business.',null,'yard')}
     }
     for(let i=0;i<n;i++){
-      const h=hives[i];liveDay(g,h,w,l,n,n>1?hives[(i+1)%n]:null,risk);
+      const h=hives[i];liveDay(g,h,local,l,n,n>1?hives[(i+1)%n]:null,risk);
       if(h.pending&&h.pending<=g.day){
         h.pending=0;
         if((h.visitor?roll(g,null,859):roll(g,h,306))<.12*risk&&!h.dead){
@@ -72,7 +75,6 @@ function step(g){
   for(const o of g.orders.filter(o=>o.due===g.day))if(!delayed(g,o,w))receive(g,o);
   g.orders=g.orders.filter(o=>o.due>g.day);
   collect(g);tradeDay(g,w);sellDay(g,w);
-  if(prior.flow>=.55&&w.flow<.55&&w.temp>55)log(g,'Bloom has thinned. Check accessible food and watch for fighting at entrances.',null,'field');
 }
 export function advance(g,days,stop=true){
   check(!g.retired,'That career is closed.');check(g.started,'Choose a starter kit first.');
@@ -94,7 +96,7 @@ export function syncClock(g,now){
   g.clock+=elapsed*DAY;
   const news=g.log.filter(x=>x.id>ref).length;
   const summary=`While away, ${countLabel(g.day-start,'day')} passed. ${countLabel(news,'field and business note')}. Cash changed by ${((g.cash-before)/100).toFixed(2)} dollars.${elapsed>g.day-start?' Extra time was held for a care window.':''}`;
-  const priorities=['loss','warning','queen','winter','care','market','milestone'];
+  const priorities=['loss','warning','queen','winter','care','landscape','market','milestone'];
   const updates=g.log.filter(x=>x.id>ref&&priorities.includes(x.kind)).sort((a,b)=>priorities.indexOf(a.kind)-priorities.indexOf(b.kind));
   const highlights=[...new Set(updates.map(x=>x.text))].slice(0,4);
   const suggestion=g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
@@ -163,6 +165,7 @@ function execute(g,a,now){
   if(a.type==='start'||a.type==='bargain')return manage(g,a);
   check(g.started,'Choose your first hive.');
   if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
+  if(a.type==='habitat')return changeBed(g,a.key);
   if(a.type==='storage')return storeAction(g,a);
   if(a.type==='route')return runRoute(g,a);
   if(a.type==='installLot')return installLot(g,a);
@@ -193,6 +196,17 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key]},now),now),h=hive(g);
+  if(key==='meadow'){
+    g.day=127;g.weather='drought';g.weatherUntil=g.day+12;
+    const l=g.sites[0],f=l.field=initialField(g,l);
+    f.beds.push({...planted('heads'),growth:60},{...planted('late'),growth:26});
+    f.moisture=9;f.dry=10;h.honey=520;
+    log(g,'Flowers are open but the beds are dry. Compare the forage map before and after rain.',h,'landscape');
+  }
+  if(key==='alert'){
+    g.day=114;g.weather='sun';g.weatherUntil=g.day+10;
+    const l=g.sites[0];setNotice(g,l,'drift',4);h.honey=650;h.adult=adults(21000);
+  }
   if(key==='gate'){
     g.day=73;g.weather='sun';g.weatherUntil=g.day+4;
     log(g,'Young workers are taking short flights in good weather. Watch the landing board before opening the hive.',h,'watch');
@@ -316,7 +330,7 @@ function labAction(g,a){
       for(const x of g.swarms)x.day=clamp(x.day+diff,0,day);
       // A jump must not qualify a young firm for credit or reset the 30-day payroll cycle.
       g.founded=clamp((g.founded??0)+diff,-36524,day);
-      shiftDates(g,diff);shift(g.loan,'next');g.day=day;g.lastMarket=-1;g.weather='natural';g.weatherUntil=-1;
+      shiftFields(g,diff);shiftDates(g,diff);shift(g.loan,'next');g.day=day;g.lastMarket=-1;g.weather='natural';g.weatherUntil=-1;
       const weather=sky(g);
       for(const h of g.hives)if(h.monitor)telemetry(g,h,weather);
       break;
@@ -336,6 +350,9 @@ function labAction(g,a){
       break;
     }
     case 'event':{
+      if(n==='drift'||n==='cut'){
+        setNotice(g,g.sites.find(l=>l.key===g.location),n,4);break;
+      }
       if(n==='visitor'){
         check(visitingSwarm(g,true),'A visiting cluster is already in the home yard.');break;
       }
@@ -356,6 +373,8 @@ function labAction(g,a){
         case 'clear':
           h.cells=h.ants=h.rob=h.spill=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
           if(h.wild)visitorTrial(h,'clear');
+          const f=g.sites.find(l=>l.key===h.site).field;
+          if(f){f.next=null;f.drift=f.closed=0}
           g.restUntil=0;g.confidence=95;
           for(const s of g.swarms.filter(s=>s.origin===h.id)){
             s.adult.forEach((n,i)=>h.adult[i]+=n);h.honey+=s.honey;h.queen='laying';h.queenDue=0;h.line=s.line??null;h.queenAge=s.queenAge;h.exported-=sum(s.adult);

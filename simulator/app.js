@@ -2,7 +2,8 @@ import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-6';
 import {storageQuestion} from './lots-ui.js?v=1-6';
 import {moveHours,moveCost} from './ground.js?v=1-6';
 import {updateLevel,levelDetails} from './ground-ui.js?v=1-6';
-import {VERSION,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-6';
+import {quoteBed} from './habitat.js?v=1-6';
+import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-6';
 import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-6';
 import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-6';
 import {runAction} from './runner.js?v=1-6';
@@ -16,7 +17,7 @@ import {plan,travel} from './operations.js?v=1-6';
 import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-6';
 import {counterQuestion,orderNote} from './shop-ui.js?v=1-6';
 import {claims,claimWindow,serviceReserve} from './counter-service.js?v=1-6';
-import {buyout,tradeQuote} from './business.js?v=1-6';
+import {buyout,tradeQuote,pollinationPlan} from './business.js?v=1-6';
 import {partPlan} from './woodware.js?v=1-6';
 import {reviewPart} from './craft-ui.js?v=1-6';
 import {showProof,bindStudio} from './labels.js?v=1-6';
@@ -286,6 +287,23 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='landscape'){u.patch=null;return jump('yard','forage')}
+  if(k==='fieldReturn')return jump('yard','home');
+  if(k==='patch'||k==='plantRow'){
+    u.patch=key;repaint();
+    if(k==='plantRow')$('.patchStudy')?.scrollIntoView({block:'center'});
+    else if($('.patchStudy')?.getBoundingClientRect().bottom>innerHeight)$('#forageMap')?.scrollIntoView({block:'center'});
+    return;
+  }
+  if(k==='habitat'||k==='improve'&&(travel(g,g.location).cost||key==='blooms')){
+    const trip=travel(g,g.location);
+    const [name,cost,time,note]=k==='improve'?IMPROVEMENTS[key]:[];
+    const q=k==='habitat'?quoteBed(g,key):{name,note,cost:cost+trip.cost,time:time+trip.hours,trip};
+    check(!q.issue,q.issue);
+    const bill=[q.note,q.wait,q.warning,dollars(q.cost),q.time+' h',q.trip.cost?'Travel included':''].filter(Boolean).join(' • ');
+    if(!await confirmChoice(q.name,bill,'Confirm'))return;
+    return action({type:k,key},true);
+  }
   if(k==='watch'){
     const h=hive(g);check(h&&!h.dead,'Select a living hive.');
     const trip=travel(g,h.site);
@@ -390,6 +408,13 @@ async function clicked(el){
     if(day<g.day)day=(Date.UTC(year+1,+key-1,15)-EPOCH)/DAY;
     if(day>36500)day=(Date.UTC(date(day).getUTCFullYear()-1,+key-1,15)-EPOCH)/DAY;
     return action({type:'developer',key:'date',value:day});
+  }
+  if(k==='pollinate'){
+    const p=pollinationPlan(g);check(!p.issue,p.issue);
+    const bill=[hive(g).name,dollars(p.cost),p.time+' h',p.trip.cost?'Travel included':'',
+      'Fewer foragers will work at home for 14 days. Payment depends on the returning colony.'].filter(Boolean).join(' • ');
+    if(!await confirmChoice('Book a grower route?',bill,'Confirm'))return;
+    return action({type:k},true);
   }
   const confirm={
     drain:k==='drain'?drainConfirm(g,key):null,

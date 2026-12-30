@@ -1,3 +1,4 @@
+import {fieldReport} from './flora.js?v=1-6';
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
 import {watchReport} from './gate-ecology.js?v=1-6';
@@ -33,6 +34,8 @@ export function paintYard(canvas,g,update,preview=1){
   const warm=fall||w.drought,storm=w.wet||w.name==='Gusts';
   const sun=!storm&&!snow,dark=document.documentElement.dataset.theme==='dark';
   const imp=g.sites.find(s=>s.key===g.location)?.improved||{};
+  const flowers=fieldReport(g,undefined,w).sources;
+  const yardFlowers=Math.min(194,Math.floor(66*flowers.reduce((n,x)=>n+x.bloom*(.42+x.near*7),0)));
   const hives=layout(g,preview),k=Math.min(W/970,1.32),yard=g.location==='yard',m=Math.max(.82,Math.min(1.12,k));
   let seed=11;
   const rnd=()=>noise(91,seed++,53);
@@ -177,7 +180,7 @@ export function paintYard(canvas,g,update,preview=1){
   for(let i=0;i<820;i++){
     const x=rnd()*W,y=425+rnd()*237,dist=(y-395)/245;
     if(!snow)line(x,y,x+4*dist,y-rnd()*14*dist,rnd()<.5?'#5a762d88':'#fee08077',.55+dist);
-    if(!winter&&!snow&&i<(imp.blooms?190:74))flower(x,y,dist*(.25+.54*rnd()),i%3);
+    if(!winter&&!snow&&i<yardFlowers)flower(x,y,dist*(.25+.54*rnd()),i%3);
   }
   function paintedBox(x,y,s,side,tone,shade,height=49){
     const width=128;

@@ -1,8 +1,9 @@
+import {localSky,landRules} from './flora.js?v=1-6';
 import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-6';
 import {settlement} from './ground.js?v=1-6';
 import {drainDay} from './extraction.js?v=1-6';
 import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-6';
-import {PEG, STANDS, PLOTS, SITES, FEEDERS, QUEENS} from './data.js?v=1-6';
+import {PEG, STANDS, PLOTS, FEEDERS, QUEENS} from './data.js?v=1-6';
 import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-6';
 
 export const workers=h=>sum(h.adult);
@@ -297,7 +298,8 @@ export function liveDay(g,h,w,land,density,other,risk){
   if(h.dead)return;
   reviewBrood(g,h);if(h.dead)return;
   const {blocked,trapped}=ground(g,h,w,land);
-  const n=workers(h),imp=land.improved,place=SITES[h.site];
+  const n=workers(h),imp=land.improved;
+  w=localSky(g,land,w,density);
   h.stress=clamp(h.stress*.61,0,7);
   nextQueen(g,h,w,risk);
   pests(g,h,w,risk,other);
@@ -305,14 +307,12 @@ export function liveDay(g,h,w,land,density,other,risk){
   const heat=coolingLoad(h,w,imp);
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
   const exposure=(h.parts.super&&n<6800?.04:0)+(h.parts.expansion&&n<12500?.09:0);
-  const excess=clamp((density/place.cap-.55)*.59);
-  const habitat=imp.blooms&&g.day>=imp.blooms+35?.19:0;
   const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09);
   const building=woodDay(g,h,w);
-  const gain=flight*(1-excess)*(1-building)*place.nectar*PLOTS[h.plot%4][3]/(1+place.range*.08);
+  const gain=flight*(1-building)*PLOTS[h.plot%4][3];
   const forage=h.adult[3]+h.adult[4]*.06;
-  h.forage=Math.max(0,Math.round(forage*.00215*gain*(w.flow+habitat)*(h.trip>0&&h.trip>=g.day?.69:1)));
-  h.pollen=Math.min(146,h.pollen+Math.round((w.pollen+habitat)*gain*forage*.00105));
+  h.forage=Math.max(0,Math.round(forage*landRules.collect*gain*w.flow*(h.trip>0&&h.trip>=g.day?.69:1)));
+  h.pollen=Math.min(146,h.pollen+Math.round(w.pollen*gain*forage*.00105));
   h.nectar+=h.forage;
   // Only incoming floral nectar enters the ripening pool. Feed is consumed separately.
   const ripe=Math.min(Math.max(0,capacity(h)-h.honey),Math.floor(h.nectar*(w.wet?.18:.46)));

@@ -12,7 +12,7 @@ import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt
 import {crewDesk,sampleBook} from './crew-ui.js?v=1-6';
 import {jobs,routeCapacity,travel,plan} from './operations.js?v=1-6';
 import {food,workers,brood,harvestable,recommended,reservedFrames,entrance,sampleText} from './colony.js?v=1-6';
-import {amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,shopQuote} from './business.js?v=1-6';
+import {pollinationPlan,amortization,assets,liabilities,terms,buyout,capacity,payroll,slug,brandMail,conflict,shopQuote} from './business.js?v=1-6';
 import {sizes,jarCount,jarOz,allJars,packCost,marketCost,orderQty,labelCost,styles,colors,forecastDemand} from './honey.js?v=1-6';
 import {button as b,esc,playerCopy,hiveName,icon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,hint,entries,jar,options} from './ui.js?v=1-6';
 import {studio,compareLabels} from './labels.js?v=1-6';
@@ -96,6 +96,7 @@ export function honeyHouse(g,u){
 }
 export function marketView(g,u){
   if(u.section==='buyers')return buyerBoard(g);
+  const route=pollinationPlan(g),donor=hive(g);
   const next=marketIn(g.day),when=next||g.lastMarket===g.day?(next||7):0;
   const detail=`<div class="marketBanner">${icon('market',38)}<div><strong>Prairie County farmers market</strong><small>Every simulated Saturday • 9 am to 1 pm • 4 work hours</small></div>${tag(when?'Next in '+when+'d':'Open now','gold')}</div>`;
   const stall=box('Plan your stall',list(sizes.map(s=>[s+' oz jars',jarCount(g,s)]).concat([['Table & canopy',g.gear.canopy?'Owned':'$5 rental'],['Stall fee','$7'],['Trip',g.gear.truck?'$2':'$3']]))+
@@ -111,7 +112,9 @@ export function marketView(g,u){
     list([['Sold',r.sales+' / '+countLabel(r.stock,'jar')],['Gross',dollars(r.price*r.sales)],['Stall, trip & cover',dollars(r.fee)],['Jars & extraction sold',dollars(r.cost)],['Market margin',dollars(r.margin)],['Left that day',r.stock-r.sales]])+hint('Margin allocates extraction and packaging to sold units. The cash ledger includes purchases for every jar, including leftovers.'):hint('Your first receipt will appear after attending the market.')+nav('honey','Prepare your crop'))+
     box('Repeat business',list([['Reputation',g.reputation+' / 100'],['Loyalty',g.loyal]])+
       form('direct',select('size','Farm gate',sizeNames,u.size),'Serve today’s visitors')+
-      row(b('wax','Sell wax • $15 / lb'),b('pollinate','Grower route • $22'),b('bees','Sell queenless starter'),b('sellQueen','Sell laying queen'))+
+      row(b('wax','Sell wax • $15 / lb'),b('pollinate','Grower route • '+dollars(route.cost)),b('bees','Sell queenless starter'),b('sellQueen','Sell laying queen'))+
+      (donor?.trip>g.day?line('Grower payment check',playerCopy(donor.name)+' • '+stamp(donor.trip,true),tag('Upcoming','gold')):
+        g.marketSales&&route.issue?hint(route.issue):'')+
       hint('The first market sale opens these channels. A pollination trip diverts a strong colony for 14 days and can earn $118. A queenless starter moves real workers, brood and stores for $118 less $19 delivery.')+
       fold('Breeder agreement',jump(g)+hint('The buyer pays $44 for a mated queen. A $6 carrier and six attendants leave with her. This opens after a market sale and three careful visits. The donor needs an established queen, young brood and food, a strong workforce, a recent low mite sample, a flight window and no holds. A failed succession can leave it queenless.')));
   const contracts=buyerIntro(g)+

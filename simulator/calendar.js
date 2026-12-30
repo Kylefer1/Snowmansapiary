@@ -1,6 +1,6 @@
 import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-6';
 import {buyers} from './buyers.js?v=1-6';
-import {DAY,EPOCH,MONTHS,WEEK,BLOOMS} from './data.js?v=1-6';
+import {DAY,EPOCH,MONTHS,WEEK,BLOOMS,SITES} from './data.js?v=1-6';
 import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-6';
 import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-6';
 
@@ -19,6 +19,11 @@ export function monthPlan(g,offset=0){
   function add(day,id,text){
     const cell=cells[day-origin];if(!cell||day<g.day)return;
     const item={day,id,text};cell.items.push(item);events.push(item);
+  }
+  for(const l of g.sites){
+    const f=l.field;if(!f)continue;
+    if(f.next)add(f.next.day,'field-'+f.next.id,SITES[l.key].name+' • '+(f.next.type==='cut'?'Hay cutting planned':'Crop work near flowers'));
+    if(f.water)add(g.day+f.water,'water-'+l.key+'-'+(g.day+f.water),SITES[l.key].name+' • Last day of irrigation');
   }
   for(const o of g.orders)add(o.due,'part-'+o.id,'Parts delivery • order '+o.id);
   for(const o of g.shop.stock)if(o.vendor!=='workshop'&&o.due>g.day)add(o.due,'stock-'+o.id,'Shop stock • lot '+o.id);
@@ -91,7 +96,7 @@ export function planner(g,u){
 }
 export function recentReport(g){
   const h=hive(g);
-  const updates=g.log.filter(e=>e.day>=g.day-21&&(!e.hive||e.hive===h?.id)&&['warning','winter','loss','milestone','queen','care','market','crew'].includes(e.kind));
+  const updates=g.log.filter(e=>e.day>=g.day-21&&(!e.hive||e.hive===h?.id)&&['warning','winter','loss','milestone','queen','care','market','crew','landscape'].includes(e.kind));
   const unique=updates.filter((x,i)=>updates.findIndex(y=>y.text===x.text)===i).slice(0,5);
   if(!unique.length)return '';
   return fold('Recent changes • '+unique.length,entries(unique)+nav('journal','Full journal'),unique.some(e=>e.day===g.day&&['loss','warning'].includes(e.kind)));

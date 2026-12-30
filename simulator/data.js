@@ -1,7 +1,7 @@
 // Units are cents, ounces, people-hours, simulated days and degrees F.
 // All prices, risk indices and thresholds are balancing assumptions unless
 // otherwise identified in SOURCES.md. No treatment represents a dosage.
-export const VERSION = 7;
+export const VERSION = 8;
 export const DAY = 86400000;
 export const EPOCH = Date.UTC(2027, 3, 1);
 export const PROFILES = {
@@ -38,7 +38,7 @@ export const IMPROVEMENTS = {
   gravel:['Gravel & drains',1400,3,'Slows settling after rain.'],
   shade:['Shade cloth',1100,1,'Softens afternoon heat.'],
   hedge:['Flight screen',1800,3,'Buffers wind and separates bees from the sidewalk.'],
-  blooms:['Plant a border',800,2,'More forage after 35 growing days.'],
+  blooms:['Plant a border',800,2,'First flowers after at least 35 growing days, in season only.'],
   access:['Clear access path',500,2,'Less time moving equipment.'],
   talk:['Talk to neighbors',0,1,'Reduces nuisance complaints.']
 };
@@ -107,5 +107,5 @@ export const EVENTS = {
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 export const SEASONS = ['Winter','Spring','Summer','Fall'];
-export const DEV_SEEDS = { spring:713, gate:6, wasps:219, tracks:464, nursery:133, dry:408, swarm:122, winter:902, pests:500, shop:606, returns:510, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
+export const DEV_SEEDS = { spring:713, meadow:614, alert:150, gate:6, wasps:219, tracks:464, nursery:133, dry:408, swarm:122, winter:902, pests:500, shop:606, returns:510, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
 export const PEG = {worker:21,drone:24,queen:16,egg:3,workerCap:9};

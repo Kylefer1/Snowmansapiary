@@ -1,5 +1,7 @@
+import {localSky} from './flora.js?v=1-6';
+import {borderAt} from './habitat.js?v=1-6';
 import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-6';
-import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-6';
+import {attendSite,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-6';
 import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-6';
 
 import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-6';
@@ -20,12 +22,7 @@ export function addHive(g,h){
 }
 export function attend(g,h){
   check(h&&!h.dead,'Select a living colony first.');
-  check(g.day>=g.restUntil||(g.staff.count&&!g.staff.arrears)||g.helpUntil>=g.day,'Take a confidence break, hire help, or work on the business today.');
-  const p=SITES[h.site];
-  if(p.miles&&g.routes[h.site]!==g.day){
-    const fee=Math.round(p.miles*(g.gear.truck?39:85));cash(g,-fee,'Round trip to '+p.name);
-    hours(g,p.miles>20?2:1);g.routes[h.site]=g.day;
-  }
+  attendSite(g,h.site);
 }
 export function receive(g,o){
   for(let i=0;i<o.qty;i++)g.spares.push(makePart(g,o,i,id(g)));
@@ -57,7 +54,7 @@ function makeTransfer(g,h,swarm){
   child.received=workers(child)+child.males;g.gear.spare--;addHive(g,child);return child;
 }
 function inspection(g,h,a){
-  const w=sky(g),p=profile(g);
+  const w=localSky(g,g.sites.find(l=>l.key===h.site)),p=profile(g);
   const duration=amount(a.minutes,2,80),frames=amount(a.frames,0,20),smoke=amount(a.smoke,0,3);
   const work=a.work;
   if(work){
@@ -196,8 +193,10 @@ export function manage(g,a){
     }
     case 'improve':{
       const [name,price,time]=IMPROVEMENTS[choice(key,IMPROVEMENTS)];
-      check(!l.improved[key],'Already completed.');hours(g,time);if(price)cash(g,-price,name);
-      l.improved[key]=g.day+1;if(key==='talk')l.nuisance=Math.max(0,l.nuisance-35);
+      check(!l.improved[key],'Already completed.');attendSite(g,l.key);hours(g,time);if(price)cash(g,-price,name);
+      l.improved[key]=g.day+1;
+      if(key==='blooms')borderAt(g,l);
+      if(key==='talk')l.nuisance=Math.max(0,l.nuisance-35);
       return name+' completed at '+SITES[l.key].name+'.';
     }
     case 'buy':{

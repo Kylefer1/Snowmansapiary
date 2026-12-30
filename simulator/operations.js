@@ -18,10 +18,8 @@ export const jobs={
   harvest:'Harvest above plan'
 };
 export const routeCapacity=g=>Math.max(0,capacity(g)-(g.staff.used||0));
-export function travel(g,key){
-  const p=SITES[key];
-  return (!p.miles||g.routes[key]===g.day)?{hours:0,cost:0}:{hours:p.miles>20?2:1,cost:Math.round(p.miles*(g.gear.truck?39:85))};
-}
+import {travel} from './core.js?v=1-6';
+export {travel};
 export const routeNames={...jobs,review:'Review sampled hives'};
 function ready(g,h,key,w){
   if(h.dead||h.site!==g.location||h.quarantine)return false;

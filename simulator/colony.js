@@ -1,3 +1,4 @@
+import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-19';
 import {surveyIndex} from './worker-survey.js?v=1-19';
 import {observeScale} from './instruments.js?v=1-19';
 import {dayWeight} from './atmosphere.js?v=1-19';
@@ -42,7 +43,7 @@ export function colony(g,offer,plot,stand,location=g.location){
     id:key,name:'Hive '+(++g.hiveCount),site:location,plot,stand,width:w,parts,
     installed:g.day,tilt:PLOTS[plot%4][2],wear:100,weeds:plot%4===2?36:8,barrier:false,leak:c<55,
     ants:0,spill:0,rob:0,reduced:false,snow:0,damp:0,vent:'standard',insulated:false,
-    feeder:null,fouling:0,feed:0,honey:342,crop:0,nectar:0,pollen:44,
+    feeder:null,fouling:0,feed:0,honey:342,crop:0,nectar:0,pollen:dietRules.opening,
     eggs:stack(offer.brood,PEG.worker),drones:stack(Math.floor(offer.brood*.05),PEG.drone),
     adult:adults(offer.workers),males:Math.floor(offer.workers*.035),born:0,lost:0,broodLost:0,
     exported:0,received:0,queen:'laying',queenAge:115,queenDue:0,breakDays:0,cells:0,
@@ -89,7 +90,7 @@ export function fail(g,h,why){
   if(h.dead)return;
   resetQueens(h);delete h.eggCheck;
   if(h.arrival){recordArrival(g,h,'lost');h.pending=0}
-  h.dead=why;h.deathDay=g.day;clearTray(h,false);
+  discardPortion(g,h);h.dead=why;h.deathDay=g.day;clearTray(h,false);
   h.lost+=strength(h);h.broodLost+=brood(h);h.adult.fill(0);h.eggs.fill(0);h.drones.fill(0);
   delete h.superCells;h.queen='absent';h.queenDue=0;h.review=null;h.males=0;h.course=null;h.foraging=0;
   log(g,`Colony lost. ${why} The box remains. Review its journal before restocking.`,h,'loss');
@@ -164,7 +165,7 @@ export function loseGuard(h){
   if(!h.adult[2])return lose(h,1);
   h.adult[2]--;h.lost++;return 1;
 }
-export const standLoad=h=>65+food(h)/16+superMass(h.parts.super)+(h.parts.expansion?34:0);
+export const standLoad=h=>65+food(h)/16+portionWeight(h)+superMass(h.parts.super)+(h.parts.expansion?34:0);
 function ground(g,h,w,land){
   const stand=STANDS[h.stand],imp=land.improved;
   const load=standLoad(h);
@@ -222,7 +223,7 @@ function locateBrood(g,h){
   if(sum(upper))h.superCells=upper;
   else delete h.superCells;
 }
-function age(g,h,w,danger,risk){
+function age(g,h,w,danger,risk,factor){
   const young=h.eggs.pop(),males=h.drones.pop();
   const plan=seasonPlan(h,w);
   const winter=Math.round(young*plan.share);
@@ -247,13 +248,12 @@ function age(g,h,w,danger,risk){
   const {warmth,season}=plan;
   const nurses=h.adult[0]+h.adult[1]*.45+h.adult[4]*.65;
   const space=clamp((room(h)-brood(h)-h.honey*2)/5100);
-  const provisions=clamp(food(h)/110)*clamp((h.pollen+4)/13);
+  const provisions=clamp(food(h)/110)*factor;
   const lay=queenReady(h)?Math.round(Math.min(1550*h.fecundity*(1-(h.decline||0)*.78),160+nurses*.155)*warmth*season*space*provisions*clamp(1-h.viral*.09-h.stress*.06)):0;
   const droneShare=clamp((w.j>92&&w.j<218 ? .055 : 0)+Math.max(0,(h.decline||0)-.35)*.64,0,.6);
   const d=Math.round(lay*droneShare);
   confirmLaying(g,h,lay-d);
   h.eggs.unshift(lay-d);h.drones.unshift(d);
-  h.pollen=Math.max(0,h.pollen-Math.ceil(lay/440));
   if(danger>.024){
     for(const a of [h.eggs,h.drones])for(let i=0;i<a.length;i++){
       const loss=Math.round(a[i]*clamp(danger*1.5));a[i]-=loss;h.broodLost+=loss;
@@ -281,7 +281,8 @@ export function liveDay(g,h,w,land,density,network,risk){
   const gain=flight*(1-building)*PLOTS[h.plot%4][3]*dayWeight(w);
   const forage=h.adult[3]+h.adult[4]*.06;
   h.forage=Math.max(0,Math.round(forage*landRules.collect*gain*w.flow*(h.trip>0&&h.trip>=g.day?.69:1)));
-  h.pollen=Math.min(146,h.pollen+Math.round(w.pollen*gain*forage*.00105));
+  const needs=nursingDemand(h);
+  collectPollen(h,w,gain,forage,needs);
   h.nectar+=h.forage;
   // Only incoming floral nectar enters the ripening pool. Feed is consumed separately.
   const ripe=Math.min(Math.max(0,capacity(h)-h.honey),Math.floor(h.nectar*(w.wet?.18:.46)));
@@ -296,7 +297,8 @@ export function liveDay(g,h,w,land,density,network,risk){
   }else h.starved=Math.max(0,h.starved-1);
   if(food(h)>0&&food(h)<100&&food(h)+need>=100&&h.forage<need)log(g,'The box feels very light. Check stores before the next run of poor weather.',h,'warning');
   const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+heat*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
-  age(g,h,w,danger,risk);
+  const diet=nurseDay(g,h,w,risk,needs);
+  age(g,h,w,danger,risk,diet.factor);
   if(workers(h)<420||h.starved>Math.ceil(8/risk)){
     // Surface a recent, recorded loss of food without deciding which visitors caused it.
     if(h.starved&&inaccessible)return fail(g,h,'Food remained in the hive, but the cluster could not draw enough of it.');

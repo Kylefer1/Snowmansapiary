@@ -1,3 +1,4 @@
+import {sharePollen,dietRules} from './nutrition.js?v=1-19';
 import {contest,reserveNotice} from './robbery.js?v=1-19';
 import {carryExposure,canChangeFeed} from './winter.js?v=1-19';
 import {startSearch} from './scouts.js?v=1-19';
@@ -36,12 +37,13 @@ export function combineCheck(g,donor){
   if(pair.some(h=>h.sample.count>=7||h.viral>.6||h.mites>3.7||h.moth>2||h.beetles>3))return 'The simulated review flagged health concerns. Keep the two colonies separate.';
   if(!queenReady(home)||!home.reading.eggs||workers(home)<6500)return 'Select a stronger receiving colony with a laying queen and recent egg evidence first.';
   if(donor.queen!=='absent'||donor.reading.eggs||workers(donor)>12500||workers(donor)>=workers(home))return 'Only a weaker colony confirmed queenless by the game can join this hive. A brood gap alone is inconclusive.';
+  if(donor.portion)return 'Remove the smaller hive’s protein portion before consolidation.';
   if(donor.drain)return 'Remove the smaller hive’s collection unit before consolidating.';
   if(upperBrood(donor))return 'The smaller hive still has brood on honey frames.';
   if(donor.feed&&!canChangeFeed(donor,home.feeder))return 'Do not mix liquid and solid supplements. Empty one feeder first.';
   if(donor.feed&&reserveNotice(home))return 'Use or empty the donor feeder first. The receiving hive has a crop set aside for harvest.';
   if(donor.feed&&(!home.feeder||donor.feed+home.feed>FEEDERS[home.feeder][2]))return 'There is too little feeder capacity for the additional supplement.';
-  if(donor.honey+home.honey>capacity(home)-Math.ceil(brood(donor)/135)||donor.nectar+home.nectar>150||home.pollen+donor.pollen>146)return 'There is too little space for all the food. Add capacity or check back after stores change.';
+  if(donor.honey+home.honey>capacity(home)-Math.ceil(brood(donor)/135)||donor.nectar+home.nectar>150||Math.round((home.pollen+donor.pollen)*dietRules.scale)>dietRules.shelf*dietRules.scale)return 'There is too little space for all the food. Add capacity or check back after stores change.';
   if(workers(home)+workers(donor)+.45*(brood(home)+brood(donor))>room(home)||standLoad(home)+food(donor)/16>STANDS[home.stand].limit)return 'The receiving boxes or stand cannot support both colonies.';
   const extra=Object.keys(donor.parts).filter(k=>!['board','body','frames','cover'].includes(k));
   if(g.spares.length+sum(g.orders.map(o=>o.qty))+extra.length>150)return 'Make space in the workshop for the returned equipment.';
@@ -57,7 +59,8 @@ export function combine(g,donor){
   carryExposure(g,home,donor);
   if(donor.feed)contest(home).moved+=donor.feed;
   for(const key of ['adult','eggs','drones'])donor[key].forEach((n,i)=>home[key][i]+=n);
-  for(const key of ['honey','feed','pollen','nectar','males'])home[key]+=donor[key];
+  sharePollen(donor,home,1);
+  for(const key of ['honey','feed','nectar','males'])home[key]+=donor[key];
   home.received+=incoming;
   // The incoming honey is reserve. No new retail crop is credited. A new
   // sample and visit are needed for this new population.

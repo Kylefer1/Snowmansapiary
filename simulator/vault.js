@@ -1,3 +1,4 @@
+import {checkDiet} from './nutrition.js?v=1-19';
 import {sampleOK} from './pollen-watch.js?v=1-19';
 import {checkKeeper} from './keeper.js?v=1-19';
 import {checkSurveys} from './worker-survey.js?v=1-19';
@@ -56,7 +57,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -801,6 +802,7 @@ export function validate(g,slot){
     if(h.sample?.id!==undefined)unique(h.sample);
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}
+  checkDiet(g,unique);
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
   if(g.pauseOnFight!==undefined)flags(g,['pauseOnFight']);

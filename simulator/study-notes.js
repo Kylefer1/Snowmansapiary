@@ -1,6 +1,7 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
+import {observedGrids} from './face-log.js?v=1-19';
 import {inventory} from './pollen-watch.js?v=1-19';
 import {check,choice,amount,hive,sky} from './core.js?v=1-19';
 
@@ -19,6 +20,7 @@ export const index={
   swarm:{group:'door',kind:'gate',title:"Where will the swarm go?"},
   robbing:{group:'door',kind:'gate',title:"Busy entrance or a raid?"},
   pollen:{group:'door',kind:'loads',title:"What do loaded legs tell us?"},
+  nutrition:{group:'brood',kind:'grid',title:"Can a heavy hive run short of pollen?"},
   dearth:{group:'season',kind:'weather',title:"Flowers with little nectar"},
   water:{group:'door',kind:'gate',title:"A beard of bees in the heat"},
   winter:{group:'season',kind:'sample',title:"The workers that see spring"},
@@ -39,6 +41,7 @@ export const index={
 };
 import {decisions,encounters} from './lid.js?v=1-19';
 const recordBounds={
+  grid:[[1,10],[0,1],[0,1],...Array(7).fill([0,144])],
   loads:[[0,12],[0,12],[0,12],[0,12],[0,12],[0,5],[0,3]],
   kit:[[0,2],[2,80],[0,1],[0,1],[0,1],[0,3],[0,1],[0,1]],
   coverage:[[1,10],[0,1],[0,2],[0,1728],[0,3000]],
@@ -58,7 +61,7 @@ export const modes=['Quiet entrance','Heat & bearding','Fighting at the door','N
 const modesById=['quiet','fan','struggle','rush','circuit','worker'];
 const bit=v=>v?1:0;
 
-export function reference(g,key){
+export function reference(g,key,sheet){
   const {kind}=index[choice(key,index)];
   if(!g?.started)return null;
   const h=hive(g),today=g.day;
@@ -96,6 +99,13 @@ export function reference(g,key){
       return r?observed(r,[encounters.indexOf(r.kind),1+decisions.indexOf(r.decision),
         r.bees,r.flies,r.recentBees,r.recentFlies]):null;
     }
+    case 'grid':{
+      const views=observedGrids(h,today);
+      if(sheet===undefined&&!views.length)return null;
+      const entry=views[amount(sheet??0,0,views.length-1)];
+      const {frame,side,layer}=entry.face;
+      return observed(entry,[frame,side,bit(layer==='expansion'),...entry.counts]);
+    }
     case 'loads':{
       const r=h?.wild?.observed.find(x=>x.day<=today&&x.arrivals);
       if(!r)return null;
@@ -132,7 +142,7 @@ export function writeReading(g,a){
   check(prev<0,'Remove the earlier pin before saving a new example.');
   check(Number.isInteger(a.example)&&(key!=='mites'||Number.isInteger(a.count)),'Choose a valid example.');
   const example=amount(a.example,0,1);
-  const pin={key,example,day:g.day,record:reference(g,key)};
+  const pin={key,example,day:g.day,record:reference(g,key,a.sheet)};
   if(key==='mites')pin.count=amount(a.count,0,300);
   pins.unshift(pin);g.studyPins=pins;
   return 'Example pinned in Journal.';
@@ -155,7 +165,7 @@ export function verifyPins(g){
     int(r.when,0,r.day);int(r.stand,0,g.serial);
     // Existing jumper pins carry the four values from entrance observations.
     const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
-    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads'].includes(kind);
+    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads','grid'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);
@@ -170,6 +180,7 @@ export function verifyPins(g){
     if(kind==='lid'){
       const f=r.values[5];ok((a!==3||!b)&&c+d<=30&&e+f<=7&&e<=c&&f<=d&&c+d-e-f<=23);
     }
+    if(kind==='grid')ok(r.values.slice(3).reduce((n,v)=>n+v,0)===144);
     if(kind==='loads'){
       const total=a+b+c+d+e;
       const mode=r.values[5],traffic=r.values[6];

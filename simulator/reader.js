@@ -22,11 +22,15 @@ export function bindLibrary(context={}){
   let returnTo=null,request=0,session=null;
   const close=()=>{
     if(session?.busy)return;
-    if(dialog.open)dialog.close();
+    if(!dialog.open)return;
+    dialog.close();
+    // The native close event is queued. Finish while the click or Escape
+    // is still being handled, including when pinning replaced the opener.
+    finish();
   };
   dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
-  dialog.addEventListener('close',()=>{
-    if(dialog.open)return;
+  function finish(){
+    if(dialog.open||!returnTo)return;
     ++request;session?.dispose();session=null;
     document.body.classList.remove('readingOpen');
     dialog.querySelector('.reader')?.remove();
@@ -35,7 +39,8 @@ export function bindLibrary(context={}){
       [...document.querySelectorAll('[data-read]')].find(b=>b.dataset.read===button?.dataset.read);
     prev?.focus({preventScroll:true});
     context.leave?.();
-  });
+  }
+  dialog.addEventListener('close',finish);
   dialog.addEventListener('click',event=>{
     if(event.target.closest('button[data-lesson=close]'))close();
   });
@@ -56,7 +61,7 @@ export function bindLibrary(context={}){
     try{
       const {createReader}=await import('./library-view.js?v=1-19');
       if(own!==request||!dialog.open)return;
-      session=createReader(dialog,key,context);
+      session=createReader(dialog,key,context,button.dataset.sheet);
     }catch{
       if(own===request&&dialog.open)dialog.querySelector('.readerContent').innerHTML=
         '<p role="alert">The library could not load. Close it to continue playing. Your records are unchanged.</p>';

@@ -1,6 +1,7 @@
 // A short illustrated sample of approaches. The returning bees are repeated
 // visually. They never add food or trigger a death from watching the scene.
-import {clamp,noise,sum} from './core.js?v=1-19';
+import {nursingDemand} from './nutrition.js?v=1-19';
+import {clamp,noise} from './core.js?v=1-19';
 export const sampleSizes={Still:0,Light:4,Steady:8,Busy:12};
 export const pelletColors=['','#ffce32','#ff8620','#d7c387',''];
 export function entranceSample(g,h,w,traffic,mode){
@@ -8,8 +9,8 @@ export function entranceSample(g,h,w,traffic,mode){
   const n=Math.min(sampleSizes[traffic],h.adult[3]);
   // Pollen need changes with stores and young brood. A small sample can
   // miss a genuine pollen trip. All weights below are scenario settings.
-  const need=clamp(sum(h.eggs.slice(0,9))/5200,0,1.6);
-  const share=clamp((w.pollen||0)*(.085+.29*need+.22*clamp(1-h.pollen/84))*
+  const {cue,room}=nursingDemand(h);
+  const share=clamp((w.pollen||0)*(.085+.29*cue+.22*room)*
     (.64+.36*clamp(w.flight)),0,.84);
   const shade=noise(g.seed,g.day,h.id*811+755);
   const freq=shade<.5?1:shade<.84?2:3;

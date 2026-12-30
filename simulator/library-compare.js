@@ -5,6 +5,7 @@ import {dollars,stamp} from './core.js?v=1-19';
 import {index,modes,traffic} from './study-notes.js?v=1-19';
 
 const missing={
+  grid:'No sampled face on file. Lift a frame in a deep box and save the visit.',
   loads:'No dated group of arrivals here. Record a live entrance observation to compare it.',
   kit:'No timed visit on this hive. A practice graph does not count as a visit.',
   coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',
@@ -76,6 +77,11 @@ export function recordCard(g,key,r,label){
     add('Workers caught in 7 days',e);add('Flies caught in 7 days',f);
     add('Workers caught in 30 days',c);add('Flies caught in 30 days',d);
     item('Game records through this visit. The week is part of the month. These counts do not measure a natural feeding rate.');
+  }else if(kind==='grid'){
+    const counts=r.values.slice(3);
+    add('Frame position','<span>'+(c?'Upper deep':'Lower deep')+'</span> '+a+(b?'B':'A'));
+    for(const [i,label] of ['Eggs','Open larvae','Brood caps','Stored pollen','Honey caps','Open cells','Undrawn'].entries())add(label,counts[i]);
+    item('The grid includes 144 places on one illustrated face. A zero in a category means the sample missed it.');
   }else if(kind==='loads'){
     const clear=a+b+c+d,loads=b+c+d;
     add('Observed pattern',modes[f]);add('Traffic',traffic[z]);

@@ -26,10 +26,26 @@ run(async({newPage,screen,enter,click,begin,root})=>{
   function readBuild(first){
     historical.clear();
     const types={html:'text/html',js:'text/javascript',css:'text/css'};
-    for(const file of git('ls-tree','--name-only',first+':simulator').toString().trim().split('\n')){
-      const ext=file.split('.').pop();
-      if(types[ext])historical.set('/simulator/'+file,{body:git('show',first+':simulator/'+file),contentType:types[ext]+'; charset=utf-8'});
+    // Read only the HTML, CSS and JS for this historical stand-alone
+    // build. A single batch avoids starting a process for every module.
+    const rows=git('ls-tree','-z',first+':simulator').toString().split('\0');
+    const files=rows.map(row=>/^100[67]\d\d blob ([0-9a-f]{40})\t([\w.-]+\.(html|css|js))$/.exec(row)).filter(Boolean);
+    assert.ok(files.length);
+    const stream=execFileSync('git',['cat-file','--batch'],{
+      cwd:root,input:files.map(row=>row[1]+'\n').join(''),maxBuffer:32*1024*1024
+    });
+    let cursor=0;
+    for(const [,sha,file,ext] of files){
+      const end=stream.indexOf(10,cursor);assert.ok(end>cursor);
+      const [id,type,size]=stream.toString('ascii',cursor,end).split(' ');
+      assert.equal(id,sha);assert.equal(type,'blob');assert.ok(/^\d+$/.test(size));
+      const body=stream.subarray(end+1,end+1+Number(size));
+      assert.equal(body.length,Number(size));
+      cursor=end+1+body.length;
+      assert.equal(stream[cursor++],10);
+      historical.set('/simulator/'+file,{body,contentType:types[ext]+'; charset=utf-8'});
     }
+    assert.equal(cursor,stream.length);
     assert.ok(historical.has('/simulator/app.js'));
   }
   readBuild(first);

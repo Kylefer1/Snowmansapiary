@@ -1,3 +1,4 @@
+import {dietStart,dietControl,portionPrompt} from './nutrition-ui.js?v=1-19';
 import {fieldTime,keeperControl} from './keeper-ui.js?v=1-19';
 import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-19';
 import {atPlan} from './outlook.js?v=1-19';
@@ -353,6 +354,24 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='dietDesk'){
+    u.diet=dietStart(key);return jump('yard','dietDesk');
+  }
+  if(k==='dietBack'){
+    await jump('yard','health');
+    const target=$('[data-action=dietDesk]');
+    target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});return;
+  }
+  if(k==='dietControl'&&u.section==='dietDesk'){
+    dietControl(g,hive(g),u.diet,key,value);repaint();
+    if(key==='tab')$('.dietTabs')?.scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(k==='protein'){
+    const h=hive(g);
+    if(!await confirmChoice(...portionPrompt(g,h,key)))return;
+    return action({type:k,key,reserve:true},true);
+  }
   if(k==='keeperDesk'){
     u.keeper={tab:key||'kit',case:'early',point:key==='review'?g.keeper?.visits[0]?.duration||8:8,record:null};return jump('yard','keeperDesk');
   }
@@ -873,6 +892,7 @@ main.addEventListener('change',e=>{
   }
   if(el.name==='jumpHive'||el.name==='location'){
     const section=u.section,page=u.page;
+    if(section==='dietDesk')u.diet=dietStart(u.diet?.tab);
     action(el.name==='jumpHive'?{type:'select',id:+el.value}:{type:'location',key:el.value}).then(()=>{
       if(page!=='yard'){u.page=page;u.section=section;repaint()}else if(section!=='map'){u.section=section;repaint()}
     }).catch(handleError);

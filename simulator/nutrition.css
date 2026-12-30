@@ -1,0 +1,55 @@
+/* Dated frame samples and matched feeding trials. */
+.dietDesk{--arm0:#164c77;--arm1:#9e4619;overflow-wrap:anywhere}
+:root[data-theme=dark] .dietDesk{--arm0:#8ecbff;--arm1:#ffd48e}
+.dietDesk .sectionHead,.dietDesk .dietTabs,.bandHeading{
+  display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between
+}
+.dietDesk .sectionHead{margin-bottom:22px}
+.dietDesk :is(button,summary){min-height:44px;line-height:1.35;overflow-wrap:anywhere}
+.dietDesk :is(button,summary,select,.line,.stats>div),.dietTabs>*{min-width:0;max-width:100%}
+.dietTabs{margin-top:15px;border-bottom:1px solid var(--line);padding:10px 0 14px}
+.dietTabs .actions{margin:0}
+.dietTabs select{max-width:min(264px,100%)}
+.dietDesk .hint{font-size:.96rem}
+.dietDesk .bandCard,.dietDesk .dietPicker{margin:0}
+.dietDesk .dietPicker{margin-top:18px}
+.dietDesk .dietPicker .actions:first-child{margin-top:0}
+.bandLens{padding-top:4px;border-top:1px solid var(--line)}
+.bandLens button{gap:6px;padding-inline:9px}
+.dietPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;margin:18px 0}
+.bandGrid{display:block;width:100%;max-width:530px;margin:12px auto}
+.bandKey{flex:0 0 24px;vertical-align:middle}
+.bandHeading{font-weight:700;font-variant-numeric:tabular-nums}
+.bandLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
+.bandLegend>div,.bandLegend dt{display:flex;align-items:center;gap:6px;min-width:0}
+.bandLegend>div{justify-content:space-between;padding:4px;border:1px solid transparent;border-radius:7px}
+.bandLegend .chosen{background:var(--soft);border-color:var(--pine)}
+.bandLegend dt{font-size:.93rem}
+.bandLegend dd{font-variant-numeric:tabular-nums;margin:0 2px 0 0;font-weight:740}
+.foodGraph{display:block;width:100%;max-width:590px;margin:8px auto 14px}
+.foodGraph text{font-variant-numeric:tabular-nums}
+.weekTable{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+.dietDesk .weekTable th,.dietDesk .weekTable td{padding:12px 6px;line-height:1.35;border-bottom:1px solid var(--line);text-align:right}
+.dietDesk .weekTable th:first-child{text-align:left;width:42%}
+.weekTable tbody th{font-weight:510}
+.weekTable tbody td{font-weight:700}
+.dietDesk .arm0{color:var(--arm0)}
+.dietDesk .arm1{color:var(--arm1)}
+.dietDesk .dietDays{margin-top:10px;container-type:inline-size}
+.dietDesk .dietDays .actions{display:flex;flex-wrap:wrap;gap:4px}
+@supports(container-type:inline-size){.dietDesk .dietDays .actions{display:grid;grid-template-columns:repeat(13,minmax(44px,1fr));gap:4px}}
+.dietDesk .dietDays .actions button{min-width:44px;padding:8px}
+@container(max-width:620px){.dietDesk .dietDays .actions{grid-template-columns:repeat(7,minmax(44px,1fr))}}
+@container(max-width:338px){.dietDesk .dietDays .actions{grid-template-columns:repeat(5,minmax(44px,1fr))}}
+@container(max-width:240px){.dietDesk .dietDays .actions{grid-template-columns:repeat(4,minmax(44px,1fr))}}
+@media(max-width:880px){
+  .dietPair{grid-template-columns:1fr}
+}
+@media(max-width:500px){
+  .bandLegend{grid-template-columns:1fr;gap:1px}
+  .bandLegend>div{padding:5px 8px}
+  .dietDesk .weekTable th,.dietDesk .weekTable td{padding:10px 3px;font-size:.875rem}
+  .dietDesk .bandCard,.dietDesk .card.dietPicker{padding:14px}
+  .dietDesk .bandCard .line{flex-wrap:wrap}
+  .dietDesk .weekTable th:first-child{width:39%}
+}

@@ -8,6 +8,20 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  broodFood:["Mississippi State • Nurse bees and brood food","https://extension.msstate.edu/sites/default/files/publications/publications/P3594_web.pdf#page=11","guide"],
+  agePollen:["Worker age and natural pollen use","https://www.sciencedirect.com/science/article/pii/002219109290117V","study"],
+  nursePollen:["Worker pollen use across four colonies","https://pubmed.ncbi.nlm.nih.gov/12770157/","study"],
+  larvaStim:["Young larvae and pollen collection","https://www.sciencedirect.com/science/article/pii/S000334721400387X","study"],
+  freshCells:["Stored pollen of different ages","https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0175933","study"],
+  onFrame:["Where foragers leave pollen","https://www.sciencedirect.com/science/article/pii/S0003347299913039","study"],
+  combLayout:["How food and brood share a comb","https://www.apidologie.org/articles/apido/pdf/1987/01/Apidologie_0044-8435_1987_18_1_ART0004.pdf#page=1","study"],
+  scarce:["Poor pollen supply and young larvae","https://pubmed.ncbi.nlm.nih.gov/11730301/","study"],
+  springFeed:["Mattila and Otis • Three spring seasons","https://pubmed.ncbi.nlm.nih.gov/16813288/","study"],
+  subTrace:["Tracing a substitute through the hive","https://pubmed.ncbi.nlm.nih.gov/34041543/","study"],
+  subAge:["Which adults used the substitute?","https://pubmed.ncbi.nlm.nih.gov/42287167/","study"],
+  longRun:["Supplementation in Canadian apiaries","https://pubmed.ncbi.nlm.nih.gov/38489327/","study"],
+  subReview:["Review • Limits of pollen substitutes","https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2021.772897/full","review"],
+  beetleFood:["Mississippi State • Beetles and leftover food","https://www.extension.msstate.edu/publications/small-hive-beetle","guide"],
   hindAtlas:["USDA • Hind leg and pollen press","https://www.ars.usda.gov/ARSUserFiles/20220500/AtlasoftheHoneybee.pdf#page=128","agency"],
   corbicula:["Pollen baskets in worker bees","https://pmc.ncbi.nlm.nih.gov/articles/PMC3917345/","study"],
   peel:["A filmed pellet removal study","https://hu.gatech.edu/wp-content/uploads/2021/09/Hu21-pollen.pdf","study"],
@@ -389,6 +403,48 @@ export const topics={
         "Inside the cell",
         "A worker braces at the rim. A pellet has left one leg. Another worker can pack the load into the cell.",
         "The outside basket, inside brush and pollen press have different jobs. A pellet arriving at the entrance has yet to become stored food for the colony."
+      ]
+    ]
+  },
+  "nutrition": {
+    "title": "Can a heavy hive run short of pollen?",
+    "tags": "pollen brood nurse protein substitute shortage patty food honey larvae older workers weather dearth nutrition protein band polen pan de abeja cría nodriza proteína sustituto escasez torta alimento miel larvas obreras clima nutrición franja",
+    "refs": [
+      "broodFood",
+      "agePollen",
+      "nursePollen",
+      "larvaStim",
+      "freshCells",
+      "onFrame",
+      "combLayout",
+      "scarce",
+      "springFeed",
+      "subTrace",
+      "subAge",
+      "longRun",
+      "subReview",
+      "beetleFood"
+    ],
+    "adjacent": [
+      "pollen",
+      "brood",
+      "dearth"
+    ],
+    "signal": "Two stands feel equally heavy. On a middle frame in the first hive, you see larvae surrounded by honey. In the other, a band of colored pollen separates them. Do the nurses have the same supplies?",
+    "read": "Honey supplies energy. Workers use pollen for protein, fats and other nutrients that help them produce food for the brood. Foragers often unload near open brood. Young larvae can stimulate collection. Eggs and capped brood have different needs.",
+    "limit": "A single frame can miss a band of pollen. The color cannot tell you its nutritional value. A shrinking patch can also reflect weather, a brood break, a queen problem or disease. Check several clues before attributing a cause.",
+    "compare": "Compare the same position across visits, another deep frame, the bloom and returning workers. In a tracing study, adults ate the substitute. Researchers found little support for direct feeding of that material to larvae or storage as bee bread. Results differ with setting and season.",
+    "model": "The frame grid takes 144 points from the illustrated comb. The game charges food to open larvae and adult cohorts, gives a shrinking reserve time to recover and models losses during persistent shortages. The index, response to a portion and crop hold are game rules.",
+    "choices": [
+      [
+        "A thin band",
+        "One visit shows a narrow strip of pollen around larvae. The next sample shows honey and open brood, with no pollen at the marked points.",
+        "Compare another frame and the weather. Brood can draw on stores during a run of poor flying days. Missing one color in a sample does not establish a colony-wide shortage."
+      ],
+      [
+        "An empty wrapper",
+        "A purchased portion disappears during a good pollen flow. The colony next door had no portion and both still have expanding brood.",
+        "Consumption shows that workers used the food. It does not identify which workers ate it or show that it improved their brood. Compare the starting stores and the course of the bloom."
       ]
     ]
   },

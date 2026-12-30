@@ -73,7 +73,7 @@ function carePanel(h){
   return box('Feeder and defenses',
     list([['Feeder',feeder(mounted)],['Supplement',oz(h.feed)],['Condition',v.condition],['Guard at the liquid',v.kit],
       ['Robbing screen',v.screen?'Fitted':h.wild?.shield?'Worn':'Absent'],['Days with feed',h.feed?h.conflict?.elapsed||0:0]])+
-    (h.feed?hint('Harvest is on hold while supplement remains. Incoming food can support the colony. It cannot earn a crop credit during feeding.',true):'')+
+    (h.feed||h.portion?hint('Harvest is on hold while supplement remains. Incoming food can support the colony. It cannot earn a crop credit during feeding.',true):'')+
     (mounted&&tagged?hint('A refill commits the unextracted crop to the bees. You can cancel and review the Honey house first.',true):'')+
     (mounted&&FEEDERS[mounted][2]-h.feed>=16?next:mounted?hint('Less than one pound of space remains.'):'')+
     row(h.feed?care('emptyFeed','Empty feeder • 1 h','quiet'):mounted&&(h.fouling||h.spill)?care('washTray','Wash empty feeder • 1 h'):'',

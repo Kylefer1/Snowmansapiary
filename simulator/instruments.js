@@ -1,6 +1,7 @@
 // The controller updates a monitor only after a completed decision or game
 // day. The observer below never writes food, cohorts or cash. Bench and
 // drift values are balancing choices. See SOURCES.md and DATA.md for units.
+import {portionWeight} from './nutrition.js?v=1-19';
 import {check,clamp,roll,sum} from './core.js?v=1-19';
 import {exitOpen} from './winter.js?v=1-19';
 
@@ -28,7 +29,7 @@ export function modelMass(h){
   const tare=empty*(h.width===8?.87:1)+(h.insulated?2:0)+(h.parts.excluder?1:0)+(h.drain?4:0)+
     ({frame:1,top:3,solid:1,sealed:2,entrance:.4}[h.feeder]||0);
   // The community tray sits on the ground, outside the platform.
-  const stores=(h.honey+(h.feeder==='open'?0:h.feed)+h.nectar)/16;
+  const stores=(h.honey+(h.feeder==='open'?0:h.feed)+h.nectar)/16+portionWeight(h);
   const bees=(sum(h.adult)*115+h.males*240)/poundMG;
   // A larva selected for a queen cell left the worker array. Retain her
   // mass with a worker proxy while in the cell. Royal adults are below
@@ -83,7 +84,7 @@ export function repairMeter(s){
 export function activityMarker(a){
   if(a.type==='developer')return marks.lab;
   if(a.type==='route')return 0; // Only the stops actually visited get a crew flag.
-  if(a.type==='feed'||a.key==='emptyFeed')return marks.feed;
+  if(a.type==='protein'||a.type==='feed'||a.key==='emptyFeed')return marks.feed;
   if(a.type==='harvest')return marks.harvest;
   if(a.type==='care'&&a.key==='service')return marks.service;
   if(a.type==='care'&&a.key==='reference')return marks.study;

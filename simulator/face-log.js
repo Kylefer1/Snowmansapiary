@@ -6,6 +6,33 @@ export const boxes=['body','expansion','super'];
 export const cupNames=['','Empty queen cup','Developing queen cell','Replacement cell'];
 export const faceKey=r=>r.layer+'/'+r.frame+'-'+r.side;
 export const sighted=(mask,i)=>!!(mask&(1<<i));
+// An overlay that uses the artwork already in the keeper's hands. On a
+// deep, record every fifth cell across and every fifth row down. Code 6
+// keeps undrawn positions distinct from drawn but empty cells (code 5).
+export function bandGrid(comb){
+  if(comb.cols!==80||comb.rows!==44||!comb.grid)return '';
+  let encoded='';
+  for(let r=1;r<44;r+=5)for(let c=2;c<80;c+=5){
+    const item=comb.grid[r*80+c];
+    encoded+=!item||item.what<0||item.u<0||item.u>1||item.v<0||item.v>1?'6':item.what;
+  }
+  return encoded;
+}
+export function gridCounts(record){
+  const counts=[0,0,0,0,0,0,0];
+  for(const ch of record.bands)counts[+ch]++;
+  return counts;
+}
+export function observedGrids(h,today){
+  const rows=[];
+  for(const r of h?.history||[]){
+    if(r.day<0||r.day>today)continue;
+    for(const face of r.records||[]){
+      if(face.bands)rows.push({day:r.day,face,counts:gridCounts(face),key:faceKey(face)});
+    }
+  }
+  return rows;
+}
 export function recordFace(log,f,frame,side){
   const key=faceKey({layer:f.layer,frame,side});
   if(log.has(key))return log.get(key);
@@ -14,6 +41,8 @@ export function recordFace(log,f,frame,side){
     if(c.u>=0&&c.v>=0&&c.u<=1&&c.v<=1)types|=1<<c.what;
   }
   const record={layer:f.layer,frame,side,types,seen:0,cup:f.cup?cupNames.indexOf(f.cup.kind):0};
+  const bands=f.layer==='super'?'':bandGrid(f.comb);
+  if(bands)record.bands=bands;
   log.set(key,record);
   return record;
 }
@@ -26,6 +55,10 @@ export function validateReport(records,width,frames=20){
     if(r.sketchWorkers!==undefined)check(r.sketchWorkers===true,'Invalid worker sketch request.');
     for(const [name,lo,hi] of [['frame',1,width],['side',0,1],['types',1,63],['seen',0,511],['cup',0,3]]){
       check(Number.isInteger(r[name]),'Invalid frame evidence.');amount(r[name],lo,hi);
+    }
+    if(r.bands!==undefined){
+      check(r.layer!=='super'&&typeof r.bands==='string'&&/^[0-6]{144}$/.test(r.bands)&&r.bands.length===144,'Invalid food grid.');
+      for(const ch of r.bands)check(ch==='6'||sighted(r.types,+ch),'The food grid and face record disagree.');
     }
     check(!sighted(r.seen,6)||r.cup>0,'A queen cup was missing from the observed frame.');
     const id=faceKey(r);

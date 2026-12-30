@@ -66,7 +66,7 @@ function crop(g,h){
   return box('Weigh the crop',jump(g)+
     (recent?list([['Ripened floral honey',weight(h.honey)],['Feed • never sold',weight(h.feed)],['Above 60 lb plan',safe+' lb'],['Available with risk',max+' lb']]):hint('A recent frame check is needed before weighing the crop.'))+
     (recent&&reservedFrames(h)?hint('Brood in the super. The two center frames stay on the hive. Available weight already excludes them.',true):'')+
-    (h.feed?hint('Harvest is on hold while supplement remains. Incoming food can support the colony. It cannot earn a crop credit during feeding.',true):h.hold||h.quarantine?hint('Harvest on hold. Review your treatment and disease notes.',true):!recent?b('inspect','Inspect now','','primary'):!h.parts.super?b('care','Add super • $38','super'):!max?hint('Leave at least 15 lb in this scenario. A year without a surplus is possible.'):
+    (h.feed||h.portion?hint('Harvest is on hold while supplement remains. Incoming food can support the colony. It cannot earn a crop credit during feeding.',true):h.hold||h.quarantine?hint('Harvest on hold. Review your treatment and disease notes.',true):!recent?b('inspect','Inspect now','','primary'):!h.parts.super?b('care','Add super • $38','super'):!max?hint('Leave at least 15 lb in this scenario. A year without a surplus is possible.'):
       harvestForm(g,h))+
     harvestOptions(g,h));
 }
@@ -252,7 +252,7 @@ export function journal(g,u){
   if(u.section==='estimate'&&u.survey&&h)return surveyDesk(g,h,u);
   const achievements=Object.entries(EVENTS).filter(([k])=>Object.hasOwn(g.milestones,k));
   const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
-    surveyEntry(h)+(g.keeper?.visits.length&&!h.dead?row(b('keeperDesk','Visit replay','review')):'')+hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
+    surveyEntry(h)+(!h.dead?row(b('dietDesk','Pollen & brood')):'')+(g.keeper?.visits.length&&!h.dead?row(b('keeperDesk','Visit replay','review')):'')+hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
     (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
   const timeline='<div>'+swarmBook(g)+box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))))+'</div>';
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));

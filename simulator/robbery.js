@@ -20,15 +20,18 @@ export const contest=h=>h.conflict??={
 export const guardable=h=>!!h.feeder&&['open','top','frame'].includes(h.feeder);
 export const fitted=h=>guardable(h)&&(h.conflict?.kit||0)>=20;
 export const feederWear=h=>!h.feeder?'None':h.fouling>.68?'Heavy residue':h.fouling>.32?'Needs attention':'Little residue';
-export const feedingOpen=h=>h.feed>0;
+export const feedingOpen=h=>h.feed>0||!!h.portion;
 export const reserveNotice=h=>h.crop>0&&!!h.parts.super;
+export function holdCrop(g,h){
+  if(reserveNotice(h)){
+    contest(h).held+=h.crop;h.crop=0;
+    log(g,'Unextracted crop reserved for colony use. Food in jars and storage did not change.',h,'feed');
+  }
+}
 export function loadTray(g,h,n){
   const v=contest(h);
   if(!h.feed)v.elapsed=0;
-  if(reserveNotice(h)){
-    v.held+=h.crop;h.crop=0;
-    log(g,'Unextracted crop reserved for colony use. Food in jars and storage did not change.',h,'feed');
-  }
+  holdCrop(g,h);
   v.charged+=n;h.feed+=n;
   const f=FEEDERS[h.feeder][3],rise=f*.44*(fitted(h)?.7:1);
   if(h.feeder!=='solid')h.spill=clamp(h.spill+rise,0,2);

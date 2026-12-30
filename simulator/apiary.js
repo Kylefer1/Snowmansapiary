@@ -1,9 +1,10 @@
+import {sharePollen,buyProtein,portionAction} from './nutrition.js?v=1-19';
 import {bookVisit,planReport,workFactor,guardSign,puffLoss,updateKeeper,fileVisit,briefing,giveBack} from './keeper.js?v=1-19';
 import {capture} from './worker-survey.js?v=1-19';
 import {reference,repairMeter} from './instruments.js?v=1-19';
 import {recordLid} from './lid.js?v=1-19';
 import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-19';
-import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-19';
+import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,holdCrop,recordDoor} from './robbery.js?v=1-19';
 import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-19';
 import {follow,queenFeatures} from './queens.js?v=1-19';
 import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-19';
@@ -60,7 +61,8 @@ function makeTransfer(g,h,swarm,width=10){
       const c=winterState(child,sky(g));
       c.scar=h.cold.scar;c.debt=h.cold.debt;
     }
-    for(const k of ['males','honey','pollen','nectar']){
+    sharePollen(h,child,.36);
+    for(const k of ['males','honey','nectar']){
       child[k]=Math.floor(h[k]*.36);h[k]-=child[k];
     }
     h.crop=Math.min(h.honey,h.crop);h.exported+=workers(child)+child.males;h.cells=0;
@@ -334,6 +336,7 @@ export function manage(g,a){
       }
       g.spares.splice(i,1);return 'Workshop inventory updated.';
     }
+    case 'buyProtein':return buyProtein(g,a.qty);
     case 'nuc':{
       const {issue,plot,work,price}=nucPlan(g);check(!issue,issue);
       attendSite(g,l.key);hours(g,work);cash(g,-price,'Local nuc with queen','asset');g.gear.spare--;
@@ -357,6 +360,7 @@ export function manage(g,a){
   // A trip or hands-on work still needs someone available to attend.
   if(a.type==='outside'&&key==='record'&&h&&!h.dead&&(!SITES[h.site].miles||g.routes[h.site]===g.day))return outsideAction(g,h,key);
   attend(g,h);
+  if(a.type==='protein')return portionAction(g,h,key,a.reserve,holdCrop);
   if(a.type==='approach')return 'On site. Outside observation does not open the hive.';
   if(a.type==='outside')return outsideAction(g,h,key);
   if(a.type==='shift')return shift(g,h,l,key);

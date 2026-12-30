@@ -1,3 +1,4 @@
+import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-19';
 import {fileCount} from './worker-survey.js?v=1-19';
 import {planFace} from './comb-plan.js?v=1-19';
 import {recordFace} from './face-log.js?v=1-19';
@@ -130,12 +131,12 @@ export function syncClock(g,now){
 }
 const honeyActions=new Set(['harvest','drain','brand','design','roll','printerService','sheets','inkService','jars','bottle','discard','market','delegateMarket','direct','wax','fulfill']);
 const tradeActions=new Set(['registry','mail','web','side','research','land','sellLand','move','loan','rework','payoff','hire','release','train','assignment','arrears','openShop','supplies','restock','cancelOrder','craft','price','counter','shopPolicy','bench','service','settleShop','pollinate','bees','sellQueen','retire','sellBusiness']);
-const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','drain','requeen','feed','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate','giveBrood']);
+const affectedReadings=new Set(['shift','levelStand','care','inspection','harvest','drain','requeen','feed','protein','stand','putAway','part','split','catch','move','combine','bees','sellQueen','route','improve','feeder','pollinate','giveBrood']);
 export function apply(g,a,now=Date.now()){
   const origin=g.selected,result=execute(g,a,now);
   // Record the visible effect of a split, intervention or change in the test
   // yard immediately. A same-day refresh replaces that day's aggregate.
-  const experiment=a.type==='developer'&&['event','colony','weather','climate','winterState'].includes(a.key);
+  const experiment=a.type==='developer'&&['event','colony','diet','weather','climate','winterState'].includes(a.key);
   if(affectedReadings.has(a.type)||experiment){
     const group=a.type==='route'||a.type==='improve'||(experiment&&['weather','climate'].includes(a.key));
     const w=sky(g);
@@ -234,6 +235,31 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='bands'){
+    g.day=89;g.hours=10;g.weather='dearth';g.weatherUntil=g.day+11;
+    const second=colony(g,OFFERS.field,2,'timber');
+    addHive(g,second);
+    const stands=[h,second];
+    for(const item of stands){
+      item.adult=adults(21400);item.eggs.fill(885);item.drones.fill(31);
+      item.honey=681;item.mites=.46;item.fecundity=.95;
+      item.pollen=item===h?12:72;
+    }
+    const pair=()=>{
+      for(const item of stands){
+        g.selected=item.id;
+        const pages=new Map();
+        for(const n of [5,2]){
+          const seed=g.seed+item.id*491+n*241;
+          const {comb}=planFace(item,'body',n,0,seed);
+          recordFace(pages,{layer:'body',comb},n,0);
+        }
+        manage(g,{type:'inspection',minutes:10,frames:2,smoke:0,records:[...pages.values()],opened:true});
+      }
+    };
+    pair();advance(g,5,false);pair();g.selected=h.id;
+    log(g,'Two colonies had the same weight of honey. Compare frame 5A in both notebooks before spending money on food.',h,'watch');
+  }
   if(key==='pollen'){
     g.day=46;g.hours=10;h.honey=540;h.pollen=25;h.adult=adults(24000);h.mites=.55;
     for(const weather of ['rain','dearth']){
@@ -489,7 +515,16 @@ function labAction(g,a){
       h.decline=amount(a.wear,0,80)/100;
       break;
     }
+    case 'diet':{
+      check(h&&!h.dead,'Select a living colony first.');
+      const n=Number(a.value);
+      check(n>=0&&n<=dietRules.shelf&&n===Math.round(n*dietRules.scale)/dietRules.scale,'Use a pollen index from 0 to 146 with up to three decimal places.');
+      h.pollen=n;delete h.diet;
+      currentDiet(h).pressure=amount(a.pressure,0,100);
+      break;
+    }
     case 'colony':{
+      if(h){discardPortion(g,h);delete h.diet}
       check(h,'Select a hive.');resetQueens(h);delete h.eggCheck;h.dead='';h.deathDay=null;h.starved=0;clearTray(h,true);
       if(h.cold){h.cold.debt=h.cold.scar=h.cold.stalled=h.cold.draw=0}
       h.adult=adults(amount(a.workers,500,95000));h.males=amount(a.males,0,6000);

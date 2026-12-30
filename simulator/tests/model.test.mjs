@@ -1,3 +1,6 @@
+import {bandGrid,observedGrids,gridCounts} from '../face-log.js';
+import {sharePollen,currentDiet,nursingDemand,collectPollen,nurseDay,drawPortion,sealedUnits,portionWeight} from '../nutrition.js';
+import {compareTrial,traceTrial} from '../nursing-trial.js';
 import {entranceSample,inventory as loadCount,sampleOK,visibleLoad} from '../pollen-watch.js';
 import {incoming,watchLine} from '../pollen-ui.js';
 import * as motion from '../pellet-poses.js';
@@ -660,7 +663,7 @@ test('Visit history records actual handling. Simulated smoke disperses without r
 test('Two hives can become one without creating brood, adults, spare boxes, income or a saleable crop',()=>{
   const g=scenario('recovery',now),[a,d]=g.hives;
   const sumAll=k=>a[k]+d[k],total=k=>a[k].map((v,i)=>v+d[k][i]);
-  const old={workers:total('adult'),eggs:total('eggs'),drones:total('drones'),males:sumAll('males'),honey:sumAll('honey'),nectar:sumAll('nectar'),pollen:sumAll('pollen'),feed:sumAll('feed'),money:g.cash,received:strength(d),crop:a.crop,queen:a.queenAge};
+  const old={workers:total('adult'),eggs:total('eggs'),drones:total('drones'),males:sumAll('males'),honey:sumAll('honey'),nectar:sumAll('nectar'),pollen:(Math.round(a.pollen*1000)+Math.round(d.pollen*1000))/1000,feed:sumAll('feed'),money:g.cash,received:strength(d),crop:a.crop,queen:a.queenAge};
   const id=d.id;
   for(const edit of [b=>b.width=8,b=>b.quarantine=true,b=>b.sample.count=23,b=>b.queen='raising',b=>b.reading=null,b=>b.honey=4200,b=>b.trip=7]){
     const reject=copy(g);edit(reject.hives[1]);const before=copy(reject);
@@ -2577,7 +2580,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,24);
+  assert.equal(Object.keys(readingIndex).length,25);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2600,7 +2603,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,24);check(g);
+    assert.equal(g.studyPins.length,25);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2663,7 +2666,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the forty-eight examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the fifty examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2673,7 +2676,7 @@ test('Field library artwork paints each of the forty-eight examples with distinc
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,48);
+  assert.equal(all.size,50);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3223,6 +3226,295 @@ test('Whole-visit pressure uses the recorded timeline. Waiting, closing and a ho
   assert.equal(signal.frames,0);assert.equal(hive(closed).reading,null);
   assert.equal(closed.fuel,11);assert.equal(closed.skill,0);
   assert.equal(workers(hive(closed))+signal.guardLost,prior);check(closed);
+});
+test('A deep face supplies a dated systematic sample from the actual grid. Undrawn and empty stay distinct',()=>{
+  const g=begin(),h=hive(g),log=new Map();
+  const counts=new Set();
+  for(const built of [0,34,67,95,100]){
+    h.parts.frames.drawn=built;
+    for(let n=1;n<=h.width;n++){
+      const {comb}=planFace(h,'body',n,0,176+n);
+      const pixels=bandGrid(comb);
+      assert.equal(pixels.length,144);counts.add(gridCounts({bands:pixels})[6]);
+      for(let i=0;i<144;i++){
+        const p=comb.grid[(1+5*Math.floor(i/16))*80+2+5*(i%16)];
+        assert.equal(+pixels[i],p.what<0?6:p.what);
+      }
+    }
+  }
+  assert.ok(counts.size>=3&&counts.has(0));delete h.parts.frames.drawn;
+  const read=layer=>recordFace(log,{layer,comb:planFace(h,layer,5,0,216).comb},5,0);
+  assert.equal(read('super').bands,undefined);
+  const pictured=read('body');assert.equal(pictured.bands.length,144);
+  const start=[g.day,h.pollen,h.honey];
+  visit(g,{records:[pictured]});
+  assert.deepEqual(observedGrids(h,g.day)[0].counts,gridCounts(pictured));
+  assert.deepEqual([g.day,h.pollen,h.honey],start);check(g);
+  for(const bands of ['','9'.repeat(144),'0'.repeat(145),Array(144).fill('6'),false]){
+    const x=copy(g);hive(x).history[0].records[0].bands=bands;
+    assert.throws(()=>encode(x),/grid/);
+  }
+  const bad=copy(g),f=hive(bad).history[0].records[0];f.types=1;f.bands='3'.repeat(144);
+  assert.throws(()=>encode(bad),/disagree/);
+});
+test('A pin follows the exact selected date, deep, frame and side. Old notes do not gain historical pollen counts',()=>{
+  const g=scenario('bands',now),[h,other]=g.hives;
+  const records=observedGrids(h,g.day);
+  assert.deepEqual(records.map(r=>[r.day,r.face.frame,r.counts[3]]),[[94,5,0],[94,2,0],[89,5,3],[89,2,2]]);
+  assert.equal(h.honey,other.honey);assert.equal(h.honey,610);assert.equal(h.pollen,1.549);
+  assert.equal(observedGrids(other,g.day)[0].counts[3],27);
+  assert.equal(readingRecord(g,'nutrition').when,94);
+  for(const sheet of [-1,1.5,4,10000])assert.throws(()=>transition(g,{type:'pinReading',key:'nutrition',example:1,sheet}));
+  const action={key:'nutrition',example:1,sheet:2};
+  act(g,'pinReading',action);
+  const r=g.studyPins[0].record;
+  assert.equal(r.when,89);assert.equal(r.day,94);assert.equal(r.stand,h.id);
+  assert.deepEqual(r.values,[5,0,0,11,25,49,3,54,2,0]);
+  const invalid=copy(g);invalid.studyPins[0].record.values[6]++;
+  assert.throws(()=>encode(invalid),/library/);
+  act(g,'select',{id:other.id});advance(g,50,false);
+  assert.deepEqual(g.studyPins[0].record,r);check(g);
+  const legacy=begin(),v=hive(legacy);
+  const page=recordFace(new Map(),{layer:'body',comb:planFace(v,'body',5,0,31).comb},5,0);
+  delete page.bands;visit(legacy,{records:[page]});
+  legacy.version=20;const k=decode(JSON.stringify(legacy),'campaign-1');
+  assert.equal(k.version,VERSION);assert.equal(readingRecord(k,'nutrition'),null);
+  assert.equal(hive(k).diet,undefined);assert.equal(k.protein,undefined);
+  advance(k,1,false);assert.equal(hive(k).diet.opening,44000);check(k);
+});
+test('Eggs and capped stages do not cost open-larva food. Hunger and collection vary with age and adult mix',()=>{
+  const h=hive(begin());h.eggs.fill(0);h.drones.fill(0);
+  const base=nursingDemand(h);
+  const cohort=(age,count=1200,a=h.eggs)=>{a[age]=count;const r=nursingDemand(h);a[age]=0;return r};
+  for(const n of [0,1,2,9,14,20])assert.deepEqual(cohort(n),base);
+  const young=cohort(3),late=cohort(7),male=cohort(9,1200,h.drones);
+  assert.ok(young.cue>late.cue&&late.cue>0&&young.demand>base.demand&&late.demand>young.demand);
+  assert.ok(male.demand>late.demand);assert.deepEqual(cohort(10,1200,h.drones),base);
+  h.adult=[10000,0,0,0,0];const nurses=nursingDemand(h);
+  h.adult=[0,0,0,10000,0];assert.ok(nurses.demand>nursingDemand(h).demand);
+  h.pollen=0;const low=cohort(4);h.pollen=100;assert.ok(low.effort>cohort(4).effort);
+});
+test('Pollen accounting uses thousandths, favors recent stores in the model and respects shelf space',()=>{
+  const g=begin(),h=hive(g);h.pollen=140;
+  const d=currentDiet(h),w={pollen:1,temp:73},needs=nursingDemand(h);
+  assert.equal(collectPollen(h,w,1,60000,needs),6000);assert.equal(h.pollen,146);
+  assert.equal(collectPollen(h,w,1,60000,needs),0);assert.deepEqual(d.recent,[0,6000,0,0]);
+  for(const n of [320,270,340])nurseDay(g,h,w,1,{...needs,demand:n});
+  assert.equal(h.pollen,145.07);
+  const outcome=nurseDay(g,h,w,1,{...needs,demand:1170});
+  assert.equal(outcome.natural,1170);assert.equal(h.pollen,143.9);
+  assert.deepEqual(d.recent,[0,3900,0,0]);assert.equal(d.received,6000);assert.equal(d.used,2100);
+  for(let i=0;i<4;i++)collectPollen(h,w,0,60000,needs);
+  assert.equal(sum(d.recent),0);assert.equal(h.pollen,143.9);check(g);
+});
+test('A sealed portion costs time and money. Its mass and leftovers leave once, without new pollen, energy or crop',()=>{
+  const g=begin(),h=hive(g),before=copy(g),initial=modelMass(h),weight=standLoad(h);
+  assert.throws(()=>transition(g,{type:'protein',key:'place'}),/pack/);
+  assert.throws(()=>transition(g,{type:'buyProtein',qty:23}),/more/);assert.deepEqual(g,before);
+  act(g,'buyProtein',{qty:2});assert.equal(g.cash,6400);assert.equal(g.expenses,before.expenses+1500);
+  assert.equal(g.hours,before.hours-1);assert.equal(sealedUnits(g),8);
+  act(g,'protein',{key:'place'});assert.equal(g.hours,before.hours-2);assert.equal(sealedUnits(g),7);
+  assert.equal(g.ledger.length,before.ledger.length+1);assert.equal(h.portion.left,100);
+  assert.ok(Math.abs(modelMass(h).total-initial.total-.25)<1e-8);
+  assert.equal(standLoad(h)-weight,.25);assert.equal(portionWeight(h),.25);check(g);
+  assert.throws(()=>transition(g,{type:'protein',key:'place'}),/earlier/);
+  const natural=[food(h),h.pollen,h.crop,h.ripened,g.bulk];
+  drawPortion(g,h,{temp:76},0);
+  assert.ok(g.protein.used>0);assert.equal(sealedUnits(g),7);check(g);
+  act(g,'protein',{key:'remove'});assert.equal(h.portion,undefined);
+  assert.ok(g.protein.removed>0);assert.equal(g.protein.removed+g.protein.used,100);
+  assert.equal(standLoad(h),weight);assert.deepEqual([food(h),h.pollen,h.crop,h.ripened,g.bulk],natural);
+  assert.throws(()=>transition(g,{type:'protein',key:'remove'}));check(g);
+});
+test('Crop reservation, accounting, cold residue, stock disposal and a failed colony share the same balance',()=>{
+  const g=scenario('harvest',now),h=hive(g),first=h.honey;
+  act(g,'buyProtein',{qty:1});const original=encode(g);
+  for(const reserve of [false,undefined,'true'])assert.throws(()=>transition(g,{type:'protein',key:'place',reserve}),/reserve/);
+  assert.equal(encode(g),original);assert.ok(harvestable(h)>0);
+  act(g,'protein',{key:'place',reserve:true});assert.equal(h.conflict.held,560);
+  assert.equal(h.honey,first);assert.equal(h.crop,0);assert.equal(harvestable(h),0);
+  advance(g,1,false);assert.equal(h.crop,0);assert.equal(harvestable(h),0);
+  assert.throws(()=>transition(g,{type:'harvest',qty:1,accept:true}));
+  act(g,'protein',{key:'remove'});
+  const used=g.protein.used,removed=g.protein.removed;
+  act(g,'protein',{key:'place'});for(let i=0;i<6;i++)assert.equal(drawPortion(g,h,{temp:28},4),0);
+  assert.equal(h.portion,undefined);assert.equal(g.protein.removed,removed+100);assert.equal(g.protein.used,used);
+  act(g,'protein',{key:'place'});const spent=g.cash;fail(g,h,'Test end');
+  assert.equal(g.cash,spent);assert.equal(g.protein.removed,removed+200);assert.equal(sealedUnits(g),1);
+  assert.equal(h.portion,undefined);check(g);
+  act(g,'retireBox');assert.equal(g.hives.length,0);check(g);
+});
+test('Uptake responds to handling workers, temperature and demand. Warm residue feeds existing beetle pressure',()=>{
+  const held=(age,temp,beetles,need=0)=>{
+    const g=begin(),h=hive(g);
+    act(g,'buyProtein',{qty:1});act(g,'protein',{key:'place'});
+    h.adult.fill(0);h.adult[age]=4500;h.beetles=beetles;
+    for(let n=0;n<3;n++)drawPortion(g,h,{temp},need);
+    check(g);return [g.protein.used,h.beetles];
+  };
+  assert.ok(held(2,74,0)[0]>held(0,74,0)[0]);
+  assert.equal(held(2,74,0)[1],0);assert.ok(held(2,74,1)[1]>1);
+  assert.equal(held(2,30,1)[0],0);assert.equal(held(2,30,1)[1],1);
+  assert.ok(held(2,74,1,2)[0]>held(2,74,1)[0]);
+});
+test('The split carries a share of pollen and known ages. A portion stays behind, and merging cannot silently discard one',()=>{
+  const g=scenario('bands',now),h=hive(g);g.gear.spare=1;
+  dev(g,'diet',54,{pressure:8});h.diet.recent=[12000,12000,15000,15000];
+  act(g,'buyProtein',{qty:1});act(g,'protein',{key:'place'});
+  const old=h.pollen,gridCount=sum(h.diet.recent),placed=h.portion.id;
+  act(g,'split');const b=hive(g);assert.notEqual(h.id,b.id);assert.equal(b.pollen,19.44);
+  assert.equal(Math.round(h.pollen*1000)+Math.round(b.pollen*1000),Math.round(old*1000));assert.equal(h.portion.id,placed);assert.equal(b.portion,undefined);
+  assert.equal(sum(h.diet.recent)+sum(b.diet.recent),gridCount);assert.equal(b.diet.pressure,8);
+  assert.equal(h.diet.transferred+b.diet.transferred,0);check(g);
+  const merge=scenario('recovery',now),[home,donor]=merge.hives,stock=(Math.round(home.pollen*1000)+Math.round(donor.pollen*1000))/1000;
+  act(merge,'buyProtein',{qty:1});act(merge,'select',{id:donor.id});
+  act(merge,'protein',{key:'place',reserve:true});act(merge,'select',{id:home.id});
+  assert.throws(()=>transition(merge,{type:'combine',id:donor.id}),/protein/);
+  act(merge,'select',{id:donor.id});act(merge,'protein',{key:'remove'});act(merge,'select',{id:home.id});
+  act(merge,'combine',{id:donor.id});assert.equal(home.pollen,stock);assert.equal(merge.protein.removed,100);check(merge);
+});
+test('Feeding trials replay the same colony and show limits, recovery, the extra cost and a hidden-state boundary',()=>{
+  const g=scenario('bands',now),start=encode(g),summaries=[];
+  const pair=compareTrial('thin');assert.equal(pair,compareTrial('thin'));
+  assert.deepEqual(traceTrial(g,false),pair[0]);assert.deepEqual(traceTrial(g,true),pair[1]);
+  for(const key of ['thin','sun','rich']){
+    const rows=compareTrial(key);
+    const [control,portion]=rows.map(r=>r[6]);
+    for(const series of rows){
+      assert.ok(Object.isFrozen(series)&&series.every(Object.isFrozen));
+      assert.equal(series.length,13);
+      for(const q of series)assert.equal(q.target,q.natural+q.credit+q.remaining);
+    }
+    assert.equal(portion.cost,750);assert.equal(portion.shelf,3);assert.equal(portion.consumed,100);
+    assert.equal(control.cost,0);assert.equal(control.consumed,0);
+    assert.ok(control.honey>450&&control.emerged===portion.emerged);
+    if(key==='thin'){
+      assert.deepEqual([control.loss,portion.loss],[1003,476]);assert.ok(rows[0][12].pressure<control.pressure);
+      assert.equal(rows[0][12].loss,control.loss);assert.ok(rows[0][12].pollen>0);
+    }else{
+      assert.equal(control.loss+portion.loss,0);assert.equal(sum(rows[1].map(v=>v.credit)),0);
+    }
+    summaries.push([key,control.loss,portion.loss,control.larvae,portion.larvae]);
+  }
+  assert.equal(start,encode(g));console.log('Six-day teaching pairs • no pack loss, one portion loss, open larvae in each run',JSON.stringify(summaries));
+});
+test('A persistent pollen gap can remove young larvae. Older larvae, eggs and sealed brood stay out of this loss',()=>{
+  const amounts=[];
+  for(const difficulty of ['easy','standard','realistic']){
+    const g=begin({difficulty}),h=hive(g);
+    h.pollen=0;h.eggs.fill(700);h.drones.fill(28);
+    const prev=brood(h),w={temp:70},initial=h.broodLost;
+    const run=()=>nurseDay(g,h,w,profile(g).risk,nursingDemand(h));
+    assert.equal(run().loss,0);for(let n=0;n<5;n++)run();
+    for(const i of [0,1,2,6,7,8,9,14,20]){assert.equal(h.eggs[i],700);assert.equal(h.drones[i],28)}
+    assert.equal(h.diet.lost,h.broodLost-initial);assert.equal(brood(h)+h.diet.lost,prev);
+    amounts.push(h.diet.lost);check(g);
+  }
+  assert.ok(amounts[0]>0&&amounts[0]<amounts[1]&&amounts[1]<amounts[2]);
+});
+test('As days advance, neither a damaged save nor a stale clock can supply or consume a second portion',()=>{
+  const g=scenario('bands',now),h=hive(g);
+  act(g,'buyProtein',{qty:1});act(g,'protein',{key:'place'});act(g,'mode',{key:'calendar'});
+  syncClock(g,now+DAY);assert.equal(h.portion.age,1);const original=encode(g);
+  const next=decode(original,'developer');syncClock(next,now-2*DAY);syncClock(next,now+DAY);
+  assert.equal(encode(next),original);
+  const before=g.protein.used;assert.ok(before>0&&before<100);
+  for(const mutate of [
+    (x,b)=>b.portion.left--,(x,b)=>b.portion.age=9,(x,b)=>b.portion.id=x.ledger[0].id,
+    (x,b)=>b.crop=1,(x,b)=>b.diet.pressure=101,(x,b)=>b.diet.last[2]=5,(x,b)=>b.diet.used++,
+    (x,b)=>b.diet.recent[0]=146000,(x,b)=>b.diet.recent.push(0),(x,b)=>b.diet.used=-1,
+    (x,b)=>b.diet.transferred--,(x,b)=>b.diet.lost=b.broodLost+1,(x,b)=>b.pollen=147,
+    x=>x.protein.placed=6,x=>x.protein.used++,x=>x.protein.packs=0,x=>delete x.protein
+  ]){
+    const x=copy(g);mutate(x,hive(x));
+    assert.throws(()=>decode(JSON.stringify(x),'developer'));
+  }
+  syncClock(g,now+12*DAY);
+  for(let n=2;n<=12;n++)syncClock(next,now+n*DAY);
+  // Return summaries have distinct IDs, while the simulated biology and bill agree.
+  for(const k of ['diet','adult','males','eggs','drones','honey','pollen','feed','broodLost'])assert.deepEqual(h[k],hive(next)[k]);
+  assert.deepEqual(g.protein,next.protein);assert.deepEqual(g.ledger,next.ledger);assert.equal(g.protein.used,100);assert.equal(g.protein.placed,1);check(g);
+});
+test('Developer changes stay on their own branch and rebase only that colony’s food history',()=>{
+  const first=begin();advance(first,4,false);const original=encode(first);
+  assert.throws(()=>transition(first,{type:'developer',key:'diet',value:0,pressure:35}),/separate/);
+  const g=sandbox(first,now),h=hive(g);act(g,'buyProtein',{qty:1});act(g,'protein',{key:'place',reserve:true});
+  dev(g,'diet',109,{pressure:87});assert.equal(h.diet.opening,109000);assert.equal(h.diet.pressure,87);
+  assert.ok(h.portion);assert.deepEqual(h.diet.recent,[0,0,0,0]);check(g);
+  assert.throws(()=>transition(g,{type:'developer',key:'diet',value:147,pressure:1}));
+  dev(g,'colony',0,{workers:16000,males:0,brood:8800,queen:'laying',honey:22,feed:0,mites:10,viral:0,beetles:1,moth:0});
+  assert.equal(h.portion,undefined);assert.equal(g.protein.removed,100);assert.equal(h.diet,undefined);
+  assert.equal(h.pollen,109);check(g);assert.equal(encode(first),original);
+});
+test('Small daily flows never disappear into whole-unit rounding. A real deficit persists even under one unit',()=>{
+  const g=begin(),h=hive(g);h.pollen=0;
+  h.eggs.fill(0);h.eggs[4]=240;h.drones.fill(0);
+  const w={temp:70,pollen:1},needs=nursingDemand(h);
+  assert.ok(needs.demand>0&&needs.demand<1000);
+  const x=collectPollen(h,w,.52,190,needs);
+  assert.ok(x>0&&x<needs.demand);
+  assert.equal(Math.round(h.pollen*1000),x);
+  const r=nurseDay(g,h,w,1,needs);
+  assert.equal(r.natural,x);assert.ok(r.remaining>0);assert.equal(h.pollen,0);
+  for(let n=0;n<5;n++){
+    const old=h.diet.pressure,short=nurseDay(g,h,w,1,nursingDemand(h));
+    assert.ok(short.remaining>0&&h.diet.pressure>=old);
+  }
+  assert.ok(h.diet.lost>0&&h.diet.lost<240);check(g);
+});
+test('Splits conserve every thousandth, including the known recent bins. Two partial stocks can fill one shelf',()=>{
+  for(let i=1;i<=127;i++){
+    const p=i*283+211,amount=i*811+9;
+    const x={pollen:amount/1000},y={pollen:p/1000};
+    const d=currentDiet(x),e=currentDiet(y);
+    d.recent=[Math.floor(amount*.31),Math.floor(amount*.28),Math.floor(amount*.12),0];
+    d.recent[3]=amount-sum(d.recent);e.recent[2]=p;
+    const before=d.recent.map((n,j)=>n+e.recent[j]);
+    sharePollen(x,y,.36);
+    assert.deepEqual(d.recent.map((n,j)=>n+e.recent[j]),before);
+    assert.equal(sum(d.recent),Math.round(x.pollen*1000));
+    assert.equal(sum(e.recent),Math.round(y.pollen*1000));
+    sharePollen(y,x,1);assert.equal(y.pollen,0);assert.equal(x.pollen,(amount+p)/1000);
+    assert.deepEqual(d.recent,before);assert.equal(sum(e.recent),0);assert.equal(d.transferred+e.transferred,0);
+  }
+  const g=scenario('recovery',now),[a,b]=g.hives;
+  dev(g,'diet',72.326,{pressure:0});act(g,'select',{id:b.id});
+  dev(g,'diet',73.675,{pressure:1});act(g,'select',{id:a.id});
+  assert.throws(()=>transition(g,{type:'combine',id:b.id}),/space/);
+  dev(g,'diet',72.325,{pressure:0});act(g,'combine',{id:b.id});
+  assert.equal(a.pollen,146);assert.equal(a.diet.pressure,1);check(g);
+  assert.throws(()=>transition(g,{type:'developer',key:'diet',value:1.0001,pressure:0}));
+});
+test('Across three climates, compare daily nursing and the purchase on the same 144 colonies in four settings',()=>{
+  const names=['natural','sun','dearth','rain'];
+  const results=Object.fromEntries(names.map(k=>[k,{loss:[0,0],survived:[0,0],less:0,same:0,more:0}]));
+  for(const climate of ['prairie','liberal','wichita'])for(let seed=1;seed<=48;seed++){
+    const game=begin({seed,climate});visit(game);advance(game,40,false);
+    assert.ok(!hive(game).dead);
+    for(const key of names){
+      const v=results[key],start=sandbox(game,now);
+      if(key!=='natural'){
+        dev(start,'weather',key,{days:9});dev(start,'diet',2,{pressure:0});
+      }
+      const pair=[0,1].map(i=>{
+        const g=copy(start),h=hive(g),loss=h.diet.lost;
+        if(i){act(g,'buyProtein',{qty:1});act(g,'protein',{key:'place',reserve:true})}
+        advance(g,12,false);encode(g);
+        assert.equal(h.diet.opening+h.diet.received+h.diet.transferred-h.diet.used,Math.round(h.pollen*1000));
+        if(i)assert.equal(g.protein.used+g.protein.removed,100);
+        v.survived[i]+=Number(!h.dead);v.loss[i]+=h.diet.lost-loss;
+        return h.diet.lost-loss;
+      });
+      v[pair[0]===pair[1]?'same':pair[0]>pair[1]?'less':'more']++;
+    }
+  }
+  console.log('Nursing trials • 144 paired runs per setting',JSON.stringify(results));
+  for(const key of ['natural','sun'])assert.deepEqual(results[key].loss,[0,0]);
+  for(const key of ['dearth','rain']){
+    const v=results[key];assert.ok(v.loss[0]>v.loss[1]&&v.loss[1]>0);
+    assert.ok(v.less>v.more);assert.equal(v.less+v.same+v.more,144);
+  }
+  assert.ok(results.dearth.survived[1]<144);
 });
 test('On the same stand twelve incoming workers can carry very different loads across days',()=>{
   const g=scenario('pollen',now),h=hive(g),r=watchReport(g,h);

@@ -1,6 +1,6 @@
 // Exposure in simulated action minutes. These teaching curves are
 // dimensionless game choices, not heat measurements, doses or a technique.
-import {check,clamp} from './core.js?v=1-22';
+import {check,clamp} from './core.js?v=1-23';
 
 export const emberWindow=16;
 export const playbacks={

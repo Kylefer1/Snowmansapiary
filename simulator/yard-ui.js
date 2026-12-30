@@ -1,32 +1,33 @@
-import {caseLink} from './loss-ui.js?v=1-22';
-import {dietDesk} from './nutrition-ui.js?v=1-22';
-import {keeperDesk,coverageHelp} from './keeper-ui.js?v=1-22';
-import {surveyEntry} from './survey-ui.js?v=1-22';
-import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-22';
-import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-22';
-import {lidHistory} from './lid-ui.js?v=1-22';
-import {miteDesk,benchButton} from './mite-ui.js?v=1-22';
-import {doorDesk} from './door-ui.js?v=1-22';
-import {winterDesk} from './winter-ui.js?v=1-22';
-import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-22';
-import {lessonLink} from './reader.js?v=1-22';
-import {forageView,fieldButton} from './field-ui.js?v=1-22';
-import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-22';
-import {localSky} from './flora.js?v=1-22';
-import {queenDesk} from './queen-ui.js?v=1-22';
-import {watchBoard} from './gate-ui.js?v=1-22';
-import {watchReport,visitorRisk} from './gate-ecology.js?v=1-22';
-import {PREP} from './ground.js?v=1-22';
-import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-22';
-import {PROFILES,CLIMATES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-22';
-import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-22';
-import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-22';
-import {planner,recentReport} from './calendar.js?v=1-22';
-import {offerPrice,nucPlan} from './apiary.js?v=1-22';
-import {trendView} from './trends.js?v=1-22';
-import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-22';
-import {allJars} from './honey.js?v=1-22';
-import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-22';
+import {caseLink} from './loss-ui.js?v=1-23';
+import {summerDesk} from './summer-ui.js?v=1-23';
+import {dietDesk} from './nutrition-ui.js?v=1-23';
+import {keeperDesk,coverageHelp} from './keeper-ui.js?v=1-23';
+import {surveyEntry} from './survey-ui.js?v=1-23';
+import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-23';
+import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-23';
+import {lidHistory} from './lid-ui.js?v=1-23';
+import {miteDesk,benchButton} from './mite-ui.js?v=1-23';
+import {doorDesk} from './door-ui.js?v=1-23';
+import {winterDesk} from './winter-ui.js?v=1-23';
+import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-23';
+import {lessonLink} from './reader.js?v=1-23';
+import {forageView,fieldButton} from './field-ui.js?v=1-23';
+import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-23';
+import {localSky} from './flora.js?v=1-23';
+import {queenDesk} from './queen-ui.js?v=1-23';
+import {watchBoard} from './gate-ui.js?v=1-23';
+import {watchReport,visitorRisk} from './gate-ecology.js?v=1-23';
+import {PREP} from './ground.js?v=1-23';
+import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-23';
+import {PROFILES,CLIMATES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-23';
+import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-23';
+import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-23';
+import {planner,recentReport} from './calendar.js?v=1-23';
+import {offerPrice,nucPlan} from './apiary.js?v=1-23';
+import {trendView} from './trends.js?v=1-23';
+import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-23';
+import {allJars} from './honey.js?v=1-23';
+import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-23';
 
 export const siteTitles=g=>Object.fromEntries(g.sites.map(l=>[l.key,SITES[l.key].name]));
 export const hiveTitles=g=>Object.fromEntries(g.hives.filter(h=>h.site===g.location).map(h=>[h.id,h.name+(h.dead?' • lost':'')]));
@@ -138,7 +139,7 @@ function home(g,h){
     ${swarm}
     ${list([['Heft',foodHeft(h)],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small><span>Worker frame equivalents</span> ≈ ${human.adult} • ${human.food} <span>lb stores</span></small></div>`:''}
-    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('keeperDesk','Keeper’s bench'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
+    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),(w.high??w.temp)>=86||g.lab?b('summerDesk','Summer notebook'):'',b('keeperDesk','Keeper’s bench'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
     ${guide?mentor(guidance(g,h)):''}
     ${coverageHelp(g)}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
@@ -186,6 +187,7 @@ function terrain(g,h){
   relocate(g,h)+
   fold('Change the foundation',hint('Replace the current base and level the stack. The old stand and ant barriers are retired. An access path saves an hour.')+
     Object.entries(STANDS).filter(([k])=>k!==h.stand).map(([k,p])=>line(p.name,p.limit+' lb rating • '+(p.hours+(l.improved.access?1:2))+' h',b('stand',dollars(p.cents),k))).join(''))+
+  row(b('summerDesk','Summer notebook'))+
   fold('Lot improvements',list([['Acreage',p.acres],['Stands',countAt(g,l.key)+' / '+p.cap],['Neighbor pressure',Math.round(l.nuisance)+' / 100'],['Forage range',p.range+' mi']])+Object.entries(IMPROVEMENTS).map(([k,[title,price,time,copy]])=>line(title,copy+' '+time+' h.',l.improved[k]?tag('Done'):b('improve',price?dollars(price):'Visit',k))).join(''),true);
 }
 function monitor(g,h,u){
@@ -224,6 +226,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='summerDesk'&&h&&!h.dead)return summerDesk(g,h,u);
   if(u.section==='dietDesk'&&h&&!h.dead)return dietDesk(g,h,u);
   if(u.section==='keeperDesk'&&h&&!h.dead)return keeperDesk(g,h,u);
   if(u.section==='scaleDesk'&&h&&!h.dead)return scaleDesk(g,h,u);

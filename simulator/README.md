@@ -12,6 +12,14 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Test a hot afternoon
+
+In **Apiary → Ground → Summer notebook**, save an outside visit and review a second date. The shortcut also appears in the hive view during hot weather and in the entrance tools. Install a shared water station or shade after reviewing time, travel and price. A basin can have visitors from more than one hive. Select a saved visit and open **Can the hive cool down overnight?** to pin that visit with the lesson.
+
+**Compare hot days** repeats two teaching yards for six days. Inspect the four phases from first light through night. Try day one before comparing day four. Change the night low, honey, nearby water, number of basins, shade, opening or humidity. The water and heat panel breaks out each term. These comparisons never change your real save or run the campaign ahead.
+
+**Developer Options → Three stands in the heat** supplies three colonies with different food stores. Buy a station, record the rim and advance four days. Compare the visible line with the developer budget. Run it again with two extra basins or shade. A working probe tells you about one place in the hive. The illustration cannot predict the actual temperature of brood.
+
 ### Compare cash commitments
 
 Open **Business desk → Cash calendar**. Switch between 30, 60 and 90 days. **Earlier date**, **Later date** and **Lowest balance** select a point on the chart. The selected day's entries and closing cash also appear as text. Expand **All scheduled dates** to read everything without using the chart. Negative values show a funding gap. The game does not offer an overdraft.
@@ -263,6 +271,7 @@ node simulator/tests/pollen.cjs
 node simulator/tests/nutrition.cjs
 node simulator/tests/history.cjs
 node simulator/tests/bills.cjs
+node simulator/tests/summer.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -290,6 +299,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `summer.js`, `summer-ui.js`, `summer-trial.js`, `summer-art.js` | Water, heat, observations and paired illustrations |
 | `supplier-bills.js`, `cash-plan.js`, `cash-ui.js` | Bills, payments, supplier decisions and the cash calendar |
 | `loss-record.js`, `loss-trial.js`, `loss-ui.js` | Field evidence, post-closure history, equipment receipts and paired decision trials |
 | `nutrition.js`, `nursing-trial.js`, `nutrition-art.js`, `nutrition-ui.js` | Natural food and substitute ledgers, sampled comb plates and paired practice comparisons |

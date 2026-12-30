@@ -1,33 +1,34 @@
-import {nightCount} from './loss-record.js?v=1-22';
-import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-22';
-import {fileCount} from './worker-survey.js?v=1-22';
-import {planFace} from './comb-plan.js?v=1-22';
-import {recordFace} from './face-log.js?v=1-22';
-import {activityMarker,marks,repairMeter} from './instruments.js?v=1-22';
-import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-22';
-import {shelter,uncover} from './lid.js?v=1-22';
-import {clearTray} from './mites.js?v=1-22';
-import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-22';
-import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-22';
-import {writeReading} from './study-notes.js?v=1-22';
-import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-22';
-import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-22';
-import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-22';
-import {initialField,planted} from './flora.js?v=1-22';
-import {visitorTrial} from './gate-ecology.js?v=1-22';
-import {claimWindow,claims} from './counter-service.js?v=1-22';
-import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-22';
-import {storeAction} from './lots.js?v=1-22';
-import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,CLIMATES,DEV_SEEDS,OFFERS} from './data.js?v=1-22';
-import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-22';
-import {liveDay,lose,loseGuard,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-22';
-import {manage,receive,addHive} from './apiary.js?v=1-22';
-import {superRoom,delayed} from './woodware.js?v=1-22';
-import {visitingSwarm} from './recovery.js?v=1-22';
-import {honey,jarPrice,sellDay} from './honey.js?v=1-22';
-import {runRoute,installLot} from './operations.js?v=1-22';
-import {newBook,outstanding,billWindow} from './supplier-bills.js?v=1-22';
-import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-22';
+import {summerYard,expandStation} from './summer.js?v=1-23';
+import {nightCount} from './loss-record.js?v=1-23';
+import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-23';
+import {fileCount} from './worker-survey.js?v=1-23';
+import {planFace} from './comb-plan.js?v=1-23';
+import {recordFace} from './face-log.js?v=1-23';
+import {activityMarker,marks,repairMeter} from './instruments.js?v=1-23';
+import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-23';
+import {shelter,uncover} from './lid.js?v=1-23';
+import {clearTray} from './mites.js?v=1-23';
+import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-23';
+import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-23';
+import {writeReading} from './study-notes.js?v=1-23';
+import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-23';
+import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-23';
+import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-23';
+import {initialField,planted} from './flora.js?v=1-23';
+import {visitorTrial} from './gate-ecology.js?v=1-23';
+import {claimWindow,claims} from './counter-service.js?v=1-23';
+import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-23';
+import {storeAction} from './lots.js?v=1-23';
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,CLIMATES,DEV_SEEDS,OFFERS} from './data.js?v=1-23';
+import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-23';
+import {liveDay,lose,loseGuard,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-23';
+import {manage,receive,addHive} from './apiary.js?v=1-23';
+import {superRoom,delayed} from './woodware.js?v=1-23';
+import {visitingSwarm} from './recovery.js?v=1-23';
+import {honey,jarPrice,sellDay} from './honey.js?v=1-23';
+import {runRoute,installLot} from './operations.js?v=1-23';
+import {newBook,outstanding,billWindow} from './supplier-bills.js?v=1-23';
+import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-23';
 
 export function fresh(options={},now=Date.now()){
   const difficulty=choice(options.difficulty||'standard',PROFILES);
@@ -75,9 +76,9 @@ function step(g){
       if(was<55&&l.nuisance>=55)log(g,'A neighbor reported bees around a water bowl. Consider water, a screen or a conversation.',null,'yard');
       if(l.nuisance>85&&g.day%14===0){g.reputation=Math.max(0,g.reputation-2);log(g,'Unresolved neighborhood complaints hurt repeat business.',null,'yard')}
     }
-    const network=yardTraffic(hives);
+    const network=yardTraffic(hives),water=summerYard(hives,l,local);
     for(let i=0;i<n;i++){
-      const h=hives[i];liveDay(g,h,local,l,n,network,risk);
+      const h=hives[i];liveDay(g,h,local,l,n,network,risk,water?.[i]);
       if(h.pending&&h.pending<=g.day){
         h.pending=0;
         const aid=h.arrival?.help ? .75 : 1,follow=h.arrival?.checked ? .58 : 1;
@@ -216,6 +217,7 @@ function execute(g,a,now){
   if(a.type==='fileCount')return fileCount(g,a);
   if(a.type==='pinReading')return writeReading(g,a);
   if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
+  if(a.type==='addBasins')return expandStation(g,a.key);
   if(a.type==='habitat')return changeBed(g,a.key);
   if(a.type==='storage')return storeAction(g,a);
   if(a.type==='route')return runRoute(g,a);
@@ -282,6 +284,22 @@ export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
   if(key==='seam')gapLesson(g);
+  if(key==='cooling'){
+    g.day=111;g.weather='heat';g.weatherUntil=g.day+12;g.hours=10;
+    const stands=[h];
+    for(const n of [2,3]){
+      const item=colony(g,OFFERS.field,n,'timber');
+      addHive(g,item);stands.push(item);
+    }
+    stands.forEach((item,i)=>{
+      item.adult=adults(29200);item.honey=[870,495,175][i];item.pollen=86;
+      item.eggs.fill(820);item.drones.fill(33);item.mites=.6;
+    });
+    g.selected=h.id;
+    manage(g,{type:'outside',key:'record'});
+    advance(g,2,false);
+    log(g,'Three stands in a hot yard. Compare shade and water access. Watch a basin again after several days.',h,'watch');
+  }
   if(key==='bands'){
     g.day=89;g.hours=10;g.weather='dearth';g.weatherUntil=g.day+11;
     const second=colony(g,OFFERS.field,2,'timber');

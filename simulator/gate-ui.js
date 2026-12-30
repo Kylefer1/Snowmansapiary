@@ -1,11 +1,11 @@
-import {watchLine,incoming} from './pollen-ui.js?v=1-22';
-import {lessonLink} from './reader.js?v=1-22';
-import {fieldControls} from './gate-lens.js?v=1-22';
-import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-22';
-import {lessons} from './gate-traffic.js?v=1-22';
-import {dollars,stamp,sky,countLabel} from './core.js?v=1-22';
-import {travel} from './operations.js?v=1-22';
-import {button as b,esc,hiveName,icon,tag,line,nav,row,box,fold,list,hint} from './ui.js?v=1-22';
+import {watchLine,incoming} from './pollen-ui.js?v=1-23';
+import {lessonLink} from './reader.js?v=1-23';
+import {fieldControls} from './gate-lens.js?v=1-23';
+import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-23';
+import {lessons} from './gate-traffic.js?v=1-23';
+import {dollars,stamp,sky,countLabel} from './core.js?v=1-23';
+import {travel} from './operations.js?v=1-23';
+import {button as b,esc,hiveName,icon,tag,line,nav,row,box,fold,list,hint} from './ui.js?v=1-23';
 
 export const clues={
   worker:['Returning worker','Some workers come straight home. Look for paired pollen loads on the back legs. Traffic alone cannot tell you how many bees live inside.'],
@@ -48,7 +48,7 @@ function yardTools(g,h){
     row(b('care',h.reduced?'Restore full width • 1 h':'Reduce & clear spills • 1 h',h.reduced?'open':'reduce'),
         h.snow>=3?b('care','Clear snow • 1 h','snow'):'')+
     fold('Compare barriers & cleanup',tools.join(''),!!v?.mouse)+
-    row(b('doorDesk','Entrance notebook'),b('gateTo','Food & conflict','health'),b('gateTo','Ground & repairs','site')),'guardTools');
+    row(b('doorDesk','Entrance notebook'),b('summerDesk','Summer notebook'),b('gateTo','Food & conflict','health'),b('gateTo','Ground & repairs','site')),'guardTools');
 }
 function fieldNotes(g,h){
   const v=h.wild;

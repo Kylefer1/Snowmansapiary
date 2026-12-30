@@ -1,9 +1,9 @@
 // The controller updates a monitor only after a completed decision or game
 // day. The observer below never writes food, cohorts or cash. Bench and
 // drift values are balancing choices. See SOURCES.md and DATA.md for units.
-import {portionWeight} from './nutrition.js?v=1-22';
-import {check,clamp,roll,sum} from './core.js?v=1-22';
-import {exitOpen} from './winter.js?v=1-22';
+import {portionWeight} from './nutrition.js?v=1-23';
+import {check,clamp,roll,sum,careerDays} from './core.js?v=1-23';
+import {exitOpen} from './winter.js?v=1-23';
 
 export const marks={
   equipment:1,feed:2,harvest:4,move:8,transfer:16,service:32,study:64,lab:128,crew:256
@@ -47,7 +47,12 @@ function probes(g,h,w){
   const brood=clamp((sum(h.eggs)+sum(h.drones))/7000);
   const center=clamp(.08+power*(.45+brood*.42),0,.95);
   const warmth=75+20*brood;
-  const middle=w.temp+(warmth-w.temp)*center+(roll(g,h,700)-.5)*4;
+  // Air measured near a probe is not a measurement inside brood cells.
+  // Add a small modeled deviation only after the day's heat accounting.
+  const s=h.summer;
+  const warm=s?.age===careerDays(g)&&s.site===h.site&&s.heat[1]&&(w.high??w.temp)>95?
+    (s.heat[5]+s.warm*.35)*.0046:0;
+  const middle=w.temp+(warmth-w.temp)*center+(roll(g,h,700)-.5)*4+warm;
   const side=w.temp+(middle-w.temp)*(.33+power*.08)+(roll(g,h,701)-.5)*5;
   const inside=54+(w.humidity-54)*(.39-.18*power)+clamp(h.damp/4)*17+(roll(g,h,702)-.5)*7;
   const corner=.54*w.humidity+.46*inside+(roll(g,h,703)-.5)*9;

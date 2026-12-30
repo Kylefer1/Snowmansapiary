@@ -1,9 +1,9 @@
-import {check,choice,clamp,dollars,stamp,profile,crewHours} from './core.js?v=1-22';
-import {button as b,hint,line,tag,list,box,lead,fold,row,hiveName,mentor,meter} from './ui.js?v=1-22';
-import {lessonLink} from './reader.js?v=1-22';
-import {courses,clothes,roles,gloves,mendPrice,gearUp,serviceable,role} from './keeper.js?v=1-22';
-import {bellows,trail,playbacks,previewPlan} from './bellows.js?v=1-22';
-import {gearDrawing,chart} from './keeper-art.js?v=1-22';
+import {check,choice,clamp,dollars,stamp,profile,crewHours} from './core.js?v=1-23';
+import {button as b,hint,line,tag,list,box,lead,fold,row,hiveName,mentor,meter} from './ui.js?v=1-23';
+import {lessonLink} from './reader.js?v=1-23';
+import {courses,clothes,roles,gloves,mendPrice,gearUp,serviceable,role} from './keeper.js?v=1-23';
+import {bellows,trail,playbacks,previewPlan} from './bellows.js?v=1-23';
+import {gearDrawing,chart} from './keeper-art.js?v=1-23';
 
 const pages={kit:'What to wear',practice:'Practice with Mae',smoke:'Smoke and signals',review:'Visit replay'};
 const label=s=>'<span>'+s+'</span>';

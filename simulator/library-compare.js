@@ -1,8 +1,8 @@
 // Render fixed observations only. A pin remains a historical snapshot even
 // after the viewer switches hives, sells a business or moves a test clock.
-import {esc,hiveName} from './ui.js?v=1-22';
-import {dollars,stamp} from './core.js?v=1-22';
-import {index,modes,traffic} from './study-notes.js?v=1-22';
+import {esc,hiveName} from './ui.js?v=1-23';
+import {dollars,stamp} from './core.js?v=1-23';
+import {index,modes,traffic} from './study-notes.js?v=1-23';
 
 const missing={
   outcome:'No dated closure on file. You can still compare the examples.',
@@ -12,6 +12,7 @@ const missing={
   coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',
   sample:'No adult sample on this date. A practice count cannot fill the gap.',
   lid:'No saved lid observation. Look under the cover during a visit and record the hive when you finish.',
+  summer:'Record a hot day or an installed water station in the Summer notebook first.',
   gate:'No entrance entry yet. Use Watch entrance and record a live observation.',
   visit:'No frame check on file here. Finish a visit to record what you found.',
   stores:'No estimate of stores here yet. Look back after an inspection.',
@@ -98,6 +99,12 @@ export function recordCard(g,key,r,label){
       add('Gold · orange · pale',b+' · '+c+' · '+d);
       item('Only the approaches with a clear view of the legs enter the comparison. Color alone cannot identify the plant.');
     }else item('No clear view of a returning worker. This observation cannot measure pollen supply.');
+  }else if(kind==='summer'){
+    add('Outdoor high',a+'°F');add('Humidity',b+'%');add('Water basins',c);
+    add('At the water',['No station','No visits seen','A few visits','Frequent visits','Waiting at the rim'][d]);
+    add('Fanning',['Not seen','Scattered','In groups'][e]);
+    add('Shade cloth',f?'Fitted':'Absent');add('Beard seen',z?'Yes':'No');
+    item('This is an entrance check. It cannot tell how many workers in one colony brought water back.');
   }else if(kind==='gate'){
     if(key==='spider')item('Older pin with an entrance observation. It contains no record of the lid.');
     add('Observed pattern',modes[d]);add('Traffic',traffic[c]);

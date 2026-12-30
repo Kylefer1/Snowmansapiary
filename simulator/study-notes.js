@@ -1,11 +1,11 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
-import {outstanding,openBills,dueIn} from './supplier-bills.js?v=1-22';
-import {receivable} from './buyers.js?v=1-22';
-import {observedGrids} from './face-log.js?v=1-22';
-import {inventory} from './pollen-watch.js?v=1-22';
-import {check,choice,amount,hive,sky} from './core.js?v=1-22';
+import {outstanding,openBills,dueIn} from './supplier-bills.js?v=1-23';
+import {receivable} from './buyers.js?v=1-23';
+import {observedGrids} from './face-log.js?v=1-23';
+import {inventory} from './pollen-watch.js?v=1-23';
+import {check,choice,amount,hive,sky} from './core.js?v=1-23';
 
 export const shelves={
   brood:'Brood & queens',
@@ -24,6 +24,7 @@ export const index={
   pollen:{group:'door',kind:'loads',title:"What do loaded legs tell us?"},
   nutrition:{group:'brood',kind:'grid',title:"Can a heavy hive run short of pollen?"},
   dearth:{group:'season',kind:'weather',title:"Flowers with little nectar"},
+  overnight:{group:'door',kind:'summer',title:"Can the hive cool down overnight?"},
   water:{group:'door',kind:'gate',title:"A beard of bees in the heat"},
   winter:{group:'season',kind:'sample',title:"The workers that see spring"},
   condensation:{group:'season',kind:'weather',title:"Snow, air and a wet cover"},
@@ -43,7 +44,7 @@ export const index={
   brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"},
   weather:{group:'season',kind:'weather',title:"Does a wet forecast rule out flight?"}
 };
-import {decisions,encounters} from './lid.js?v=1-22';
+import {decisions,encounters} from './lid.js?v=1-23';
 const recordBounds={
   outcome:[[0,4],[0,6],[0,6],[0,6],[0,1]],
   grid:[[1,10],[0,1],[0,1],...Array(7).fill([0,144])],
@@ -54,6 +55,7 @@ const recordBounds={
   sample:[[0,300],[0,1],[0,1]],
   visit:[[0,1],[0,1],[0,3],[0,1],[0,1],[0,1000000],[0,1000000],[0,3],[0,80],[0,1],[0,1]],
   stores:[[0,1000000],[0,1000000]],
+  summer:[[-40,160],[0,100],[0,1200],[0,4],[0,2],[0,1],[0,1]],
   gate:[[-40,140],[0,90],[0,3],[0,5]],
   sensor:[[0,10000000],[0,10000000],[0,10000000],[0,1],[0,1000000],[-1,100]],
   weather:[[-40,140],[0,90],[0,100],[0,240]],
@@ -129,6 +131,16 @@ export function reference(g,key,sheet){
       const {count}=inventory(r.arrivals);
       return observed(r,[...count,modesById.indexOf(r.mode),traffic.indexOf(r.traffic)]);
     }
+    case 'summer':{
+      const files=(h?.wild?.observed||[]).filter(x=>x.day>=0&&x.day<=today&&x.sun);
+      const r=sheet===undefined?files[0]:files.find(x=>x.id===Number(sheet));
+      if(!r){
+        check(sheet===undefined,'Choose a saved entrance visit.');
+        return null;
+      }
+      const s=r.sun;
+      return observed(r,[s.high,s.rh,s.places,s.stops,s.fan,bit(r.shade),bit(r.mode==='fan')]);
+    }
     case 'gate':{
       const r=h?.wild?.observed[0];
       return r?observed(r,[r.temp,r.wind,traffic.indexOf(r.traffic),modesById.indexOf(r.mode)]):null;
@@ -186,7 +198,7 @@ export function verifyPins(g){
     int(r.when,0,r.day);int(r.stand,0,g.serial);
     // Existing jumper pins carry the four values from entrance observations.
     const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
-    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads','grid','outcome'].includes(kind);
+    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads','grid','outcome','summer'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);
@@ -208,6 +220,7 @@ export function verifyPins(g){
       const mode=r.values[5],traffic=r.values[6];
       ok(total<=[0,4,8,12][traffic]&&(!(mode===0||mode===2)||!total));
     }
+    if(kind==='summer')ok(!!c===!!d&&(a>=86||c>0));
     if(kind==='bills')ok((d===0?c===0&&e===-1:c>0&&e>=0)&&(!g.strict||!d));
     if(kind==='kit')ok(!a||c&&d&&!e);
     if(kind==='brand')ok(!c||b);

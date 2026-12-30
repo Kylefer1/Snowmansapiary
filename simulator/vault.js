@@ -1,29 +1,30 @@
-import {newBook,verifyBills} from './supplier-bills.js?v=1-22';
-import {checkRecords} from './loss-record.js?v=1-22';
-import {checkDiet} from './nutrition.js?v=1-22';
-import {sampleOK} from './pollen-watch.js?v=1-22';
-import {checkKeeper} from './keeper.js?v=1-22';
-import {checkSurveys} from './worker-survey.js?v=1-22';
-import {span} from './instruments.js?v=1-22';
-import {members,historyLimit,gustWatch} from './outlook.js?v=1-22';
-import {decisions,encounters} from './lid.js?v=1-22';
-import {samples} from './mites.js?v=1-22';
-import {guardable,accounting} from './robbery.js?v=1-22';
-import {verifyPins} from './study-notes.js?v=1-22';
-import {outcomes} from './scouts.js?v=1-22';
-import {districts,plotType,plots as habitatTypes} from './flora.js?v=1-22';
-import {outsideModes,visitorNames} from './gate-ecology.js?v=1-22';
-import {faultDay,coverageDraw} from './counter-service.js?v=1-22';
-import {checkWork} from './visit-work.js?v=1-22';
-import {validateReport} from './face-log.js?v=1-22';
-import {buyers,freight} from './buyers.js?v=1-22';
-import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-22';
-import {methods} from './extraction.js?v=1-22';
-import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-22';
-import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,CLIMATES,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-22';
-import {check,amount,choice,label,sum} from './core.js?v=1-22';
-import {fresh} from './engine.js?v=1-22';
-import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-22';
+import {verifySummer,verifyStation,verifySun} from './summer.js?v=1-23';
+import {newBook,verifyBills} from './supplier-bills.js?v=1-23';
+import {checkRecords} from './loss-record.js?v=1-23';
+import {checkDiet} from './nutrition.js?v=1-23';
+import {sampleOK} from './pollen-watch.js?v=1-23';
+import {checkKeeper} from './keeper.js?v=1-23';
+import {checkSurveys} from './worker-survey.js?v=1-23';
+import {span} from './instruments.js?v=1-23';
+import {members,historyLimit,gustWatch} from './outlook.js?v=1-23';
+import {decisions,encounters} from './lid.js?v=1-23';
+import {samples} from './mites.js?v=1-23';
+import {guardable,accounting} from './robbery.js?v=1-23';
+import {verifyPins} from './study-notes.js?v=1-23';
+import {outcomes} from './scouts.js?v=1-23';
+import {districts,plotType,plots as habitatTypes} from './flora.js?v=1-23';
+import {outsideModes,visitorNames} from './gate-ecology.js?v=1-23';
+import {faultDay,coverageDraw} from './counter-service.js?v=1-23';
+import {checkWork} from './visit-work.js?v=1-23';
+import {validateReport} from './face-log.js?v=1-23';
+import {buyers,freight} from './buyers.js?v=1-23';
+import {storedOz,rackTypes,sortOptions,passingScore} from './lots.js?v=1-23';
+import {methods} from './extraction.js?v=1-23';
+import {exterior,framed,validDepth,woods,starters,partPlan} from './woodware.js?v=1-23';
+import {VERSION,PROFILES,SITES,STANDS,GEAR,STOCK,PARTS,FEEDERS,WEATHER,CLIMATES,TREATMENTS,EVENTS,VENDORS,QUEENS,IMPROVEMENTS} from './data.js?v=1-23';
+import {check,amount,choice,label,sum} from './core.js?v=1-23';
+import {fresh} from './engine.js?v=1-23';
+import {validStamp,sizes,styles,colors,jarOz,labelCost} from './honey.js?v=1-23';
 
 export const DB='snowmans-apiary.simulator.v1';
 export const SLOTS=['campaign-1','campaign-2','campaign-3','developer'];
@@ -59,7 +60,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -352,6 +353,7 @@ function checkWild(h,unique,day){
     unique(r);integer(r.day,0,upper);upper=r.day;
     valid(r.example===undefined,'A practice view cannot be saved as an observation.');
     flags(r,['reduced','guard','screen','shade','water']);
+    verifySun(r);
     list(r.signs,9);choice(r.mode,outsideModes);
     valid(r.mode===r.signs[0]&&new Set(r.signs).size===r.signs.length);
     for(const key of r.signs.slice(1)){choice(key,visitorNames);valid(!outsideModes.includes(key))}
@@ -800,9 +802,9 @@ export function validate(g,slot){
   if(g.routeHistory!==undefined)checkRoutes(g.routeHistory,g,unique);
   if(g.side){unique(g.side);integer(g.side.due,-36524)}
   list(g.sites,4);
-  for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
+  for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day);verifyStation(l)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSurveys(h,unique);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSurveys(h,unique);checkSuccession(g,h,refs);checkWild(h,unique,g.day);verifySummer(g,h);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
     if(h.sample?.id!==undefined)unique(h.sample);
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}

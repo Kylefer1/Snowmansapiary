@@ -1,8 +1,8 @@
 // Original miniature, drawn in a single perspective for comparison. All
 // coordinates refer to the fictional district. No maps or geolocation API.
-import {noise} from './core.js?v=1-22';
-import {field,plotType} from './flora.js?v=1-22';
-import {button as b,esc} from './ui.js?v=1-22';
+import {noise} from './core.js?v=1-23';
+import {field,plotType} from './flora.js?v=1-23';
+import {button as b,esc} from './ui.js?v=1-23';
 
 const plots={
   willow:[94,128],fruit:[266,91],clover:[460,91],alfalfa:[626,159],

@@ -1,11 +1,11 @@
 // Dialog-local navigation. Search and case choices stay in memory. Clicking
 // a source is the sole route out of the local reader.
-import {icon,esc} from './ui.js?v=1-22';
-import {stamp} from './core.js?v=1-22';
-import {index,shelves,reference} from './study-notes.js?v=1-22';
-import {topics,papers,scopes} from './library-data.js?v=1-22';
-import {recordCard,practiceCount,countLesson} from './library-compare.js?v=1-22';
-import {sceneFor} from './library-art.js?v=1-22';
+import {icon,esc} from './ui.js?v=1-23';
+import {stamp} from './core.js?v=1-23';
+import {index,shelves,reference} from './study-notes.js?v=1-23';
+import {topics,papers,scopes} from './library-data.js?v=1-23';
+import {recordCard,practiceCount,countLesson} from './library-compare.js?v=1-23';
+import {sceneFor} from './library-art.js?v=1-23';
 
 const foldText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const allKeys=Object.keys(shelves).flatMap(s=>Object.keys(index).filter(k=>index[k].group===s));
@@ -102,7 +102,7 @@ export function createReader(dialog,first,context,sheet){
       context.inspecting?.()?'<small>Finish the inspection before pinning a new example. Reading adds no visit time.</small>':'<small>This record is read only.</small>';
     return `<section class="yourEvidence"><div class="shelfTitle"><h3>Compare with your records</h3>${action}</div>${old}
       <div class="recordPair">${saved?recordCard(g,key,saved.record,'When pinned'):''}
-        ${recordCard(g,key,now,selected&&key==='nutrition'?'Selected face':selected&&key==='history'?'Selected colony record':'Latest on file')}</div>
+        ${recordCard(g,key,now,selected&&key==='nutrition'?'Selected face':selected&&key==='history'?'Selected colony record':selected&&key==='overnight'?'Selected entrance visit':'Latest on file')}</div>
       <small>These are observations already in your records. Opening a lesson takes no new measurements.</small></section>`;
   }
   function pageBody(){
@@ -158,7 +158,7 @@ export function createReader(dialog,first,context,sheet){
     const remove=!!pinned();
     busy=true;b.disabled=true;page.setAttribute('aria-busy','true');
     try{
-      await context.pin({type:'pinReading',key,example:current,count,remove,...(key===first&&['nutrition','history'].includes(key)&&sheet!==undefined?{sheet}:{})});
+      await context.pin({type:'pinReading',key,example:current,count,remove,...(key===first&&['nutrition','history','overnight'].includes(key)&&sheet!==undefined?{sheet}:{})});
       selection();
       find('.pinZone').innerHTML=pagePins();
       find('.pinStatus').textContent=remove?'Pin removed. Your journal entries are unchanged.':'Example pinned in Journal.';

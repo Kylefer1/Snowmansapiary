@@ -1,9 +1,9 @@
-import {fillTank,withdraw,discardOpen,shedDay} from './lots.js?v=1-22';
-import {preferred,drawCharge,harvestPlan,finishExtraction,serviceDrain} from './extraction.js?v=1-22';
-import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js?v=1-22';
-import {harvestable,recommended} from './colony.js?v=1-22';
-import {attend} from './apiary.js?v=1-22';
-import {GEAR} from './data.js?v=1-22';
+import {fillTank,withdraw,discardOpen,shedDay} from './lots.js?v=1-23';
+import {preferred,drawCharge,harvestPlan,finishExtraction,serviceDrain} from './extraction.js?v=1-23';
+import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js?v=1-23';
+import {harvestable,recommended} from './colony.js?v=1-23';
+import {attend} from './apiary.js?v=1-23';
+import {GEAR} from './data.js?v=1-23';
 
 export const sizes=[8,16,32];
 export const jarCost={8:54,16:68,32:94};

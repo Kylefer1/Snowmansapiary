@@ -1,3 +1,7 @@
+import {summerYard as heatYard33,summerDay as runSummer33,yardWater as planWater33,thermalDay as heatFlow33,
+  banks as basinCount33,highAir as peakAir33,bankPlan as expand33,summerRules as rule33} from '../summer.js';
+import {testYard as summerSeries33,comparison as pair33,contrasts as teachingYards33} from '../summer-trial.js';
+import {summerDesk as hotDesk33,summerOrder as hotOrder33,summerControl as hotControl33,summerStart as hotState33} from '../summer-ui.js';
 import {project as project32} from '../cash-plan.js';
 import {billPlan as planBill,supplierOffer as offer32,balanceOf as balanceBill,outstanding as outstanding32,
   serviceBills as service32,overdue as past32,billWindow as stop32,openBills as bills32} from '../supplier-bills.js';
@@ -2588,7 +2592,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,27);
+  assert.equal(Object.keys(readingIndex).length,28);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2611,7 +2615,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,27);check(g);
+    assert.equal(g.studyPins.length,28);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2674,7 +2678,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the fifty-four examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the fifty-six examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2684,7 +2688,7 @@ test('Field library artwork paints each of the fifty-four examples with distinct
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,54);
+  assert.equal(all.size,56);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -2703,7 +2707,7 @@ test('Field library observation cards identify samples, estimates, changed senso
   assert.match(recordCard(g,'mites',sample,'Snapshot'),/Zero counted/);
 });
 test('Every field library topic and bibliographic caption has a Spanish translation in the release',()=>{
-  const source=readFileSync(new URL('../es-library.js',import.meta.url),'utf8');
+  const source=readFileSync(new URL('../es-library.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
   const dict=JSON.parse(source.slice(source.indexOf('const extra=')+12,source.indexOf(';\n  for(const [k,v]')));
   for(const [k,v] of Object.entries(lessonsByKey)){
     for(const raw of [readingIndex[k].title,v.signal,v.read,v.limit,v.compare,v.model,...v.choices.flat(),...v.refs.map(r=>readingPapers[r][0])])
@@ -3234,6 +3238,322 @@ test('Whole-visit pressure uses the recorded timeline. Waiting, closing and a ho
   assert.equal(signal.frames,0);assert.equal(hive(closed).reading,null);
   assert.equal(closed.fuel,11);assert.equal(closed.skill,0);
   assert.equal(workers(hive(closed))+signal.guardLost,prior);check(closed);
+});
+function hotYard33(n=0){
+  const g=scenario('cooling',now);
+  if(n)act(g,'improve',{key:'water'});
+  for(let i=1;i<n;i++)act(g,'addBasins',{key:1});
+  return g;
+}
+const heatAudit33=h=>{
+  const s=h.summer;if(!s)return;
+  const [old,near,far,used,spread,other,missing]=s.flow;
+  assert.equal(old+near+far,s.water+used+spread+other);
+  if(missing)assert.equal(s.water+other,0);
+  const [before,incoming,absorbed,fan,evaporated,left,release]=s.heat;
+  assert.equal(incoming,absorbed+fan+evaporated+left);
+  assert.equal(before+absorbed,s.warm+release);
+  assert.ok(before+absorbed<=1000);
+};
+test('Cooling uses a single site capacity. Reversing three hives cannot grant the first one more water',()=>{
+  const g=hotYard33(1),l=g.sites[0];
+  assert.equal(g.cash,7400);assert.equal(g.day,113);assert.equal(g.hours,9);
+  const original=encode(g),weather=localSky(g,l,sky(g),3);
+  const a=planWater33(g.hives,l,weather),b=planWater33([...g.hives].reverse(),l,weather);
+  assert.equal(a.supply,900);assert.ok(a.demand<a.supply);assert.deepEqual(a.rows,b.rows.reverse());
+  assert.equal(encode(g),original);
+  const other=copy(g);other.hives.reverse();
+  for(let d=1;d<=4;d++){
+    advance(g,1,false);advance(other,1,false);
+    for(const h of g.hives){
+      assert.deepEqual(h.summer,other.hives.find(v=>v.id===h.id).summer);
+      heatAudit33(h);
+    }
+    assert.ok(sum(g.hives.map(h=>h.summer.flow[1]))<=900);
+    if(d===1)assert.equal(l.basinActivity,3);
+    if(d===2){assert.equal(l.basinActivity,4);check(g)}
+  }
+  assert.equal(l.basinActivity,4);
+  assert.deepEqual(g.hives.map(h=>h.summer.flow.slice(1,3)),[[299,253],[300,253],[299,253]]);
+  assert.equal(g.hives[0].summer.learned,3);
+  check(g);check(other);
+});
+test('Closed stands cannot consume summer water or create new observations; empty yards clear the basin activity',()=>{
+  const g=hotYard33(1),l=g.sites[0];advance(g,4,false);
+  assert.equal(l.basinActivity,4);
+  const victim=g.hives[0];fail(g,victim,'Test closure.');assert.ok(victim.dead);
+  const old=JSON.stringify(victim.summer??null),active=g.hives.filter(h=>!h.dead);
+  assert.equal(active.length,2);
+  advance(g,1,false);
+  assert.equal(JSON.stringify(victim.summer??null),old);
+  assert.ok(sum(active.map(h=>h.summer.flow[1]))<=rule33.station);
+  active.forEach(heatAudit33);
+  const deserted=copy(l);deserted.basinActivity=4;
+  assert.equal(heatYard33([],deserted,{high:104}),null);
+  assert.equal(deserted.basinActivity,undefined);
+  check(g);assert.equal(encode(decode(encode(g),'developer')),encode(g));
+});
+test('Cooling equipment uses cash, site hours and land limits. It never buys a crop, irrigation, or immediate routes',()=>{
+  const g=hotYard33(),l=g.sites[0],h=hive(g);
+  const foodNote=()=>g.hives.map(h=>[h.honey,h.crop,h.nectar,h.feed,h.harvested,h.pollen]);
+  const inventory=foodNote();
+  assert.throws(()=>transition(g,{type:'addBasins',key:1}),/first water station/);
+  const prior=g.cash;
+  act(g,'improve',{key:'water'});assert.equal(h.summer.learned,0);
+  assert.throws(()=>transition(g,{type:'addBasins',key:2}),/available option/);
+  assert.throws(()=>transition(g,{type:'addBasins',key:4}),/room/);
+  assert.equal(watchReport(g,h).sun.stops,1);
+  act(g,'addBasins',{key:1});act(g,'addBasins',{key:1});act(g,'addBasins',{key:1});
+  assert.equal(g.cash,prior-2000);assert.equal(g.hours,6);
+  assert.equal(basinCount33(l),4);assert.equal(l.field.water,0);
+  assert.deepEqual(foodNote(),inventory);assert.equal(g.income,0);
+  assert.throws(()=>transition(g,{type:'addBasins',key:1}));check(g);
+  const dry=hotYard33();act(dry,'improve',{key:'blooms'});act(dry,'habitat',{key:'water'});
+  assert.equal(dry.sites[0].field.water,10);assert.equal(basinCount33(dry.sites[0]),0);
+  assert.equal(watchReport(dry,hive(dry)).sun.stops,0);check(dry);
+  const short=hotYard33(1);dev(short,'cash',499);const saved=encode(short);
+  assert.throws(()=>transition(short,{type:'addBasins',key:1}),/more/);assert.equal(encode(short),saved);
+});
+test('Heat and water branches affect later food receipts and the colony without conflating similar observations',()=>{
+  const [none,one,three,shade]=[0,1,3,3].map(hotYard33);
+  act(shade,'improve',{key:'shade'});
+  for(const g of [none,one,three,shade]){
+    const prior=copy(g);advance(g,4,false);
+    for(let i=0;i<3;i++){
+      const h=g.hives[i],old=prior.hives[i];heatAudit33(h);
+      assert.equal(h.honey,old.honey+(h.ripened-old.ripened)-(h.consumed-old.consumed));
+      assert.equal(h.harvested,0);assert.ok(h.crop<=h.honey&&h.crop-old.crop<=h.ripened-old.ripened);
+      assert.equal(workers(h)+h.males,workers(old)+old.males+(h.born-old.born)-(h.lost-old.lost));
+    }
+    check(g);
+  }
+  const far=g=>sum(g.hives.map(h=>h.summer.flow[2]));
+  assert.ok(far(none)>far(one)&&far(one)>far(three));assert.equal(far(three),0);
+  assert.ok(hive(one).summer.work>hive(three).summer.work);
+  assert.ok(hive(shade).summer.heat[1]<hive(three).summer.heat[1]);
+  assert.ok(hive(shade).honey>hive(none).honey);assert.ok(hive(none).honey>0);
+  assert.equal(basinCount33(none.sites[0]),0);assert.equal(one.sites[0].basinActivity,4);
+  assert.equal(shade.sites[0].basinActivity,2);
+});
+test('Summer study separates fixed afternoons, cool nights, shade, stores, water, ventilation and humidity',()=>{
+  for(const key of Object.keys(teachingYards33))for(let day=1;day<=6;day++){
+    const pair=pair33(key,day);
+    for(let i=0;i<2;i++){
+      const x=pair[i],series=summerSeries33(key,!!i);
+      assert.deepEqual(x,series[day-1]);assert.equal(x.high,104);
+      if(day>1){
+        assert.equal(x.before,series[day-2].warm);
+        assert.equal(x.q.store,series[day-2].q.carry);
+      }
+      const a=x.q;assert.ok(x.total<=x.supply&&x.total<=x.ask);
+      assert.equal(a.station*x.count,x.total);
+      assert.equal(a.store+a.station+a.distant,a.carry+a.other+a.spread+a.used);
+      assert.equal(a.used+a.spread+a.missing,x.care+x.cool);
+      assert.equal(x.before+x.absorb,x.warm+x.release);
+      assert.equal(x.incoming,x.absorb+x.fan+x.evaporate+x.left);
+    }
+  }
+  const [a,b]=pair33('nights',1),[c,d]=pair33('nights',4);
+  assert.equal(a.absorb,b.absorb);assert.equal(a.before,0);assert.equal(b.before,0);
+  assert.equal(a.warm,0);assert.ok(b.warm>0);assert.equal(c.incoming,d.incoming);
+  assert.equal(c.left,0);assert.equal(d.left,219);
+  const [low,high]=pair33('mass',4);assert.ok(low.absorb<high.absorb&&low.left>high.left);
+  const [far,close]=pair33('drink',4);
+  assert.equal(far.q.missing,202);assert.equal(close.q.missing,0);assert.ok(far.effort>close.effort);
+  assert.equal(far.care,close.care);assert.equal(far.cool,close.cool);
+  const [dry,wet]=pair33('damp',4);assert.equal(dry.q.spread,wet.q.spread);
+  assert.equal(dry.q.spread,279);assert.equal(dry.evaporate,436);assert.equal(wet.evaporate,285);
+  const [open,narrow]=pair33('opening',4);assert.ok(open.fan>narrow.fan&&open.effort<narrow.effort);
+  const [sun,shade]=pair33('shade',4);assert.ok(sun.incoming>shade.incoming&&sun.cool>shade.cool);
+  const [start,room]=pair33('crowd',1),[few,many]=pair33('crowd',4);
+  assert.equal(start.total,room.total);assert.equal(start.total,882);
+  assert.equal(few.total,900);assert.equal(many.total,1632);
+  assert.equal(few.q.distant,243);assert.equal(many.q.distant,0);
+  assert.throws(()=>pair33('nights',0));assert.throws(()=>pair33('nights',7));
+  assert.throws(()=>pair33('fake',4));
+});
+test('Summer signs are field observations. No worker totals, exact water use or invented history survive as observations',()=>{
+  const g=hotYard33(),h=hive(g),from=h.wild.observed[0];
+  assert.equal(from.day,111);assert.equal(from.sun.places,0);assert.equal(from.sun.fan,2);
+  act(g,'improve',{key:'water'});const before=g.hours;outside(g,'record');
+  assert.equal(g.hours,before);assert.equal(h.wild.observed[0].sun.stops,1);
+  assert.throws(()=>transition(g,{type:'outside',key:'record'}),/already/);
+  const first=readingRecord(g,'overnight');assert.deepEqual(first.values,[104,41,1,1,2,0,1]);
+  act(g,'pinReading',{key:'overnight',example:1});advance(g,4,false);outside(g,'record');
+  const nowReading=readingRecord(g,'overnight');assert.equal(nowReading.when,117);
+  assert.deepEqual(nowReading.values,[104,55,1,4,2,0,1]);assert.deepEqual(first,g.studyPins[0].record);
+  assert.ok(g.hives.every(h=>watchReport(g,h).sun.stops===4));
+  assert.deepEqual(Object.keys(h.wild.observed[0].sun).sort(),['dry','fan','high','places','rh','site','stops']);
+  dev(g,'date',8);assert.equal(readingRecord(g,'overnight'),null);assert.deepEqual(g.studyPins[0].record,first);
+  check(g);
+});
+test('Summer balances persist through changing weather, a pause, a cold day and date changes without redrawing the same day',()=>{
+  const g=hotYard33(1);advance(g,4,false);const h=hive(g);
+  assert.ok(h.summer.water>0&&h.summer.warm>0);const yesterday=copy(h.summer);
+  const dated=decode(encode(g));dev(dated,'date',0);
+  assert.deepEqual(hive(dated).summer,yesterday);check(dated);
+  act(g,'mode',{key:'calendar'});act(g,'pause');syncClock(g,now+8*DAY);
+  assert.deepEqual(h.summer,yesterday);act(g,'pause');const r=decode(encode(g));
+  syncClock(r,now+11*DAY);advance(g,3,false);assert.deepEqual(hive(r).summer,h.summer);
+  const snapshot=encode(r);syncClock(r,now+11*DAY);assert.equal(encode(r),snapshot);
+  dev(g,'weather','freeze',{days:9});const prior=copy(h.summer);advance(g,1,false);
+  heatAudit33(h);assert.equal(h.summer.water,0);assert.equal(h.summer.warm,0);
+  assert.equal(h.summer.flow[5],prior.water);assert.equal(h.summer.flow[1]+h.summer.flow[2],0);
+  advance(g,6,false);assert.equal(h.summer,undefined);check(g);
+});
+test('Summer records cannot invent a source, a visitor or unbalanced heat. Pre-summer files do not grow observations',()=>{
+  const g=hotYard33(2);advance(g,3,false);act(g,'outside',{key:'record'});
+  const current=hive(g),report=current.wild.observed[0];
+  assert.equal(report.sun.places,2);assert.ok(report.sun.fan>0);check(g);
+  const original=encode(g);
+  for(const change of [
+    s=>s.water++,s=>s.flow[3]++,s=>s.flow[5]=.1,s=>s.flow.push(0),s=>s.flow[6]=-1,s=>s.heat[3]++,
+    s=>s.warm++,s=>s.heat[0]=5001,s=>s.heat[6]++,s=>s.learned=4,s=>s.site='flood',
+    s=>s.age++,s=>s.stress=1751,s=>s.work=-1,s=>s.wish=true,
+    (s,r)=>r.places=0,(s,r)=>r.places=5,(s,r)=>r.high=-90,(s,r)=>r.stops=5,(s,r)=>r.stops=0,
+    (s,r)=>r.fan=3,(s,r)=>r.rh=101,(s,r)=>r.dry=0,(s,r)=>r.readout=true,(s,r)=>r.site='road',
+    (s,r,l)=>l.basinActivity=0,(s,r,l)=>l.extraBasins=4,(s,r,l)=>delete l.improved.water
+  ]){
+    const a=JSON.parse(original),h=hive(a);
+    change(h.summer,h.wild.observed[0].sun,a.sites[0]);
+    assert.throws(()=>decode(JSON.stringify(a),'developer'),undefined,String(change));
+  }
+  assert.equal(encode(g),original);
+  const old=copy(g);old.version=23;
+  for(const h of old.hives){delete h.summer;for(const r of h.wild?.observed||[])delete r.sun}
+  delete old.sites[0].extraBasins;delete old.sites[0].basinActivity;
+  const before=JSON.stringify(old),fresh=decode(before,'developer');
+  assert.deepEqual(fresh,{...old,version:VERSION});assert.equal(JSON.stringify(old),before);
+  assert.equal(basinCount33(fresh.sites[0]),1);assert.equal(hive(fresh).summer,undefined);
+  const saved=hive(fresh).wild.observed;assert.equal(saved[0].sun,undefined);
+  act(fresh,'outside',{key:'record'});
+  assert.equal(saved[0].sun.places,1);assert.equal(saved[1].sun,undefined);
+  assert.throws(()=>transition(fresh,{type:'outside',key:'record'}),/already/);check(fresh);
+});
+test('Water station work includes one round trip, with a new route to learn and no remote sight of today’s board',()=>{
+  const g=hotYard33(1);advance(g,4,false);const h=g.hives[1],age=h.summer.learned;
+  assert.equal(age,3);dev(g,'cash',130000);dev(g,'property','orchard');
+  h.site='orchard';act(g,'select',{id:h.id});
+  const ui=()=>hotDesk33(g,h,{summer:hotState33()});
+  assert.match(ui(),/Away from this stand/);
+  assert.doesNotMatch(ui(),/At the entrance today|Last modeled day|data-action="outside"/);
+  const old=g.cash,work=g.hours,first=hotOrder33(g,'water');
+  const truck=copy(g);truck.gear.truck=1;assert.equal(hotOrder33(truck,'water').total,773);
+  assert.equal(first.total,1095);assert.equal(first.hours,2);
+  assert.equal(g.cash,old);assert.equal(g.hours,work);act(g,'improve',{key:'water'});
+  assert.equal(g.cash,old-first.total);assert.equal(g.hours,work-2);
+  assert.match(ui(),/At the entrance today/);assert.doesNotMatch(ui(),/Last modeled day/);
+  assert.throws(()=>hotOrder33(g,'water'),/fitted/);
+  const more=hotOrder33(g,'20');assert.equal(more.total,10000);assert.equal(more.hours,2);
+  act(g,'addBasins',{key:20});assert.equal(g.cash,old-11095);assert.equal(g.hours,work-4);
+  assert.equal(g.routes.orchard,g.day);
+  assert.equal(watchReport(g,h).sun.places,21);
+  const water=h.summer.water;
+  advance(g,1,false);
+  assert.equal(h.summer.learned,1);assert.equal(h.summer.site,'orchard');
+  assert.equal(h.summer.flow[0],water);assert.match(ui(),/Away from this stand/);
+  assert.equal(hive(g).id,h.id);assert.equal(g.hives[0].summer.learned,3);check(g);
+});
+test('Cooling across station weather and fictional prairie days reconciles after reload for severe and ordinary starts',()=>{
+  let active=0,limited=0,cold=0;
+  for(const climate of ['liberal','wichita','prairie'])for(const seed of [2,17,61,117]){
+    const g=begin({seed,climate});if(seed!==17)act(g,'improve',{key:'water'});
+    if(seed===117)act(g,'improve',{key:'shade'});
+    for(let i=0;i<5;i++){
+      const restored=decode(encode(g));advance(restored,44,false);
+      for(let day=0;day<44;day++){
+        const h=hive(g),old=h.summer;
+        advance(g,1,false);
+        if(h.dead)continue;
+        const w=localSky(g),s=h.summer;
+        heatAudit33(h);
+        if(!s){cold++;continue}
+        if(peakAir33(w)>86)active++;
+        if(s.flow[6])limited++;
+        assert.equal(s.flow[0],old?.water||0);assert.equal(s.heat[0],old?.warm||0);
+        if(seed===17)assert.equal(s.flow[1],0);
+        assert.ok(s.flow[1]<=900);
+      }
+      assert.equal(encode(g),encode(restored));check(g);
+    }
+  }
+  assert.equal(active,430);assert.equal(cold,1047);assert.equal(limited,0);
+  // Test restricted flight separately. The ordinary weather seeds above
+  // supplied water on all 430 hot days with living colonies.
+  const dry=hotYard33(1),storm={...sky(dry),wind:32,flight:0};
+  const plan=planWater33(dry.hives,dry.sites[0],storm);
+  for(const r of plan.rows){
+    const a=heatFlow33(r,storm,plan.avg,plan.peak);
+    assert.ok(a.q.missing>0);assert.equal(a.q.distant+a.q.station,0);
+  }
+  console.log('Cooling cross-check',active,'warm days,',limited,'shortfalls,',cold,'inactive days.');
+});
+test('Summer tools serve large yards and a single shared source cannot multiply with stand count',()=>{
+  const g=hotYard33();dev(g,'scale',260);dev(g,'cash',400000);
+  const colony=g.hives.find(h=>h.site==='range');assert.ok(colony);act(g,'select',{id:colony.id});
+  act(g,'improve',{key:'water'});
+  const base=copy(g);advance(base,4,false);
+  const a=hotOrder33(g,'100');assert.equal(a.hours,4);assert.equal(a.total,50000);
+  const old=g.cash;act(g,'addBasins',{key:100});assert.equal(g.cash,old-50000);
+  const site=g.sites.find(l=>l.key==='range');assert.equal(basinCount33(site),101);
+  advance(g,4,false);
+  const local=g.hives.filter(h=>!h.dead&&h.site==='range');
+  assert.ok(local.length>200);local.forEach(heatAudit33);
+  const queue=base.sites.find(l=>l.key==='range'),users=base.hives.filter(h=>h.site==='range');
+  assert.equal(queue.basinActivity,4);assert.equal(site.basinActivity,2);
+  assert.equal(sum(users.map(h=>h.summer.flow[1])),780);
+  assert.equal(sum(local.map(h=>h.summer.flow[1])),46995);
+  assert.ok(sum(local.map(h=>h.summer.flow[1]))<=90900);
+  assert.ok(g.hives.filter(h=>h.site==='yard').every(h=>h.summer.flow[1]===0));
+  check(g);
+});
+test('Summer notebook has a live view, a dated visit, seven paired cases and no hidden readings in ordinary play',()=>{
+  const g=hotYard33(1),h=hive(g),summer=hotState33(),u={summer};
+  const change=(k,v)=>hotControl33(g,h,summer,k,String(v));
+  const draw=()=>hotDesk33(g,h,u);
+  assert.match(draw(),/Last modeled day/);
+  const normal=copy(g);normal.lab=false;const j=hive(normal);
+  const view=()=>hotDesk33(normal,j,u);
+  assert.doesNotMatch(view(),/Last modeled day|Unmet demand|Route familiarity|Cooling effort/);
+  assert.match(view(),/No visits seen/);assert.match(view(),/Rows of fanners/);
+  j.monitor={battery:10,readout:{day:normal.day,temp:77}};
+  assert.match(view(),/77°F/);j.monitor.preJump=true;
+  assert.doesNotMatch(view(),/77°F/);assert.match(view(),/Stale monitor/);
+  j.monitor.preJump=false;j.monitor.broken=true;assert.doesNotMatch(view(),/77°F/);
+  change('record',h.wild.observed[0].id);assert.throws(()=>change('record',99999999));
+  const before=encode(g);change('tab','trial');
+  for(const key of Object.keys(teachingYards33)){
+    change('key',key);
+    for(let i=0;i<4;i++){
+      change('phase',i);const html=draw();
+      assert.equal((html.match(/class="summerScene"/g)||[]).length,2);
+      assert.doesNotMatch(html,/NaN|undefined|Infinity|data-action="summerBuy"/);
+      const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+      assert.equal(ids.length,new Set(ids).size);
+      for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id));
+      assert.match(html,/Follow all the water and heat/);
+    }
+  }
+  change('day',1);change('key','crowd');assert.match(draw(),/882 mL/);
+  change('day',4);assert.match(draw(),/1632 mL/);
+  for(const [k,v] of [['day',7],['phase',-1],['tab','dev'],['key','prototype']])assert.throws(()=>change(k,v));
+  assert.equal(encode(g),before);
+});
+test('Summer reading can pin the selected earlier visit. A different colony cannot provide it',()=>{
+  const g=hotYard33(1),h=hive(g),u={summer:hotState33()};
+  const first=h.wild.observed[0];advance(g,4,false);act(g,'outside',{key:'record'});
+  const newest=h.wild.observed[0];assert.ok(newest.day>first.day);
+  hotControl33(g,h,u.summer,'record',String(first.id));
+  assert.ok(hotDesk33(g,h,u).includes('data-sheet="'+first.id+'" data-read="overnight"'));
+  assert.throws(()=>transition(g,{type:'pinReading',key:'overnight',sheet:999999,example:0}),/entrance visit/);
+  act(g,'pinReading',{key:'overnight',sheet:String(first.id),example:1});
+  const s=g.studyPins[0];assert.equal(s.record.when,first.day);
+  assert.equal(s.record.values[2],0);assert.equal(s.record.stand,h.id);
+  act(g,'select',{id:g.hives[1].id});check(g);
+  assert.throws(()=>transition(g,{type:'pinReading',key:'overnight',sheet:first.id,example:0}),/earlier pin/);
+  const other=copy(g);act(other,'pinReading',{key:'overnight',remove:true});
+  assert.throws(()=>transition(other,{type:'pinReading',key:'overnight',sheet:first.id,example:0}),/entrance visit/);
+  assert.deepEqual(s.record.values.slice(2,5),[0,0,2]);
 });
 const invoiceAction=(g,key,id=g.vendorBook.rows[0]?.id)=>act(g,'vendorBill',{key,id});
 const onTerms=(g,key,qty,vendor='coop')=>act(g,'supplies',{key,qty,vendor,payment:'terms'});
@@ -5146,7 +5466,11 @@ test('Station first market, original reserve, care and overwintering reconcile o
     const g=begin({climate});act(g,'saveOutlook');sale(g);const h=hive(g);
     assert.equal(g.receipt.margin,6740);assert.equal(g.cash,14300);assert.equal(g.receipt.sales,8);
     assert.equal(jarCount(g,16),2);assert.equal(jarOz(g)+g.soldOz+g.bulk,160);
-    assert.equal(h.honey,climate==='liberal'?1033:1073);assert.ok(h.honey>=960);
+    // The cooling revision changed actual nectar flights and consumption.
+    // Check every affected term rather than only the final reserve.
+    const totals=climate==='liberal'?[2871,1979,1074]:[2917,1990,1109];
+    assert.deepEqual([h.ripened,h.consumed,h.honey],totals);
+    assert.equal(h.honey,342+h.ripened-h.consumed-h.harvested);assert.ok(h.honey>=960);
     care(g,'sample');advance(g,1,false);
     while((sky(g).temp>84||sky(g).temp<52)&&g.day<120)advance(g,1,false);
     act(g,'treat',{key:'rotation'});care(g,'provision');act(g,'saveOutlook');
@@ -5343,7 +5667,7 @@ test('Rim shelter, alternative prey and removal run on paired clones without a f
   assert.equal(gaps.worker+gaps.fly+gaps.none,5600);assert.ok(gaps.retreat&&gaps.shed&&gaps.away);
 });
 test('Rim timeline costs no time or bees when read, and has all six Spanish phase names and notes',()=>{
-  const source=readFileSync(new URL('../es-jumper.js',import.meta.url),'utf8');
+  const source=readFileSync(new URL('../es-jumper.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
   const dict=JSON.parse(source.slice(source.indexOf('const extra=')+12,source.indexOf(';\n  for(const [k,v]')));
   for(const [label,,note] of moments)assert.ok(dict[label]&&dict[note]);
   const g=scenario('jumper',now);shelter(hive(g),false);const old=copy(g);

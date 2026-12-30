@@ -1,0 +1,68 @@
+/* Summer notebook. Side-by-side teaching stands carry the same numeric
+   labels in high contrast and reduced motion. The art is supplemental. */
+.summerDesk{max-width:1140px;margin-inline:auto}
+.summerDesk :is(button,summary,select){min-height:44px;white-space:normal}
+.summerDesk :is(div,button,select,section,article,summary){max-width:100%;min-width:0;overflow-wrap:anywhere}
+.summerDesk :is(.line,.actions,.sectionHead),.summerControls,.summerTabs{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px
+}
+.summerDesk .sectionHead,.summerTabs,.summerControls{justify-content:space-between}
+.summerDesk :is(.line,.actions){margin-block:12px}
+.summerDesk .actions{gap:7px}
+.summerTabs{margin-block:14px;padding:4px 16px;background:var(--soft);border-radius:16px}
+.summerTabs select{min-width:min(13em,100%);max-width:100%}
+.summerDesk :is(.hint,.line small){font-size:.97rem;line-height:1.52}
+.summerPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.summerPair .card{margin:0}
+.summerDesk .stats{margin-bottom:12px}
+.summerDesk .stats dt{font-size:.9rem;line-height:1.3}
+.summerDesk .stats dd{font-size:1rem;line-height:1.35;font-variant-numeric:tabular-nums}
+.summerStation{margin-top:16px}
+.summerStation .line{justify-content:space-between}
+.summerStation button{min-width:80px}
+.summerControls{margin-block:18px;align-items:flex-start}
+.summerControls .actions{margin:8px 0 0}
+.summerControls button{min-width:44px}
+.summerPanel{border:1px solid var(--line);background:var(--cream);border-radius:var(--radius);overflow:hidden}
+.summerPanel h4{font:700 clamp(1rem,2vw,1.35rem)/1.17 var(--serif);padding:14px;margin:0;text-align:center}
+.summerScene{display:block;width:100%;height:auto}
+.summerBar{height:8px;background:var(--soft)}
+.summerBar i{display:block;background:#ee8437;height:100%;box-shadow:inset 0 0 0 1px #3f25134d}
+.summerPanel .stats{margin:0;border:none;border-radius:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.summerPanel .stats>div:last-child:nth-child(odd){grid-column:auto}
+.summerPanel .stats dd{font-size:1.12rem}
+.summerTable{border-collapse:collapse;width:100%;text-align:left;font-size:1rem;line-height:1.35;table-layout:fixed}
+.summerTable :is(th,td){padding:12px 8px;overflow-wrap:anywhere;vertical-align:top;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.summerTable thead{background:var(--soft)}
+.summerTable th:first-child{width:38%}
+.summerTable caption{text-align:left;font:700 1.23rem/1.3 var(--serif);padding-bottom:12px}
+@media(max-width:870px){
+  .summerPanel .stats{grid-template-columns:1fr}
+  .summerPair:not(.summerSequence .summerPair){grid-template-columns:1fr}
+  .summerPanel .stats>div{padding:10px}
+  .summerPanel .stats dt{min-height:1.3em}
+  .summerDesk .summerSequence .summerPair{gap:8px}
+}
+@media(max-width:550px){
+  .summerTabs{padding:8px 12px;gap:2px}
+  .summerTabs .actions{margin:2px 0 6px}
+  .summerDesk .actions button{padding-inline:11px}
+  .summerTabs>strong,.summerTabs .actions{width:100%}
+  .summerControls .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .summerControls>div{flex:1 1 100%}
+  .summerControls>div:first-child .actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .summerTable{font-size:.92rem}
+  .summerTable :is(th,td){padding:10px 4px}
+  .summerPanel h4{min-height:3.4em;padding:10px 5px}
+  .summerDesk .summerPanel .stats dt{font-size:.88rem}
+  .summerDesk .summerPanel .stats dd{font-size:1rem}
+  .summerDesk .summerSequence .summerPair{align-items:stretch}
+  @supports(grid-template-rows:subgrid){
+    .summerPanel{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0}
+    .summerPanel h4{min-height:0;display:grid;align-content:center}
+  }
+}
+@media(max-width:374px){
+  .summerTable{font-size:.875rem}
+  .summerTable :is(th,td){padding-inline:2px}
+}

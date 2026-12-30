@@ -1,6 +1,6 @@
 // Original field sketches for paired teaching cases. All numbers in these
 // drawings are illustrative. A case is never generated from a hidden hive.
-import {example} from './queen-art.js?v=1-22';
+import {example} from './queen-art.js?v=1-23';
 const colors=['#f0b24b','#fbdda1','#825024','#f9f2d8','#416e5a','#163f3a','#6ac6af','#192922'];
 const [amber,glow,wood,cream,sage,pine,mint,ink]=colors;
 const n=(length,fn)=>Array.from({length},(_,i)=>fn(i)).join('');
@@ -68,6 +68,20 @@ function jar(){
     B(-18,-6,36,19,cream,2)+P('M-6 4L0 -2L6 4L0 10Z',sage)+L('M-13 -13v31','#fffbea7d',2);
 }
 function studies(key,b){
+  if(key==='overnight'){
+    const sky=b?'#734c60':'#22485b';
+    const stars=n(24,i=>E(8+((i*89)%422),8+(i*i*13)%88,1.25,1.25,cream));
+    const cells=n(48,i=>{
+      const hot=b?i%6!==0:i%6===3&&i<24;
+      return group(125+i%12*17+(i%24>11?8:0),83+Math.floor(i/12)*14,
+        P('M0 -9l8 4v10l-8 4 -8 -4v-10Z',hot?'#ee9248':'#528a99',hot?glow:'#bae6db',1));
+    });
+    const plume=n(b?2:6,i=>group(140+30*i,21,L('M0 30Q-8 20 0 14T0 0M-5 4L0 0l5 5',b?glow:mint,2)));
+    return B(0,0,440,192,sky,0)+stars+E(54,45,24,24,cream)+E(65,36,23,22,sky)+
+      P('M0 141Q200 103 440 149V192H0Z',pine)+B(98,62,245,91,'#a97942')+
+      B(112,70,218,71,ink)+cells+B(84,54,272,11,glow)+B(87,151,267,10,sage)+
+      B(110,161,10,25,wood)+B(319,161,10,25,wood)+plume+use('bee',206,101,.58,-32)+use('bee',247,117,.5,22);
+  }
   if(key==='terms'){
     const blue='#245e68',rust='#ad4c29';
     const y=n=>132-n*.34;

@@ -1,19 +1,19 @@
-import {outstanding,overdue,invoiceLot,serviceBills,billAction,operatingAfterOrders,pastDues,settlementMessage} from './supplier-bills.js?v=1-22';
-import {sendOn} from './scouts.js?v=1-22';
-import {localSky} from './flora.js?v=1-22';
-import {exteriorValue} from './gate-ecology.js?v=1-22';
+import {outstanding,overdue,invoiceLot,serviceBills,billAction,operatingAfterOrders,pastDues,settlementMessage} from './supplier-bills.js?v=1-23';
+import {sendOn} from './scouts.js?v=1-23';
+import {localSky} from './flora.js?v=1-23';
+import {exteriorValue} from './gate-ecology.js?v=1-23';
 import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookValue,retailDay,retailShift,
-  claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-22';
-import {receivable,runDeliveries} from './buyers.js?v=1-22';
-import {resetGround,setLevel} from './ground.js?v=1-22';
-import {drainResale} from './extraction.js?v=1-22';
-import {giveBack} from './keeper.js?v=1-22';
-import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-22';
-import {acceptedOz} from './lots.js?v=1-22';
-import {travel,careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-22';
-import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-22';
-import {attend} from './apiary.js?v=1-22';
-import {jarOz,jarCount} from './honey.js?v=1-22';
+  claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-23';
+import {receivable,runDeliveries} from './buyers.js?v=1-23';
+import {resetGround,setLevel} from './ground.js?v=1-23';
+import {drainResale} from './extraction.js?v=1-23';
+import {giveBack} from './keeper.js?v=1-23';
+import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-23';
+import {acceptedOz} from './lots.js?v=1-23';
+import {travel,careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-23';
+import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-23';
+import {attend} from './apiary.js?v=1-23';
+import {jarOz,jarCount} from './honey.js?v=1-23';
 
 export const conflict=name=>/clover bend|prairie sun|blue creek/i.test(name);
 export const slug=g=>g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'my-yard';

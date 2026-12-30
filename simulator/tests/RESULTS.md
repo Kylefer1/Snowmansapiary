@@ -468,3 +468,12 @@ The local site's pre-existing root icon request can return 404. The fallback tes
 ## Boundaries
 
 These are deterministic scenarios and browser interaction tests. They do not establish real biological rates, financial projections or regulatory compliance. No physical phone, Safari, Firefox or prolonged always-open real season was exercised. Time changes were driven with controlled dates. Legacy compatibility checks cover links, startup and storage boundaries, without replaying every level of the other games. A full campaign with every possible combination of property, climate, action order and browser fault is beyond this test set.
+
+## Dot local 1.23 candidate — December 30, 2026
+
+Restored the preserved Summer-1.23 draft onto exact 1.22 commit 9801974ae45fd0fb68bbab4ab6adbcfc3ff0a3d9 in a separate worktree. Do not treat the candidate as a public release. The original stable preview and all existing saves were untouched.
+
+- Final model: 305/305 passed, zero skipped or failed. A CRLF-sensitive test reader was fixed without weakening either Spanish dictionary assertion. Added a closed-stand regression proving that dead colonies receive no new summer allocation, live colonies conserve shared supply, and an empty yard clears the previous basin-activity band.
+- 168 cache-tagged assets checked; 11 browser scripts passed (summer, library, winter, play, bills, weather, scale, language, appearance, viewport, site), plus a 1.22 original campaign and developer save migration, manual import, theme and no-BroadcastChannel replay. Chrome desktop and touch emulation were used. A favicon 404 appeared during the local site harness but did not affect game requests or entry tests.
+- 28 field topics, 56 illustrations, 185 distinct source URLs. Rechecked Harrison et al. (PMID 42338412) for the extreme 50 C challenge and material heat-buffering findings; Arkansas Extension water guidance supports nearby reliable sources. Model budgets remain illustrative and not measured field quotas or safe biological thresholds.
+- Physical mobile devices, Safari, Firefox, screen readers, the complete historical-browser replay suite, and public deployment remain unverified for this candidate. Prior 1.22 remains the stable local version; public update has not been authorized.

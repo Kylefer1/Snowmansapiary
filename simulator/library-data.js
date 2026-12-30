@@ -8,6 +8,17 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  waxMass:["Harrison et al. • Heat buffering","https://pubmed.ncbi.nlm.nih.gov/42338412/","study"],
+  thirst:["Ostwald et al. • Thirst and small water reserves","https://pubmed.ncbi.nlm.nih.gov/27445400/","study"],
+  hotNest:["Stabentheiner et al. • Temperature control in the brood nest","https://pubmed.ncbi.nlm.nih.gov/33598719/","study"],
+  waterRuns:["Le Bivic et al. • Water collection in a flight tunnel","https://www.sciencedirect.com/science/article/pii/S0003347225001988","study"],
+  waterUse:["Le Bivic et al. • How the colony uses water","https://www.sciencedirect.com/science/article/pii/S0022191026000600","study"],
+  bivouac:["Honey bee beards • Evening clusters","https://link.springer.com/article/10.1007/s00040-025-01046-w","study"],
+  fanFlow:["Peters et al. • Airflow at the entrance","https://pmc.ncbi.nlm.nih.gov/articles/PMC6364655/","study"],
+  basins:["Arkansas Extension • Water for bees","https://www.uaex.uada.edu/farm-ranch/special-programs/beekeeping/uabeeblog/posts/water_for_bees.aspx","guide"],
+  moistAir:["USGS • Humidity and evaporation","https://www.usgs.gov/water-science-school/science/evapotranspiration-and-water-cycle?page=1","agency"],
+  sunSite:["Texas A&M • Sun and shade","https://mytexas.ag.tamu.edu/publications/setting-up-your-apiary/","guide"],
+  screenTest:["Brazilian field trial • Different types of shade","https://www.scielo.br/j/pat/a/xrLRSHknWgRKBcBnWBkD8cP/?format=pdf&lang=pt#page=1","study"],
   netGuide:["Food business handbook • Trade credit","https://dbia.wisc.edu/wp-content/uploads/2024/11/Start-Up-Handbook-Food-Beverage-Entrepreneurs.pdf#page=62","guide"],
   talk:["Minnesota Extension • Discussing a shortfall","https://extension.umn.edu/community/family-and-wellness/managing-your-money/talking-with-creditors","guide"],
   farmTerms:["Minnesota Extension • Financial ratios","https://extension.umn.edu/agriculture/farm-operations-and-systems/agricultural-business-management/farm-finance/ratios-and-measurements","guide"],
@@ -489,6 +500,45 @@ export const topics={
         "Dry stand",
         "It is sunny for several days. A flower patch still shows color but offers less nectar, and workers search farther afield.",
         "A resource shortage fits these clues. Later bloom and adequate water may help over time. Starting a new garden today cannot provide instant forage."
+      ]
+    ]
+  },
+  "overnight": {
+    "title": "Can the hive cool down overnight?",
+    "tags": "hot weather water evaporative cooling bearding night body heat storage shade ventilation drink humidity nurse brood air fanning drought calor agua noches sombra cría aire humedad ventilación abejas",
+    "refs": [
+      "waxMass",
+      "thirst",
+      "hotNest",
+      "waterRuns",
+      "waterUse",
+      "bivouac",
+      "fanFlow",
+      "basins",
+      "moistAir",
+      "sunSite",
+      "screenTest"
+    ],
+    "adjacent": [
+      "water",
+      "weather",
+      "sensor"
+    ],
+    "signal": "Two colonies had the same afternoon high. Both had bees hanging under the entrance at dusk. One had a much warmer night. Will the following afternoon feel the same?",
+    "read": "Wax, honey and bees can absorb heat as a hive warms. If the hive cools at night, it can absorb heat again the next day. Fanning, collecting water and spreading droplets can also help. Bees need water for themselves and their brood too.",
+    "limit": "The balance depends on the hive and the conditions. One experiment exposed hives to extreme air heat for four hours. Another warmed the brood nest. Their results describe different situations. Neither gives a water quota for your yard.",
+    "compare": "Check several hot afternoons, the overnight lows and the water route. A single air probe cannot measure every brood cell. A beard can remain after dark, and its size alone cannot reveal whether a colony has brood.",
+    "model": "The teaching yards repeat a fixed afternoon while you change one condition. The heat points, water volumes, flight costs and number of days needed to learn the route are game assumptions. A real screen may perform differently from tree shade.",
+    "choices": [
+      [
+        "Cooler night",
+        "The roof and comb cool well before dawn. Would the same stores be able to take up more heat tomorrow?",
+        "Yes, if the hive has shed enough heat. This buffering does not consume the honey or demonstrate that a heat wave is harmless."
+      ],
+      [
+        "Warmer night",
+        "The same boxes stay warm. The next afternoon brings the same sun. How much room remains to absorb new heat?",
+        "Less, all else equal. The colony can still fan or use water. Extra trips can take workers away from flowers. Neither behavior alone establishes the temperature in the cells."
       ]
     ]
   },

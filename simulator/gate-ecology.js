@@ -1,12 +1,12 @@
-import {entranceSample,sameSample} from './pollen-watch.js?v=1-22';
-import {thermalLoad} from './atmosphere.js?v=1-22';
-import {lowerBlocked,exitOpen} from './winter.js?v=1-22';
+import {entranceSample,sameSample} from './pollen-watch.js?v=1-23';
+import {coolingLoad,summerSigns,matchingSummer} from './summer.js?v=1-23';
+import {lowerBlocked,exitOpen} from './winter.js?v=1-23';
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
 // to the existing worker and food accounts, with no harvest credit.
-import {localSky} from './flora.js?v=1-22';
-import {FEEDERS} from './data.js?v=1-22';
-import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-22';
+import {localSky} from './flora.js?v=1-23';
+import {FEEDERS} from './data.js?v=1-23';
+import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-23';
 
 export const visitorNames={
   worker:'Returning worker',circuit:'Orientation flights',rush:'Nectar traffic',
@@ -108,15 +108,9 @@ export function encounter(g,h,w,risk,eat,lose){
   }
 }
 
-// Shared game cooling index. A narrow lower door helps with intruders
-// but constrains cooling in hot weather. It does not seal the hive.
-export function coolingLoad(h,w,imp={},wholeDay=false){
-  const base=thermalLoad(w,wholeDay);
-  const restriction=h.reduced?1.27:1;
-  return base*restriction*(imp.shade ? .62 : 1)*(imp.water ? .54 : 1);
-}
+export {coolingLoad};
 const visibleConditions=['day','temp','wind','weather','traffic','reduced','guard','screen','water','shade'];
-export const sameWatch=(a,b)=>!!a&&visibleConditions.every(k=>a[k]===b[k])&&a.signs.join()===b.signs.join()&&sameSample(a,b);
+export const sameWatch=(a,b)=>!!a&&visibleConditions.every(k=>a[k]===b[k])&&a.signs.join()===b.signs.join()&&sameSample(a,b)&&matchingSummer(a.sun,b.sun);
 export function watchReport(g,h,w=sky(g)){
   const l=g.sites.find(s=>s.key===h.site),imp=l?.improved||{};
   if(l)w=localSky(g,l,w);
@@ -125,7 +119,9 @@ export function watchReport(g,h,w=sky(g)){
   const v=h.wild,active=w.flight>.07&&(w.high??w.temp)>48&&exitOpen(h);
   const firstFlight=h.adult[1]>320&&w.flight>.43&&roll(g,h,620)<.21;
   const normal=h.adult[3]>2400&&w.flow>.75&&w.flight>.53;
-  const mode=!active?'quiet':h.rob&&!w.wet&&w.flight>.16?'struggle':beard?'fan':firstFlight?'circuit':normal?'rush':'worker';
+  // A hanging group can persist even when few foragers are flying.
+  const outside=beard&&!w.snow&&!w.wet&&w.wind<29&&exitOpen(h);
+  const mode=active&&h.rob&&!w.wet&&w.flight>.16?'struggle':outside?'fan':!active?'quiet':firstFlight?'circuit':normal?'rush':'worker';
   const signs=[mode];
   if(active&&v?.wasps>=.18)signs.push('wasp');
   if(v?.mouse)signs.push('mouse');
@@ -138,7 +134,8 @@ export function watchReport(g,h,w=sky(g)){
   const volume=active?Math.max(1,Math.round(w.flight*(h.adult[3]/510+1)*(1-hot*.36)+(mode==='struggle'?4:0))):0;
   // A broad visible band only. No virtual perfect count or mite reading.
   const traffic=!volume?'Still':volume<5?'Light':volume<14?'Steady':'Busy';
-  return {day:g.day,mode,signs,traffic,arrivals:entranceSample(g,h,w,traffic,mode),temp:w.temp,wind:w.wind,weather:w.name,
+  const sun=l&&summerSigns(h,l,w,mode);
+  return {...(sun?{sun}:{}),day:g.day,mode,signs,traffic,arrivals:entranceSample(g,h,w,traffic,mode),temp:w.temp,wind:w.wind,weather:w.name,
     reduced:h.reduced,guard:activeGuard(h),screen:protectedRush(h),water:!!imp.water,shade:!!imp.shade};
 }
 export function outsideQuote(g,h,key){

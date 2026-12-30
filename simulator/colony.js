@@ -1,22 +1,23 @@
-import {startDay,finishDay,closeRecord} from './loss-record.js?v=1-22';
-import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-22';
-import {surveyIndex} from './worker-survey.js?v=1-22';
-import {observeScale} from './instruments.js?v=1-22';
-import {dayWeight} from './atmosphere.js?v=1-22';
-import {quietDay,sheltered} from './lid.js?v=1-22';
-import {trayDay,clearTray,sealed} from './mites.js?v=1-22';
-import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-22';
-import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-22';
-import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-22';
+import {startDay,finishDay,closeRecord} from './loss-record.js?v=1-23';
+import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-23';
+import {surveyIndex} from './worker-survey.js?v=1-23';
+import {observeScale} from './instruments.js?v=1-23';
+import {dayWeight} from './atmosphere.js?v=1-23';
+import {quietDay,sheltered} from './lid.js?v=1-23';
+import {trayDay,clearTray,sealed} from './mites.js?v=1-23';
+import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-23';
+import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-23';
+import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-23';
 export {succession};
-import {startSearch,recordArrival} from './scouts.js?v=1-22';
-import {localSky,landRules} from './flora.js?v=1-22';
-import {encounter,watchReport,coolingLoad} from './gate-ecology.js?v=1-22';
-import {settlement} from './ground.js?v=1-22';
-import {drainDay} from './extraction.js?v=1-22';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-22';
-import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-22';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-22';
+import {startSearch,recordArrival} from './scouts.js?v=1-23';
+import {localSky,landRules} from './flora.js?v=1-23';
+import {summerDay} from './summer.js?v=1-23';
+import {encounter,watchReport} from './gate-ecology.js?v=1-23';
+import {settlement} from './ground.js?v=1-23';
+import {drainDay} from './extraction.js?v=1-23';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-23';
+import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-23';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-23';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);
@@ -159,7 +160,7 @@ function pests(g,h,w,risk,network,gap){
     if(roll(g,h,43)<.011)h.spider=false;
   }
 }
-export {smokeState} from './bellows.js?v=1-22';
+export {smokeState} from './bellows.js?v=1-23';
 // A guard encounter comes from the defensive cohort if available.
 // Other workers can also defend the entrance.
 export function loseGuard(h){
@@ -262,13 +263,13 @@ function age(g,h,w,danger,risk,factor){
   }
   locateBrood(g,h);
 }
-export function liveDay(g,h,w,land,density,network,risk){
+export function liveDay(g,h,w,land,density,network,risk,water){
   if(h.dead)return;
   reviewBrood(g,h);if(h.dead)return;
   const at=startDay(g,h);
   const fedToday=feedingOpen(h);
   const {blocked,trapped}=ground(g,h,w,land);
-  const n=workers(h),imp=land.improved;
+  const n=workers(h);
   w=localSky(g,land,w,density);
   h.stress=clamp(h.stress*.61,0,7);
   if(h.exchange&&h.exchange.elapsed<7)h.exchange.elapsed++;
@@ -276,7 +277,7 @@ export function liveDay(g,h,w,land,density,network,risk){
   const gap=h.leak||h.tilt>3||h.parts.cover.condition<30||fitIssues(h).exposed;
   pests(g,h,w,risk,network,gap);
   const chill=clamp((44-w.temp)/34);
-  const heat=coolingLoad(h,w,imp,true);
+  const {effort:heat,stress:hot}=summerDay(g,h,w,land,water);
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
   const exposure=(h.parts.super&&n<6800?.04:0)+(h.parts.expansion&&n<12500?.09:0);
   const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09-dutyCost(h));
@@ -299,7 +300,7 @@ export function liveDay(g,h,w,land,density,network,risk){
     h.starved++;
   }else h.starved=Math.max(0,h.starved-1);
   if(food(h)>0&&food(h)<100&&food(h)+need>=100&&h.forage<need)log(g,'The box feels very light. Check stores before the next run of poor weather.',h,'warning');
-  const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+heat*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
+  const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+hot*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
   const diet=nurseDay(g,h,w,risk,needs);
   age(g,h,w,danger,risk,diet.factor);
   finishDay(g,h,w,at,gap,short,inaccessible,diet.loss,blocked);

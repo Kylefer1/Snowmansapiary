@@ -1,49 +1,50 @@
-import {openCase,caseControl,clearPrompt} from './loss-ui.js?v=1-22';
-import {dietStart,dietControl,portionPrompt} from './nutrition-ui.js?v=1-22';
-import {fieldTime,keeperControl} from './keeper-ui.js?v=1-22';
-import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-22';
-import {atPlan} from './outlook.js?v=1-22';
-import {weatherNotice} from './weather-ui.js?v=1-22';
-import {bindLibrary,libraryShelf,lessonLink} from './reader.js?v=1-22';
-import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-22';
-import {storageQuestion} from './lots-ui.js?v=1-22';
-import {moveHours,moveCost} from './ground.js?v=1-22';
-import {updateLevel,levelDetails} from './ground-ui.js?v=1-22';
-import {showAge,queenQuote} from './queen-ui.js?v=1-22';
-import {nucPlan,exchangePlan} from './apiary.js?v=1-22';
-import {reviewCatch} from './scouts.js?v=1-22';
-import {mountSwarm} from './swarm-art.js?v=1-22';
-import {quoteBed} from './habitat.js?v=1-22';
-import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-22';
-import {budgetStart,budgetChange,paymentQuestion,updateOrder,deferredQuote,supplierReminder} from './cash-ui.js?v=1-22';
-import {billWindow} from './supplier-bills.js?v=1-22';
-import {fightWatch,reserveNotice} from './robbery.js?v=1-22';
-import {coldWatch} from './winter.js?v=1-22';
-import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-22';
-import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-22';
-import {runAction} from './runner.js?v=1-22';
-import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-22';
-import {inspect} from './inspect.js?v=1-22';
-import {mountGate} from './gate-view.js?v=1-22';
-import {outsideQuote} from './gate-ecology.js?v=1-22';
-import {paintYard} from './yard.js?v=1-22';
-import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-22';
-import {plan,travel} from './operations.js?v=1-22';
-import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-22';
-import {counterQuestion,orderNote} from './shop-ui.js?v=1-22';
-import {claims,claimWindow,serviceReserve} from './counter-service.js?v=1-22';
-import {buyout,tradeQuote,pollinationPlan} from './business.js?v=1-22';
-import {partPlan} from './woodware.js?v=1-22';
-import {reviewPart} from './craft-ui.js?v=1-22';
-import {showProof,bindStudio} from './labels.js?v=1-22';
-import {reviewReading} from './trends.js?v=1-22';
-import {harvestPlan} from './extraction.js?v=1-22';
-import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-22';
-import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-22';
-import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-22';
-import {startView,apiary} from './yard-ui.js?v=1-22';
-import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-22';
-import {developer,saves,pretty} from './settings-ui.js?v=1-22';
+import {openCase,caseControl,clearPrompt} from './loss-ui.js?v=1-23';
+import {dietStart,dietControl,portionPrompt} from './nutrition-ui.js?v=1-23';
+import {fieldTime,keeperControl} from './keeper-ui.js?v=1-23';
+import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-23';
+import {atPlan} from './outlook.js?v=1-23';
+import {weatherNotice} from './weather-ui.js?v=1-23';
+import {bindLibrary,libraryShelf,lessonLink} from './reader.js?v=1-23';
+import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-23';
+import {storageQuestion} from './lots-ui.js?v=1-23';
+import {moveHours,moveCost} from './ground.js?v=1-23';
+import {updateLevel,levelDetails} from './ground-ui.js?v=1-23';
+import {showAge,queenQuote} from './queen-ui.js?v=1-23';
+import {nucPlan,exchangePlan} from './apiary.js?v=1-23';
+import {reviewCatch} from './scouts.js?v=1-23';
+import {mountSwarm} from './swarm-art.js?v=1-23';
+import {quoteBed} from './habitat.js?v=1-23';
+import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-23';
+import {budgetStart,budgetChange,paymentQuestion,updateOrder,deferredQuote,supplierReminder} from './cash-ui.js?v=1-23';
+import {billWindow} from './supplier-bills.js?v=1-23';
+import {fightWatch,reserveNotice} from './robbery.js?v=1-23';
+import {coldWatch} from './winter.js?v=1-23';
+import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-23';
+import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-23';
+import {runAction} from './runner.js?v=1-23';
+import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-23';
+import {inspect} from './inspect.js?v=1-23';
+import {mountGate} from './gate-view.js?v=1-23';
+import {summerStart,summerControl,summerOrder} from './summer-ui.js?v=1-23';
+import {outsideQuote} from './gate-ecology.js?v=1-23';
+import {paintYard} from './yard.js?v=1-23';
+import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-23';
+import {plan,travel} from './operations.js?v=1-23';
+import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-23';
+import {counterQuestion,orderNote} from './shop-ui.js?v=1-23';
+import {claims,claimWindow,serviceReserve} from './counter-service.js?v=1-23';
+import {buyout,tradeQuote,pollinationPlan} from './business.js?v=1-23';
+import {partPlan} from './woodware.js?v=1-23';
+import {reviewPart} from './craft-ui.js?v=1-23';
+import {showProof,bindStudio} from './labels.js?v=1-23';
+import {reviewReading} from './trends.js?v=1-23';
+import {harvestPlan} from './extraction.js?v=1-23';
+import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-23';
+import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-23';
+import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-23';
+import {startView,apiary} from './yard-ui.js?v=1-23';
+import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-23';
+import {developer,saves,pretty} from './settings-ui.js?v=1-23';
 
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
@@ -380,6 +381,28 @@ async function clicked(el){
     }
     if(key==='interval'&&!$('.intervalCard')?.contains(document.activeElement)){
       $('.intervalCard button:enabled')?.focus({preventScroll:true});
+    }
+    return;
+  }
+  if(k==='summerDesk'){
+    u.summer=summerStart();return jump('yard','summerDesk');
+  }
+  if(k==='summerBack'){
+    await jump('yard');
+    const el=$('[data-action=summerDesk]')||$('[data-action=section][data-key=site]');
+    el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'});return;
+  }
+  if(k==='summerControl'&&u.section==='summerDesk'){
+    summerControl(g,hive(g),u.summer,key,value);repaint();
+    if(key==='tab')$('.summerTabs')?.scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(k==='summerBuy'&&u.section==='summerDesk'){
+    const q=summerOrder(g,key);
+    if(!await confirmChoice(...q.question))return;
+    if(await action(q.action,true)){
+      $('.summerStation')?.scrollIntoView({block:'nearest'});
+      $('.summerStation button')?.focus({preventScroll:true});
     }
     return;
   }
@@ -951,6 +974,7 @@ main.addEventListener('change',e=>{
   }
   if(el.name==='jumpHive'||el.name==='location'){
     const section=u.section,page=u.page;
+    if(section==='summerDesk')u.summer=summerStart();
     if(section==='dietDesk')u.diet=dietStart(u.diet?.tab);
     action(el.name==='jumpHive'?{type:'select',id:+el.value}:{type:'location',key:el.value}).then(()=>{
       if(page!=='yard'){u.page=page;u.section=section;repaint()}else if(section!=='map'){u.section=section;repaint()}

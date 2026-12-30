@@ -1,8 +1,8 @@
 // Stand history. Rows use seven simulated days to bound memory in big
 // yards. Only the post-loss view and the teaching copies can read them.
 // Ordinary play sees actual visit, doorway and adult sample records instead.
-import {id,sum,check} from './core.js?v=1-22';
-import {SITES} from './data.js?v=1-22';
+import {id,sum,check} from './core.js?v=1-23';
+import {SITES} from './data.js?v=1-23';
 
 export const conditions=Object.freeze({
   gap:1,lean:2,raid:4,hunger:8,position:16,wet:32,brood:64,

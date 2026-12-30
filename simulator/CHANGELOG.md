@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.23
+
+- Added a Summer notebook to the hive, Ground and entrance views with dated observations and a link to pin the selected evidence.
+- Made nearby water a shared resource. Colonies learn routes, use a small reserve and can spend more time traveling. Added quotes for extra basins and shade, with one site trip.
+- Added a hot-day budget for heat absorbed and removed, the following night, humidity and available cooling. This uses the existing daily clock and records no private weather or location.
+- Added seven illustrated comparisons, a three-stand Developer Options scenario, English and Spanish field notes, and eleven more references with limits of interpretation.
+- Schema 24 accepts earlier saves. Existing stations still work. No fresh signs are inferred from an older entrance image. A previous visit can remain pinned across later work.
+
 ## December 30, 2026 • Beta 1.22
 
 - Added a cash calendar with dated customer receipts, wages, rent, property payments, loan installments and supplier invoices. Compare a later receipt or split payment without changing the save.

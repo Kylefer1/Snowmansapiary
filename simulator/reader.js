@@ -1,8 +1,8 @@
 // Small launcher shared by the game and the standalone guide. The artwork
 // and full reference catalog load on demand. Only an explicit pin can write.
-import {esc,icon} from './ui.js?v=1-22';
-import {stamp} from './core.js?v=1-22';
-import {index} from './study-notes.js?v=1-22';
+import {esc,icon} from './ui.js?v=1-23';
+import {stamp} from './core.js?v=1-23';
+import {index} from './study-notes.js?v=1-23';
 
 export const lessonLink=(key,label=index[key].title)=>
   `<button class="lessonLink" type="button" data-read="${key}" aria-haspopup="dialog">${icon('journal',16)}<span>${esc(label)}</span></button>`;
@@ -59,7 +59,7 @@ export function bindLibrary(context={}){
     </div>`;
     dialog.showModal();document.body.classList.add('readingOpen');
     try{
-      const {createReader}=await import('./library-view.js?v=1-22');
+      const {createReader}=await import('./library-view.js?v=1-23');
       if(own!==request||!dialog.open)return;
       session=createReader(dialog,key,context,button.dataset.sheet);
     }catch{

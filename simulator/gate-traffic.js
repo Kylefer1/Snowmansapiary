@@ -1,9 +1,9 @@
 // Camera-facing area of the landing board in illustrative millimeters.
 // All movement follows an independent animation clock. No visitor here
 // charges a loss, advances a day or writes a real sensor reading.
-import {visibleLoad} from './pollen-watch.js?v=1-22';
-import {clamp,noise} from './core.js?v=1-22';
-import {protectedRush} from './gate-ecology.js?v=1-22';
+import {visibleLoad} from './pollen-watch.js?v=1-23';
+import {clamp,noise} from './core.js?v=1-23';
+import {protectedRush} from './gate-ecology.js?v=1-23';
 const pi=Math.PI,loop=pi*2,fract=x=>x-Math.floor(x);
 const lot=(i,k)=>noise(361,i,k);
 const side=i=>i%2?1:-1;
@@ -40,7 +40,7 @@ export function activity(r,h,t){
   const busy=({Light:3,Steady:7,Busy:12,Still:1})[r.traffic]||1;
   if(visible){
     // Incoming and outbound foragers follow different staggered paths.
-    const n=mode==='rush'?15:mode==='circuit'?3:battling?5:hot?6:busy;
+    const n=r.traffic==='Still'?0:mode==='rush'?15:mode==='circuit'?3:battling?5:hot?6:busy;
     const lanes=n-Math.floor((n+1)/3);
     let incoming=0;
     for(let i=0;i<n;i++){

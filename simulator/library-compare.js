@@ -1,8 +1,8 @@
 // Render fixed observations only. A pin remains a historical snapshot even
 // after the viewer switches hives, sells a business or moves a test clock.
-import {esc,hiveName} from './ui.js?v=1-17';
-import {dollars,stamp} from './core.js?v=1-17';
-import {index,modes,traffic} from './study-notes.js?v=1-17';
+import {esc,hiveName} from './ui.js?v=1-18';
+import {dollars,stamp} from './core.js?v=1-18';
+import {index,modes,traffic} from './study-notes.js?v=1-18';
 
 const missing={
   kit:'No timed visit on this hive. A practice graph does not count as a visit.',

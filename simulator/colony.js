@@ -1,20 +1,20 @@
-import {surveyIndex} from './worker-survey.js?v=1-17';
-import {observeScale} from './instruments.js?v=1-17';
-import {dayWeight} from './atmosphere.js?v=1-17';
-import {quietDay,sheltered} from './lid.js?v=1-17';
-import {trayDay,clearTray,sealed} from './mites.js?v=1-17';
-import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-17';
-import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-17';
-import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-17';
+import {surveyIndex} from './worker-survey.js?v=1-18';
+import {observeScale} from './instruments.js?v=1-18';
+import {dayWeight} from './atmosphere.js?v=1-18';
+import {quietDay,sheltered} from './lid.js?v=1-18';
+import {trayDay,clearTray,sealed} from './mites.js?v=1-18';
+import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-18';
+import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-18';
+import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-18';
 export {succession};
-import {startSearch,recordArrival} from './scouts.js?v=1-17';
-import {localSky,landRules} from './flora.js?v=1-17';
-import {encounter,watchReport,coolingLoad} from './gate-ecology.js?v=1-17';
-import {settlement} from './ground.js?v=1-17';
-import {drainDay} from './extraction.js?v=1-17';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-17';
-import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-17';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-17';
+import {startSearch,recordArrival} from './scouts.js?v=1-18';
+import {localSky,landRules} from './flora.js?v=1-18';
+import {encounter,watchReport,coolingLoad} from './gate-ecology.js?v=1-18';
+import {settlement} from './ground.js?v=1-18';
+import {drainDay} from './extraction.js?v=1-18';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-18';
+import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-18';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-18';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);
@@ -157,7 +157,7 @@ function pests(g,h,w,risk,network){
     if(roll(g,h,43)<.011)h.spider=false;
   }
 }
-export {smokeState} from './bellows.js?v=1-17';
+export {smokeState} from './bellows.js?v=1-18';
 // A guard encounter comes from the defensive cohort if available.
 // Other workers can also defend the entrance.
 export function loseGuard(h){

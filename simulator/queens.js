@@ -1,8 +1,8 @@
 // A single tracked successor stands for the colony's viable candidate.
 // Worker and drone cohorts remain separate from this queen. The player's
 // evidence comes from visits, not from this hidden state. See SOURCES.md.
-import {PEG} from './data.js?v=1-17';
-import {award,check,clamp,log,roll,sum} from './core.js?v=1-17';
+import {PEG} from './data.js?v=1-18';
+import {award,check,clamp,log,roll,sum} from './core.js?v=1-18';
 
 export const queenTimings={
   firstFlight:6,finalWindow:9,settling:2,lateSeason:233,

@@ -1,25 +1,25 @@
-import {bookVisit,planReport,workFactor,guardSign,puffLoss,updateKeeper,fileVisit,briefing,giveBack} from './keeper.js?v=1-17';
-import {capture} from './worker-survey.js?v=1-17';
-import {reference,repairMeter} from './instruments.js?v=1-17';
-import {recordLid} from './lid.js?v=1-17';
-import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-17';
-import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-17';
-import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-17';
-import {follow,queenFeatures} from './queens.js?v=1-17';
-import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-17';
-import {localSky} from './flora.js?v=1-17';
-import {borderAt} from './habitat.js?v=1-17';
-import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-17';
-import {clamp,attendSite,travel,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-17';
-import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,loseGuard,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-17';
+import {bookVisit,planReport,workFactor,guardSign,puffLoss,updateKeeper,fileVisit,briefing,giveBack} from './keeper.js?v=1-18';
+import {capture} from './worker-survey.js?v=1-18';
+import {reference,repairMeter} from './instruments.js?v=1-18';
+import {recordLid} from './lid.js?v=1-18';
+import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-18';
+import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-18';
+import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-18';
+import {follow,queenFeatures} from './queens.js?v=1-18';
+import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-18';
+import {localSky} from './flora.js?v=1-18';
+import {borderAt} from './habitat.js?v=1-18';
+import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-18';
+import {clamp,attendSite,travel,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-18';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,loseGuard,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-18';
 
-import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-17';
-import {adjust,prepare,setLevel,shift} from './ground.js?v=1-17';
-import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-17';
-import {checkWork,cooledBrood,disruptionFactor} from './visit-work.js?v=1-17';
-import {evidence} from './face-log.js?v=1-17';
-import {outsideAction} from './gate-ecology.js?v=1-17';
-import {combine} from './recovery.js?v=1-17';
+import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-18';
+import {adjust,prepare,setLevel,shift} from './ground.js?v=1-18';
+import {managementGate,noteSample,recordCare} from './crew-care.js?v=1-18';
+import {checkWork,cooledBrood,disruptionFactor} from './visit-work.js?v=1-18';
+import {evidence} from './face-log.js?v=1-18';
+import {outsideAction} from './gate-ecology.js?v=1-18';
+import {combine} from './recovery.js?v=1-18';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
 export function available(g,k){

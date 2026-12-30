@@ -1,10 +1,10 @@
-import {clamp,stamp,sky,weight,dollars,travel,check} from './core.js?v=1-17';
-import {eat,workers} from './colony.js?v=1-17';
-import {FEEDERS} from './data.js?v=1-17';
-import {winterSigns,winterState,drawFood,gridReason,arrangeReason,canChangeFeed} from './winter.js?v=1-17';
-import {winterDrawing} from './winter-art.js?v=1-17';
-import {lessonLink} from './reader.js?v=1-17';
-import {button as b,row,form,number,fold,hint,box,lead,tag,hiveName,icon,list,sub,select,fields} from './ui.js?v=1-17';
+import {clamp,stamp,sky,weight,dollars,travel,check} from './core.js?v=1-18';
+import {eat,workers} from './colony.js?v=1-18';
+import {FEEDERS} from './data.js?v=1-18';
+import {winterSigns,winterState,drawFood,gridReason,arrangeReason,canChangeFeed} from './winter.js?v=1-18';
+import {winterDrawing} from './winter-art.js?v=1-18';
+import {lessonLink} from './reader.js?v=1-18';
+import {button as b,row,form,number,fold,hint,box,lead,tag,hiveName,icon,list,sub,select,fields} from './ui.js?v=1-18';
 
 const ventName={standard:'Standard cover',upper:'Upper entrance',quilt:'Moisture quilt'};
 const cases={above:'Food above',side:'Across a gap',thaw:'A mild break',solid:'Solid food'};

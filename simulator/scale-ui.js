@@ -1,8 +1,8 @@
-import {stamp,travel,dollars,clamp} from './core.js?v=1-17';
-import {button as b,sub,lead,tag,hint,fold,box,list,row,hiveName} from './ui.js?v=1-17';
-import {lessonLink} from './reader.js?v=1-17';
-import {marks,col,phases,conditions,probeLabels,testResult} from './instruments.js?v=1-17';
-import {probeBoard,scalePlot} from './scale-art.js?v=1-17';
+import {stamp,travel,dollars,clamp} from './core.js?v=1-18';
+import {button as b,sub,lead,tag,hint,fold,box,list,row,hiveName} from './ui.js?v=1-18';
+import {lessonLink} from './reader.js?v=1-18';
+import {marks,col,phases,conditions,probeLabels,testResult} from './instruments.js?v=1-18';
+import {probeBoard,scalePlot} from './scale-art.js?v=1-18';
 
 const pounds=n=>(n/100).toFixed(2)+' lb';
 const signed=(n,unit=' lb')=>(n>0?'+':n<0?'−':'')+Math.abs(n/100).toFixed(2)+unit;

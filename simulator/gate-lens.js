@@ -1,7 +1,7 @@
 // Optional comparison plates for animals actually visible at a live stand.
 // The anatomy pins use the local axes of the models, in illustrative mm.
-import {studyParts} from './field-lens.js?v=1-17';
-import {esc,button as b,row,tag} from './ui.js?v=1-17';
+import {studyParts} from './field-lens.js?v=1-18';
+import {esc,button as b,row,tag} from './ui.js?v=1-18';
 export const lenses={
   wasp:{name:'Yellowjacket',length:13.4,span:23,parts:[
     ['Compound eye','The large curved eyes sit on the sides of the head. Look for a smaller group of simple eyes above.',-5.21,.37,1.94],

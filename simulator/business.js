@@ -1,18 +1,18 @@
-import {sendOn} from './scouts.js?v=1-17';
-import {localSky} from './flora.js?v=1-17';
-import {exteriorValue} from './gate-ecology.js?v=1-17';
+import {sendOn} from './scouts.js?v=1-18';
+import {localSky} from './flora.js?v=1-18';
+import {exteriorValue} from './gate-ecology.js?v=1-18';
 import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookValue,retailDay,retailShift,
-  claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-17';
-import {receivable,runDeliveries} from './buyers.js?v=1-17';
-import {resetGround,setLevel} from './ground.js?v=1-17';
-import {drainResale} from './extraction.js?v=1-17';
-import {giveBack} from './keeper.js?v=1-17';
-import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-17';
-import {acceptedOz} from './lots.js?v=1-17';
-import {travel,careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-17';
-import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-17';
-import {attend} from './apiary.js?v=1-17';
-import {jarOz,jarCount} from './honey.js?v=1-17';
+  claims,serviceDebt,serviceReserve,closeSupport,canServe,serve} from './counter-service.js?v=1-18';
+import {receivable,runDeliveries} from './buyers.js?v=1-18';
+import {resetGround,setLevel} from './ground.js?v=1-18';
+import {drainResale} from './extraction.js?v=1-18';
+import {giveBack} from './keeper.js?v=1-18';
+import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js?v=1-18';
+import {acceptedOz} from './lots.js?v=1-18';
+import {travel,careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js?v=1-18';
+import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js?v=1-18';
+import {attend} from './apiary.js?v=1-18';
+import {jarOz,jarCount} from './honey.js?v=1-18';
 
 export const conflict=name=>/clover bend|prairie sun|blue creek/i.test(name);
 export const slug=g=>g.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28)||'my-yard';

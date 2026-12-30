@@ -1,8 +1,8 @@
 // Plot coordinates, grades, prices and change rates are game parameters.
 // Keep cross-slope magnitude in tilt for older saves. A positive reading
 // means the right or front (entrance) end is lower. See SOURCES.md.
-import {PLOTS,STANDS,IMPROVEMENTS} from './data.js?v=1-17';
-import {amount,choice,check,cash,hours,clamp,log} from './core.js?v=1-17';
+import {PLOTS,STANDS,IMPROVEMENTS} from './data.js?v=1-18';
+import {amount,choice,check,cash,hours,clamp,log} from './core.js?v=1-18';
 
 export const GRADES=[
   {side:-1,pitch:-1.1,retention:1.35},

@@ -2,9 +2,9 @@ import * as T from '../vendor/three-0.170.0.min.js';
 import {woodGrain,random,sheet} from '../hive-art.js';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
 import {colony} from '../hive-bees.js?v=touch1';
-import {activeGuard} from './gate-ecology.js?v=1-17';
-import {opening,scuffs} from './gate-traffic.js?v=1-17';
-import {antTrail,yellowjacket} from './gate-visitors.js?v=1-17';
+import {activeGuard} from './gate-ecology.js?v=1-18';
+import {opening,scuffs} from './gate-traffic.js?v=1-18';
+import {antTrail,yellowjacket} from './gate-visitors.js?v=1-18';
 
 function texture(canvas){
   const m=new T.CanvasTexture(canvas);m.colorSpace=T.SRGBColorSpace;m.anisotropy=3;return m;

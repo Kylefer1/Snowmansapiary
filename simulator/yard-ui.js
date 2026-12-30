@@ -1,8 +1,10 @@
 import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js';
-import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,clamp,sum} from './core.js';
+import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,clamp,sum,countLabel} from './core.js';
 import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js';
 import {planner,recentReport} from './calendar.js';
 import {offerPrice} from './apiary.js';
+import {trendView} from './trends.js';
+import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js';
 import {allJars} from './honey.js';
 import {button as b,esc,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js';
 
@@ -59,7 +61,7 @@ export function startView(g,u){
 }
 export function calendar(g,u){
   const w=sky(g),next=marketIn(g.day),flowers=w.blooms;
-  return `<section class="calendar"><div class="sectionHead"><h3>Seven-day outlook</h3>${tag(next?'Market in '+next+' days':g.lastMarket===g.day?'Market complete':'Market today','gold')}</div>
+  return `<section class="calendar"><div class="sectionHead"><h3>Seven-day outlook</h3>${tag(next===1?'Market tomorrow':next?'Market in '+next+' days':g.lastMarket===g.day?'Market complete':'Market today','gold')}</div>
     <div class="forecast">${forecast(g).map((p,i)=>`<div class="${i===0?'today':''}" title="${p.name} • ±${p.uncertainty}°F"><small>${i===0?'Today':stamp(p.day).slice(0,3)}</small>${weatherIcon(p.name)}<strong>${p.temp}°</strong><small>${p.name}</small></div>`).join('')}</div>
     <p class="bloom"><strong>${w.flow<.55?'Lean forage':'In bloom'}</strong> ${flowers.join(', ')||'No significant bloom'} ${w.drought?'• drought limits nectar':''}</p>
     ${planner(g,u)}${recentReport(g)}
@@ -69,6 +71,7 @@ export function calendar(g,u){
 function guidance(g,h){
   if(h.dead)return 'Check the last few entries. Salvage usable parts, take a repair job, or try another career in an empty save slot.';
   if(h.quarantine)return h.review?'The county review is pending. Check your inbox after four game days.':'There is a movement hold. Check Health to request an independent brood review.';
+  if(g.swarms.length&&!g.swarms.some(s=>s.site===g.location))return 'A cluster landed at '+SITES[g.swarms[0].site].name+'. Switch properties for a closer look.';
   if(g.swarms.length)return 'A cluster has landed nearby. Catching it takes a carrier, a spare hive and room on a stand. You can also let it go.';
   if(h.rob)return 'The fighting is different from normal orientation flights. Guard the entrance and remove exposed feed.';
   if(h.snow>2)return 'Check the lower entrance. Snow, moisture and a small winter cluster can combine to make trouble.';
@@ -86,27 +89,52 @@ function guidance(g,h){
   return 'Keep notes between visits. Take only surplus floral honey. Some seasons are for building a stronger colony.';
 }
 function care(key,text,cls=''){return b('care',text,key,cls)}
+function clusterList(g){
+  const away=[...new Set(g.swarms.filter(x=>x.site!==g.location).map(x=>SITES[x.site].name))];
+  return (away.length?hint('Switch property to review a swarm at '+away.join(' or ')+'.',true):'')+g.swarms.filter(x=>x.site===g.location).map(s=>{
+    const heading=s.visitor?'Visiting swarm • home lot':'Swarm from '+esc(g.hives.find(h=>h.id===s.origin)?.name||'this yard');
+    const available=s.reachable&&!s.attempted;
+    const age=Math.max(0,g.day-s.day);
+    const note=age===0?'A loose cluster has just settled.':age>1?'Scouts keep leaving the branch. The cluster may move soon.':'Scouts are exploring possible homes.';
+    const status=available?'Opportunity through '+stamp(s.until)+'.':s.attempted?'The attempted catch failed. The group is moving on.':'Beyond safe reach. Let it move on.';
+    return box(heading,hint(note+' '+status,true)+(available?
+      hint((g.gear.net?'Carrier ready':'Needs a carrier')+' • '+(g.gear.spare?'empty kit ready':'needs a spare kit')+' • two work hours. Catching the queen and keeping this group are uncertain.')+
+      row(b('catch','Try to catch swarm',s.id,'primary'),(!g.gear.net||!g.gear.spare)?nav('work','Find gear'):''):''));
+  }).join('');
+}
+function recovery(g,h){
+  const local=candidates(g);
+  if(!local.length)return '';
+  const eligible=local.find(d=>!combineCheck(g,d)),selected=eligible||local[0];
+  return fold('Consolidate a weak colony',
+    hint('Receiving hive • '+esc(h.name)+'. A weaker, queenless neighbor on this property may be able to join it. The colony checks are simplified for play. An absence of eggs alone cannot confirm queen loss.')+
+    hint('The two hives need the same width, room for food and brood, recent central frame checks and new samples. Active holds or health concerns block the transfer. The receiving queen stays. The other hive’s honey becomes reserve.')+
+    form('combine',select('id','Smaller colony',Object.fromEntries(local.map(d=>[d.id,d.name])),selected.id)+
+      `<p class="hint" id="mergeReason" role="status">${esc(combineCheck(g,selected)||'Eligible for a simulated review and transfer.')}</p>`+
+      hint('Review and supplies • '+dollars(mergeFee)+' + travel • '+mergeHours+' h. A sound empty kit and extra boxes can be salvaged. Accessories on the retired stand may be lost.'),'Review consolidation'),!!eligible);
+}
 function home(g,h){
   if(h.dead)return lead('Vacated stand',esc(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));
   const w=sky(g),guide=g.settings.mentor;
   const human=h.reading;
-  const swarm=g.swarms.filter(x=>x.site===g.location).map(s=>hint('Cluster '+s.id+' • '+(s.reachable&&!s.attempted?'reachable until '+stamp(s.until):'out of reach'),true)+(s.reachable&&!s.attempted?b('catch','Try to catch swarm',s.id,'primary'):'')).join('');
+  const swarm=clusterList(g);
   const next=h.quarantine?sub('health','Brood review'):h.reading?.pressure||h.cells>=4?sub('health','Review space'):g.bulk?nav('honey','Bottle honey'):allJars(g)?nav('market','Plan market'):recommended(h)>=16?nav('honey','Review surplus'):!h.sample?sub('health','Check health'):sub('site','Stand & site');
   return `<div class="sectionHead"><h2>${esc(h.name)}</h2>${tag(h.width+' frames • '+(h.parts.expansion?'two deeps':'one deep')+(h.parts.super?' + super':''))}</div>
     <p>${esc(entrance(h,w))}</p>
     ${swarm}
     ${list([['Heft',food(h)<125?'Very light':food(h)<490?'Light':food(h)<900?'Moderate':'Heavy'],['Flight',!w.flight?'Quiet':h.adult[3]>5000?'Busy':'Steady'],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
-    ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day-human.day} days ago</p><p>${esc(human.text)}</p><small>About ${human.adult} frame sides covered • ${human.food} lb estimated food</small></div>`:''}
+    ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small>About ${countLabel(human.adult,'frame side')} covered • ${human.food} lb estimated food</small></div>`:''}
     ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),next)}
     ${guide?mentor(guidance(g,h)):''}
     ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}
+    ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
     ${fold('Keeper & tools',list([['Skill',g.skill+' / 30'],['Confidence',g.confidence+' / 100'],['Stings',g.stings],['Smoker fuel',g.fuel]])+hint('Good handling can reduce risk. No level grants immunity to stings. Visits use simulated actions, never wall-clock speed.'))}`;
 }
 function health(g,h){
   const sample=h.sample;
   return lead('Health & stores','Read the signs')+hint('One visible mite cannot establish the burden. A simulated adult sample gives a noisy estimate. No real-world treatment instructions.')+
   (h.quarantine?box('Brood review',hint('Irregular brood can have several causes. This fictional movement hold also stops bee sales, parts transfers and harvest. Mite treatments cannot clear it.',true)+(h.review?hint('Inspector reply expected '+stamp(h.review.due)+'.'):care('review','Request inspection • 1 h','primary'))):'')+
-  box('Mite notebook',`<p>${sampleText(h)}</p>${sample?tag((g.day-sample.day)+' days old'+(sample.used?' • used':'')):''}${h.course?hint('Management in progress • '+h.course.days+' days left.'):''}${row(care('sample','Sample • $3','primary'),care('clean','Clean up • $5'))}`+
+  box('Mite notebook',`<p>${sampleText(h)}</p>${sample?tag((sample.day===g.day?'Today':countLabel(g.day-sample.day,'day')+' old')+(sample.used?' • used':'')):''}${h.course?hint('Management in progress • '+countLabel(h.course.days,'day')+' left.'):''}${row(care('sample','Sample • $3','primary'),care('clean','Clean up • $5'))}`+
     fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
   box('Food & conflict',list([['Supplement',weight(h.feed)],['Feeder',h.feeder?FEEDERS[h.feeder][0]:'None'],['Entrance',h.reduced?'Reduced':'Open'],['Spills',h.spill>.12?'Sticky':'Clear']])+
     (h.feeder?form('feed',number('qty','Pounds to add • capacity '+FEEDERS[h.feeder][2]/16+' lb',1,1,8),'Refill • '+(h.feeder==='solid'?'$2.40':'$1.28')+' / lb'):'')+
@@ -115,9 +143,10 @@ function health(g,h){
   fold('Room to grow',spaceOptions(h),!!(h.reading?.pressure||h.cells>=4))+
   fold('Queen & reproduction',hint('A split transfers workers, young brood and food to a compatible spare hive. The donor keeps her queen. The new colony must raise and mate a successor.')+
     row(b('split','Make a split'))+
-    (h.line?hint('Introduced stock • '+QUEENS[h.line.key][0]+'. '+h.line.age+' days since arrival. Check eggs and brood to see how the colony responds.'):'')+
+    (h.line?hint('Introduced stock • '+QUEENS[h.line.key][0]+'. '+countLabel(h.line.age,'day')+' since arrival. Check eggs and brood to see how the colony responds.'):'')+
     hint('Replacement queens take time to settle. Existing workers keep their traits until new generations emerge. Variation and weather still matter.')+
     Object.entries(QUEENS).map(([k,[name,price,,,copy]])=>line(name,copy,b('requeen',dollars(price),k))).join(''))+
+  recovery(g,h)+
   fold('Winter preparation',hint('A clear entrance and moisture control matter together. An upper entrance is one possible design. A quilt offers another option. Watch food demand during long cold spells.')+
     list([['Insulation',h.insulated?'Fitted':'None'],['Ventilation',h.vent],['Snow',h.snow>=3?'Banked':'Clear'],['Rim',h.damp>1?'Damp':'Dry']])+
     row(care('snow','Clear snow'),care('winter','Wrap • $17'),care('quilt','Quilt • $8.50'),care('upper','Upper exit • $5.50'))+
@@ -142,15 +171,21 @@ function terrain(g,h){
     Object.entries(STANDS).filter(([k])=>k!==h.stand).map(([k,p])=>line(p.name,p.limit+' lb rating • '+(p.hours+(l.improved.access?1:2))+' h',b('stand',dollars(p.cents),k))).join(''))+
   fold('Lot improvements',list([['Acreage',p.acres],['Stands',countAt(g,l.key)+' / '+p.cap],['Neighbor pressure',Math.round(l.nuisance)+' / 100'],['Forage range',p.range+' mi']])+Object.entries(IMPROVEMENTS).map(([k,[title,price,time,copy]])=>line(title,copy+' '+time+' h.',l.improved[k]?tag('Done'):b('improve',price?dollars(price):'Visit',k))).join(''),true);
 }
-function monitor(g,h){
-  const s=h.monitor,r=s?.readout;
+function monitor(g,h,u){
+  const s=h.monitor,r=s?.readout,prev=s?.series?.at(-2);
+  const offline=s&&(s.broken||!s.battery||s.preJump||r?.day<g.day);
+  const lastBrood=h.reading?.central?h.reading:h.history?.find(x=>x.central&&x.day<=g.day);
+  const delta=prev?(r.delta>0?'+':'')+r.delta.toLocaleString():'—';
   return lead('Remote readings','Colony estimates','Traffic, weight and the last brood check help estimate strength. They cannot replace a mite sample.')+
     (!r?hint('Complete three gentle inspection days or your first market sale to qualify.')+care('monitor','Fit monitor • $109','primary'):
-    tag((s.broken||!s.battery?'STALE • service needed':'Reporting')+' • '+stamp(r.day),s.broken||!s.battery?'warn':'')+
+    tag((offline?'STALE • '+(s.preJump?'before jump':s.broken?'sensor fault':!s.battery?'battery empty':'service needed'):'Reporting')+' • '+stamp(r.day,true),offline?'warn':'')+
     `<h3>${r.low.toLocaleString()}–${r.high.toLocaleString()} adult bees</h3>`+
-    list([['Estimate',r.approx.toLocaleString()],['Change',r.delta],['Total weight',r.mass+' lb'],['Battery',s.battery+'%'],['Inside air',r.temp+'°F'],['Humidity',r.humidity+'%']])+
-    hint('Brood at last check • '+(h.reading&&h.reading.central!==false?'about '+h.reading.brood+' frame equivalents, '+stamp(h.reading.day):'unobserved')+'.')+
-    care('service','Service & calibrate • $9.50'))+
+    list([['Estimate',r.approx.toLocaleString()],[prev?'Since '+stamp(prev[0]):'Change',delta],['Total weight',r.mass+' lb'],['Traffic index',r.traffic===undefined?'—':r.traffic+' / 100'],['Inside air',r.temp+'°F'],['Humidity',r.humidity+'%']])+
+    hint('Brood at last central check • '+(lastBrood?'about '+lastBrood.brood+' frame equivalents, '+stamp(lastBrood.day):'unobserved')+'.')+
+    line('Battery • '+s.battery+'%',offline?'New readings resume after service.':'The estimated range widens as the battery runs down.',care('service','Service • $9.50'))+
+    trendView(s,u.metric)+
+    fold('How to read the monitor',hint('An adult estimate includes workers and drones. The shaded band is an approximate range, with more uncertainty as the equipment ages. The figure can change even when little happens.')+
+      hint('Traffic is a game index from 0 to 100. Cold or snow can quiet a healthy colony. Sudden crowding around the entrance can also mean fighting. Watch the entrance and compare weight, recent brood observations and weather.')))+
     fold('Wildlife log',hint('Past 30 days • '+h.prey.filter(([d,k])=>d>g.day-30&&k==='bee').length+' bee catches and '+h.prey.filter(([d,k])=>d>g.day-30&&k==='fly').length+' fly catches. These are events in this yard, not real feeding rates.')+
     entries(h.notes.filter(x=>x.kind==='wildlife').slice(0,6)));
 }
@@ -160,15 +195,17 @@ function overview(g){
   return lead('Stand map',p.name,p.notes)+list([['Hives here',here.length+' / '+p.cap],['Living, all sites',active(g).length],['Needs a look',alerts.length],['Staff checks',g.staff.last]])+
     row(b('nuc','Install nuc • $165'),b('buy','Buy spare kit • $88','spare'),nav('office','Find land'))+
     hint('A new nuc, split or caught swarm needs a spare kit. Choose any stand below to visit it. The yard shows up to eight stands at once.')+
+    (g.location==='yard'?fold('Neighborhood swarm reports',hint('Watch for a passing cluster in spring and early summer. Sightings are optional, never guaranteed, and appear only in this game. Your own swarms are tracked separately.')+
+      row(b('swarmWatch',g.swarmWatch?'Stop reports':'Watch for swarms'),g.gear.net?tag('Carrier ready'):b('buy','Carrier • $16','net')),!!g.swarmWatch):'')+
     fold('Priority observations',alerts.slice(0,12).map(h=>line(esc(h.name),esc(entrance(h,sky(g))),b('select','View',h.id))).join('')||hint('No urgent exterior signs.'),alerts.length>0)+
     (here.length?select('jumpHive','Select a stand',hiveTitles(g),g.selected):'')+
     (here.length>8?hint('Use the stand selector to bring another group into view.'):'');
 }
 export function apiary(g,u){
   const h=hive(g);
-  const main=!h||u.section==='map'?overview(g):h.dead?home(g,h):u.section==='health'?health(g,h):u.section==='site'?terrain(g,h):u.section==='monitor'?monitor(g,h):home(g,h);
+  const main=!h||u.section==='map'?overview(g):h.dead?home(g,h):u.section==='health'?health(g,h):u.section==='site'?terrain(g,h):u.section==='monitor'?monitor(g,h,u):home(g,h);
   return `<div class="yardGrid"><div class="yardColumn">${landscape(g,u)}${calendar(g,u)}</div><section class="workspace">
   ${(g.sites.length>1||countAt(g,g.location)>1)?fields(select('location','Property',siteTitles(g),g.location),h?select('jumpHive','Colony',hiveTitles(g),g.selected):''):''}
   ${tabs({home:'Hive',health:'Health',site:'Ground',monitor:'Monitor',map:'All stands'},h?u.section:'map')}
-  ${main}</section></div>`;
+  ${!h||h.dead||u.section==='map'?clusterList(g):''}${main}</section></div>`;
 }

@@ -54,6 +54,7 @@ function checkHive(h,sites,plots){
   valid(sites.has(h.site),'Hive has no site.');integer(h.plot,0,SITES[h.site].cap-1);
   const pos=h.site+'-'+h.plot;valid(!plots.has(pos),'Two hives occupy the same stand.');plots.add(pos);
   choice(h.width,[8,10]);choice(h.stand,STANDS);choice(h.queen,['absent','laying','raising','virgin']);choice(h.vent,['quilt','upper','standard']);
+  if(h.visitor!==undefined)flags(h,['visitor']);
   if(h.feeder!==null)choice(h.feeder,FEEDERS);
   for(const [key,n] of [['adult',5],['eggs',21],['drones',24]]){
     list(h[key],n);valid(h[key].length===n,'Cohort size mismatch.');for(const x of h[key])integer(x,0,1000000);
@@ -81,6 +82,10 @@ function checkHive(h,sites,plots){
   const checkVisit=r=>{
     obj(r);integer(r.day);text(r.text);
     for(const k of ['adult','food','brood'])integer(r[k],0,1e6);
+    if(r.handling){
+      const v=r.handling;obj(v);integer(v.minutes,2,80);integer(v.frames,0,20);integer(v.smoke,0,3);
+      integer(v.smokeAge,0,v.minutes);integer(v.losses);flags(v,['rough','stung']);
+    }
     if(r.faces){
       list(r.faces,20);
       for(const face of r.faces){text(face,4);valid(/^(?:[1-9]|10)-[01]$/.test(face)&&+face.split('-')[0]<=h.width,'Invalid frame number.')}
@@ -97,7 +102,22 @@ function checkHive(h,sites,plots){
   if(h.sample){integer(h.sample.day);integer(h.sample.count,0,300)}
   if(h.monitor){
     flags(h.monitor,['broken']);integer(h.monitor.battery,0,100);obj(h.monitor.readout);
-    for(const k of ['day','low','high','mass','approx','temp','humidity','delta'])integer(h.monitor.readout[k],-1e6,1e6);
+    const r=h.monitor.readout;
+    for(const k of ['day','low','high','mass','approx','temp','humidity','delta'])integer(r[k],-1e6,1e6);
+    if(r.traffic!==undefined)integer(r.traffic,0,100);
+    if(h.monitor.preJump!==undefined)flags(h.monitor,['preJump']);
+    if(h.monitor.series!==undefined){
+      const rows=h.monitor.series;
+      list(rows,31);let prior=-1;
+      for(const row of rows){
+        list(row,8);valid(row.length===8,'Invalid monitor reading.');
+        const [d,n,lo,hi,mass,traffic,temp,rh]=row;
+        integer(d,prior+1,36524);valid(d>=r.day-30,'Reading outside the trend window.');
+        integer(n,0,1e6);integer(lo,0,n);integer(hi,n,1e6);integer(mass,0,1e6);
+        integer(traffic,0,100);integer(temp,-100,220);integer(rh,0,100);prior=d;
+      }
+      if(rows.length)valid(['day','approx','low','high','mass','traffic','temp','humidity'].every((key,i)=>r[key]===rows.at(-1)[i]),'Latest reading does not match the history.');
+    }
   }
 }
 export function validate(g,slot){
@@ -141,7 +161,13 @@ export function validate(g,slot){
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
   list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
-  for(const s of g.swarms){unique(s);list(s.adult,5);valid(s.adult.length===5);for(const n of s.adult)integer(n);integer(s.honey);integer(s.until,-36524);choice(s.site,SITES);integer(s.origin,1,g.serial);integer(s.queenAge);integer(s.day);scalar(s.mites);scalar(s.temperament);scalar(s.fecundity);flags(s,['reachable','attempted'])}
+  if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
+  if(g.departed!==undefined)integer(g.departed);
+  if(g.outsideDeparted!==undefined)integer(g.outsideDeparted,0,g.departed??0);
+  if(g.visitorYear!==undefined)integer(g.visitorYear,2027,2128);
+  for(const s of g.swarms){
+    if(s.visitor!==undefined){flags(s,['visitor']);valid(s.visitor&&s.id===s.origin&&s.site==='yard','Invalid visiting cluster.')}
+    unique(s);list(s.adult,5);valid(s.adult.length===5);for(const n of s.adult)integer(n);integer(s.honey);integer(s.until,-36524);choice(s.site,SITES);integer(s.origin,1,g.serial);integer(s.queenAge);integer(s.day);scalar(s.mites);scalar(s.temperament);scalar(s.fecundity);flags(s,['reachable','attempted'])}
   let running=g.broughtForward,sales=0,expenses=0;
   if(g.ledgerCarry){
     integer(g.ledgerCarry.sales);integer(g.ledgerCarry.expenses);
@@ -190,7 +216,7 @@ export function validate(g,slot){
   if(g.mark){unique(g.mark);choice(g.mark.basis,['use','intent']);choice(g.mark.goods,['honey','equipment']);flags(g.mark,['answered','conflict']);integer(g.mark.filed);choice(g.mark.stage,['review','action','publication','opposed','cleared','registered','maintenance','refused','abandoned','allowance']);integer(g.mark.due,-36500);text(g.mark.name,32)}
   if(g.web){flags(g.web,['shop','photo','page']);valid(/^[a-z0-9-]+\.example$/.test(g.web.domain));choice(g.web.host,['basic','plus']);integer(g.web.until,-36500)}
   for(const o of g.webOrders){unique(o);integer(o.qty,1,10);integer(o.price);integer(o.shipping);integer(o.until,-36500)}
-  for(const r of g.archive){text(r.name);text(r.reason);list(r.notes,8)}
+  for(const r of g.archive){text(r.name);text(r.reason);integer(r.day);list(r.notes,8);if(r.kind!==undefined){choice(r.kind,['joined']);integer(r.recipient,1,g.serial)}}
   return g;
 }
 export function decode(raw,slot){

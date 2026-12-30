@@ -122,7 +122,22 @@ export function threeView(canvas,h,high){
   const wood=texture(woodGrain()),pine=mat(0xf5d591,{map:wood}),honey=mat(0xf9bc3b,{map:wood}),paint=mat(0xfffefa,{map:wood});
   const dark=mat(0x553113),trim=mat(0x779490,{metalness:.37,roughness:.43});
   const traffic=colony(13);stack.add(traffic.group);
-  const bars=[],W=3.59,H=1.5386,thick=.18;
+  const bars=[],panels=[],W=3.59,H=1.5386,thick=.18;
+  const topBees=colony(high?38:19);
+  topBees.detail(high);topBees.group.rotation.x=-Math.PI/2;stack.add(topBees.group);
+  const visible=Math.min(high?38:19,Math.max(3,Math.round(h.adult.reduce((a,b)=>a+b,0)/640)));
+  const beeSeed=random(721+h.id);
+  const walkers=Array.from({length:visible},(_,i)=>({bar:i%h.width,x:(beeSeed()-.5)*2.72,offset:beeSeed()*8}));
+  const brass=mat(0x815837,{metalness:.44,roughness:.48}),fastener=new T.CylinderGeometry(.019,.019,.008,8);
+  const highlight=mat(0xf8b02c,{emissive:0x6c3303,emissiveIntensity:.16});
+  const pullFace=mesh(stack,new T.PlaneGeometry(W,1),mat(0xffffff));
+  pullFace.visible=false;
+  let preview=null;
+  function showPull(d){
+    if(d===preview)return;
+    preview=d;pullFace.material.map?.dispose();
+    pullFace.material.map=d?texture(d.comb.canvas):null;pullFace.material.needsUpdate=true;
+  }
   cube(stack,dark,0,-1.18,0,4.34,.21,3.53);
   cube(stack,pine,0,-1.29,.22,4.5,.12,4.02);
   cube(stack,dark,0,-1.06,0,4.13,.29,3.24);
@@ -143,7 +158,14 @@ export function threeView(canvas,h,high){
   for(let i=0;i<h.width;i++){
     const z=1.52-(i+.5)*3.04/h.width;
     const bar=cube(rack,pine,0,.85,z,3.95,.115,2.85/h.width);
-    bars.push(bar);cube(rack,honey,0,.32,z,3.6,.94,.11);
+    bars.push(bar);panels.push(cube(rack,honey,0,.32,z,3.6,.94,.11));
+    // The stamped numbers sit on the wood itself, including on a moving bar.
+    const card=document.createElement('canvas');card.width=96;card.height=80;
+    const ink=card.getContext('2d');ink.fillStyle='#4f2d18';ink.font='bold 64px sans-serif';
+    ink.textAlign='center';ink.textBaseline='middle';ink.fillText(String(i+1),48,44);
+    const no=mesh(bar,new T.PlaneGeometry(.25,.21),new T.MeshBasicMaterial({map:texture(card),transparent:true,depthWrite:false}),-1.53,.058,0);
+    no.rotation.x=-Math.PI/2;
+    if(high)for(const side of [-1,1])mesh(bar,fastener,brass,side*1.77,.06,0);
   }
   cube(lid,pine,0,.999,0,4.38,.162,3.62);cube(lid,trim,0,1.137,0,4.54,.13,3.77);
   for(const side of [-1,1])cube(lid,trim,0,1.04,side*1.86,4.54,.22,.076);
@@ -176,6 +198,7 @@ export function threeView(canvas,h,high){
   const ray=new T.Raycaster(),point=new T.Vector3();
   let data=null,relief=null,brood=null,prev='',lastStage='',started=0,flipStart=-20,lastSide=-1,macroBee=null;
   function setFrame(d){
+    if(preview)showPull(null);
     if(d===data)return;
     data=d;prev='';cup.visible=!!d.cup;
     if(cup.visible){
@@ -216,6 +239,7 @@ export function threeView(canvas,h,high){
       jump.root.position.set(0,0,0);jump.root.rotation.set(.31,0,0);
     }
   }
+  let cameFromBox=false,returning=false,initialPull=0;
   function draw(s,t){
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height)return {marks:[],scale:0};
@@ -227,19 +251,51 @@ export function threeView(canvas,h,high){
     if(canvas.width!==Math.floor(width*renderer.getPixelRatio())||canvas.height!==Math.floor(height*renderer.getPixelRatio()))renderer.setSize(width,height,false);
     camera.left=-wide/2;camera.right=wide/2;camera.top=tall/2;camera.bottom=-tall/2;camera.updateProjectionMatrix();
     pivot.position.set(s.x*wide/width,-s.y*tall/height,0);
-    if(lastStage!==s.stage){started=t;lastStage=s.stage;lastSide=s.side;flipStart=-20}
+    if(lastStage!==s.stage){
+      cameFromBox=s.stage==='frame'&&lastStage==='open';
+      returning=s.stage==='open'&&lastStage==='frame';
+      initialPull=clamp(s.startPull||0);
+      started=t;lastStage=s.stage;lastSide=s.side;flipStart=-20;
+    }
     if(inFrame&&s.side!==lastSide){flipStart=t;lastSide=s.side}
     const q=s.motion?clamp((t-started)*2.2):1,ease=q*q*(3-2*q);
-    pivot.rotation.set(s.pitch+(inLab?0:inFrame?.04:s.stage==='open'?.82:.47),s.yaw+(inLab||inFrame?0:-.43),0,'YXZ');
-    stack.visible=!inLab&&!inFrame;frame.visible=inFrame;macro.visible=inLab;
-    const lift=s.stage==='closed'?0:ease;
+    const raising=inFrame&&cameFromBox&&q<1&&s.side===0;
+    const seating=!inLab&&returning&&s.stage==='open'&&q<1&&!s.ready&&!s.rim;
+    const inTransit=raising||seating;
+    const progress=raising?ease:seating?1-ease:inFrame?1:0;
+    const openView=s.stage==='closed'?.47:.82;
+    pivot.rotation.set(s.pitch+(inLab?0:openView+(.04-openView)*progress),s.yaw+(inLab?0:-.43*(1-progress)),0,'YXZ');
+    stack.visible=!inLab&&(!inFrame||raising);frame.visible=inFrame||seating;macro.visible=inLab;
+    const lift=s.stage==='closed'?0:returning||inFrame?1:ease;
     const exposed=s.stage==='closed'?top:(boxes.find(o=>o.name===s.layer)?.top??top);
     for(const box of boxes)box.walls.visible=box.top<=exposed;
-    stack.position.y=(.9-exposed)*.48;
+    const baseY=(.9-exposed)*.48,slot=bars[s.frame-1];
+    const depth=s.layer==='super'?.81:1.32;
+    const pull=clamp(s.pull||0)*depth;
+    stack.position.y=baseY-(inTransit?progress*5.8:0);
     rack.position.y=exposed-.91;
+    bars.forEach((bar,i)=>{
+      const selected=i===s.frame-1;
+      bar.visible=panels[i].visible=!(inTransit&&selected);
+      bar.material=selected?highlight:pine;
+      bar.position.y=.85+(selected?pull:0);
+      panels[i].position.y=bar.position.y-.065-depth/2;
+      panels[i].scale.y=depth/.94;
+    });
+    pullFace.visible=!!preview&&s.ready&&pull>0;
+    if(pullFace.visible){
+      pullFace.position.set(0,rack.position.y+panels[s.frame-1].position.y,slot.position.z+.06);
+      pullFace.scale.y=depth;
+    }
     lid.position.set(-lift*3.45,top-.91+lift*.96,-lift*1.92);lid.rotation.z=lift*.16;
     lid.visible=lift<.99;
-    frame.position.y=(ease-1)*.54;frame.rotation.x=(1-ease)*-.73;
+    // Draw the actual lifted frame in the slot, clear the top edge first,
+    // then bring it toward the lens. Reverse the path to seat it again.
+    const seated=baseY+exposed-.125-depth/2+(raising?initialPull*depth:0);
+    const close=clamp((progress-.33)/.67);
+    frame.position.set(0,seated*(1-progress)+.19*Math.sin(progress*Math.PI),slot.position.z*(1-close)+.6*close);
+    frame.rotation.x=-.12*Math.sin(progress*Math.PI);
+    frame.scale.y=depth/H+(1-depth/H)*progress;
     const flip=s.motion?clamp((t-flipStart)*2.4):1;
     frame.rotation.y=(s.side?1:-1)*(flip<.5?flip:flip-1)*Math.PI;
     if(stack.visible){
@@ -251,9 +307,23 @@ export function threeView(canvas,h,high){
       }
       if(count)traffic.finish(count);traffic.group.visible=count>0;
     }
-    bars.forEach((b,i)=>{b.material=s.frame===i+1?honey:pine});
     subjectChanged(s);
     const marks=[];
+    topBees.group.visible=stack.visible&&s.stage!=='closed'&&!inTransit&&!s.rim;
+    if(topBees.group.visible){
+      let count=0;
+      for(const bee of walkers){
+        const bar=bars[bee.bar];
+        if(bee.bar===s.frame-1&&s.ready)continue;
+        const phase=t*.61+bee.offset;
+        const dx=.127*Math.sin(phase),retreat=(s.cover||0)*Math.sign(bee.x||1)*.18;
+        const x=bee.x+dx+retreat,z=bar.position.z+Math.cos(phase*2)*.043;
+        const y=exposed+.038;
+        topBees.place(count++,x,-z,y,13*mm,Math.cos(phase)*1.29,t*4+bee.offset);
+        if(!s.ready)marks.push({pos:V(x,y,z),base:stack,index:3});
+      }
+      topBees.finish(count);
+    }
     if(inFrame&&data){
       let i=0;
       for(const b of data.bees){
@@ -320,7 +390,12 @@ export function threeView(canvas,h,high){
       return {x:(point.x+1)*width/2,y:(1-point.y)*height/2,index:o.index};
     });
     const unit=inLab?(s.subject<3?4.4/species[s.subject].span:s.subject===5?.225:s.subject===7?.62:.78*3.96/13):mm;
-    return {marks:projected,scale:unit*width/wide};
+    let grip=null;
+    if(s.ready&&s.stage==='open'&&!inLab){
+      point.set(.23,.07,0).applyMatrix4(slot.matrixWorld).project(camera);
+      grip={x:(point.x+1)*width/2,y:(1-point.y)*height/2};
+    }
+    return {marks:projected,scale:unit*width/wide,grip};
   }
   function hit(x,y){
     ray.setFromCamera({x:2*x/canvas.clientWidth-1,y:1-2*y/canvas.clientHeight},camera);
@@ -337,5 +412,5 @@ export function threeView(canvas,h,high){
     for(const model of macroBees)if(model?.bee&&!model.bee.parent)disposeTree(model.bee);
     disposeTree(world);renderer.dispose();renderer.forceContextLoss();
   }
-  return {mode:high?'3D • high':'3D • light',draw,hit,pickBar,setFrame,dispose};
+  return {mode:high?'3D • high':'3D • light',draw,hit,pickBar,setFrame,showPull,dispose};
 }

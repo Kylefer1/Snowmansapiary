@@ -1,4 +1,4 @@
-import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp} from './core.js';
+import {crewHours,check,choice,amount,label,hive,marketIn,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countLabel} from './core.js';
 import {harvestable,recommended} from './colony.js';
 import {attend} from './apiary.js';
 import {GEAR} from './data.js';
@@ -66,7 +66,7 @@ export function market(g,a,delegated=false,seller=0){
   }else reputation(g,-1);
   g.price[size]=price;g.lastMarket=g.day;g.marketSales+=sales;
   g.receipt={day:g.day,size,stock,sales,price,fee,cost,margin:sales*price-fee-cost};
-  const msg=`Market sold ${sales} of ${stock} jars. ${dollars(sales*price-fee-cost)} after stall, travel, packaging and extraction.`;
+  const msg=`Market sold ${sales} of ${countLabel(stock,'jar')}. ${dollars(sales*price-fee-cost)} after stall, travel, packaging and extraction.`;
   log(g,msg,null,'market');return msg;
 }
 export function honey(g,a){
@@ -151,8 +151,8 @@ export function honey(g,a){
       check(g.directDay!==g.day,'Today’s farm gate customers already visited.');
       const size=choice(+a.size,sizes),n=Math.min(1+Math.floor(g.loyal/16),jarCount(g,size));
       check(n>0,'No stock in that size.');hours(g,1);consume(g,size,n);
-      cash(g,n*jarPrice[size],'Farm gate sale • '+n+' jars');g.directDay=g.day;reputation(g,1);
-      return n+' jars sold at the gate.';
+      cash(g,n*jarPrice[size],'Farm gate sale • '+countLabel(n,'jar'));g.directDay=g.day;reputation(g,1);
+      return countLabel(n,'jar')+' sold at the gate.';
     }
     case 'wax':{
       check(g.marketSales&&g.wax>=4,'Collect at least 4 oz of cappings wax after your market debut.');

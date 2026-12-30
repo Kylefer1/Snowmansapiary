@@ -1,6 +1,8 @@
 import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js';
-import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active} from './core.js';
-import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js';
+import {yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js';
+import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js';
+
+import {combine} from './recovery.js';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
 export const available=(g,k)=>Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!g.hives.some(h=>h.site===k&&h.plot===i));
@@ -41,6 +43,7 @@ function makeTransfer(g,h,swarm){
     child.adult=swarm.adult;child.honey=swarm.honey;child.queenAge=swarm.queenAge;
     child.temperament=swarm.temperament;child.fecundity=swarm.fecundity;child.line=swarm.line?{...swarm.line}:null;
     child.pending=g.day+4;
+    if(swarm.visitor){child.visitor=true;if(roll(g,null,858)<.11)child.queen='absent'}
     g.swarms=g.swarms.filter(s=>s.id!==swarm.id);
     award(g,'rescue');
   }else{
@@ -62,7 +65,8 @@ function inspection(g,h,a){
   hours(g,duration>45?2:1);h.inspections++;
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
   const technique=1-Math.min(.44,g.skill*.023);
-  const agitation=smoke===3?1.7:smoke?.72:1;
+  const smokeAge=amount(a.smokeAge??0,0,duration),effect=smokeState(smoke,smokeAge);
+  const agitation=effect.factor;
   const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*(w.flow<.45?1.28:1);
   h.stress=Math.min(7,h.stress+disruption);
   let losses=a.rough?Math.round((3+roll(g,h,h.inspections+230)*17)*disruption*(g.gear.suit?1.05:1)):0;
@@ -99,6 +103,7 @@ function inspection(g,h,a){
     if(a.layers)h.reading.layers=a.layers.slice(0,3);
     if(a.sketch&&faces.includes(a.sketch.face)&&/^[0-5]{240}$/.test(a.sketch.pixels))h.reading.sketch={...a.sketch};
     if(found.length)h.reading.text+=' · '+found.join(', ');
+    h.reading.handling={minutes:duration,frames,smoke,smokeAge,rough:!!a.rough,stung,losses};
     h.history??=[];
     h.history.unshift({...h.reading});
     h.history.length=Math.min(12,h.history.length);
@@ -111,7 +116,7 @@ function inspection(g,h,a){
     log(g,({leave:'Left the jumping spider under the lid.',move:'Moved the spider to the garden.',remove:'Removed the spider permanently.'})[a.spiderChoice],h,'wildlife');
   }
   const note=frames?h.reading.text:'Lid check only';
-  log(g,`${note}. ${duration} min, ${frames} frame lifts. ${losses?losses+' handling losses.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
+  log(g,`${note}. ${duration} min, ${countLabel(frames,'frame lift')}. ${losses?countLabel(losses,'handling loss','handling losses')+'.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
   return stung?'A sting interrupted the visit. See your journal.':'Visit saved. '+note+'.';
 }
 export function manage(g,a){
@@ -152,6 +157,18 @@ export function manage(g,a){
       message(g,'market@fair.example','Saturday stall invitation','Bring bottled honey on any simulated Saturday. A shared table, canopy and sign can travel with the market. No real-time appointment.');
       return sky(g).temp<50?'Your hive is home. It is chilly, so begin with a look from outside.':'Your first hive is home. Watch its entrance, then try a gentle frame check.';
     }
+    case 'nameHive':{
+      check(h&&!h.dead,'Select a living colony first.');
+      const name=label(a.name,18);
+      check(!/^hive [0-9]+$/i.test(name)||h.name===name,'Numbered Hive names are reserved for new colonies.');
+      check(!g.hives.some(x=>x!==h&&x.name.toLowerCase()===name.toLowerCase()),'Choose a distinct name for this hive.');
+      if(h.name!==name){const old=h.name;h.name=name;log(g,old+' is now called '+name+'.',h,'note')}
+      return 'Hive name saved.';
+    }
+    case 'swarmWatch':{
+      g.swarmWatch=!g.swarmWatch;
+      return g.swarmWatch?'Watching for visiting swarms on the home lot. No outside messages.':'Neighborhood swarm reports off.';
+    }
     case 'select':{
       const target=g.hives.find(x=>x.id===Number(a.id));check(target,'No such hive.');g.selected=target.id;g.location=target.site;return '';
     }
@@ -189,10 +206,10 @@ export function manage(g,a){
       check(!(vendor==='surplus'&&roll(g,null,157)<.16),'Surplus stock sold out today. Try the co-op.');
       cash(g,-equipmentCost(key,vendor,qty),VENDORS[vendor][0]+' • '+qty+' × '+PARTS[key][0]+' with freight','asset');
       const o={id:id(g),key,vendor,width,qty,due:g.day+VENDORS[vendor][2]+(g.difficulty==='realistic'?2:0)};
-      g.orders.push(o);return 'Order placed. Delivery in '+(o.due-g.day)+' game days.';
+      g.orders.push(o);return 'Order placed. Delivery in '+countLabel(o.due-g.day,'game day')+'.';
     }
     case 'build':{
-      choice(key,PARTS);hours(g,3);check(g.spares.length<150,'The workshop is full.');
+      choice(key,PARTS);check(g.spares.length+sum(g.orders.map(o=>o.qty))<150,'The workshop is full, including incoming parts.');hours(g,3);
       const price=Math.round(PARTS[key][1]*.56);cash(g,-price,'Workshop materials • '+PARTS[key][0],'asset');
       g.spares.push({id:id(g),key,condition:Math.min(98,66+g.skill),width:choice(+a.width,[8,10]),depth:PARTS[key][2],age:0,paid:price,vendor:'self',returnBy:-1});
       return 'New part built. Check fit before installation.';
@@ -225,7 +242,7 @@ export function manage(g,a){
       check(swarm&&swarm.site===l.key&&swarm.reachable&&!swarm.attempted,'This cluster is out of reach. No unsafe removal.');
       check(g.gear.net&&g.gear.spare&&available(g,l.key).length,'You need a carrier, an empty kit and a free stand.');
       hours(g,2);
-      if(roll(g,swarm,48)<.17*profile(g).risk){swarm.attempted=true;return 'The cluster lifted off before the queen settled. The equipment remains.'}
+      if((swarm.visitor?roll(g,null,857):roll(g,swarm,48))<.17*profile(g).risk){swarm.attempted=true;return 'The cluster lifted off before the queen settled. The equipment remains.'}
       makeTransfer(g,null,swarm);return 'Swarm housed. Watch for signs that it stays.';
     }
     case 'retireBox':{
@@ -259,7 +276,7 @@ export function manage(g,a){
   }
   if(a.type==='putAway'){
     check(h.parts.expansion,'This hive has a single deep.');
-    check(!h.quarantine&&g.spares.length<150,'Check the movement hold and workshop space.');
+    check(!h.quarantine&&g.spares.length+sum(g.orders.map(o=>o.qty))<150,'Check the movement hold and workshop space.');
     check(workers(h)<16500&&brood(h)<8000&&h.honey<=h.width*70+(h.parts.super?920:0)-Math.floor(brood(h)/135),'The remaining boxes cannot safely hold this colony and its food.');
     hours(g,2);
     const part=h.parts.expansion;
@@ -268,6 +285,7 @@ export function manage(g,a){
     log(g,'The extra deep went into storage. The workforce, brood and food fit in the remaining boxes.',h,'yard');
     return 'Extra deep stored in Workshop. Refit it when the colony builds up.';
   }
+  if(a.type==='combine')return combine(g,g.hives.find(x=>x.id===+a.id));
   if(a.type==='split'){hours(g,3);makeTransfer(g,h);return 'Split established. Check the successor queen after the brood gap.'}
   if(a.type==='spider'){
     check(h.spider,'The spider has moved on.');choice(key,['leave','move','remove']);

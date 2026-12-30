@@ -1,5 +1,14 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.1
+
+- Lift a numbered frame directly in the open 3D hive. Drag the gold grip, tap or use the keyboard. A partial lift settles back. The journal now records time, handling, simulated smoke, stings and worker losses.
+- Review up to 31 days of monitor readings for estimated adults, weight, entrance activity, temperature and humidity. Failed sensors show stale data. The charts leave gaps for missing days.
+- Name hives, opt into neighborhood swarm reports and catch a visiting cluster if you have room. An outside group brings its own queen risk, cohorts and food. A recovered swarm may leave again.
+- Review whether a small queenless colony can join a stronger one. The game checks health, capacity, visits, samples and equipment. Retain the donor’s notes, preserve brood and food, and recover sound equipment. A safety copy precedes the transfer.
+- Added a ninth Developer Options scenario, **Weak queenless neighbor**, and a separate visiting-swarm trigger. Fixed long calendar jumps, monitor recalculation after transfers, full workshops with inbound deliveries, and saving when tab notifications are blocked.
+- Kept schema 2 compatible with the original release. Added a browser replay of the first public build, in-place load, export and reimport. No player data is used.
+
 ## December 30, 2026 • Public beta 1
 
 - Added a standalone Games entry, a Kansas backyard, four offers from a retiring beekeeper, independent time and difficulty choices, an optional self-funded pledge and a seasonal calendar.

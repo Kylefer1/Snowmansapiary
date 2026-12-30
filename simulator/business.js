@@ -1,5 +1,5 @@
 import {SITES,GEAR,STOCK,VENDORS,PARTS} from './data.js';
-import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile} from './core.js';
+import {careerDays,crewHours,marketIn,check,choice,amount,label,hive,site,roll,log,cash,hours,id,award,message,sum,dollars,weight,sky,stamp,countAt,active,land,profile,countLabel} from './core.js';
 import {workers,brood,take,takeWorkerBrood,food,queenReady,lose,succession} from './colony.js';
 import {attend} from './apiary.js';
 import {jarOz,jarCount} from './honey.js';
@@ -340,7 +340,7 @@ function counter(g,delegated=false){
     revenue+=lot.price*(n-returnsDue);units+=n-returnsDue;returns+=returnsDue;
   }
   sh.stock=sh.stock.filter(x=>x.qty>0);sh.sales+=units;
-  if(units){cash(g,revenue,'Equipment counter • '+units+' units');award(g,'shop')}
+  if(units){cash(g,revenue,'Equipment counter • '+countLabel(units,'unit'));award(g,'shop')}
   g.reputation=Math.max(0,Math.min(100,g.reputation+(units?1:0)-returns*3));
   const msg=units+' items sold for '+dollars(revenue)+'. '+returns+' defect returns written off.';
   log(g,msg,null,'shop');return msg;

@@ -2,6 +2,7 @@ import {EPOCH, DAY, MONTHS, WEEK, SEASONS, PROFILES, EVENTS, SITES, BLOOMS} from
 
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 export const sum=a=>a.reduce((p,c)=>p+c,0);
+export const countLabel=(n,word,plural=word+'s')=>n+' '+(+n===1?word:plural);
 export const dollars=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toLocaleString('en-US',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2});
 export const weight=n=>Number((n/16).toFixed(2))+' lb';
 export const date=d=>new Date(EPOCH+d*DAY);

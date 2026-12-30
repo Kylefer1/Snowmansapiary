@@ -106,5 +106,5 @@ export const EVENTS = {
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 export const SEASONS = ['Winter','Spring','Summer','Fall'];
-export const DEV_SEEDS = { spring:713, dry:408, swarm:122, winter:902, pests:500, shop:606, commercial:730, office:480 };
+export const DEV_SEEDS = { spring:713, dry:408, swarm:122, winter:902, pests:500, shop:606, commercial:730, office:480, recovery:331 };
 export const PEG = {worker:21,drone:24,queen:16,egg:3,workerCap:9};

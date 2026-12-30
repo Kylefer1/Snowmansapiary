@@ -1,14 +1,16 @@
 import {PROFILES,SITES,STOCK,VENDORS,PARTS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js';
-import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,active,clamp,marketIn} from './core.js';
+import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,active,clamp,marketIn,countLabel} from './core.js';
 import {fresh,scenario,sandbox,nextEnterprise} from './engine.js';
 import {runAction} from './runner.js';
 import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js';
 import {inspect} from './inspect.js';
 import {paintYard} from './yard.js';
 import {plan,travel} from './operations.js';
+import {combineCheck,mergeFee,mergeHours} from './recovery.js';
 import {buyout,shopQuote} from './business.js';
 import {equipmentCost} from './apiary.js';
 import {showProof,bindStudio} from './labels.js';
+import {reviewReading} from './trends.js';
 import {packCost,cashPackCost,marketCost,forecastDemand,extractCost} from './honey.js';
 import {esc,icon,tag,nav,button as b,row} from './ui.js';
 import {startView,apiary} from './yard-ui.js';
@@ -144,7 +146,10 @@ async function storeGame(game,backup=false,target=slot,expected=rev){
   check(!blocked||target!==slot||(recoverable&&backup==='recovery'),'Load the latest save first.');
   if(vault){
     const revision=await vault.commit(target,game,expected,backup);
-    rev=revision;channel?.postMessage({slot:target,rev});u.meta[target]={name:game.name,day:game.day,rev};
+    rev=revision;
+    // Notifications are optional. An IndexedDB commit has already succeeded.
+    try{channel?.postMessage({slot:target,rev})}catch{channel=null}
+    u.meta[target]={name:game.name,day:game.day,rev};
   }else{
     check(target===slot,'Export your game first. Browser storage is unavailable for switching slots.');
     encode(game);rev++;
@@ -183,7 +188,7 @@ async function action(a,backup=false){
     const {game,result}=await runAction(g,a);
     if(game.day!==g.day){u.pickedDay=null;u.offset=0}
     await storeGame(game,backup||a.type==='developer');
-    if(['start','newCareer','select','location','split','catch','nuc','retireBox'].includes(a.type)){
+    if(['start','newCareer','select','location','split','combine','catch','nuc','retireBox'].includes(a.type)){
       u.page='yard';u.section='home';
     }
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
@@ -245,6 +250,7 @@ async function clicked(el){
   if(k==='toPlot'){u.intro=2;repaint(true);return}
   if(k==='plot')return;
   if(k==='inspect')return visit();
+  if(k==='metric'){u.metric=key;repaint();return}
   if(k==='month'){u.offset=clamp((u.offset||0)+Number(key),0,11);u.pickedDay=null;repaint();return}
   if(k==='pickDay'){u.pickedDay=Number(key);repaint();return}
   if(k==='untilDay'){
@@ -288,8 +294,10 @@ async function clicked(el){
   if(k==='campaign'){await loadSlot(lastCampaign);return}
   if(k==='resetLab')return launchLab(scenario('spring'),'Reset the test save?');
   if(k==='season'){
-    const now=date(g.day),year=now.getUTCFullYear()+(now.getUTCMonth()+1>Number(key)?1:0);
-    let day=(Date.UTC(year,+key-1,15)-EPOCH)/DAY;if(day<0)day=(Date.UTC(year+1,+key-1,15)-EPOCH)/DAY;
+    const year=date(g.day).getUTCFullYear();
+    let day=(Date.UTC(year,+key-1,15)-EPOCH)/DAY;
+    if(day<g.day)day=(Date.UTC(year+1,+key-1,15)-EPOCH)/DAY;
+    if(day>36500)day=(Date.UTC(date(day).getUTCFullYear()-1,+key-1,15)-EPOCH)/DAY;
     return action({type:'developer',key:'date',value:day});
   }
   const confirm={
@@ -335,16 +343,24 @@ async function submitted(form){
   if(a.price!==undefined)a.price=Math.round(Number(a.price)*100);
   if(a.size)u.size=+a.size;
   let charge=null;
+  if(key==='combine'){
+    const donor=g.hives.find(h=>h.id===+a.id),reason=combineCheck(g,donor);
+    check(!reason,reason);
+    const t=travel(g,g.location),home=hive(g);
+    const details=donor.name+' leaves its stand. '+home.name+' keeps its queen and receives the other colony’s workers, brood and stores. The smaller hive goes into the journal archive. This takes '+(mergeHours+t.hours)+' work hours and '+dollars(mergeFee+t.cost)+' including travel. A pre-change snapshot will be kept.';
+    if(!await confirmChoice('Consolidate into '+home.name+'?',details,'Consolidate'))return;
+    return action(a,true);
+  }
   if(key==='restock'){
     a.limit=Math.round(a.limit*100);a.reserve=Math.round(a.reserve*100);
     const estimate=shopQuote(g,a.key,a.vendor,+a.qty)*a.qty+500;
-    const note=STOCK[a.key][0]+' • '+a.qty+' units when '+a.low+' or fewer remain. Today’s quote is '+dollars(estimate)+' including freight. Each order can spend up to '+dollars(a.limit)+' and must leave '+dollars(a.reserve)+' in cash. Daily checks continue in real time until canceled.';
+    const note=STOCK[a.key][0]+' • '+countLabel(a.qty,'unit')+' when '+a.low+' or fewer remain. Today’s quote is '+dollars(estimate)+' including freight. Each order can spend up to '+dollars(a.limit)+' and must leave '+dollars(a.reserve)+' in cash. Daily checks continue in real time until canceled.';
     if(!await confirmChoice('Enable simulated reorders?',note,'Enable'))return;
   }
   if(key==='route'){
     const q=plan(g,a.key,a.qty);
     check(q.stops.length,'No eligible stops or free crew hours. Check the weather, monitoring records and assignment.');
-    if(!await confirmChoice('Send the crew?',q.stops.length+' visits • '+q.hrs+' crew hours • '+dollars(q.fee)+' including travel.'+(q.crop?' Expected extraction '+q.crop+' lb.':''),'Dispatch'))return;
+    if(!await confirmChoice('Send the crew?',countLabel(q.stops.length,'visit')+' • '+countLabel(q.hrs,'crew hour')+' • '+dollars(q.fee)+' including travel.'+(q.crop?' Expected extraction '+q.crop+' lb.':''),'Dispatch'))return;
   }
   if(key==='installLot')charge=24700*a.qty+travel(g,g.location).cost;
   if(key==='orderPart')charge=equipmentCost(a.key,a.vendor,+a.qty);
@@ -355,7 +371,7 @@ async function submitted(form){
   if(key==='build')charge=Math.round(PARTS[a.key][1]*.56);
   if(key==='registry'&&a.key==='file')charge=35000;
   if(charge!==null){
-    const note=key==='harvest'?' • '+a.qty+' lb from '+hive(g)?.name+(travel(g,g.location).cost?' including travel':''):key==='jars'?' • '+a.qty+' packaging sets':key==='supplies'?' • '+a.qty+' units with freight':'';
+    const note=key==='harvest'?' • '+a.qty+' lb from '+hive(g)?.name+(travel(g,g.location).cost?' including travel':''):key==='jars'?' • '+countLabel(a.qty,'packaging set'):key==='supplies'?' • '+countLabel(a.qty,'unit')+' with freight':'';
     if(!await confirmChoice('Confirm '+dollars(charge)+'?',pretty(slot)+note+'. Only simulated funds will be used.','Confirm'))return;
   }
   return action(a);
@@ -371,8 +387,13 @@ async function uploaded(file){
   await storeGame(next,recoverable&&target===slot?'recovery':true,target,expected);await loadSlot(target);tell('Validated import complete.');
 }
 function updateInput(e){
+  if(e.target.id==='readingPicker')return reviewReading(e.target);
   const form=e.target.form;if(!form)return;
   const a=data(form),k=form.dataset.form;
+  if(k==='combine'){
+    const donor=g.hives.find(h=>h.id===+a.id);
+    $('#mergeReason').textContent=combineCheck(g,donor)||'Eligible for a simulated review and transfer.';
+  }
   if(k==='intro'){
     $('#profile').textContent=PROFILES[a.difficulty].detail;
     $('#anchorSeason').hidden=a.mode!=='calendar';
@@ -412,16 +433,21 @@ setInterval(tick,60000);
 async function init(){
   try{
     vault=await Vault.open();u.vault=true;await getMeta();
-    if('BroadcastChannel' in window){
+  }catch{
+    vault=null;u.vault=false;caution('Private or restricted storage. Play in memory and export a copy before closing the tab.');
+  }
+  try{
+    if(vault&&'BroadcastChannel' in window){
       channel=new BroadcastChannel(DB);
       channel.onmessage=e=>{
-        if(e.data.slot===slot&&e.data.rev>rev&&!locked){
+        if(e.data?.slot===slot&&e.data.rev>rev&&!locked){
           halt();blocked=true;recoverable=false;caution('This slot changed in another tab. Reload to continue.',true);
         }
       };
     }
   }catch{
-    vault=null;u.vault=false;caution('Private or restricted storage. Play in memory and export a copy before closing the tab.');
+    // Revision checks in Vault.commit still reject stale writes without this API.
+    channel=null;
   }
   let target=slot;
   try{

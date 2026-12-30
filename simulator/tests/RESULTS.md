@@ -1,4 +1,19 @@
-# Beta 1 verification
+# Beekeeping Simulator verification
+
+## Beta 1.1 • December 30, 2026
+
+All 43 deterministic model checks passed in Node 24. There were no failures or skips. All nine browser scripts below passed through the Games entry in isolated Chrome 159 profiles. The original [Beta 1 release](https://github.com/Kylefer1/Snowmansapiary/commit/0ffb24964f637221b033abf11beb8943f4b49c9a) was also exercised on the public site after [Pages deployment](https://github.com/Kylefer1/Snowmansapiary/actions/runs/52677988150). All 29 original runtime files, including Games, matched the deployed commit and their expected response types. Its five browser suites passed there.
+
+| Additional check | Observed behavior |
+| --- | --- |
+| `handling.cjs` | Selected bars with mouse and touch. An incomplete lift returned to the box without changing the save. Dragged up, rotated the raised frame, set it back and closed once. The journal recorded the visit and smoke. Keyboard and illustrated alternatives passed. |
+| `monitoring.cjs` | Advanced 30 days after jumping to 2127 and back. Reviewed all five plots on desktop and touch, used arrow keys and the daily list, forced an outage, and verified the gap survived service and reload. A disconnected calendar jump clearly marked the old reading. |
+| `recovery.cjs` | Started an earned eight-frame yard with seed 4 and $35 left after a spare hive and carrier. Watch paused on day 29. The arriving group transferred once, and the second colony and custom hive name persisted. In a separate test slot, canceled a consolidation, accepted it for $14 and four work hours, read the archive, and restored the pre-transfer copy. The campaign stayed identical. |
+| `upgrades.cjs` | Used the original public Git commit to create a real campaign file and a developer file in a synthetic profile. Both loaded without rewriting on upgrade. The dark setting persisted, first readings started a new series and both prior exports reimported to the right slots. The previous test remained available as a safety copy. Tab notifications were disabled deliberately. |
+
+The model also checked a visiting swarm that lacked its queen, a missed swarm, an onward flight after capture, a full workshop with pending deliveries, and a failed colony without a working sensor. An exploratory set of 144 field-kit runs across the three difficulties used seeds 1–48, initial inspection, optional neighborhood reports, one sample opportunity around day 100, a conditional treatment and later provisioning when affordable. Runs ended at the first loss or day 365. All final states validated. These cases included zero surplus, worker decline and starvation. Many crowded single deeps swarmed in this limited-care run. The sample is useful for balance testing only.
+
+## Original Beta 1 checks
 
 Local release checks on December 30, 2026. Windows, Node 24 and headless Chrome 159 with independent Playwright contexts. The test scripts are in this directory. See [how to run them](../README.md). All money, brands and contacts in these scenarios are simulated. Screenshots are written outside the site so a deployment does not carry private browser data or test captures.
 

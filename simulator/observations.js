@@ -91,8 +91,9 @@ export function illustrated(canvas){
     const spin=yaw+pitch*.35;
     projected=[];c.save();c.translate(cx,cy);c.rotate(spin);c.scale(k,k);
     const mark=(x,y,index)=>projected.push({x:cx+k*(x*Math.cos(spin)-y*Math.sin(spin)),y:cy+k*(x*Math.sin(spin)+y*Math.cos(spin)),index});
+    let grip=null;
     const box=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
-    pose={cx,cy,k,spin};
+    pose={cx,cy,k,spin,width:state.width};
     if(subject!==null){
       if(subject<3)flatPest(c,{index:subject,mode:'specimen',part:-1});
       else if(subject===5)spider2d(c);
@@ -121,12 +122,19 @@ export function illustrated(canvas){
     }else{
       box(-152,-94,304,234,'#825531');box(-168,138,336,20,'#ad7e44');
       for(let j=0;j<state.width;j++)box(-140,-90+j*13,280,10,'#f3bd6a');
+      if(stage==='open'){
+        const bx=0,by=-90+(state.frame-1)*13,shift=95*(state.pull||0);
+        box(-140,by,280,11,'#663814');
+        if(shift>0)box(-127,by-shift+6,254,shift,'#b77631');
+        box(-141,by-shift,282,10,'#ffae21');
+        if(state.ready)grip={x:cx+k*(bx*Math.cos(spin)-(by-shift)*Math.sin(spin)),y:cy+k*(bx*Math.sin(spin)+(by-shift)*Math.cos(spin))};
+      }
       box(-152,42,304,93,'#ebc571');box(-151,87,302,43,'#efdfba');box(-57,113,114,9,'#46311f');
       if(stage==='closed')box(-165,-120,330,163,'#a1b2a9');
       else if(state.spider){c.save();c.translate(-106,36);c.scale(.14,.14);spider2d(c);c.restore();mark(-106,36,5)}
     }
     c.restore();
-    return {marks:projected,scale:k*(subject!==null?414/species[subject].span:mm*490/3.59)};
+    return {marks:projected,grip,scale:k*(subject!==null?414/species[subject].span:mm*490/3.59)};
   }
   function hit(x,y){
     if(!frame||!pose)return null;
@@ -135,5 +143,13 @@ export function illustrated(canvas){
     const v=(-(x-cx)*Math.sin(spin)+(y-cy)*Math.cos(spin))/(210*k)+.5;
     return u>=0&&u<=1&&v>=0&&v<=1?cellAt(frame.comb.spots,u,v):null;
   }
-  return {mode:'Illustrated',draw,hit,setFrame:f=>{frame=f},dispose(){}};
+  function pickBar(x,y){
+    if(!pose)return null;
+    const {cx,cy,k,spin}=pose;
+    const u=((x-cx)*Math.cos(spin)+(y-cy)*Math.sin(spin))/k;
+    const v=(-(x-cx)*Math.sin(spin)+(y-cy)*Math.cos(spin))/k;
+    const i=Math.floor((v+90)/13)+1;
+    return Math.abs(u)<=140&&i>0&&i<=pose.width?i:null;
+  }
+  return {mode:'Illustrated',draw,hit,pickBar,setFrame:f=>{frame=f},dispose(){}};
 }

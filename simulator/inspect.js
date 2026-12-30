@@ -1,6 +1,7 @@
 import {esc,icon,button,row,hint,tag} from './ui.js';
 import {clamp,hive,sky} from './core.js';
-import {entrance} from './colony.js';
+import {entrance,smokeState} from './colony.js';
+import {frameGrip} from './lift-control.js';
 import {illustrated,species,frameData,cellNames,cellInfo} from './observations.js';
 
 const title=['Entrance','Open hive','Frame'];
@@ -11,9 +12,9 @@ export async function inspect(g,commit,buzz){
   const abort=new AbortController(),signal=abort.signal;
   const boxes={body:'Lower deep',expansion:'Upper deep',super:'Honey super'};
   const s={stage:'closed',layer:'body',subject:null,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,replay:0,hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
-    zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
+    pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
   let camera=null,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
-    minutes=0,lifts=0,rough=false,smoke=0,tool=false,spiderChoice='',message=entrance(h,w),recordFailed=false;
+    minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(h,w),recordFailed=false;
   const seen=new Set(),faces=new Set();
   let sketch=null,centralSeen=false,storageOnly=true,upperSeen=false;
   const layers=new Set();
@@ -24,9 +25,22 @@ export async function inspect(g,commit,buzz){
   const $=v=>dialog.querySelector(v);
   let canvas=$('canvas');
   dialog.showModal();document.body.classList.add('modal');
+  let preview=null;
+  const placeGrip=frameGrip($('.stage'),s,signal,{
+    move(progress){
+      if(progress>0&&!preview){
+        preview=frameData(g,h,s.frame,0,s.layer);scene?.showPull?.(preview);
+      }
+      s.pull=progress;dirty=true;
+    },
+    lift(){action('lift')},
+    cancel(){inform('Frame seated. Drag farther or tap the arrow to lift gently.')}
+  });
   function refresh(){
     const index=['closed','open','frame'].indexOf(s.stage);
-    const lab=s.subject!==null;
+    const lab=s.subject!==null,effect=smokeState(smoke,minutes-lastSmoke);
+    s.ready=tool&&index===1&&!lab&&!s.rim;s.cover=effect.cover;
+    if(!s.ready){s.pull=0;placeGrip(null)}
     $('#viewTitle').textContent=lab?species[s.subject].name:s.stage==='frame'?`Frame ${s.frame} • face ${s.side?'B':'A'}`:title[index];
     $('#elapsed').innerHTML=tag(minutes+' min • '+(rough||smoke===3?'Agitated':minutes>23?'Restless':'Calm'),rough||smoke===3?'warn':'');
     $('[data-key="pan"]').classList.toggle('active',pan);
@@ -51,6 +65,7 @@ export async function inspect(g,commit,buzz){
         if(h.parts.super||h.parts.expansion)html+=row(...Object.keys(boxes).filter(k=>h.parts[k]).map(k=>act('box-'+k,boxes[k],s.layer===k?'active small':'small')));
         html+=`<div class="frames" aria-label="Choose a frame">${Array.from({length:h.width},(_,i)=>act('frame'+(i+1),i+1,i+1===s.frame?'active':'',`aria-label="Frame ${i+1}"`)).join('')}</div>`;
         html+=row(!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary'),act('yank','Force it','quiet'));
+        if(tool&&!s.rim)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
         html+=act('finish','Replace lid & record','wide');
       }
       if(index===2){
@@ -64,6 +79,8 @@ export async function inspect(g,commit,buzz){
         html+=act('finish','Return frame & close hive','wide');
       }
       html+=`<div class="tools">${act('smoke','Smoker • '+smoke+'/3','small',smoke>=Math.min(3,g.fuel)?'disabled':'')}${act('study','Study +5 min','small',!index?'disabled':'')}</div>`;
+      html+=`<div class="smokerInfo"><span>${!smoke&&!g.fuel?'Empty':effect.label} • ${g.fuel-smoke} fuel left</span><label>Heat <meter min="0" max="1" value="${effect.heat}" high=".85" optimum=".35"></meter></label></div>`;
+      if(smoke)html+=hint(smoke===3?'Excess smoke unsettled the colony.':effect.cover?'The effect is temporary. Guards can still respond.':'The smoke has dispersed. Check the guard response.',smoke===3);
       if(!index&&w.temp<50)html+=hint('Chilly day. Consider an outside check only.',true);
     }
     $('#viewTools').innerHTML=(recordFailed?act('discardVisit','Leave unsaved visit','danger'):'')+html;
@@ -94,7 +111,8 @@ export async function inspect(g,commit,buzz){
     s.subject=null;Object.assign(s,camera);pan=camera.pan;message='Returned to the same view.';refresh();
   }
   function prepare(){
-    frame=frameData(g,h,s.frame,s.side,s.layer);
+    frame=preview&&!s.side?preview:frameData(g,h,s.frame,s.side,s.layer);
+    preview=null;
     upperSeen||=frame.upper;layers.add(s.layer);centralSeen||=!frame.outside;
     if(s.layer!=='super')storageOnly=false;
     const face=s.frame+'-'+s.side;
@@ -115,7 +133,7 @@ export async function inspect(g,commit,buzz){
     closing=true;
     if(!discard&&(s.stage!=='closed'||smoke)){
       try{
-        const result=await commit({type:'inspection',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,rough,spiderChoice,faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
+        const result=await commit({type:'inspection',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,spiderChoice,faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
         if(result===false)throw new Error('Visit could not be recorded. Check the save status.');
       }catch(e){
         closing=false;recordFailed=true;inform(e.message+' You can leave without recording this visit.');
@@ -130,6 +148,9 @@ export async function inspect(g,commit,buzz){
     if(key==='finish')return finish();
     if(key==='discardVisit'&&recordFailed)return finish(true);
     if(!scene)return;
+    if(preview&&key!=='lift'&&(key.startsWith('box-')||key.startsWith('frame')||['return','reset','yank'].includes(key))){
+      preview=null;s.pull=0;scene.showPull?.(null);
+    }
     if(key==='back')return back();
     if(key==='reset'){reset();return refresh()}
     if(key==='pan'){pan=!pan;return refresh()}
@@ -164,7 +185,7 @@ export async function inspect(g,commit,buzz){
       tool=true;minutes++;message='The propolis seal gave way cleanly.';
     }else if(key==='lift'||key==='yank'){
       if(lifts>=20)return inform('Close this visit before lifting any more frames.');
-      s.stage='frame';s.side=0;rough=rough||key==='yank';reset();lifts++;minutes+=key==='yank'?1:3;
+      s.startPull=s.pull;s.stage='frame';s.side=0;rough=rough||key==='yank';reset();lifts++;minutes+=key==='yank'?1:3;
       prepare();message=frame.upper?'A brood patch among honey cells. Examine the middle frames.':s.layer==='super'?'This is the honey super. Compare empty cells to pale caps. Check the brood box for eggs.':'Tap a cell to identify its contents. Look for a patch of young brood.';buzz(rough?1:.35);
     }else if(key==='flip'&&s.stage==='frame'&&s.subject===null){
       s.side=1-s.side;minutes++;prepare();message='Face '+(s.side?'B':'A')+'. Compare the pattern on both sides.';
@@ -174,7 +195,7 @@ export async function inspect(g,commit,buzz){
     }else if(key==='study'){
       minutes+=5;message='A longer look costs simulated time. There is no real-world timer.';
     }else if(key==='smoke'&&smoke<Math.min(g.fuel,3)){
-      minutes++;smoke++;message=smoke===3?'Too much smoke. Agitation is rising.':'Smoke drifts away. Defenses can still rise.';
+      minutes++;smoke++;lastSmoke=Math.min(78,minutes);message=smoke===3?'Too much smoke. Agitation is rising.':'Smoke drifts away. Defenses can still rise.';
       if(s.motion)$('.smoke').animate([{opacity:.6,transform:'translateY(0)'},{opacity:0,transform:'translateY(-120px)'}],{duration:1500});
     }
     minutes=Math.min(78,minutes);refresh();
@@ -222,7 +243,7 @@ export async function inspect(g,commit,buzz){
     signal.addEventListener('abort',()=>resize.disconnect(),{once:true});
   }
   function fallback(){
-    if(s.rim)reset();const old=canvas;canvas=old.cloneNode(false);old.replaceWith(canvas);scene=illustrated(canvas);
+    if(s.rim)reset();preview=null;s.pull=0;const old=canvas;canvas=old.cloneNode(false);old.replaceWith(canvas);scene=illustrated(canvas);
     if(frame)scene.setFrame(frame);$('.modelStatus').textContent=scene.mode+' • reduced graphics';
   }
   refresh();
@@ -243,6 +264,7 @@ export async function inspect(g,commit,buzz){
     dirty=false;last=ms;
     try{
       const out=scene.draw(s,s.motion?ms*.001:0);marks=out.marks;
+      placeGrip(out.grip);
       const mm=s.subject!==null?species[s.subject].scale:(s.zoom>2?10:25);
       const ruler=$('.ruler');ruler.hidden=s.stage!=='frame'&&s.subject===null&&!s.rim;
       const len=mm*out.scale;

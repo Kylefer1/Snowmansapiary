@@ -154,6 +154,14 @@ function pests(g,h,w,risk,other){
     if(roll(g,h,43)<.011)h.spider=false;
   }
 }
+// Illustrative visit effects in game minutes. No real equipment settings.
+export function smokeState(uses,age=0){
+  if(!uses)return {label:'Ready',cover:0,heat:0,factor:1};
+  const cover=clamp(1-Math.max(0,age-10)/14);
+  const heat=clamp((uses/3)*(1-age/30));
+  if(uses>=3)return {label:'Overused',cover:0,heat,factor:1.7};
+  return {label:cover===0?'Dispersed':cover<1?'Fading':'Drifting',cover,heat,factor:1-.28*cover};
+}
 export const standLoad=h=>65+food(h)/16+(h.parts.super?25:0)+(h.parts.expansion?34:0);
 function ground(g,h,w,land){
   const stand=STANDS[h.stand],imp=land.improved;
@@ -336,12 +344,25 @@ export function liveDay(g,h,w,land,density,other,risk){
   if(h.monitor&&!h.monitor.broken&&h.monitor.battery>0)telemetry(g,h,w);
 }
 export function telemetry(g,h,w=sky(g)){
-  const width=.07+(100-h.monitor.battery)*.0015;
+  const s=h.monitor;
+  if(!s||h.dead||s.broken||s.battery<=0)return;
+  const width=.07+(100-s.battery)*.0015;
   const approx=Math.round(strength(h)*(1+(roll(g,h,71)-.5)*width)/100)*100;
-  const prev=h.monitor.readout;
-  h.monitor.readout={day:g.day,approx,low:Math.max(0,Math.floor(approx*(1-width)/100)*100),high:Math.ceil(approx*(1+width)/100)*100,
-    mass:Math.round((food(h)+h.nectar)/16)+38+(h.parts.super?17:0)+(h.parts.expansion?34:0),temp:Math.round(w.temp*.28+67-h.damp),
-    humidity:Math.round(38+w.humidity*.2+h.damp*4),delta:prev?approx-prev.approx:0};
+  const low=Math.max(0,Math.floor(approx*(1-width)/100)*100),high=Math.ceil(approx*(1+width)/100)*100;
+  // Relative entrance activity, not the adult population. A busy entrance
+  // can indicate conflict. Blocked entrances and poor weather reduce normal flight.
+  const free=h.snow<3||h.vent==='upper';
+  const flight=free?w.flight*clamp(1-h.stress*.19):0;
+  const traffic=Math.round(100*clamp((h.adult[3]/14500+h.rob*.13)*flight));
+  const mass=Math.round((food(h)+h.nectar)/16)+38+(h.parts.super?17:0)+(h.parts.expansion?34:0);
+  const temp=Math.round(w.temp*.28+67-h.damp),humidity=Math.round(38+w.humidity*.2+h.damp*4);
+  const series=s.series??=[];
+  while(series.length&&series.at(-1)[0]>=g.day)series.pop();
+  while(series.length&&series[0][0]<g.day-30)series.shift();
+  const prev=series.at(-1);
+  s.readout={day:g.day,approx,low,high,mass,temp,humidity,traffic,delta:prev?approx-prev[1]:0};
+  series.push([g.day,approx,low,high,mass,traffic,temp,humidity]);
+  delete s.preJump;
 }
 export function entrance(h,w){
   if(h.dead)return 'Quiet landing board. '+h.dead;

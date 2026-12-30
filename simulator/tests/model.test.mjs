@@ -537,3 +537,120 @@ test('Custom artwork stays with its lot and printer estimates reflect purchases,
   assert.throws(()=>proof('0'.repeat(64)));assert.throws(()=>proof('ABC'));
   const damaged=copy(g);damaged.batches[0].motif='10';assert.throws(()=>encode(damaged));
 });
+
+test('Rewinds preserve payroll cadence and active deadlines across the entire test calendar',()=>{
+  for(const key of Object.keys(DEV_SEEDS)){
+    const g=scenario(key,now),age=careerDays(g),start=g.cash,activeDeadline=g.mark?.due-g.day;
+    const before=hive(g).queenDue>0?hive(g).queenDue-g.day:0;
+    for(const d of [36500,0,203,197,35,36469,0]){
+      dev(g,'date',d);assert.equal(g.day,d);assert.equal(careerDays(g),age);assert.equal(g.cash,start);
+      if(before)assert.equal(hive(g).queenDue-d,before);
+      if(g.mark)assert.equal(g.mark.due-d,activeDeadline);
+      if(g.swarms.length)assert.equal(g.swarms[0].until-d,3);
+      check(g);
+    }
+  }
+  const g=scenario('shop',now);dev(g,'step',28);
+  const before=g.cash;dev(g,'date',3100);dev(g,'step',1);assert.equal(g.cash,before);
+  dev(g,'date',0);dev(g,'step',1);assert.ok(g.cash<before);assert.equal(careerDays(g),30);
+  const closed=g.cash;dev(g,'date',120);dev(g,'step',1);assert.equal(g.cash,closed);check(g);
+});
+test('Sensors retain daily observations, respond to transfers and leave gaps instead of inventing data',()=>{
+  const g=scenario('spring',now),h=hive(g);dev(g,'unlock');const visits=h.inspections;
+  const s=h.monitor;assert.equal(s.series.length,1);
+  dev(g,'weather','sun',{days:50});assert.ok(s.readout.traffic>0);
+  dev(g,'weather','snow',{days:5});assert.equal(s.readout.traffic,0);assert.equal(s.series.length,1);
+  dev(g,'weather','sun',{days:45});advance(g,35,false);assert.equal(s.series.length,31);
+  const prev=s.readout.approx;dev(g,'event','swarm');assert.ok(s.readout.approx<prev*.7);
+  assert.equal(s.series.length,31);assert.equal(s.series.at(-1)[1],s.readout.approx);
+  dev(g,'event','clear');assert.equal(s.readout.approx,prev);
+  const last=copy(s);dev(g,'event','sensor');advance(g,3,false);assert.deepEqual(s.series,last.series);
+  assert.equal(s.readout.day,last.readout.day);care(g,'service');assert.equal(s.series.at(-1)[0]-s.series.at(-2)[0],3);
+  assert.equal(h.inspections,visits);check(g);
+  const invalid=copy(g);hive(invalid).monitor.series.at(-1)[2]=999999;
+  assert.throws(()=>decode(JSON.stringify(invalid)));
+  const old=copy(g);delete hive(old).monitor.series;delete hive(old).monitor.readout.traffic;
+  const resumed=decode(JSON.stringify(old));advance(resumed,1,false);assert.equal(hive(resumed).monitor.series.length,1);check(resumed);
+  dev(g,'event','sensor');dev(g,'date',0);assert.equal(s.preJump,true);
+  assert.equal(s.readout.day,last.readout.day+3);assert.equal(s.series.length,0);check(g);
+  care(g,'service');assert.equal(s.preJump,undefined);assert.equal(s.series.length,1);assert.equal(s.readout.day,0);check(g);
+});
+test('Visit history records actual handling. Simulated smoke disperses without real-time inputs.',()=>{
+  const clean=begin(),recent=copy(clean),faded=copy(clean),excess=copy(clean);
+  for(const [g,smoke,smokeAge] of [[clean,0,0],[recent,1,4],[faded,1,27],[excess,3,3]]){
+    visit(g,{minutes:32,smoke,smokeAge});
+    const h=hive(g),v=h.history[0].handling;
+    assert.equal(v.smoke,smoke);assert.equal(v.smokeAge,smokeAge);assert.equal(v.frames,1);assert.equal(v.minutes,32);
+    assert.equal(v.stung,g.stings===1);assert.equal(v.losses,smoke===3?3:0);assert.equal(g.fuel,12-smoke);check(g);
+  }
+  assert.ok(hive(recent).stress<hive(clean).stress);
+  assert.equal(hive(faded).stress,hive(clean).stress);assert.ok(hive(excess).stress>hive(clean).stress);
+  const malformed=copy(faded);hive(malformed).history[0].handling.smokeAge=34;
+  assert.throws(()=>decode(JSON.stringify(malformed)));
+  const original=encode(clean);assert.throws(()=>transition(clean,{type:'inspection',minutes:4,frames:1,smoke:1,smokeAge:6}));
+  assert.equal(encode(clean),original);
+});
+test('Two hives can become one without creating brood, adults, spare boxes, income or a saleable crop',()=>{
+  const g=scenario('recovery',now),[a,d]=g.hives;
+  const sumAll=k=>a[k]+d[k],total=k=>a[k].map((v,i)=>v+d[k][i]);
+  const old={workers:total('adult'),eggs:total('eggs'),drones:total('drones'),males:sumAll('males'),honey:sumAll('honey'),nectar:sumAll('nectar'),pollen:sumAll('pollen'),feed:sumAll('feed'),money:g.cash,received:strength(d),crop:a.crop,queen:a.queenAge};
+  const id=d.id;
+  for(const edit of [b=>b.width=8,b=>b.quarantine=true,b=>b.sample.count=23,b=>b.queen='raising',b=>b.reading=null,b=>b.honey=4200,b=>b.trip=7]){
+    const reject=copy(g);edit(reject.hives[1]);const before=copy(reject);
+    assert.throws(()=>transition(reject,{type:'combine',id}));assert.deepEqual(reject,before);
+  }
+  const pre=encode(g);act(g,'nameHive',{name:'North gate'});act(g,'combine',{id});
+  assert.equal(g.hives.length,1);assert.equal(g.selected,a.id);assert.equal(g.archive[0].recipient,a.id);
+  assert.equal(g.archive[0].kind,'joined');assert.equal(g.gear.spare,1);assert.equal(g.cash,old.money-1400);
+  assert.equal(a.queenAge,old.queen);assert.equal(a.received,old.received);assert.equal(a.queen,'laying');
+  assert.deepEqual(a.adult,old.workers);assert.deepEqual(a.drones,old.drones);assert.deepEqual(a.eggs,old.eggs);
+  for(const k of ['honey','nectar','feed','pollen','males','crop'])assert.equal(a[k],old[k]);
+  assert.equal(a.reading,null);assert.equal(a.sample,null);assert.equal(g.income,0);
+  assert.throws(()=>transition(g,{type:'combine',id}));check(g);assert.equal(decode(pre).hives.length,2);
+  advance(g,21,false);check(g);assert.equal(hive(g).name,'North gate');
+});
+test('Optional neighborhood reports bring a distinct visiting cluster, including failed establishment',()=>{
+  const chance=seed=>{
+    const g=begin({seed,key:'patched'});visit(g,{frames:2,minutes:7,smoke:1});
+    for(const key of ['net','spare'])act(g,'buy',{key});
+    act(g,'swarmWatch');advance(g,104,true);
+    const s=g.swarms.find(x=>x.visitor);assert.ok(s);
+    return [g,s];
+  };
+  for(const [seed,day] of [[2,13],[4,29],[6,51],[35,25]]){
+    const [g,s]=chance(seed),n=sum(s.adult),own=copy(hive(g)),cash=g.cash;
+    assert.equal(g.day,day);assert.equal(cash,3500);assert.equal(g.visitorYear,2027);check(g);
+    const missed=decode(encode(g));advance(missed,10,false);assert.equal(missed.hives.length,1);assert.equal(missed.outsideDeparted,n);assert.ok(missed.departed>=n);
+    act(g,'catch',{id:s.id});const child=hive(g);
+    assert.deepEqual(g.hives[0],own);assert.equal(workers(child),n);assert.equal(child.crop,0);assert.equal(child.received,n);
+    assert.equal(child.honey,s.honey);assert.equal(g.gear.spare,0);assert.equal(g.cash,cash);
+    assert.throws(()=>transition(g,{type:'catch',id:s.id}));assert.equal(g.swarms.length,0);
+    if(seed===2)assert.equal(child.queen,'absent');
+    advance(g,5,false);if(seed===35)assert.match(child.dead,/scouts/);else assert.equal(child.dead,'');
+    check(g);
+  }
+  const [failed,cluster]=chance(13);act(failed,'catch',{id:cluster.id});
+  assert.ok(failed.swarms[0].attempted);assert.equal(failed.gear.spare,1);assert.equal(failed.hives.length,1);
+  assert.throws(()=>transition(failed,{type:'catch',id:cluster.id}));check(failed);
+  const standard=begin({seed:5,key:'patched'});advance(standard,40,false);assert.equal(standard.swarms.some(s=>s.visitor),false);
+  const lab=scenario('spring',now);dev(lab,'event','visitor');check(lab);
+  assert.throws(()=>transition(lab,{type:'developer',key:'event',value:'visitor'}));
+});
+
+test('Workshop reserves incoming capacity and a lab unlock cannot create a phantom sensor after a loss',()=>{
+  const g=scenario('spring');
+  dev(g,'infinite');
+  for(const qty of [40,40,40,30])act(g,'orderPart',{key:'frames',width:10,qty,vendor:'coop'});
+  assert.equal(g.spares.length,0);
+  const before=copy(g);
+  assert.throws(()=>act(g,'build',{key:'guard',width:8}),/full/);
+  assert.deepEqual(g,before);
+  advance(g,2,false);assert.equal(g.spares.length,150);
+  check(g);
+  dev(g,'event','loss');assert.ok(hive(g).dead);
+  const prior=copy(hive(g).monitor);
+  dev(g,'unlock');assert.deepEqual(hive(g).monitor,prior);check(g);
+  for(const extra of [{departed:-1},{outsideDeparted:1},{departed:2,outsideDeparted:3}]){
+    assert.throws(()=>validate({...g,...extra}));
+  }
+});

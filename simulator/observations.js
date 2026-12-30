@@ -1,13 +1,13 @@
-import {cellClue,isCupFace} from './queens.js?v=1-9';
-import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-9';
+import {cellClue,isCupFace} from './queens.js?v=1-10';
+import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-10';
 export {cellNames,cellInfo,cases};
 import {cases,flatPest,mm} from '../hive-pests.js?v=health1';
 import {flatBee} from '../hive-art.js';
-import {drawComb,readCell,fieldWidth,frameMM} from './frame-surface.js?v=1-9';
-import {frameCrowd,onComb} from './frame-motion.js?v=1-9';
-import {clamp,noise} from './core.js?v=1-9';
-import {planFace} from './comb-plan.js?v=1-9';
-import {workers,brood} from './colony.js?v=1-9';
+import {drawComb,readCell,fieldWidth,frameMM} from './frame-surface.js?v=1-10';
+import {frameCrowd,onComb} from './frame-motion.js?v=1-10';
+import {clamp,noise} from './core.js?v=1-10';
+import {planFace} from './comb-plan.js?v=1-10';
+import {workers,brood} from './colony.js?v=1-10';
 
 export const species=[
   ...cases.slice(0,3).map(x=>({name:x.title,size:x.size,body:x.lesson+' '+x.limits,features:x.parts.map(p=>p[0]).join(' · '),scale:x.scale,span:x.span})),

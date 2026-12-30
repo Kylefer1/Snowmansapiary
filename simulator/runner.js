@@ -1,4 +1,4 @@
-import {syncClock,transition} from './engine.js?v=1-9';
+import {syncClock,transition} from './engine.js?v=1-10';
 
 function local(game,action,now){
   if(action!==null)return transition(game,action,now);
@@ -25,7 +25,7 @@ export async function runAction(game,action,now=Date.now()){
       let timer;
       const done=output=>{clearTimeout(timer);resolve(output)};
       try{
-        worker=new Worker(new URL('./simulation-worker.js?v=1-9',import.meta.url),{type:'module',name:'apiary-day'});
+        worker=new Worker(new URL('./simulation-worker.js?v=1-10',import.meta.url),{type:'module',name:'apiary-day'});
         worker.onmessage=e=>done(e.data);
         worker.onmessageerror=()=>done(null);
         worker.onerror=e=>{e.preventDefault();done(null)};

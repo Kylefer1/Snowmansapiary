@@ -1,13 +1,13 @@
-import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-9';
+import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-10';
 export {succession};
-import {startSearch,recordArrival} from './scouts.js?v=1-9';
-import {localSky,landRules} from './flora.js?v=1-9';
-import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-9';
-import {settlement} from './ground.js?v=1-9';
-import {drainDay} from './extraction.js?v=1-9';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-9';
-import {PEG, STANDS, PLOTS, FEEDERS, QUEENS} from './data.js?v=1-9';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-9';
+import {startSearch,recordArrival} from './scouts.js?v=1-10';
+import {localSky,landRules} from './flora.js?v=1-10';
+import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-10';
+import {settlement} from './ground.js?v=1-10';
+import {drainDay} from './extraction.js?v=1-10';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-10';
+import {PEG, STANDS, PLOTS, FEEDERS, QUEENS} from './data.js?v=1-10';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-10';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);

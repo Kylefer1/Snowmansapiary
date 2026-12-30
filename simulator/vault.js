@@ -1,3 +1,4 @@
+import {checkSurveys} from './worker-survey.js?v=1-16';
 import {span} from './instruments.js?v=1-16';
 import {members,historyLimit,gustWatch} from './outlook.js?v=1-16';
 import {decisions,encounters} from './lid.js?v=1-16';
@@ -53,7 +54,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -792,7 +793,7 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSurveys(h,unique);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
     if(h.sample?.id!==undefined)unique(h.sample);
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}

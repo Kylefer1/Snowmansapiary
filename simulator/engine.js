@@ -1,3 +1,6 @@
+import {fileCount} from './worker-survey.js?v=1-16';
+import {planFace} from './comb-plan.js?v=1-16';
+import {recordFace} from './face-log.js?v=1-16';
 import {activityMarker,marks,repairMeter} from './instruments.js?v=1-16';
 import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-16';
 import {shelter,uncover} from './lid.js?v=1-16';
@@ -197,6 +200,7 @@ function execute(g,a,now){
     g.weatherStop=amount(a.key,g.day+1,Math.min(36524,g.day+6));
     return 'Weather stop planned. An earlier care window can still stop the clock.';
   }
+  if(a.type==='fileCount')return fileCount(g,a);
   if(a.type==='pinReading')return writeReading(g,a);
   if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
   if(a.type==='habitat')return changeBed(g,a.key);
@@ -230,6 +234,23 @@ export function sandbox(source,now=Date.now()){
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='survey'){
+    g.day=37;g.hours=10;h.honey=510;h.pollen=72;h.adult=adults(18400);
+    // Record two complete sides of a central deep, an outside face and
+    // one super through the same evidence path as a manual visit.
+    const takeSheet=()=>{
+      const pages=new Map();
+      for(const [layer,n,side] of [['body',5,0],['body',5,1],['body',1,0],['super',5,0]]){
+        const seed=g.seed+h.id*491+n*241+side*97+(layer==='super'?503:0);
+        const face=planFace(h,layer,n,side,seed);
+        recordFace(pages,{layer,comb:face.comb},n,side).sketchWorkers=true;
+      }
+      manage(g,{type:'inspection',minutes:25,frames:3,smoke:0,records:[...pages.values()],opened:true});
+    };
+    g.weather='sun';g.weatherUntil=g.day+5;takeSheet();
+    advance(g,5,false);g.weather='wind';g.weatherUntil=g.day+1;takeSheet();
+    log(g,'Two visits are on file. Compare both sides of the central frame, then look at the outer face and the super.',h,'watch');
+  }
   if(key==='scale'){
     g.day=46;g.hours=10;g.skill=5;h.honey=630;h.mites=.3;h.adult=adults(23400);
     h.monitor={battery:100,broken:false,readout:null};telemetry(g,h);

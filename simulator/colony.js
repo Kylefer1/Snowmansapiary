@@ -1,3 +1,4 @@
+import {surveyIndex} from './worker-survey.js?v=1-16';
 import {observeScale} from './instruments.js?v=1-16';
 import {dayWeight} from './atmosphere.js?v=1-16';
 import {quietDay,sheltered} from './lid.js?v=1-16';
@@ -370,7 +371,7 @@ export function observe(g,h,central=true,visit=null){
   if(uneven)evidence.push('gaps among capped brood');
   if(h.viral>.8&&(!visit||(visit.types&4)))evidence.push('irregular cappings');
   if(h.quarantine)evidence.push('suspect brood disease • isolate and seek expert advice');
-  const finding={day:g.day,text:evidence.join(' · '),adult:Math.round(n/2200),brood:central?Math.round(b/3000):0,
+  const finding={day:g.day,text:evidence.join(' · '),adult:Math.round(n/surveyIndex),brood:central?Math.round(b/3000):0,
     cell:central?cup:0,uneven:!!uneven,food:Math.round(food(h)/80)*5,eggs:central&&!!eggs,central,pressure:central&&pressure(h)>.88};
   if(central&&eggs&&freshTransfer(h)){
     finding.transferred=true;

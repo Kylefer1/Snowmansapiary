@@ -23,6 +23,7 @@ export function validateReport(records,width,frames=20){
   for(const r of records){
     check(!!r&&typeof r==='object','Invalid frame entry.');
     choice(r.layer,boxes);
+    if(r.sketchWorkers!==undefined)check(r.sketchWorkers===true,'Invalid worker sketch request.');
     for(const [name,lo,hi] of [['frame',1,width],['side',0,1],['types',1,63],['seen',0,511],['cup',0,3]]){
       check(Number.isInteger(r[name]),'Invalid frame evidence.');amount(r[name],lo,hi);
     }

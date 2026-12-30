@@ -1,3 +1,4 @@
+import {surveyDesk,surveyEntry} from './survey-ui.js?v=1-16';
 import {lessonLink,libraryShelf} from './reader.js?v=1-16';
 import {swarmBook} from './swarm-ui.js?v=1-16';
 import {traceBook} from './gate-ui.js?v=1-16';
@@ -213,9 +214,10 @@ function notebook(h){
   };
   const current=history[0],prior=history[1];
   const diff=(a,b)=>a===b?'even':(a>b?'+':'')+(a-b);
-  const trends=prior?list([['Frame sides',diff(current.adult,prior.adult)],['Food, lb',diff(current.food,prior.food)]])+hint('Estimated change since '+stamp(prior.day,true)+'.'):'';
+  const trends=prior?list([['Worker frame equivalents',diff(current.adult,prior.adult)],['Food, lb',diff(current.food,prior.food)]])+hint('Estimated change since '+stamp(prior.day,true)+'.'):'';
   const frameNotes=r=>{
     if(!r.records?.length)return '';
+    const openSketch=r.survey?row(b('workerDesk','Study these sketches','visit','small','data-id="'+r.survey.id+'"')):'';
     const creatures=['Varroa mite','Small hive beetle','Wax moth larva','Worker honey bee','Queen honey bee','Jumping spider','Queen cup or cell','Fly','Drone honey bee'];
     const titles={body:'Lower deep',expansion:'Upper deep',super:'Honey super'};
     const lines=r.records.map(f=>{
@@ -225,7 +227,7 @@ function notebook(h){
       const items=[...cells,...(f.cup?[cupNames[f.cup]]:[]),...names];
       return `<li>${heading}<div>${items.map(x=>'<span'+(names.includes(x)?' class="ident"':'')+'>'+esc(x)+'</span>').join(' ')}</div></li>`;
     });
-    return `<details class="faceReport"><summary>Observed frames <span>${r.records.length}</span></summary>
+    return openSketch+`<details class="faceReport"><summary>Observed frames <span>${r.records.length}</span></summary>
       <small>Cell types in view and specimens you identified. The same side counts once per box.</small>
       <ul>${lines.join('')}</ul></details>`;
   };
@@ -241,15 +243,16 @@ function notebook(h){
     if(!messages.length)return '';
     return '<div class="visitNotes">'+messages.map(x=>tag(x,['Brood chilled','Forced movement','Upper deep damage','Super damage','Cover damage','Frame damage'].includes(x)?'warn':'')).join(' ')+'</div>';
   };
-  const entries=history.map(r=>line(stamp(r.day,true)+(r.crew?' • Crew':'')+(!r.records&&r.faces?.length?' • '+r.faces.map(side).join(', '):''),esc(r.text)+`<br>About ${r.adult} frame sides of bees • ${r.central===false?'brood unobserved':r.brood+' brood equivalents'} • ${r.food} lb stores`+visitSummary(r.handling))+sequence(r)+frameNotes(r)).join('');
+  const entries=history.map(r=>line(stamp(r.day,true)+(r.crew?' • Crew':'')+(!r.records&&r.faces?.length?' • '+r.faces.map(side).join(', '):''),esc(r.text)+`<br><span>About</span> ${r.adult} <span>worker frame equivalents</span> • ${r.central===false?'<span>brood unobserved</span>':r.brood+' <span>brood face equivalents</span>'} • ${r.food} <span>lb stores</span>`+visitSummary(r.handling))+sequence(r)+frameNotes(r)).join('');
   const pictures=history.slice(0,2).map(sketch).join('');
-  return fold('Compare visits • '+history.length, (pictures?`<div class="sketches">${pictures}</div><small>Comb sketch • cream honey, amber brood, gold pollen and dark empty cells. A sample of the last central face viewed, or the outer comb if that was all you saw.</small>`:'')+trends+entries,true);
+  return fold('Compare visits • '+history.length, (pictures?`<div class="sketches">${pictures}</div><small>Comb sketch • cream honey, amber brood, gold pollen and dark empty cells. A sample of the last central face viewed, or the outer comb if that was all you saw.</small>`:'')+hint('The rough worker index uses both sides of a deep frame. Brood area uses one face. A sketch shows workers from the side you marked.')+trends+entries,true);
 }
 export function journal(g,u){
   const h=hive(g);
+  if(u.section==='estimate'&&u.survey&&h)return surveyDesk(g,h,u);
   const achievements=Object.entries(EVENTS).filter(([k])=>Object.hasOwn(g.milestones,k));
   const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
-    hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
+    surveyEntry(h)+hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
     (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
   const timeline='<div>'+swarmBook(g)+box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))))+'</div>';
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));

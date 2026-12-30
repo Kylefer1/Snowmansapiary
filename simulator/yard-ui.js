@@ -1,3 +1,4 @@
+import {surveyEntry} from './survey-ui.js?v=1-16';
 import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-16';
 import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-16';
 import {lidHistory} from './lid-ui.js?v=1-16';
@@ -189,12 +190,12 @@ function monitor(g,h,u){
   const lastBrood=h.reading?.central?h.reading:h.history?.find(x=>x.central&&x.day<=g.day);
   const delta=prev?(r.delta>0?'+':'')+r.delta.toLocaleString():'—';
   return lead('Remote readings','Colony estimates','Traffic, weight and the last brood check help estimate strength. They cannot replace a mite sample.')+
-    scaleEntry(s)+hint('Fitting or servicing a monitor takes one work hour plus any site travel.')+
+    scaleEntry(s)+surveyEntry(h,'monitor')+hint('Fitting or servicing a monitor takes one work hour plus any site travel.')+
     (!r?hint('Complete three gentle inspection days or your first market sale to qualify.')+care('monitor','Fit monitor • $109','primary'):
     tag((offline?'STALE • '+(s.preJump?'before jump':s.broken?'sensor fault':!s.battery?'battery empty':'service needed'):'Reporting')+' • '+stamp(r.day,true),offline?'warn':'')+
     `<h3>${r.low.toLocaleString()}–${r.high.toLocaleString()} adult bees</h3>`+
     list([['Estimate',r.approx.toLocaleString()],[prev?'Since '+stamp(prev[0]):'Change',delta],['Total weight',r.mass+' lb'],['Traffic index',r.traffic===undefined?'—':r.traffic+' / 100'],['Inside air',r.temp+'°F'],['Humidity',r.humidity+'%']])+
-    hint('Brood at last central check • '+(lastBrood?'about '+lastBrood.brood+' frame equivalents, '+stamp(lastBrood.day):'unobserved')+'.')+
+    hint('<span>Brood at last central check</span> • '+(lastBrood?'<span>About</span> '+lastBrood.brood+' <span>brood face equivalents</span>, '+stamp(lastBrood.day):'<span>unobserved</span>')+'.')+
     line('Battery • '+s.battery+'%',offline?'New readings resume after service.':'The estimated range widens as the battery runs down.',care('service','Service • $9.50'))+
     trendView(s,u.metric)+
     (s.trace?.length?hint('The most recent air and humidity readings come from the probe near the middle.'):'')+

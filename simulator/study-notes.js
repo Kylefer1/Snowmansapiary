@@ -26,6 +26,7 @@ export const index={
   spider:{group:'door',kind:'lid',title:"Under the lid with a jumper"},
   handling:{group:'health',kind:'visit',title:"Reading a disturbed colony"},
   sensor:{group:'health',kind:'sensor',title:"Can a scale count bees?"},
+  coverage:{group:'health',kind:'coverage',title:"How many workers fit on a face?"},
   space:{group:'brood',kind:'visit',title:"Space the bees can use"},
   honey:{group:'business',kind:'honey',title:"Which stores can I sell?"},
   stall:{group:'business',kind:'honey',title:"What did the stall earn?"},
@@ -35,6 +36,7 @@ export const index={
 };
 import {decisions,encounters} from './lid.js?v=1-16';
 const recordBounds={
+  coverage:[[1,10],[0,1],[0,2],[0,1728],[0,3000]],
   lid:[[0,3],[0,3],[0,30],[0,30],[0,7],[0,7]],
   sample:[[0,300],[0,1],[0,1]],
   visit:[[0,1],[0,1],[0,3],[0,1],[0,1],[0,1000000],[0,1000000],[0,3],[0,80],[0,1],[0,1]],
@@ -58,6 +60,13 @@ export function reference(g,key){
   const record=(values,when=today,stand=0)=>({day:today,when,stand,values});
   const observed=(x,values)=>x&&x.day>=0&&x.day<=today?record(values,x.day,h.id):null;
   switch(kind){
+    case 'coverage':{
+      for(const r of h?.history||[]){
+        const f=r.survey?.sheets.find(q=>q.guess!==undefined);
+        if(f&&r.day<=today)return observed(r,[f.frame,f.side,['body','expansion','super'].indexOf(f.layer),f.shown,f.guess]);
+      }
+      return null;
+    }
     case 'sample':{
       const r=h?.sample;
       return r?observed(r,[r.count,bit(r.used),bit(r.inProgress)]):null;
@@ -130,7 +139,7 @@ export function verifyPins(g){
     int(r.when,0,r.day);int(r.stand,0,g.serial);
     // Existing jumper pins carry the four values from entrance observations.
     const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
-    const perHive=['sample','visit','gate','sensor','stores','lid'].includes(kind);
+    const perHive=['sample','visit','gate','sensor','stores','lid','coverage'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);

@@ -3,6 +3,23 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "How many workers fit on a face?": "¿Cuántas obreras caben en una cara?",
+    "Two patches cover about the same area. One looks almost like a solid carpet. Do they contain the same number of workers?": "Dos zonas cubren casi la misma superficie. Una parece una alfombra compacta. ¿Tienen la misma cantidad de obreras?",
+    "Observers using the Liebefeld method estimate adult workers on each side of each comb. They note overlap and bees facing into cells. Open brood, capped brood, honey and pollen are recorded by area. A frame has two faces, and the counts can differ.": "En el método Liebefeld se estima el número de obreras adultas en cada cara de cada panal. Se consideran las que se superponen y las que meten la cabeza en las celdas. La cría abierta y operculada, la miel y el polen se registran por superficie. Un cuadro tiene dos caras y los recuentos pueden diferir.",
+    "A published table gives 1,215 workers for one fully occupied North American deep side and 1,100 for a European Langstroth side. Both list 880 cm². These are reference values. Worker size, density and the way observers count all matter.": "Una tabla publicada indica 1215 obreras por cara de un cuadro profundo norteamericano completamente ocupado y 1100 en una cara Langstroth europea. Ambas miden 880 cm². Son referencias. Influyen el tamaño de las obreras, la densidad y la forma de contar.",
+    "Look closely at one group, including the bees partly inside cells. Compare the other face. A check when many foragers are out can differ from a check when they are home. Compare visits under similar conditions.": "Examina un grupo, incluidas las abejas parcialmente dentro de las celdas. Compara la otra cara. Las cifras pueden variar según estén fuera o dentro las pecoreadoras. Compara visitas en condiciones similares.",
+    "The drawing is a separate illustration of the side you marked. It uses a denser crowd than the moving inspection view. The answer counts the figures in that drawing. A filed estimate applies only to that face. The journal’s rough frame index and the monitor have separate assumptions.": "El dibujo representa por separado la cara que marcaste. Muestra una agrupación más densa que la vista en movimiento. La respuesta cuenta las figuras del dibujo. La estimación guardada se refiere solo a esa cara. El índice aproximado del diario y el monitor usan supuestos diferentes.",
+    "Similar area": "Superficie similar",
+    "The comb underneath is easy to see between groups. The bees occupy most of the central patch.": "Es fácil ver el panal bajo los grupos. Las abejas ocupan gran parte de la zona central.",
+    "A loosely occupied patch can span a large area. Treating it as one solid layer can lead to a high count.": "Una agrupación poco densa puede ocupar una gran superficie. Si la interpretas como una capa compacta, puedes contar de más.",
+    "Little space between workers": "Poco espacio entre obreras",
+    "Gaps are harder to find. Many bees have their heads down. A few short abdomens are visible between longer bodies.": "Cuesta más ver los huecos. Muchas abejas tienen la cabeza hacia abajo. Se ven algunos abdómenes cortos entre cuerpos más largos.",
+    "Looking only at the outline can miss overlapping workers. Check the density in several places before using a reference figure.": "Si te fijas solo en el contorno, puedes pasar por alto obreras superpuestas. Revisa la densidad en varios puntos antes de aplicar una cifra de referencia.",
+    "COLOSS • Reference figures by frame type": "COLOSS • Referencias por tipo de cuadro",
+    "Agroscope • Worker estimation practice": "Agroscope • Práctica de estimación de obreras",
+    "Oregon State • Frame sizes in pollination": "Universidad Estatal de Oregón • Tamaño de cuadros en polinización",
+    "ColEval • Comparing observers": "ColEval • Comparación de observadores",
+    "Auditing colony strength": "Evaluación de la fuerza de la colonia",
     "Two morning flight patterns": "Dos patrones de vuelo matinal",
     "Rain, handling and missing data": "Lluvia, manipulación y datos faltantes",
     "Meikle and Holst • Continuous hive monitoring": "Meikle y Holst • Monitoreo continuo de la colmena",

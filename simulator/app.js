@@ -1,3 +1,4 @@
+import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-16';
 import {atPlan} from './outlook.js?v=1-16';
 import {weatherNotice} from './weather-ui.js?v=1-16';
 import {bindLibrary,libraryShelf,lessonLink} from './reader.js?v=1-16';
@@ -155,6 +156,7 @@ function returnNote(){
       b('readReturn','Back to the yard','',sighting?'':'primary'),nav('journal','View journal'))}</aside>`;
 }
 function mountLandscape(){
+  if($('#workerPlate')){mountSurvey(g,u);return}
   if($('#scoutStage')){animEnd=mountSwarm(g,u);return}
   if($('#gateStage')){
     gateControl=mountGate(g,hive(g),u);
@@ -260,7 +262,7 @@ async function loadSlot(target,go=true){
   slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
   if(!g.lab)lastCampaign=slot;
   try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
-  Object.assign(u,{gate:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,climate:g.climate,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
+  Object.assign(u,{gate:null,survey:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,climate:g.climate,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
   await catchUp();repaint(true);
 }
 async function action(a,backup=false){
@@ -319,6 +321,7 @@ async function jump(page,section='home'){
   halt();clearReceipt();
   if(page==='save'||page==='developer')await getMeta();
   if(section!=='watch')u.gate=null;
+  if(section!=='estimate')u.survey=null;
   u.page=page;u.section=section;repaint(true);
 }
 async function clicked(el){
@@ -327,6 +330,24 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='workerDesk'){
+    const h=hive(g);check(h,'Select a hive.');
+    u.survey=surveyStart(h,key==='monitor'?'monitor':'journal',id?+id:null);
+    return jump('journal','estimate');
+  }
+  if(k==='sheetControl'&&u.section==='estimate'&&u.survey){
+    if(key==='back')return u.survey.from==='monitor'?jump('yard','monitor'):jump('journal');
+    const status=sheetControl(g,u.survey,key);
+    if(status)return action(status);
+    repaint();
+    if(key.startsWith('tile-')||key==='left'||key==='right'){
+      const zoom=$('.countWindow');
+      if(zoom)zoom.scrollIntoView({block:innerWidth<480?'start':'nearest'});
+    }
+    if(['sum','answer','reset'].includes(key))$('.countAside')?.scrollIntoView({block:'nearest'});
+    if(key==='whole')$('.workerMap')?.scrollIntoView({block:'nearest'});
+    return;
+  }
   if(k==='scaleDesk'){
     const h=hive(g);check(h&&!h.dead,'Select a living hive.');
     Object.assign(u,{scaleDay:null,scaleTab:h.monitor?'trace':'practice',phase:null,probe:0,overlay:false,scaleCase:'flight',pair:false});
@@ -646,6 +667,10 @@ function data(form){
 async function submitted(form){
   halt();const key=form.dataset.form;
   const a={...data(form),type:key};
+  if(key==='workerGuess'&&u.section==='estimate'){
+    checkGuess(hive(g),u.survey,a.workerTotal);repaint();
+    $('.surveyResult')?.scrollIntoView({block:'nearest'});return;
+  }
   if(key==='intro'){
     Object.assign(u,{name:a.name,climate:a.climate,difficulty:a.difficulty,seed:+a.seed,mode:a.mode,align:a.align,firstDay:a.mode==='calendar'&&a.align?localSeasonDay():0,strict:a.strict,sideTrade:a.sideTrade,intro:1});repaint(true);return;
   }
@@ -734,6 +759,9 @@ async function uploaded(file){
 }
 function updateInput(e){
   clearReceipt();
+  if(u.section==='estimate'&&['sector','workerTotal'].includes(e.target.name)){
+    changeNumber(hive(g),u.survey,e.target);refreshSection(hive(g),u.survey);return;
+  }
   if(e.target.id==='qRange')return showAge(u,e.target.valueAsNumber);
   if(e.target.id==='readingPicker')return reviewReading(e.target);
   const form=e.target.form;if(!form)return;
@@ -787,6 +815,18 @@ bindLibrary({
 bindStudio(main);
 main.addEventListener('submit',e=>{e.preventDefault();if(!locked)submitted(e.target).catch(handleError)});
 main.addEventListener('input',updateInput);
+main.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.target.name!=='sector'||u.section!=='estimate'||!u.survey)return;
+  e.preventDefault();
+  if(locked||e.repeat||!e.target.reportValidity())return;
+  const total=$('.tileWork button');
+  if(!total)return;
+  if(!total.disabled){total.focus();return}
+  const next=$('.tileValues [data-key=right]');
+  if(!next)return;
+  next.click();
+  const field=$('[name=sector]');if(field){field.focus();field.select()}
+});
 main.addEventListener('change',e=>{
   const el=e.target;
   if(['plot','prep'].includes(el.name)){

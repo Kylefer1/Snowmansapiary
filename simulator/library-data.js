@@ -8,6 +8,11 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  surveyStudy:["COLOSS • Reference figures by frame type","https://www.tandfonline.com/doi/full/10.3896/IBRA.1.52.1.03","study"],
+  visualTraining:["Agroscope • Worker estimation practice","https://www.agroscope.admin.ch/en/liebefeld-training","agency"],
+  pollinationFrames:["Oregon State • Frame sizes in pollination","https://extension.oregonstate.edu/catalog/pnw-623-evaluating-honey-bee-colonies-pollination","guide"],
+  colEval:["ColEval • Comparing observers","https://www.mdpi.com/2075-4450/11/1/41","study"],
+  beeAudit:["Auditing colony strength","https://academic.oup.com/jee/article/117/2/410/7619159","study"],
   canyon:["Two morning flight patterns","https://pmc.ncbi.nlm.nih.gov/articles/PMC6316558/","study"],
   beeLandscape:["Rain, handling and missing data","https://link.springer.com/article/10.1007/s13592-023-01012-0","study"],
   senseReview:["Meikle and Holst • Continuous hive monitoring","https://link.springer.com/article/10.1007/s13592-014-0298-x","review"],
@@ -637,6 +642,39 @@ export const topics={
         "Old reading",
         "The estimate has hardly moved for a week. The battery is empty and the last reading predates a storm.",
         "A flat display can mean no new data. Restore the instrument in the game and compare fresh observations before drawing a conclusion."
+      ]
+    ]
+  },
+  "coverage": {
+    "tags": "survey worker estimate density sketch side count grid number area frame coverage Liebefeld Langstroth estimation observer estimation error recuento obrera estimar densidad dibujo cara contar cuadrícula número superficie cuadro estimación cobertura error observador",
+    "refs": [
+      "dainat",
+      "surveyStudy",
+      "visualTraining",
+      "pollinationFrames",
+      "colEval",
+      "beeAudit"
+    ],
+    "adjacent": [
+      "sensor",
+      "handling",
+      "space"
+    ],
+    "signal": "Two patches cover about the same area. One looks almost like a solid carpet. Do they contain the same number of workers?",
+    "read": "Observers using the Liebefeld method estimate adult workers on each side of each comb. They note overlap and bees facing into cells. Open brood, capped brood, honey and pollen are recorded by area. A frame has two faces, and the counts can differ.",
+    "limit": "A published table gives 1,215 workers for one fully occupied North American deep side and 1,100 for a European Langstroth side. Both list 880 cm². These are reference values. Worker size, density and the way observers count all matter.",
+    "compare": "Look closely at one group, including the bees partly inside cells. Compare the other face. A check when many foragers are out can differ from a check when they are home. Compare visits under similar conditions.",
+    "model": "The drawing is a separate illustration of the side you marked. It uses a denser crowd than the moving inspection view. The answer counts the figures in that drawing. A filed estimate applies only to that face. The journal’s rough frame index and the monitor have separate assumptions.",
+    "choices": [
+      [
+        "Similar area",
+        "The comb underneath is easy to see between groups. The bees occupy most of the central patch.",
+        "A loosely occupied patch can span a large area. Treating it as one solid layer can lead to a high count."
+      ],
+      [
+        "Little space between workers",
+        "Gaps are harder to find. Many bees have their heads down. A few short abdomens are visible between longer bodies.",
+        "Looking only at the outline can miss overlapping workers. Check the density in several places before using a reference figure."
       ]
     ]
   },

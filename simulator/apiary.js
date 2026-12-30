@@ -1,3 +1,4 @@
+import {capture} from './worker-survey.js?v=1-16';
 import {reference,repairMeter} from './instruments.js?v=1-16';
 import {recordLid} from './lid.js?v=1-16';
 import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-16';
@@ -77,6 +78,8 @@ function inspection(g,h,a){
     check(!work.forcedParts||work.forcedParts.every(k=>h.parts[k]),'The handling record names a missing part.');
     check(!work.forced||a.rough,'Check the handling record.');
   }
+  const visit=a.records?.length?evidence(h,a.records,frames):null;
+  const survey=capture(g,h,w,visit,duration);
   if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
   hours(g,duration>45?2:1);h.inspections++;
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
@@ -107,7 +110,6 @@ function inspection(g,h,a){
   const chilled=work?cooledBrood(h,work,w,p.risk):0;
   if(chilled)log(g,'Cold exposure during the visit caused brood loss. Compare the next brood pattern.',h,'care');
   if(frames){
-    const visit=a.records?.length?evidence(h,a.records,frames):null;
     const faces=visit?.faces??(Array.isArray(a.faces)?a.faces:[]);
     const central=visit?!!visit.broodTypes&&a.centralSeen!==false:a.centralSeen??(!faces.length||faces.some(code=>Math.abs(Number(code.split('-')[0])-(h.width+1)/2)/h.width<=.32));
     if(central&&!a.storageOnly&&h.parts.frames.condition<55&&!h.parts.frames.reviewed){
@@ -119,6 +121,7 @@ function inspection(g,h,a){
       }
     }
     h.reading=observe(g,h,central&&!a.storageOnly,visit);
+    if(survey)h.reading.survey=survey;
     if(central&&!a.storageOnly&&h.eggCheck?.due<=g.day)delete h.eggCheck;
     if(a.storageOnly)h.reading.text=h.reading.text.replace('Outside comb only','Honey super only');
     const creatures=['Varroa seen • sample to estimate burden','Small hive beetle','Wax moth larva','Worker','Queen sighted','Jumping spider','Queen cup or cell','Fly','Drone sighted'];
@@ -146,7 +149,7 @@ function inspection(g,h,a){
   }else if(a.opened!==false)recordLid(g,h);
   const note=frames?h.reading.text:'Lid check only';
   log(g,`${note}. ${duration} min, ${countLabel(frames,'frame lift')}. ${losses?countLabel(losses,'handling loss','handling losses')+'.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
-  return stung?'A sting interrupted the visit. See your journal.':chilled?'Cold exposure caused brood loss. See your journal.':'Visit saved. '+note+'.';
+  return stung?'A sting interrupted the visit. See your journal.':chilled?'Cold exposure caused brood loss. See your journal.':survey?'Worker sketches saved. Open Journal to estimate the bees.':'Visit saved. '+note+'.';
 }
 
 export function exchangePlan(g,h,donor){

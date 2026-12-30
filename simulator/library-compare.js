@@ -5,6 +5,7 @@ import {dollars,stamp} from './core.js?v=1-16';
 import {index,modes,traffic} from './study-notes.js?v=1-16';
 
 const missing={
+  coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',
   sample:'No adult sample on this date. A practice count cannot fill the gap.',
   lid:'No saved lid observation. Look under the cover during a visit and record the hive when you finish.',
   gate:'No entrance entry yet. Use Watch entrance and record a live observation.',
@@ -25,7 +26,7 @@ export function recordCard(g,key,r,label){
   const add=(term,v)=>lines.push(value(term,v));
   const item=s=>notes.push(s);
   const food=(lbs,sides)=>{
-    add('Estimated stores',lbs+' lb');add('Frame sides covered',sides);
+    add('Estimated stores',lbs+' lb');add('Worker frame equivalents',sides);
   };
   const name=r.stand?g.hives.find(x=>x.id===r.stand):null;
   if(r.stand)add('Colony record',(name?hiveName(name.name):'<span>Past stand</span>')+' · #'+r.stand);
@@ -54,6 +55,11 @@ export function recordCard(g,key,r,label){
       if(chilled)item('Chilling recorded.');
     }
     food(f,z);
+  }else if(kind==='coverage'){
+    add('Observed side','<span>'+['Lower deep','Upper deep','Honey super'][c]+'</span> '+a+(b?'B':'A'));
+    add('Drawing count',d);add('Your estimate',e);
+    add('Absolute error',Math.abs(e-d));
+    item('This is the first filed side in the latest visit with an estimate. It describes the drawing only.');
   }else if(kind==='stores')food(a,b);
   else if(kind==='lid'){
     add('Under the cover',['Active jumper','Silk retreat','Jumper and cast skin','Cast skin only'][a]);

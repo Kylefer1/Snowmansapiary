@@ -1,3 +1,6 @@
+import {distribution,surveyLedger,surveyIndex,comparisons,panels,sizeLimit,maxGuess,errorStats,sketchArea} from '../worker-survey.js';
+import {gridIndex,exerciseFace,layout as sheetLayout,trialNames,pairedSheets} from '../survey-plates.js';
+import {surveyStart,surveyDesk,sheetControl,sheetInfo,changeNumber,checkGuess} from '../survey-ui.js';
 import {modelMass,testResult,col as meterCol,marks as meterFlags} from '../instruments.js';
 import {telemetry} from '../colony.js';
 import {scaleDesk,examples as weightExamples} from '../scale-ui.js';
@@ -2566,7 +2569,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,21);
+  assert.equal(Object.keys(readingIndex).length,22);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2589,7 +2592,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,21);check(g);
+    assert.equal(g.studyPins.length,22);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2652,7 +2655,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the forty-two examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the forty-four examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2662,7 +2665,7 @@ test('Field library artwork paints each of the forty-two examples with distinct,
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,42);
+  assert.equal(all.size,44);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3155,6 +3158,265 @@ test('Matched yard trials separate sanitation, protected feeding and screen effe
   assert.ok(tray.contacts>0&&tray.travelers>0&&tray.honey>0);
   assert.ok(inside.leak<tray.leak&&inside.fights>0);
   assert.ok(all.loss<tray.loss&&all.left>tray.left&&all.honey<tray.honey);
+});
+const surveySide=(frame,side=0,layer='body',mark=true)=>({
+  layer,frame,side,types:frame===1?48:63,cup:0,seen:0,...(mark?{sketchWorkers:true}:{})
+});
+function liftSides(g,records=[surveySide(5),surveySide(5,1)]){
+  const frames=new Set(records.map(f=>f.layer+'/'+f.frame)).size;
+  visit(g,{minutes:8+frames*4+records.length,frames,records});
+}
+test('The journal calls the old worker index a two-sided equivalent. A reference for one face is a different quantity',()=>{
+  const g=begin();visit(g);const h=hive(g),r=h.reading;
+  assert.equal(surveyIndex,2200);assert.equal(r.adult,Math.round(workers(h)/2200));
+  assert.equal(comparisons.north.area,880);assert.equal(comparisons.north.bees,1215);
+  assert.equal(comparisons.europe.area,880);assert.equal(comparisons.europe.bees,1100);
+  assert.equal(sketchArea('deep'),858.5);assert.equal(sketchArea('medium'),552.5);assert.equal(sketchArea('shallow'),446.25);
+  const old=copy(g);old.version=17;const restored=decode(JSON.stringify(old),'campaign-1');
+  assert.deepEqual(restored,g);assert.equal(r.survey,undefined);assert.deepEqual(surveyLedger(h),[]);
+  assert.equal(readingRecord(restored,'coverage'),null);check(restored);
+});
+test('A requested sketch belongs only to the observed box and face. An outer face cannot supply a brood finding',()=>{
+  const g=begin(),h=hive(g);
+  liftSides(g,[surveySide(1),surveySide(1,1,'body',false)]);
+  const first=copy(h.reading.survey);
+  assert.equal(first.sheets.length,1);assert.equal(h.reading.central,false);
+  assert.equal(h.reading.brood,0);assert.equal(h.reading.eggs,false);
+  assert.equal(first.sheets[0].side,0);assert.ok(first.id>h.id);
+  assert.equal(readingRecord(g,'coverage'),null);
+  const older=copy(g);
+  liftSides(g,[surveySide(5),surveySide(5,1),surveySide(5,0,'super'),surveySide(5,1,'super',false)]);
+  const v=h.reading.survey;
+  assert.equal(h.reading.central,true);assert.notEqual(first.id,v.id);
+  assert.deepEqual(v.sheets.map(f=>[f.layer,f.frame,f.side,f.depth]),[
+    ['body',5,0,'deep'],['body',5,1,'deep'],['super',5,0,'medium']
+  ]);
+  assert.equal(new Set(v.sheets.map(f=>f.seed)).size,3);
+  assert.deepEqual(h.history[1].survey,first);check(g);
+  for(const r of [
+    [surveySide(1),surveySide(1)], [surveySide(11)], [surveySide(1,0,'expansion')],
+    [{...surveySide(1),sketchWorkers:5}],[{...surveySide(1),side:2}]
+  ])assert.throws(()=>transition(older,{type:'inspection',minutes:12,frames:2,smoke:0,records:r}));
+  assert.throws(()=>transition(older,{type:'inspection',minutes:2,frames:1,smoke:0,records:[surveySide(1)]}),/time/);
+  assert.deepEqual(hive(older).reading.survey,first);check(older);
+});
+test('With the same duration, a drawing request has no separate biological penalty or luck roll',()=>{
+  const a=begin(),b=copy(a);
+  liftSides(a);liftSides(b,[surveySide(5,0,'body',false),surveySide(5,1,'body',false)]);
+  const ha=hive(a),hb=hive(b);
+  assert.deepEqual(ha.reading.handling,hb.reading.handling);
+  for(const key of ['adult','males','eggs','drones','stress','honey','feed','pollen','parts','queen','inspections','lost'])
+    assert.deepEqual(ha[key],hb[key]);
+  assert.equal(a.cash,b.cash);assert.equal(a.hours,b.hours);assert.equal(a.skill,b.skill);
+  assert.equal(ha.reading.survey.sheets.length,2);assert.equal(hb.reading.survey,undefined);
+  const longer=begin();visit(longer,{minutes:18,frames:1,records:[surveySide(5)]});
+  assert.ok(hive(longer).stress>ha.stress);check(a);check(b);check(longer);
+});
+test('All illustrated workers are assigned to one section at the boundary and extreme density',()=>{
+  let drawings=0,figures=0;
+  for(const [depth,panel] of Object.entries(panels)){
+    const H=panel.height;assert.equal(gridIndex(0,0,H),0);assert.equal(gridIndex(425,H,H),9);
+    assert.equal(gridIndex(85,H/2,H),6);assert.equal(gridIndex(85-.01,H/2-.01,H),0);
+    for(const seed of [11,190,412,9834,51999])for(const shown of [0,1,63,481,sizeLimit(depth)-1,sizeLimit(depth)]){
+      for(const density of [46,78,100,146]){
+        const f={depth,seed,shown,density},v=sheetLayout(f);
+        assert.equal(v.width,425);assert.equal(v.height,H);
+        assert.equal(v.workers.length,shown);assert.equal(v.group.length,10);assert.equal(sum(v.group),shown);
+        const seen=new Set();
+        for(const b of v.workers){
+          const key=b.x.toFixed(4)+','+b.y.toFixed(4);assert.ok(!seen.has(key));seen.add(key);
+          assert.ok(b.x>=0&&b.x<=425&&b.y>=0&&b.y<=H);assert.equal(gridIndex(b.x,b.y,H),b.tile);
+          assert.ok(Number.isFinite(b.yaw)&&b.tint<4);
+        }
+        drawings++;figures+=shown;
+      }
+    }
+  }
+  assert.equal(drawings,360);
+  console.log('Survey plates •',drawings,'drawings,',figures,'distinct worker placements.');
+});
+test('Practice pairs vary density, group area, flight and frame dimensions independently',()=>{
+  for(let round=0;round<32;round++){
+    const pair=k=>[0,1].map(d=>sheetLayout(exerciseFace(k,d,round)));
+    const [a,b]=pair('density');
+    assert.ok(Math.abs(a.used-b.used)<=5);assert.ok(b.workers.length>2*a.workers.length);
+    const [c,d]=pair('spread');
+    assert.ok(c.used<d.used*.56);assert.equal(c.workers.length,d.workers.length);
+    const [e,f]=pair('depth');
+    assert.ok(e.height>f.height);assert.ok(e.workers.length>f.workers.length*1.8);
+    const [x,y]=pair('return');assert.ok(y.workers.length>x.workers.length);
+    const [u,v]=pair('rim');assert.ok(v.workers.filter(b=>b.buried).length>u.workers.filter(b=>b.buried).length);
+  }
+  assert.deepEqual(sheetLayout(exerciseFace('rim',1,13)),sheetLayout(exerciseFace('rim',1,13)));
+});
+test('Survey accounting leaves workers in flight and off comb out of the observed face budget',()=>{
+  let views=0;
+  for(const key of ['field','patched'])for(const extra of [false,true])for(const addon of ['none','medium','shallow']){
+    const g=begin({key});const h=hive(g);
+    if(extra)h.parts.expansion={condition:90,age:1,width:h.width,drawn:81,depth:'deep'};
+    if(addon==='none')delete h.parts.super;
+    else h.parts.super={condition:90,age:1,width:h.width,drawn:89,depth:addon};
+    for(let day=0;day<21;day++){
+      g.day=day;h.adult=adults(day===0?0:day===20?150000:1380+2700*day);
+      const before=copy(h);const sun=distribution(g,h,{temp:79,flight:1}),still=distribution(g,h,{temp:79,flight:0});
+      assert.deepEqual(h,before);
+      if(day>0)assert.ok(sun.out>0);
+      assert.equal(still.out,0);
+      for(const d of [sun,still]){
+        assert.equal(d.faces.length,h.width*2*(1+Number(extra)+Number(addon!=='none')));
+        assert.equal(d.out+d.elsewhere+sum(d.faces.map(f=>f.present)),workers(h));
+        for(const f of d.faces){
+          assert.ok(f.present>=0&&f.present<=sizeLimit(f.depth));
+          assert.ok(f.shown>=0&&f.shown<=sizeLimit(f.depth));
+          assert.ok(Number.isInteger(f.shown)&&f.density>=46&&f.density<=146);
+          if(f.layer==='super')assert.equal(f.depth,addon);
+        }
+        views++;
+      }
+    }
+  }
+  assert.equal(views,504);
+});
+
+test('The two-visit case records a real outside, central and super sighting at two different flight opportunities',()=>{
+  const g=scenario('survey',now),h=hive(g),sheets=surveyLedger(h);
+  assert.deepEqual(g,scenario('survey',now));assert.ok(g.lab);assert.equal(g.day,42);
+  assert.equal(sheets.length,8);
+  assert.deepEqual(sheets.map(v=>v.day),[42,42,42,42,37,37,37,37]);
+  assert.equal(new Set(sheets.map(v=>v.key)).size,8);
+  assert.notEqual(sheets[0].traffic,sheets[4].traffic);
+  for(const list of [sheets.slice(0,4),sheets.slice(4)]){
+    assert.deepEqual(list.map(v=>[v.f.layer,v.f.frame,v.f.side]),[
+      ['body',5,0],['body',5,1],['body',1,0],['super',5,0]
+    ]);
+    assert.ok(list[0].f.shown>list[2].f.shown);
+    assert.ok(list[1].f.shown>list[3].f.shown);
+    const details=surveyStart(h,'journal',list[0].id);
+    assert.equal(sheetInfo(h,details).selected.key,list[0].key);
+  }
+  assert.deepEqual(pairedSheets(sheets),[]);
+  const clone=decode(encode(g),'developer');
+  advance(clone,6,false);
+  assert.deepEqual(surveyLedger(hive(clone)),sheets);
+  check(g);check(clone);
+});
+test('Worker practice is repeatable with ten sections. No guesses, marks or rates enter a campaign',()=>{
+  for(const g of [begin(),scenario('survey',now)]){
+    const h=hive(g),before=encode(g),state=surveyStart(h);
+    const nav=key=>sheetControl(g,state,key);
+    nav('practice');
+    assert.equal(trialNames.length,5);
+    for(const group of trialNames){
+      nav('pick-'+group);
+      for(const side of ['A','B']){
+        nav(side);
+        const v=sheetInfo(h,state);
+        assert.ok(!v.live&&!v.open);
+        for(const invalid of ['',null,'five','-1','-0','3.0','1e3',' ',3001])assert.throws(()=>checkGuess(h,state,invalid));
+        nav('tile-0');nav('left');assert.equal(state.tile,9);nav('right');assert.equal(state.tile,0);
+        const drawing=sheetLayout(v.f);
+        for(const n of drawing.group){
+          assert.throws(()=>nav('sum'));
+          changeNumber(h,state,{name:'sector',value:String(n)});
+          nav('right');
+        }
+        nav('sum');const goal=sheetInfo(h,state).part.draft;
+        assert.equal(Number(goal),v.f.shown);
+        nav('plus');assert.equal(Number(sheetInfo(h,state).part.draft),v.f.shown+25);nav('minus');
+        checkGuess(h,state,goal);
+        assert.equal(sheetInfo(h,state).guess,v.f.shown);assert.throws(()=>nav('file'));
+        assert.throws(()=>checkGuess(h,state,0));
+        nav('dots');nav('grid');nav('grid');
+        assert.match(surveyDesk(g,h,{survey:state}),/Mean absolute error/);
+        nav('reset');nav('answer');assert.throws(()=>nav('file'));
+        assert.equal(sheetInfo(h,state).guess,undefined);
+      }
+      nav('next');assert.equal(state.side,0);assert.ok(!sheetInfo(h,state).open);
+    }
+    nav('method');assert.match(surveyDesk(g,h,{survey:state}),/COLOSS/);
+    nav('visits');assert.match(surveyDesk(g,h,{survey:state}),g.lab?/workerPlate/:/Make a first drawing/);
+    assert.equal(encode(g),before);assert.equal(readingRecord(g,'coverage'),null);check(g);
+  }
+});
+test('Filing a worker answer is explicit, survives reload, and does not count a side twice',()=>{
+  const orig=begin();liftSides(orig);const g=decode(encode(orig),'campaign-1');
+  const h=hive(g),state=surveyStart(h,'monitor'),rows=surveyLedger(h);
+  const before=copy(g),action=key=>sheetControl(g,state,key);
+  assert.notStrictEqual(h.history[0].survey,h.reading.survey);
+  assert.equal(state.page,'visits');assert.equal(state.from,'monitor');assert.equal(readingRecord(g,'coverage'),null);
+  checkGuess(h,state,'400');const req=action('file');
+  assert.deepEqual(g,before);
+  for(const wrong of [{stand:h.id+19},{id:req.id+1},{index:9},{index:null},{guess:null},{guess:-1},
+      {guess:1.5},{guess:'400'},{guess:maxGuess+1}])assert.throws(()=>transition(g,{...req,...wrong},now));
+  apply(g,req,now);
+  assert.throws(()=>transition(g,req,now));assert.throws(()=>action('file'));
+  assert.equal(h.reading.survey.sheets[0].guess,400);
+  assert.equal(h.history[0].survey.sheets[0].guess,400);
+  const obs=readingRecord(g,'coverage');
+  assert.deepEqual(obs,{day:g.day,when:g.day,stand:h.id,values:[5,0,0,rows[0].f.shown,400]});
+  assert.equal(pairedSheets(rows).length,0);
+  action('record-'+rows[1].key);checkGuess(h,state,'0');
+  const other=action('file');apply(g,other,now);
+  assert.equal(pairedSheets(rows).length,1);
+  assert.match(surveyDesk(g,h,{survey:state}),/Two estimates combined/);
+  for(const key of ['cash','ledger','hours','day','serial','skill','gear','confidence'])assert.deepEqual(g[key],before[key]);
+  for(const key of ['stress','honey','queen','adult','inspections','mites','eggs','feed'])assert.deepEqual(h[key],hive(before)[key]);
+  pin(g,'coverage');const saved=copy(g.studyPins[0]);
+  assert.deepEqual(saved.record,obs);check(g);
+  const back=decode(encode(g),'campaign-1');
+  assert.ok(sheetInfo(hive(back),surveyStart(hive(back))).recorded);
+  for(let i=0;i<12;i++){advance(back,1,false);visit(back)}
+  assert.equal(surveyLedger(hive(back)).length,0);assert.equal(readingRecord(back,'coverage'),null);
+  assert.deepEqual(back.studyPins[0],saved);assert.throws(()=>transition(back,req,now));check(back);
+});
+test('Older filed faces retain their original date and cannot overwrite a new visit or a current instrument',()=>{
+  const g=scenario('survey',now),h=hive(g),s=surveyStart(h);
+  const rows=surveyLedger(h),prior=copy(h.reading),record=rows.at(-1);
+  sheetControl(g,s,'record-'+record.key);
+  checkGuess(h,s,1200);apply(g,sheetControl(g,s,'file'),now);
+  assert.deepEqual(h.reading,prior);
+  assert.deepEqual(readingRecord(g,'coverage'),{day:42,when:37,stand:h.id,values:[5,0,2,record.f.shown,1200]});
+  pin(g,'coverage');const saved=copy(g.studyPins[0]);
+  sheetControl(g,s,'record-'+rows[2].key);checkGuess(h,s,125);apply(g,sheetControl(g,s,'file'),now);
+  assert.equal(readingRecord(g,'coverage').when,42);
+  assert.deepEqual(g.studyPins[0],saved);check(g);
+  dev(g,'date',0);assert.equal(readingRecord(g,'coverage'),null);
+  assert.equal(surveyLedger(h).length,8);check(g);
+});
+test('Overcounts and undercounts cancel as signed errors but never as absolute errors',()=>{
+  assert.deepEqual(errorStats([{shown:140}]),{n:0,signed:null,absolute:null});
+  assert.deepEqual(errorStats([{shown:140,guess:0},{shown:50,guess:190},{shown:10}]),
+    {n:2,signed:0,absolute:140});
+  assert.deepEqual(errorStats([{shown:0,guess:3},{shown:100,guess:94}]),{n:2,signed:-1.5,absolute:4.5});
+});
+test('A corrupted sketch cannot become trusted evidence or duplicate a visit ID',()=>{
+  const g=scenario('survey',now),original=encode(g);
+  for(const modify of [
+    (s,f,h)=>s.id=h.id,(s,f,h)=>s.id=h.history[0].survey.id,
+    s=>s.temp=440,s=>s.traffic='plenty',s=>s.sheets.pop(),s=>s.sheets.push(copy(s.sheets[0])),
+    (s,f)=>f.guess=null,(s,f)=>f.guess=3001,(s,f)=>f.shown=-1,(s,f)=>f.shown=1729,(s,f)=>f.shown=1.5,
+    (s,f)=>f.seed=0,(s,f)=>f.seed=2147483647,(s,f)=>f.density=999,(s,f)=>f.side=1,
+    (s,f)=>f.depth='medium',(s,f)=>f.depth=['deep'],(s,f)=>f.layer='super',(s,f)=>f.frame=2,
+    (s,f,h)=>delete h.history[1].survey,(s,f,h)=>delete h.history[1].records[0].sketchWorkers,
+    (s,f,h)=>delete h.reading.survey,(s,f,h)=>h.reading.survey.sheets[0].guess=0
+  ]){
+    const damaged=JSON.parse(original),h=hive(damaged),s=h.history[1].survey;
+    modify(s,s.sheets[0],h);
+    assert.throws(()=>decode(JSON.stringify(damaged),'developer'),String(modify));
+  }
+  assert.equal(encode(g),original);check(g);
+});
+test('A crew can record a later check while an older worker survey stays available for filing',()=>{
+  const g=scenario('survey',now),h=hive(g),earlier=surveyLedger(h)[0];
+  dev(g,'weather','sun',{days:30});advance(g,15,false);g.staff.count=1;
+  act(g,'route',{key:'survey',qty:1});
+  assert.ok(h.reading.crew);const latest=copy(h.reading);
+  const s=surveyStart(h);
+  assert.equal(sheetInfo(h,s).selected.key,earlier.key);
+  checkGuess(h,s,223);apply(g,sheetControl(g,s,'file'),now);
+  assert.deepEqual(latest,h.reading);assert.deepEqual(latest,h.history[0]);
+  assert.equal(h.history[1].survey.sheets[0].guess,223);
+  assert.equal(readingRecord(g,'coverage').when,earlier.day);check(g);
 });
 test('Monitor is an earned purchase and a daily observer, with no changes to colony dynamics',()=>{
   const g=begin(),h=hive(g);

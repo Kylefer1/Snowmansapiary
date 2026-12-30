@@ -1,0 +1,98 @@
+/* One illustrated face. The timber and ruler sit outside the drawing area. */
+.surveyDesk{--timber:#96602e;--bevel:#e9b86f}
+.surveyDesk .sectionHead,.surveyIntro,.surveyToolbar,.tileWork{
+ display:flex;align-items:center;justify-content:space-between;gap:9px 20px;flex-wrap:wrap
+}
+.surveyDesk .sectionHead{margin-bottom:20px}
+.surveyDesk h2,.surveyDesk h3{overflow-wrap:anywhere}
+.surveyToolbar .actions,.surveyIntro .actions,.tileWork .actions{margin:0}
+.surveyToolbar p,.surveyIntro p{margin:6px 0 0}
+.surveyIntro>div:first-child{flex:1 1 320px}
+.surveyIntro details{min-width:0;max-width:100%}
+.surveyIntro details[open]{flex:1 1 100%}
+.studyTabs{margin:16px 0 19px;border-bottom:1px solid var(--line);padding:0 0 15px}
+.studyTabs strong{overflow-wrap:anywhere}
+.surveyIntro{padding:12px 0 7px}
+.studyShelf .actions{margin:8px 0}
+.surveyColumns,.workerDetail{display:grid;align-items:start;gap:18px;margin:18px 0;grid-template-columns:minmax(0,1.65fr) minmax(350px,1fr)}
+.surveyDesk .tallyCard{margin:0;min-width:0}
+.surveyDesk .tallyCard h3{margin-bottom:14px}
+.tallyCard form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:18px}
+.tallyCard form button[type=submit]{grid-column:1/-1}
+.tallyCard form .actions{margin:0}
+.tallyCard form label,.tileValues label{min-width:0;font-size:.9rem}
+.tallyCard form input,.tileValues input{font-size:1.15rem;font-variant-numeric:tabular-nums;min-width:0;width:100%}
+.tallyCard dd{font-variant-numeric:tabular-nums}
+.surveyDesk button,.surveyDesk summary{min-height:44px;overflow-wrap:anywhere}
+.tallyCard .stats>div{min-width:0;overflow-wrap:anywhere}
+.tallyCard .hint{font-size:.93rem}
+.countAside{display:grid;align-content:start;gap:16px}
+.surveyResult .stats{margin-bottom:14px}
+@media(min-width:861px) and (min-height:730px){
+ .surveyDesk .countAside{position:sticky;top:14px}
+}
+.surveyDesk .workerTimber{position:relative;margin:17px 0 11px;border:8px solid var(--bevel);border-width:10px 7px 6px;
+ border-radius:4px;box-shadow:0 2px 1px 0 var(--timber),0 5px 18px -8px #49290880;background:#874219}
+.workerTimber:before{content:"";position:absolute;height:6px;top:-12px;left:-7px;right:-7px;border-top:1px solid #c88639;
+ border-radius:1px;background:linear-gradient(4deg,#e6ab54,#ffda95 38%,#f1bc69 41%,#ffe9b2)}
+.workerTimber canvas,.workerDetail canvas{display:block;height:auto;width:100%}
+.workerGrid{position:absolute;display:grid;inset:0;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.workerGrid button.binKey{position:relative;display:block;margin:0;min-width:0;min-height:0;padding:0;border:1px solid #fffde5a9;
+ border-radius:0;background:transparent;box-shadow:0 0 0 1px #1618014d;transform:none;outline-offset:-4px;color:#fff}
+.workerGrid button.binKey span{position:absolute;left:5px;top:5px;display:block;line-height:1.3;font-size:.81rem;font-weight:700;
+ padding:2px 6px;border-radius:5px;background:#162f29e6;box-shadow:0 1px 2px #10181057}
+.workerGrid button.binKey.counted span{background:#fff0cd;color:#103328}
+.workerGrid button.binKey:hover,.workerGrid button.binKey:focus-visible,.workerGrid button.binKey.active{
+ outline:3px solid #d2ffef;background:#bdffde20;box-shadow:inset 0 0 0 6px #113d32cb}
+.workerGrid button.binKey.active span{background:#baf4d6;color:#103328}
+.ruleBar{font-size:.82rem;white-space:nowrap;line-height:1.3;margin:8px 7px;width:calc(100% - 14px);color:var(--muted)}
+.workerMap>.surveyToolbar:last-of-type{position:relative;align-items:flex-start;display:block;min-height:51px}
+.workerMap .ruleBar{position:relative;top:4px}
+.workerMap .ruleBar+.actions{max-width:70%;margin-left:auto;justify-content:flex-end;margin-top:-32px}
+.ruleBar i{display:block;width:11.76470588%;height:6px;border:2px solid var(--ink);border-width:0 2px 2px 2px;margin-bottom:3px}
+.ruleBar.enlarged{width:100%;margin-left:0}
+.countWindow{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.workerDetail{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.workerDetail canvas{border-radius:6px;box-shadow:0 0 0 3px var(--bevel)}
+.tileValues h4{margin:5px 0 13px}
+.tileValues .stats{grid-template-columns:minmax(0,1fr)}
+.tileTable{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tileTable .tileIndex{min-width:0;display:grid;align-content:center;gap:3px;padding:8px 4px;line-height:1.1}
+.tileTable .tileIndex span{font-size:.82rem;opacity:.86}
+.tileIndex b{font-variant-numeric:tabular-nums;font-size:.91rem}
+@media(max-width:1030px){
+ .surveyColumns{grid-template-columns:minmax(0,1.45fr) minmax(310px,1fr)}
+ .tallyCard form{grid-template-columns:minmax(0,1fr)}
+ .surveyDesk .tallyCard{padding:19px}
+}
+@media(max-width:860px){
+ .surveyColumns{grid-template-columns:minmax(0,1fr);gap:15px}
+ .tallyCard form{grid-template-columns:minmax(0,1fr) auto}
+}
+@media(max-width:570px){
+ .surveyDesk .tallyCard{padding:15px}
+ .surveyIntro{padding:8px 0 0}
+ .surveyDesk .workerTimber{margin-top:19px}
+ .workerGrid button.binKey span{top:2px;left:3px;font-size:.73rem;padding:1px 4px}
+ .surveyDesk .actions button{font-size:.88rem}
+ .workerMap .ruleBar+.actions{max-width:80%;margin-top:-30px}
+ .workerDetail{gap:12px;align-items:start}
+ .workerDetail .tileValues h4{font-size:1.04rem;margin:0 0 6px}
+ .tileValues .hint{grid-column:1/-1}
+ .tileTable{gap:4px}
+ .tallyCard .stats{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:425px){
+ .workerDetail{grid-template-columns:minmax(0,1fr)}
+ .workerDetail>div:first-child{width:100%;max-width:260px;justify-self:center}
+ .tallyCard form{grid-template-columns:minmax(0,1fr)}
+ .workerMap .ruleBar+.actions{margin-top:14px;max-width:none;justify-content:flex-start}
+ .workerGrid button.binKey span{font-size:.73rem}
+}
+/* On a narrow shallow comb, extend the outer targets past the edge by
+   the same amount at top and bottom without moving the middle boundary. */
+@media(max-width:460px){
+ .workerTimber.compact{margin-top:29px;margin-bottom:25px}
+ .workerTimber.compact .workerGrid{inset:50% 0 auto;height:100%;min-height:88px;transform:translateY(-50%)}
+ .workerTimber.compact .binKey span{top:50%;transform:translateY(-50%)}
+}

@@ -22,7 +22,8 @@ export async function inspect(g,commit,buzz){
     pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
   let camera=null,toolsScroll=0,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
     minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(g,h,w),recordFailed=false;
-  const seen=new Set(),faces=new Set(),recorded=new Map();
+  const seen=new Set(),faces=new Set(),recorded=new Map(),brushed=new Set();
+  const barKey=()=>s.layer+'/'+s.frame;
   let currentFace=null,pins=[],forcedLift=false;
   const work=freshWork();
   function spend(n){
@@ -154,6 +155,9 @@ export async function inspect(g,commit,buzz){
         html+=tag(boxes[s.layer])+(frame.upper?hint('Brood on a honey frame. Leave the two center frames for the bees.',true):'');
         html+=row(act('flip',icon('flip')+'Flip frame','primary'),act('return','Set frame back'));
         html+=`<p class="kicker">Look closer</p>`+row(...present.map(i=>act('species'+i,species[i].name,'small')));
+        html+=currentFace.sketchWorkers?row(tag('Worker sketch saved for closing')):
+          brushed.has(barKey())?hint('The brush moved workers. Choose an undisturbed side for a drawing.'):
+            row(act('sketchWorkers','Sketch workers · 1 min','small',minutes>=78?'disabled':''));
         if(frame.cup)html+=act('cup',esc(frame.cup.kind),'visitor');
         const cells=cellNames.map((_,n)=>n).filter(n=>currentFace.types&(1<<n));
         html+=`<div class="cellList">${cells.map(i=>act('cell'+i,`<i class="swatch c${i}"></i>${cellNames[i]}`,'plain')).join('')}</div>`;
@@ -311,8 +315,11 @@ export async function inspect(g,commit,buzz){
     if(key==='cloth'&&s.stage==='open'&&!work.fitted){
       spend(2);s.cloth=work.fitted=true;
       message='Cloth over the unused bars. The working gap stays clear.';
+    }else if(key==='sketchWorkers'&&s.stage==='frame'&&!brushed.has(barKey())&&!currentFace.sketchWorkers){
+      spend(1);currentFace.sketchWorkers=true;
+      message='This side is marked. Close the hive to study a denser drawing in Journal. The moving workers are a small sample.';
     }else if(key==='brush'&&s.stage==='frame'&&!s.swept&&g.gear.rest){
-      spend(1);s.swept=true;s.clearAt=performance.now()*.001;work.cleared++;
+      spend(1);s.swept=true;brushed.add(barKey());s.clearAt=performance.now()*.001;work.cleared++;
       message='The workers move away from the wood. Return the frame gently.';
     }else if(key==='open'||key==='quick'){
       s.stage='open';rough=key==='quick';if(rough)recordForce(work,'cover');spend(rough?1:2);message=rough?'The guard buzz rises.':(h.parts.super||h.parts.expansion?'Lid and upper boxes supported on the rest. Choose a box and a numbered bar.':'Lid set on the rest. Pick a numbered bar.');reset();buzz(rough?1:.4);
@@ -346,7 +353,7 @@ export async function inspect(g,commit,buzz){
       if(s.motion)$('.smoke').animate([{opacity:.6,transform:'translateY(0)'},{opacity:0,transform:'translateY(-120px)'}],{duration:1500});
     }
     minutes=Math.min(78,minutes);refresh();
-    const next={open:'tool',quick:'tool',tool:'lift',lift:'flip',yank:'flip',return:'tool'}[key];
+    const next={sketchWorkers:'flip',open:'tool',quick:'tool',tool:'lift',lift:'flip',yank:'flip',return:'tool'}[key];
     if(next){
       const target=$('[data-key="'+next+'"]');
       target?.focus({preventScroll:true});

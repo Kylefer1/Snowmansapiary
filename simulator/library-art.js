@@ -68,6 +68,22 @@ function jar(){
     B(-18,-6,36,19,cream,2)+P('M-6 4L0 -2L6 4L0 10Z',sage)+L('M-13 -13v31','#fffbea7d',2);
 }
 function studies(key,b){
+  if(key==='coverage'){
+    const cloud=n(9,j=>n(19,i=>{
+      const dx=(i-9)/9.4,dy=(j-4)/4.32;
+      if(dx*dx+dy*dy>1.02||!b&&(i+2*j)%3===0)return '';
+      const x=218+dx*183+Math.sin(j*13+i)*3,y=93+dy*81+Math.cos(i*13+j)*3;
+      if(b&&(i*2+j*5)%7<2){
+        const tail=E(2,0,4.8,4.4,'#482b19')+E(-2,0,4.8,3.8,'url(#book-wax-color)')+
+          L('M-1 -3Q-3 0-1 3M-4 -2.6Q-6 0-4 2.6',ink,1.4)+
+          L('M0 -2L3 -5L6 -4M0 2L3 5L6 4',ink,.65)+E(1,0,2.2,3,'url(#book-fur)');
+        return group(x,y,tail,1.26,85+(i*j)%39);
+      }
+      return use('bee',x,y,.177,(i+j)%3?82+(i*j)%24:260+j*3);
+    }));
+    return comb('empty')+cloud+B(0,0,440,7,wood)+B(0,184,440,8,wood)+
+      n(4,i=>L('M'+(i+1)*88+' 8v175',cream,1.2))+L('M0 96H440',cream,1.2);
+  }
   if(key==='mites'){
     if(!b)return comb('empty')+use('bee',230,92,2.05,-9)+use('mite',217,86,.91,-18);
     return L('M78 30H362M78 162H362','#9cc6a1',1.2)+

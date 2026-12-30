@@ -12,6 +12,16 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Run an equipment counter
+
+Open **Workshop → Equipment shop**. Use **Build 5 frames** to start small. Alternatively, place a supplier order. Each delivery is a distinct lot. Inspect the lot to see the quality of individual units. A star marks select stock, a dot means regular, an X marks a fault and an arrow shows a refit. Defects lose value. Refits take parts and time. Returning a faulty unit removes it from inventory, and the next eligible order applies the supplier credit automatically.
+
+The standard counter can sell unchecked units. For tighter control, open **Change terms & crew cover** and choose **Checked stock** or **Select stock**. Choose whether to promise 14 or 30 simulated days of service. Later terms apply only to later sales. Claims appear above the trading desk. A repair spends money on parts. An exchange needs a checked replacement of the original grade or better. A refund costs the whole sale price. Late replies reduce customer trust, and you can still settle them. The calendar shows the deadline.
+
+You can assign employees to the counter in **Business desk → Land & team**. Enable crew cover and protect a cash reserve in Shop standards. Repairs use part of the working day before new sales. Resolve open claims before selling the business or retiring. Compare the transfer reserve on your balance sheet with your plans for closing the counter.
+
+For a quick trial, load **Feeder returns & warranties** in Developer Options. Inspect the lot, return the defective feeders, serve a shift, then try **+7 days**. Compare the cost of a repair with the effect of an exchange. Calendar jumps preserve the remaining time and stepping spends it.
+
 ### Inspect a frame
 
 **Show box stands** lets you see the open stack and select a box on the rest in 3D. The box buttons also work with reduced graphics. A shallow super has fewer cell rows. On a frame with new wax, bare foundation and empty cells give different observations.
@@ -97,12 +107,13 @@ node simulator/tests/terrain.cjs
 node simulator/tests/language.cjs
 node simulator/tests/crew.cjs
 node simulator/tests/buyers.cjs
+node simulator/tests/shop.cjs
 node simulator/tests/upgrades.cjs
 ```
 
 Before a release, set the version in `tests/release-assets.mjs` and run `node simulator/tests/release-assets.mjs --write` once. The script pins the local module graph, worker, styles and entry scripts to one cache key. It leaves shared site files and URLs untouched. The usual check above is read-only.
 
-The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export. Set `SIM_EARLIER=1.2` to replay `c8cc464c983ab636e625e7a6cbd5bb2e74655c74` or `SIM_EARLIER=1.3` to replay `1a731c118d1cf08f6c9e583284f9d370b2a75ff6`. Use `SIM_EARLIER=chain` to step from 1.1 through 1.2 and 1.3 before loading the current build. Verify the original and the two separate intermediate downloads.
+The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export. Set `SIM_EARLIER=1.2` to replay `c8cc464c983ab636e625e7a6cbd5bb2e74655c74` or `SIM_EARLIER=1.3` to replay `1a731c118d1cf08f6c9e583284f9d370b2a75ff6`. Use `SIM_EARLIER=chain` to step from 1.1 through 1.2 and 1.3 before loading the current build. The test verifies each earlier download against its original. To replay additional local releases, set `SIM_LOCAL_BUILDS` to a list such as `1.4=<full Git commit>` and include `SIM_EARLIER=1.4` or `SIM_EARLIER=chain`. Only use trusted revisions from your own repository.
 
 Each browser script starts a loopback server by default, uses fresh headless contexts, and writes visual evidence in a sibling `simulator-evidence` directory outside the site. `SIM_BROWSER` chooses a Chromium channel. `SIM_CASE` selects one named case in the play, enterprise, handling or regression suite. `SIM_PUBLIC=1` exercises the deployed site. `SIM_PREVIEW=1` targets the author's loopback preview on port 48473. Never set both. The public checks use local browser state and read-only site requests. They perform no external transactions.
 
@@ -114,7 +125,8 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `counter-service.js`, `shop-ui.js` | Trade quality, stocking rules, credits, receipts, customer claims and transfers |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |
 | `app.js`, `ui.js`, `*-ui.js`, `labels.js`, `calendar.js`, `trends.js` | Input, accessible controls, calendar projections, pricing and label artwork |

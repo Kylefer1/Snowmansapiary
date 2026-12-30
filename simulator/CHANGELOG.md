@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.5
+
+- Check trade stock piece by piece, compare suppliers by past deliveries and decide whether to repair faulty units or seek supplier credit. Credit goes toward goods from the same supplier, including eligible standing orders.
+- Set a minimum sales grade and decide whether to offer a warranty. Keep each promise when changing prices or conditions. Track receipts, respond to claims and use paid crew time for grading or repairs. Try **Feeder returns & warranties** on a separate developer save.
+- Protect cash and hours, account for stock leaving in an exchange and show open claims on the balance sheet. Time pauses for a reply in either clock mode. Exit offers account for transferring remaining coverage.
+- Keep the language switch in the masthead while scrolling. Fix a cancellation that could dismiss the next choice if the same confirmation was reopened immediately. Read schema 5 saves and retain prior records on upgrade to schema 6.
+
 ## December 30, 2026 • Beta 1.4
 
 - Look under the lid with **Show box stands**. Work through a lower deep, upper deep and a medium or shallow super when fitted. The size of the hexagons stays constant. Newly built frames show how far the wax has grown.

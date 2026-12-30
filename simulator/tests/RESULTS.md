@@ -1,5 +1,21 @@
 # Beekeeping Simulator verification
 
+## Beta 1.5 • December 30, 2026
+
+The 1.4 laptop preview matched all 61 standard and 53 tagged URLs after normalizing Windows text line endings. Its additional Games, first season, 3D, Spanish, touch, layout and upgrade checks passed on the preview server.
+
+The 1.5 candidate passed 84 Node 24 tests and 26 runs of 21 browser scripts in isolated Chrome 159 profiles. These are reproducible game examples with mobile viewports and touch emulation. A physical handset, Safari and Firefox were not tested.
+
+| Check | Observed result |
+| --- | --- |
+| `shop.cjs` | An ordinary $400 career opened a shop, made five frames and sold covered units. Canceling new terms left the previous record intact. The old confirmation handler failed a rapid cancel then reopen test. The revised handler passed that sequence on desktop and touch. |
+| Supplier account | In **Feeder returns & warranties**, seed 510 paid $9.07 apiece for 15 units plus $5 freight. The check found 10 select units, two regular and three with faults. Returning the faulty stock credited $27.21 to that supplier. Four boxes later cost $98.36 plus $5 freight less the credit, for one $76.15 payment. Smaller orders, other suppliers and automatic purchases were checked separately. |
+| Customer care | Six units earned $108 on $54.42 of stock. Two claims arrived on days 3 and 6. A replacement left five feeders, then a repair spent $2.19. Another run refunded $18 once and refused a repeated payment. The original coverage survived a policy change. A $4.32 transfer deduction applied on retirement. |
+| Calendar and crew | Clock catch-up stopped for each claim and on the last reply day. A date jump did not expire coverage. Unpaid staff stayed idle. A helper respected the repair reserve. Another shift spent one hour on service and three on sales. An insolvent shop could exchange a checked unit and could not spend missing cash. |
+| Long career | From the $400 campaign, seed 6 hired a helper and obtained optional credit. The shop then ran for five additional game years. By day 2,010 there were 15,795 sales, 14,921 warranties and 1,005 repairs. $2,629.01 of credits were used. Cash reached $34,603.19 with no outstanding debt, unpaid wages or overdue rent. The test sold the firm and compared the next venture’s capital with the offer plus cash. |
+| Earlier files and isolation | Separate tests replayed the four public 1.0–1.3 versions and the 1.4 preview. Another carried 1.1 through every subsequent version. Exports of the retained earlier records matched the original files. ES/EN switching preserved the claim and price. Malformed receipts, duplicate IDs, wrong balances and inconsistent grades were rejected. |
+| Scale | The 1,001-hive model advanced 30 days in 398 ms and used 1,766,228 JSON characters. Chrome took 444 ms to install and save and 906 ms for the month, save and redraw. These figures describe one run. |
+
 ## Beta 1.4 • December 30, 2026
 
 The [1.3 release](https://github.com/Kylefer1/Snowmansapiary/commit/1a731c118d1cf08f6c9e583284f9d370b2a75ff6) passed all 19 public browser runs after [Pages deployment](https://github.com/Kylefer1/Snowmansapiary/actions/runs/52695040023). All 51 ordinary URLs and 43 versioned URLs matched the released files byte for byte.

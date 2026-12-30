@@ -1,6 +1,6 @@
 // The open tank is the only source for packing or sales. A player must
 // explicitly reopen stored lots. Scores and logistics are game parameters.
-import {choice,check,id,cash,hours,weight,log,roll,sum,dollars} from './core.js?v=1-4';
+import {choice,check,id,cash,hours,weight,log,roll,sum,dollars} from './core.js?v=1-5';
 
 export const passingScore=53;
 export const sortOptions={0:'Pool passing lots',75:'Separate scores below 75',88:'Separate scores below 88'};

@@ -1,8 +1,8 @@
-import {STOCK,VENDORS} from './data.js?v=1-4';
-import {check,choice,dollars,stamp,countLabel,sum} from './core.js?v=1-4';
-import {shopQuote,tradeQuote,inventoryValue} from './business.js?v=1-4';
-import {floors,policies,claims,stockPlan,readyUnits,bookValue,serviceChoices,serviceDebt,serviceReserve,shopCredit,canServe,atCapacity} from './counter-service.js?v=1-4';
-import {button as b,tag,line,box,fold,form,select,number,tick,fields,hidden,row,list,hint} from './ui.js?v=1-4';
+import {STOCK,VENDORS} from './data.js?v=1-5';
+import {check,choice,dollars,stamp,countLabel,sum} from './core.js?v=1-5';
+import {shopQuote,tradeQuote,inventoryValue} from './business.js?v=1-5';
+import {floors,policies,claims,stockPlan,readyUnits,bookValue,serviceChoices,serviceDebt,serviceReserve,shopCredit,canServe,atCapacity} from './counter-service.js?v=1-5';
+import {button as b,tag,line,box,fold,form,select,number,tick,fields,hidden,row,list,hint} from './ui.js?v=1-5';
 
 // Each symbol is drawn at a shelf-label scale. The grade tiles underneath
 // count actual remaining items in this specific lot, including refits.

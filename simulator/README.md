@@ -12,6 +12,14 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Find food near the brood
+
+Open **Apiary → Health → Pollen & brood**. Lift a deep frame in a normal inspection and finish the visit. Under **Frame records**, select **Stored pollen** or **Open larvae** and choose a dated face. A second plate appears when that position, box and side have an earlier observation. Examine the other deep faces and the last entrance group. Open the field lesson to save the chosen sample and one question.
+
+Choose **Compare two choices** for a free twelve-day comparison from a teaching hive. Test **Thin band**, **Plenty stored** and **Good flying weather**. Compare the daily food supply, newest eggs, losses among younger larvae and emerging adults. The practice run uses separate copies. Only actions on **Food & supplies** affect your selected colony or the supply shelf. A crop hold can commit all the current unextracted harvest to that colony.
+
+**Developer Options → Equal honey, different pollen** has two stands with the same honey reserve and two dates of records. Compare the same face at both stands. The food controls in the developer save can reset the natural reserve and nursing stress without changing the earlier observations.
+
 ### Follow a forager
 
 In **Apiary → Watch entrance**, scroll to **Incoming workers**. Count clear views before comparing visible loads. Choose **Record observation** to file the group in **Journal**. The field library compares dated evidence and keeps a separate pin. Use **Developer Options → Three days at the entrance** to compare rain, a dry interval and today's returning traffic.
@@ -236,6 +244,7 @@ node simulator/tests/scale.cjs
 node simulator/tests/survey.cjs
 node simulator/tests/keeper.cjs
 node simulator/tests/pollen.cjs
+node simulator/tests/nutrition.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -263,6 +272,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `nutrition.js`, `nursing-trial.js`, `nutrition-art.js`, `nutrition-ui.js` | Natural food and substitute ledgers, sampled comb plates and paired practice comparisons |
 | `pollen-watch.js`, `pollen-ui.js`, `pollen-lesson.js`, `pellet-poses.js`, `worker-legs.js`, `pollen-plate.js` | Incoming traffic, worker anatomy, replay and illustrated view |
 | `keeper.js`, `bellows.js`, `keeper-art.js`, `keeper-ui.js`, `keeper.css` | Gear, staffing, exposure, visit history and illustrative replays |
 | `worker-survey.js`, `survey-plates.js`, `survey-paint.js`, `survey-ui.js`, `survey.css` | Worker observations, drawing geometry, original canvas illustrations, practice and persisted estimates |

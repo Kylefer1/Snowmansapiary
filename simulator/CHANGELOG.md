@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.20
+
+- Linked pollen intake to returning workers, local bloom, flight conditions, stores and age of open brood. Tracked natural food and the cost of nursing in thousandths of a game unit, including transfers between colonies. Persistent gaps can reduce younger brood.
+- Added dated deep-frame samples, comparisons at the same position, pinning from a selected record and a bilingual field lesson with fourteen references. No food observations are invented for old visits.
+- Added a shelf for purchased protein feed. Handling costs time, can disturb the bees, affects stand and instrument weight and can protect the crop from sale. Older leftovers can benefit beetles. Removal, waste and colony failure clear the relevant residue exactly once.
+- Added three paired practice trials, an equal-honey developer case, adjustable reserve and stress, and schema 21. Tested from earlier games, including schema 20.
+
 ## December 30, 2026 • Beta 1.19
 
 - Added a local worker model with articulated middle legs, a recessed basket, fringe, pollen combs, rake and joint. Six poses and a slowed replay show the difference between collecting and unloading pollen. The illustrated view follows the same sequence.

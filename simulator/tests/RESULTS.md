@@ -1,5 +1,29 @@
 # Beekeeping Simulator verification
 
+## Beta 1.20 • December 30, 2026
+
+The 1.19 preview on the laptop matched 154 plain URLs and 146 tagged URLs. Seven Chrome runs from Games on that origin checked the site, worker study, display preferences, earlier saves, season, language and library.
+
+The 1.20 candidate passed 267 Node tests and 56 Chrome runs from 36 scripts. Syntax checks covered 177 modules and scripts. The pin check covered 152 tagged URLs. [Food evidence and limits](../SOURCES.md#pollen-and-brood-care) distinguishes studies of natural pollen from trials of substitutes. The tests below measure the simulator.
+
+- The upgrade test now reads each historic build in a single Git batch. A separate check verified all 1,770 runtime files against the recorded blob identifiers in 20 local and public revisions through 1.19.
+- Two hives held 610 ounces of honey each. The count of pollen among 144 observed points at lower deep 5A fell from 3 to 0 on one stand and from 29 to 27 on the other. Switching dates, pinning an earlier face, switching language, lifting a frame in play and reloading kept the selected observations separate. A pre-sample save acquired no invented points.
+- During the six simulated days of scarce food, identical starting colonies lost 1,003 or 476 younger larvae to shortage, with no purchase or with one portion. The open larval counts were 3,932 and 4,944. Each had 5,496 adults emerge in the meantime. A larger starting reserve or favorable flying conditions eliminated this category of loss in both copies. On the latter paths, the portion was still consumed and the pack still cost $7.50.
+- The larger comparison used seeds 1–48 in three climates, after 40 days with the field offer. Each of the 144 starts supplied four matched trials of 12 days each. One retained the normal season. The others started with a depleted pollen reserve and nine days of the selected weather. An early version of the comparison revealed rounding artifacts on low intake days. Intake, consumption and transfers now share integer thousandths. A separate check tracks 127 different splits and rejoins, including recent food ages.
+
+| Simulated setting | Losses to the modeled shortage across 144 stands, no purchase / one portion | Colonies still alive, no purchase / one portion |
+|---|---:|---:|
+| Natural | 0 / 0 | 141 / 141 |
+| Fair weather | 0 / 0 | 144 / 144 |
+| Dearth | 263,637 / 194,452 | 139 / 139 |
+| Rain | 81,886 / 46,834 | 143 / 143 |
+
+- Closing the reading panel after a pin and a language switch sometimes dropped keyboard focus. The close action now restores focus as soon as the dialog closes. The original focus check passed twice in succession with other scenarios between the runs and again on the tagged build.
+- Chrome reached the food desk through Games with desktop keyboard controls and 320 px dark touch emulation. Cancellation kept $79. One pack left $71.50 and four portions. A separate test confirmed a hold on 560 ounces, protected inventory and an unchanged normal campaign when leaving Developer Options. The library has 25 questions, 50 examples and 161 distinct URLs.
+- The 1,001-hive Chrome fixture took 483 ms to create and save. A 30-day step, save and overview took 1160 ms. Timing varies with device load.
+
+The exercise represents a single short-term response model. It cannot estimate actual intake, product efficacy, a nutritional requirement or a farm budget. Real phone hardware, assistive technology, Safari and Firefox remain unverified.
+
 ## Beta 1.19 • December 30, 2026
 
 The 1.18 build on the laptop matched 147 plain and 139 tagged URLs. Chrome entered via Games to test the keeper's equipment, appearance, language, starter season, old saves and the library on that origin.

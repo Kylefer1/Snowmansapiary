@@ -1,7 +1,7 @@
 // One-bit artwork only. Saved labels never contain paths, URLs or HTML.
-import {dollars} from './core.js?v=1-6';
-import {printingCost} from './honey.js?v=1-6';
-import {fold,hidden,hint,line,number,row,jar} from './ui.js?v=1-6';
+import {dollars} from './core.js?v=1-7';
+import {printingCost} from './honey.js?v=1-7';
+import {fold,hidden,hint,line,number,row,jar} from './ui.js?v=1-7';
 
 export const seedStamp=['00011000','00100100','01011010','10111101','01100110','00111100','00100100','00011000'].join('');
 export function costBreakdown(qty){

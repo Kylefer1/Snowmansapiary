@@ -1,10 +1,10 @@
-import {fieldReport} from './flora.js?v=1-6';
+import {fieldReport} from './flora.js?v=1-7';
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
-import {watchReport} from './gate-ecology.js?v=1-6';
-import {cross,pitch} from './ground.js?v=1-6';
-import {season,sky,noise} from './core.js?v=1-6';
-import {PLOTS,OFFERS} from './data.js?v=1-6';
+import {watchReport} from './gate-ecology.js?v=1-7';
+import {cross,pitch} from './ground.js?v=1-7';
+import {season,sky,noise} from './core.js?v=1-7';
+import {PLOTS,OFFERS} from './data.js?v=1-7';
 
 const PI=Math.PI;
 export function layout(g,preview=1){

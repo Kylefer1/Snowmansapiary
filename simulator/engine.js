@@ -1,18 +1,18 @@
-import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-6';
-import {initialField,planted} from './flora.js?v=1-6';
-import {visitorTrial} from './gate-ecology.js?v=1-6';
-import {claimWindow,claims} from './counter-service.js?v=1-6';
-import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-6';
-import {storeAction} from './lots.js?v=1-6';
-import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-6';
-import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-6';
-import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-6';
-import {manage,receive,addHive} from './apiary.js?v=1-6';
-import {superRoom,delayed} from './woodware.js?v=1-6';
-import {visitingSwarm} from './recovery.js?v=1-6';
-import {honey,jarPrice,sellDay} from './honey.js?v=1-6';
-import {runRoute,installLot} from './operations.js?v=1-6';
-import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-6';
+import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-7';
+import {initialField,planted} from './flora.js?v=1-7';
+import {visitorTrial} from './gate-ecology.js?v=1-7';
+import {claimWindow,claims} from './counter-service.js?v=1-7';
+import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-7';
+import {storeAction} from './lots.js?v=1-7';
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,DEV_SEEDS,OFFERS} from './data.js?v=1-7';
+import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-7';
+import {liveDay,lose,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-7';
+import {manage,receive,addHive} from './apiary.js?v=1-7';
+import {superRoom,delayed} from './woodware.js?v=1-7';
+import {visitingSwarm} from './recovery.js?v=1-7';
+import {honey,jarPrice,sellDay} from './honey.js?v=1-7';
+import {runRoute,installLot} from './operations.js?v=1-7';
+import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-7';
 
 export function fresh(options={},now=Date.now()){
   const difficulty=choice(options.difficulty||'standard',PROFILES);

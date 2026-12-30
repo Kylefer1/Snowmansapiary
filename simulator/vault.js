@@ -1,3 +1,4 @@
+import {checkRecords} from './loss-record.js?v=1-20';
 import {checkDiet} from './nutrition.js?v=1-20';
 import {sampleOK} from './pollen-watch.js?v=1-20';
 import {checkKeeper} from './keeper.js?v=1-20';
@@ -57,7 +58,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -803,6 +804,7 @@ export function validate(g,slot){
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}
   checkDiet(g,unique);
+  checkRecords(g,unique);
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
   if(g.pauseOnFight!==undefined)flags(g,['pauseOnFight']);
@@ -871,7 +873,7 @@ export function validate(g,slot){
   if(g.mark){unique(g.mark);choice(g.mark.basis,['use','intent']);choice(g.mark.goods,['honey','equipment']);flags(g.mark,['answered','conflict']);integer(g.mark.filed);choice(g.mark.stage,['review','action','publication','opposed','cleared','registered','maintenance','refused','abandoned','allowance']);integer(g.mark.due,-36500);text(g.mark.name,32)}
   if(g.web){flags(g.web,['shop','photo','page']);valid(/^[a-z0-9-]+\.example$/.test(g.web.domain));choice(g.web.host,['basic','plus']);integer(g.web.until,-36500)}
   for(const o of g.webOrders){unique(o);integer(o.qty,1,10);integer(o.price);integer(o.shipping);integer(o.until,-36500)}
-  for(const r of g.archive){text(r.name);text(r.reason);integer(r.day);list(r.notes,8);if(r.kind!==undefined){choice(r.kind,['joined']);integer(r.recipient,1,g.serial)}}
+  for(const r of g.archive){text(r.name);text(r.reason);integer(r.day);list(r.notes,8);for(const n of r.notes){obj(n);integer(n.day);text(n.text)}if(r.kind!==undefined){choice(r.kind,['joined']);integer(r.recipient,1,g.serial)}}
   // A large career can roll older entries out of its bounded field log.
   // An outstanding reference may not point at an unrelated live record.
   for(const id of refs.keys())valid(!ids.has(id),'Queen record reuses a different transaction.');

@@ -1,3 +1,4 @@
+import {caseLink} from './loss-ui.js?v=1-20';
 import {dietDesk} from './nutrition-ui.js?v=1-20';
 import {keeperDesk,coverageHelp} from './keeper-ui.js?v=1-20';
 import {surveyEntry} from './survey-ui.js?v=1-20';
@@ -127,7 +128,7 @@ function recovery(g,h){
       hint('Review and supplies • '+dollars(mergeFee)+' + travel • '+mergeHours+' h. A sound empty kit and extra boxes can be salvaged. Accessories on the retired stand may be lost.'),'Review consolidation'),!!eligible);
 }
 function home(g,h){
-  if(h.dead)return lead('Vacated stand',hiveName(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));
+  if(h.dead)return lead('Vacated stand',hiveName(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(caseLink(h),b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));
   const w=sky(g),guide=g.settings.mentor;
   const human=h.reading;
   const swarm=clusterList(g)+arrivalNote(g,h);

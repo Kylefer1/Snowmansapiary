@@ -91,7 +91,8 @@ export function createReader(dialog,first,context,sheet){
   function pagePins(){
     const g=game(),saved=pinned();
     if(!g?.started)return `<p class="libraryAlone">You can read every example before starting. Pin examples in an active game to keep them in Journal.</p>`;
-    const now=reference(g,key,sheet);
+    const selected=key===first&&sheet!==undefined;
+    const now=reference(g,key,selected?sheet:undefined);
     const old=saved?`<div class="priorExample"><p class="kicker">Pinned example</p>
       <strong>${esc(topics[key].choices[saved.example][0])}</strong>
       <span>${stamp(saved.day,true)}</span>
@@ -101,7 +102,7 @@ export function createReader(dialog,first,context,sheet){
       context.inspecting?.()?'<small>Finish the inspection before pinning a new example. Reading adds no visit time.</small>':'<small>This record is read only.</small>';
     return `<section class="yourEvidence"><div class="shelfTitle"><h3>Compare with your records</h3>${action}</div>${old}
       <div class="recordPair">${saved?recordCard(g,key,saved.record,'When pinned'):''}
-        ${recordCard(g,key,now,key==='nutrition'&&sheet!==undefined?'Selected face':'Latest on file')}</div>
+        ${recordCard(g,key,now,selected&&key==='nutrition'?'Selected face':selected&&key==='history'?'Selected colony record':'Latest on file')}</div>
       <small>These are observations already in your records. Opening a lesson takes no new measurements.</small></section>`;
   }
   function pageBody(){
@@ -157,7 +158,7 @@ export function createReader(dialog,first,context,sheet){
     const remove=!!pinned();
     busy=true;b.disabled=true;page.setAttribute('aria-busy','true');
     try{
-      await context.pin({type:'pinReading',key,example:current,count,remove,...(key==='nutrition'&&sheet!==undefined?{sheet}:{})});
+      await context.pin({type:'pinReading',key,example:current,count,remove,...(key===first&&['nutrition','history'].includes(key)&&sheet!==undefined?{sheet}:{})});
       selection();
       find('.pinZone').innerHTML=pagePins();
       find('.pinStatus').textContent=remove?'Pin removed. Your journal entries are unchanged.':'Example pinned in Journal.';

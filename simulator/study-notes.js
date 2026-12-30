@@ -26,6 +26,7 @@ export const index={
   winter:{group:'season',kind:'sample',title:"The workers that see spring"},
   condensation:{group:'season',kind:'weather',title:"Snow, air and a wet cover"},
   stores:{group:'season',kind:'stores',title:"Food the cluster can reach"},
+  history:{group:'health',kind:'outcome',title:"What happened to this colony?"},
   pests:{group:'health',kind:'visit',title:"Who damaged the comb?"},
   spider:{group:'door',kind:'lid',title:"Under the lid with a jumper"},
   handling:{group:'health',kind:'visit',title:"Reading a disturbed colony"},
@@ -41,6 +42,7 @@ export const index={
 };
 import {decisions,encounters} from './lid.js?v=1-20';
 const recordBounds={
+  outcome:[[0,4],[0,6],[0,6],[0,6],[0,1]],
   grid:[[1,10],[0,1],[0,1],...Array(7).fill([0,144])],
   loads:[[0,12],[0,12],[0,12],[0,12],[0,12],[0,5],[0,3]],
   kit:[[0,2],[2,80],[0,1],[0,1],[0,1],[0,3],[0,1],[0,1]],
@@ -98,6 +100,17 @@ export function reference(g,key,sheet){
       const r=h?.lid?.visits?.[0];
       return r?observed(r,[encounters.indexOf(r.kind),1+decisions.indexOf(r.decision),
         r.bees,r.flies,r.recentBees,r.recentFlies]):null;
+    }
+    case 'outcome':{
+      const files=[h?.caseFile,...g.archive.map(a=>a.caseFile)].filter(r=>r&&r.day<=today);
+      files.sort((a,b)=>b.day-a.day||b.id-a.id);
+      const r=sheet===undefined?files[0]:files.find(t=>t.id===Number(sheet));
+      if(!r){
+        check(sheet===undefined,'Choose a saved colony record.');
+        return null;
+      }
+      const n=i=>r.evidence.filter(v=>v[1]===i).length;
+      return record([['dead','left','removed','joined','test'].indexOf(r.kind),n(0),n(1),n(2),bit(r.held)],r.day,r.stand);
     }
     case 'grid':{
       const views=observedGrids(h,today);
@@ -165,7 +178,7 @@ export function verifyPins(g){
     int(r.when,0,r.day);int(r.stand,0,g.serial);
     // Existing jumper pins carry the four values from entrance observations.
     const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
-    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads','grid'].includes(kind);
+    const perHive=['sample','visit','gate','sensor','stores','lid','coverage','kit','loads','grid','outcome'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);
@@ -180,6 +193,7 @@ export function verifyPins(g){
     if(kind==='lid'){
       const f=r.values[5];ok((a!==3||!b)&&c+d<=30&&e+f<=7&&e<=c&&f<=d&&c+d-e-f<=23);
     }
+    if(kind==='outcome')ok((g.lab||a!==4)&&(a!==2||e)&&(a!==3||!e));
     if(kind==='grid')ok(r.values.slice(3).reduce((n,v)=>n+v,0)===144);
     if(kind==='loads'){
       const total=a+b+c+d+e;

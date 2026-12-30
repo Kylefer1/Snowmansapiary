@@ -1,3 +1,4 @@
+import {saveRecord,woodCredit} from './loss-record.js?v=1-20';
 import {sharePollen,buyProtein,portionAction} from './nutrition.js?v=1-20';
 import {bookVisit,planReport,workFactor,guardSign,puffLoss,updateKeeper,fileVisit,briefing,giveBack} from './keeper.js?v=1-20';
 import {capture} from './worker-survey.js?v=1-20';
@@ -348,9 +349,10 @@ export function manage(g,a){
     case 'settleCluster':return checkArrival(g,h);
     case 'retireBox':{
       check(h?.dead,'Only vacated equipment can be cleared.');
-      g.archive.unshift({name:h.name,reason:h.dead,day:h.deathDay,notes:h.notes.slice(0,8)});g.archive.length=Math.min(50,g.archive.length);
+      const credit=woodCredit(h);
+      const payment=credit?cash(g,credit,'Salvaged woodware','asset'):null;
+      saveRecord(g,h,payment);
       g.hives=g.hives.filter(b=>b!==h);g.selected=g.hives.find(b=>b.site===l.key)?.id||0;
-      if(!h.quarantine)cash(g,Math.floor(2500*h.parts.body.condition/100),'Salvaged woodware','asset');
       return 'The colony story is archived. The stand is free.';
     }
     case 'note':check(h,'Select a hive.');log(g,label(a.text,360),h,'note');return 'Notebook updated.';

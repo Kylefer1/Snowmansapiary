@@ -5,6 +5,7 @@ import {dollars,stamp} from './core.js?v=1-20';
 import {index,modes,traffic} from './study-notes.js?v=1-20';
 
 const missing={
+  outcome:'No dated closure on file. You can still compare the examples.',
   grid:'No sampled face on file. Lift a frame in a deep box and save the visit.',
   loads:'No dated group of arrivals here. Record a live entrance observation to compare it.',
   kit:'No timed visit on this hive. A practice graph does not count as a visit.',
@@ -77,6 +78,11 @@ export function recordCard(g,key,r,label){
     add('Workers caught in 7 days',e);add('Flies caught in 7 days',f);
     add('Workers caught in 30 days',c);add('Flies caught in 30 days',d);
     item('Game records through this visit. The week is part of the month. These counts do not measure a natural feeding rate.');
+  }else if(kind==='outcome'){
+    add('At closure',['Colony lost','Swarm moved on','Official removal','Colonies joined','Developer test loss'][a]);
+    add('Frame checks on file',b);add('Samples on file',c);add('Entrance checks on file',d);
+    if(e)item('There was a movement hold when this record closed.');
+    item('Counts cover up to six records of each kind. Check the full sequence in Journal.');
   }else if(kind==='grid'){
     const counts=r.values.slice(3);
     add('Frame position','<span>'+(c?'Upper deep':'Lower deep')+'</span> '+a+(b?'B':'A'));

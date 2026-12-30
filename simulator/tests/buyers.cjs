@@ -51,6 +51,9 @@ run(async({newPage,enter,click,begin,screen})=>{
       if(mobile){
         await p.locator('#apiaryLanguage').tap();await p.locator('html[lang=es]').waitFor();
         assert.match(await p.locator('.buyers').innerText(),/Fecha de cobro/);
+        const windows=await p.locator('.buyers p').filter({hasText:' – '}).allTextContents();
+        assert.ok(windows.some(s=>s.includes('2027')));
+        for(const w of windows)assert.doesNotMatch(w,/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat),/);
         await shot('es-invoice');
         await p.locator('#apiaryLanguage').tap();await p.locator('html[lang=en]').waitFor();
       }

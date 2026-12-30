@@ -180,9 +180,12 @@ export function robberyDay(g,h,w,risk,weak,leak,network,lose){
     v.busy=0;
     return;
   }
-  if(!flying){
-    // A day shut in suppresses activity. It cannot generate fresh theft.
-    h.rob=Math.max(0,h.rob-.85);v.busy=0;
+  if(!flying||!h.honey&&!h.feed){
+    // A flight pause or an exhausted hive stops the transfer. Some
+    // visitors can return, but empty comb cannot sustain another
+    // full day of losses or recruit more workers to a food source.
+    h.rob=Math.max(0,h.rob-(flying?1.75:.85));v.busy=0;
+    if(!h.honey&&!h.feed)v.recruits*=.38;
   }else{
     v.busy=Math.min(366,v.busy+1);
     const strength=clamp((sum(h.adult)-1750)/13500);

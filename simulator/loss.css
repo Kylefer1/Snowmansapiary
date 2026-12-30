@@ -1,0 +1,50 @@
+/* Colony histories and practice copies */
+.caseDesk{--line0:#285b91;--line1:#a44e10;overflow-wrap:anywhere}
+:root[data-theme=dark] .caseDesk{--line0:#8fcfff;--line1:#ffcf89}
+.caseDesk :is(.line,.stats>div,button,summary,li){min-width:0;max-width:100%}
+.caseDesk :is(button,summary){min-height:44px;line-height:1.35;white-space:normal}
+.caseDesk .sectionHead,.caseLegend{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.caseDesk .sectionHead{margin-bottom:24px}
+.outcomeTabs{padding:0 0 12px;border-bottom:1px solid var(--line);margin:15px 0 19px}
+.outcomeTabs .actions{margin:0}
+.outcomePair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px;align-items:start}
+.outcomePair>.card,.caseDesk .card{min-width:0;margin:0 0 18px}
+.outcomePair>*{min-width:0}
+.caseDesk .hint{font-size:.96rem}
+.caseLog,.storyStops{list-style:none;padding:0;margin:14px 0 0;position:relative}
+.caseLog li,.storyStops li{position:relative;padding:0 0 22px 24px;border-left:2px solid var(--line);margin-left:8px}
+.storyStops li{padding:0 0 11px 23px}
+.caseLog li:last-child,.storyStops li:last-child{border-color:transparent;padding-bottom:0}
+.caseLog li::before,.storyStops li::before{content:"";position:absolute;left:-8px;top:6px;width:12px;height:12px;border:1px solid var(--line0);background:var(--line0);border-radius:50%}
+.caseLog [data-observation="1"]::before{border-radius:0;transform:rotate(45deg);background:var(--line1);border-color:var(--line1)}
+.caseLog [data-observation="2"]::before{border-radius:0;background:var(--cream);border:3px solid var(--line0)}
+.storyStops li::before{top:24px}
+.storyStops li:last-child::before{background:var(--line1);border-color:var(--line1)}
+.caseLog strong,.caseDate{color:var(--line0);font-weight:800;font-variant-numeric:tabular-nums}
+.caseLog h4,.caseLog p{margin:3px 0;line-height:1.55}
+.caseDate{margin:12px 0}
+.storyStops button{display:grid;justify-items:start;gap:4px;text-align:left;width:100%}
+.storyStops button span{font-weight:500}
+.storyStops button:hover span{text-decoration:underline}
+.storySigns{padding-left:20px;line-height:1.5}
+.storySigns li+li{margin-top:8px}
+.caseDesk .intervalCard .actions{gap:6px}
+.caseDesk .intervalCard button{min-width:min(44px,100%);padding-inline:12px}
+.compareYard{width:100%;display:block;margin:14px 0 9px;overflow:visible}
+.caseLegend strong{color:var(--line0);font-variant-numeric:tabular-nums}
+.caseLegend strong+strong{color:var(--line1)}
+.caseDesk table{width:100%;table-layout:fixed}
+.caseDesk table th:first-child{width:40%}
+.caseDesk table :is(th,td){padding:9px 4px;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:820px){
+  .outcomePair{display:block}
+  .caseDesk .intervalCard .actions button{flex:1 1 auto}
+}
+
+.caseDesk .outcomePair>div{container-type:inline-size}
+@container(max-width:410px){
+  .compareYard text{font-size:20px}
+  .compareYard .minorTick{display:none}
+  .caseDesk .line{flex-wrap:wrap}
+  .caseDesk .line>div{flex-basis:12rem}
+}

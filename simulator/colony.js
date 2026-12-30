@@ -1,3 +1,4 @@
+import {startDay,finishDay,closeRecord} from './loss-record.js?v=1-20';
 import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-20';
 import {surveyIndex} from './worker-survey.js?v=1-20';
 import {observeScale} from './instruments.js?v=1-20';
@@ -86,8 +87,9 @@ export function eat(h,n,feedLimit=n,honeyLimit=n,other=false){
   h.honey-=fromHoney;h.crop=Math.min(h.crop,h.honey);h.consumed+=fromFeed+fromHoney;
   return n-fromFeed-fromHoney;
 }
-export function fail(g,h,why){
+export function fail(g,h,why,kind='dead'){
   if(h.dead)return;
+  h.caseFile=closeRecord(g,h,kind);
   resetQueens(h);delete h.eggCheck;
   if(h.arrival){recordArrival(g,h,'lost');h.pending=0}
   discardPortion(g,h);h.dead=why;h.deathDay=g.day;clearTray(h,false);
@@ -115,7 +117,7 @@ export function spiderHunt(g,h,prey){
   if(prey==='bee'||h.spiderFlies===1)log(g,'Under the lid, the jumping spider caught one '+(prey==='bee'?'worker.':'fly.'),h,'wildlife');
   return true;
 }
-function pests(g,h,w,risk,network){
+function pests(g,h,w,risk,network,gap){
   const n=workers(h),unguarded=clamp(1-n/(h.parts.super?15000:8600));
   const management=h.course?.key;
   const before=h.mites, broodFactor=clamp(brood(h)/11000);
@@ -141,14 +143,13 @@ function pests(g,h,w,risk,network){
   h.beetles=clamp(h.beetles+(warm?(unguarded*.27+.024)*bug:-.05)-(1-unguarded)*.03,0,12);
   h.moth=clamp(h.moth+(warm&&unguarded>.32?unguarded*.17:-.06),0,12);
   if(h.beetles>6||h.moth>5){h.parts.frames.condition=Math.max(0,h.parts.frames.condition-.33);h.nectar=Math.max(0,h.nectar-3)}
-  const leak=h.leak||h.tilt>3||h.parts.cover.condition<30||fitIssues(h).exposed;
   feederDay(g,h,w,lose);
   const road=(STANDS[h.stand].contact+(h.weeds>40?1.6:0))*(h.barrier&&h.weeds<40?.16:1);
   const ants=h.ants;
   h.ants=clamp(h.ants+(warm?road*(.023+h.spill*.18)-.018:-.09),0,8);
   if(ants<1&&h.ants>=1)log(g,'A line of ants reaches the landing board. Look for spills, wide contacts and grass bridges.',h,'yard');
   if(h.ants>3&&unguarded>.35&&g.day%3===0)eat(h,2,2,2,true);
-  robberyDay(g,h,w,risk,unguarded,leak,network,lose);
+  robberyDay(g,h,w,risk,unguarded,gap,network,lose);
   if(h.miteTray?.live)trayDay(g,h,management);
   if(!h.spider&&warm&&roll(g,h,45)<.005)h.spider=true;
   if((h.spider||h.lid)&&quietDay(g,h,warm))return;
@@ -205,7 +206,7 @@ function reviewBrood(g,h){
   h.review=null;
   const outcome=severe?'The fictional inspector confirmed a serious brood problem. The colony was removed from the yard. No salvage or cure in this scenario.':'The review did not confirm a serious disease. The movement hold is lifted. Keep monitoring brood and stores.';
   message(g,'inspector@county.example','Brood review • '+h.name,outcome);
-  if(severe)fail(g,h,outcome);
+  if(severe)fail(g,h,outcome,'removed');
   else{h.quarantine=false;log(g,outcome,h,'care')}
 }
 function locateBrood(g,h){
@@ -264,6 +265,7 @@ function age(g,h,w,danger,risk,factor){
 export function liveDay(g,h,w,land,density,network,risk){
   if(h.dead)return;
   reviewBrood(g,h);if(h.dead)return;
+  const at=startDay(g,h);
   const fedToday=feedingOpen(h);
   const {blocked,trapped}=ground(g,h,w,land);
   const n=workers(h),imp=land.improved;
@@ -271,7 +273,8 @@ export function liveDay(g,h,w,land,density,network,risk){
   h.stress=clamp(h.stress*.61,0,7);
   if(h.exchange&&h.exchange.elapsed<7)h.exchange.elapsed++;
   noteReview(g,h);updateQueen(g,h,w,risk);
-  pests(g,h,w,risk,network);
+  const gap=h.leak||h.tilt>3||h.parts.cover.condition<30||fitIssues(h).exposed;
+  pests(g,h,w,risk,network,gap);
   const chill=clamp((44-w.temp)/34);
   const heat=coolingLoad(h,w,imp,true);
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
@@ -299,6 +302,7 @@ export function liveDay(g,h,w,land,density,network,risk){
   const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+heat*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
   const diet=nurseDay(g,h,w,risk,needs);
   age(g,h,w,danger,risk,diet.factor);
+  finishDay(g,h,w,at,gap,short,inaccessible,diet.loss,blocked);
   if(workers(h)<420||h.starved>Math.ceil(8/risk)){
     // Surface a recent, recorded loss of food without deciding which visitors caused it.
     if(h.starved&&inaccessible)return fail(g,h,'Food remained in the hive, but the cluster could not draw enough of it.');

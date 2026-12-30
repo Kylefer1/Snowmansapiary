@@ -1,7 +1,7 @@
 // Units are cents, ounces, people-hours, simulated days and degrees F.
 // All prices, risk indices and thresholds are balancing assumptions unless
 // otherwise identified in SOURCES.md. No treatment represents a dosage.
-export const VERSION = 21;
+export const VERSION = 22;
 export const CLIMATES={prairie:'Original prairie',liberal:'Liberal • station normals',wichita:'Wichita • station normals'};
 export const DAY = 86400000;
 export const EPOCH = Date.UTC(2027, 3, 1);
@@ -109,5 +109,5 @@ export const EVENTS = {
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 export const WEEK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 export const SEASONS = ['Winter','Spring','Summer','Fall'];
-export const DEV_SEEDS = { spring:713, change:443, flight:314, rescue:738, meadow:614, alert:150, gate:6, wasps:219, raids:385, tray:1227, jumper:964, outlook:458, scale:458, survey:608, keeper:977, pollen:143, bands:712, tracks:464, nursery:133, dry:408, swarm:122, scouts:94, high:168, winter:902, gap:642, legacy:915, pests:500, shop:606, returns:510, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
+export const DEV_SEEDS = { spring:713, change:443, flight:314, rescue:738, meadow:614, alert:150, gate:6, wasps:219, raids:385, tray:1227, jumper:964, outlook:458, scale:458, survey:608, keeper:977, pollen:143, bands:712, seam:72, tracks:464, nursery:133, dry:408, swarm:122, scouts:94, high:168, winter:902, gap:642, legacy:915, pests:500, shop:606, returns:510, commercial:730, office:480, recovery:331, harvest:452, delivery:991 };
 export const PEG = {worker:21,drone:24,queen:16,egg:3,workerCap:9};

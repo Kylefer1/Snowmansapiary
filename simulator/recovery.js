@@ -1,3 +1,4 @@
+import {closeRecord} from './loss-record.js?v=1-20';
 import {sharePollen,dietRules} from './nutrition.js?v=1-20';
 import {contest,reserveNotice} from './robbery.js?v=1-20';
 import {carryExposure,canChangeFeed} from './winter.js?v=1-20';
@@ -52,6 +53,7 @@ export function combineCheck(g,donor){
 export function combine(g,donor){
   const home=hive(g),reason=combineCheck(g,donor);check(!reason,reason);
   hours(g,mergeHours);cash(g,-mergeFee,'Colony consolidation • supplies and review');
+  const caseFile=closeRecord(g,donor,'joined');
   const incoming=strength(donor),baseline=strength(home);
   const mix=k=>(home[k]*baseline+donor[k]*incoming)/(incoming+baseline);
   home.temperament=mix('temperament');home.mites=mix('mites');
@@ -74,7 +76,7 @@ export function combine(g,donor){
   if(!home.monitor&&donor.monitor&&!donor.monitor.broken&&donor.monitor.battery){
     home.monitor={battery:donor.monitor.battery,broken:false,readout:null};
   }
-  g.archive.unshift({name:donor.name,reason:'Joined '+home.name+' by keeper decision. The receiving queen remained.',day:g.day,notes:donor.notes.slice(0,8),kind:'joined',recipient:home.id});
+  g.archive.unshift({caseFile,name:donor.name,reason:'Joined '+home.name+' by keeper decision. The receiving queen remained.',day:g.day,notes:donor.notes.slice(0,8),kind:'joined',recipient:home.id});
   g.archive.length=Math.min(50,g.archive.length);
   g.hives=g.hives.filter(h=>h!==donor);
   const msg=donor.name+' joined '+home.name+'. The receiving queen stayed. Incoming honey is held for food. '+(salvage?'An empty kit returned to the workshop.':'The worn base kit was retired.')+' Schedule fresh observations.';

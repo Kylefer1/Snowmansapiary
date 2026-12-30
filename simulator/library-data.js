@@ -8,6 +8,14 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  deadouts:["BeeMD • Interpreting a dead colony","https://idtools.org/thebeemd/index.cfm?entityID=8379&packageID=1180","agency"],
+  vacancy:["Georgia • Moths in unguarded comb","https://bees.caes.uga.edu/beekeeping-resources/honey-bee-disorders/honey-bee-disorders-non-infectious-diseases-and-pests.html","guide"],
+  closure:["Massachusetts • Dead colony review","https://www.mass.gov/files/documents/2018/01/30/Managing%20Honey%20Bee%20Colony%20Dead-Outs.final_.pdf#page=1","agency"],
+  contacts:["Peck and Seeley • Drift and robbing","https://pmc.ncbi.nlm.nih.gov/articles/PMC6588223/","study"],
+  persists:["Unrewarded visits to a feeder","https://onlinelibrary.wiley.com/doi/10.1111/eth.12170","study"],
+  multi:["U.S. colony losses and multiple pressures","https://pubmed.ncbi.nlm.nih.gov/36456591/","study"],
+  sizeRisk:["Colony size and winter survival","https://pubmed.ncbi.nlm.nih.gov/30566679/","study"],
+  summer:["Summer weather and winter survival","https://pubmed.ncbi.nlm.nih.gov/33452352/","study"],
   broodFood:["Mississippi State • Nurse bees and brood food","https://extension.msstate.edu/sites/default/files/publications/publications/P3594_web.pdf#page=11","guide"],
   agePollen:["Worker age and natural pollen use","https://www.sciencedirect.com/science/article/pii/002219109290117V","study"],
   nursePollen:["Worker pollen use across four colonies","https://pubmed.ncbi.nlm.nih.gov/12770157/","study"],
@@ -604,6 +612,43 @@ export const topics={
         "Across a gap",
         "The same amount of food is concentrated on distant combs. A small cluster faces a prolonged freeze.",
         "There may be ample energy in the box and little of it within reach. A spring loss with honey left behind calls for a broader investigation."
+      ]
+    ]
+  },
+  "history": {
+    "title": "What happened to this colony?",
+    "tags": "loss dead colony death stand history moth clues honey robbing decline investigation recovery weakness hunger abandonment apiary pérdidas muerte registro colmena robo polilla declive recuperación debilidad hambre abandono",
+    "refs": [
+      "deadouts",
+      "vacancy",
+      "rob",
+      "contacts",
+      "persists",
+      "multi",
+      "sizeRisk",
+      "summer",
+      "closure"
+    ],
+    "adjacent": [
+      "robbing",
+      "stores",
+      "pests"
+    ],
+    "signal": "A quiet stand, torn cappings and silk across the comb. Were the visitors there before the bees dwindled? Which clue has a date?",
+    "read": "Several pressures can act together. A colony can weaken before other bees take its food. Losing stores and defenders can also accelerate a decline. Wax moths can exploit unguarded comb after a colony dies.",
+    "limit": "The last thing you see may have arrived late. A weak cluster, empty cells or one sample cannot establish a single cause. A real colony loss may require local expert assessment.",
+    "compare": "Put earlier inspections, entrance watches, food estimates and samples in date order. Check the preceding summer as well as the last cold days. A changing population affects the interpretation of a mite count.",
+    "model": "A closed stand can reveal its simulation history. Openings, theft and hunger have separate dates. The short practice exercise compares fixed game seeds. Neither the dates nor the survival outcomes are predictions.",
+    "choices": [
+      [
+        "Silk in a quiet box",
+        "A beekeeper found silken tunnels after the last workers were gone. A late summer record already showed a shrinking cluster. Can we date the first problem from the tunnels?",
+        "The silk can show that larvae used the comb. The earlier decline warrants a closer look. Scavengers can leave the clearest traces after the bees can no longer cover the comb."
+      ],
+      [
+        "Torn caps at the door",
+        "A seam was visible on the first visit. Days later there was fighting and scattered wax. On the next visit the box felt light. Was food loss the entire story?",
+        "The order is consistent with visitors taking food. Compare the size of the workforce before the fighting and any record of brood or mite pressure. An unprotected opening alone cannot tell us that a raid occurred."
       ]
     ]
   },

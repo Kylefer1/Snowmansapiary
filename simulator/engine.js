@@ -1,3 +1,4 @@
+import {nightCount} from './loss-record.js?v=1-20';
 import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-20';
 import {fileCount} from './worker-survey.js?v=1-20';
 import {planFace} from './comb-plan.js?v=1-20';
@@ -77,11 +78,12 @@ function step(g){
         const aid=h.arrival?.help ? .75 : 1,follow=h.arrival?.checked ? .58 : 1;
         if((h.visitor?roll(g,null,859):roll(g,h,306))<.12*risk*aid*follow&&!h.dead){
           departAgain(g,h,workers(h));
-          h.exported+=workers(h);h.adult.fill(0);fail(g,h,'The captured swarm left to follow its scouts.');
+          h.exported+=workers(h);h.adult.fill(0);fail(g,h,'The captured swarm left to follow its scouts.','left');
         }else if(!h.dead){recordArrival(g,h,'stayed');log(g,'The caught swarm appears to be settling in.',h,'queen')}
       }
     }
     finishTraffic(g,network,lose);
+    for(const h of hives)nightCount(g,h);
   }
   moveDay(g,w);
   if(g.swarmWatch)visitingSwarm(g);
@@ -232,9 +234,26 @@ export function sandbox(source,now=Date.now()){
   log(g,'Developer Options copy. No changes flow back to the campaign.',null,'developer');
   return g;
 }
+function gapLesson(g){
+  const h=hive(g);
+  g.day=131;g.weather='dearth';g.weatherUntil=g.day+20;g.hours=10;
+  h.adult=adults(5300);h.males=130;h.honey=344;h.mites=1.2;
+  h.eggs.fill(82);h.drones.fill(2);h.leak=true;h.parts.cover.condition=43;
+  manage(g,{type:'inspection',minutes:8,frames:1,smoke:0,faces:['5-0']});
+  manage(g,{type:'care',key:'sample'});manage(g,{type:'care',key:'doorCheck'});
+  advance(g,3,false);
+  manage(g,{type:'care',key:'doorCheck'});
+  log(g,'A seam under the cover lets daylight through. Compare the field records before choosing a repair or a smaller entrance.',h,'yard');
+  return g;
+}
+export function teachingStand(seed){
+  const now=Date.UTC(2027,7,13);
+  return gapLesson(sandbox(fresh({seed},now),now));
+}
 export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
+  if(key==='seam')gapLesson(g);
   if(key==='bands'){
     g.day=89;g.hours=10;g.weather='dearth';g.weatherUntil=g.day+11;
     const second=colony(g,OFFERS.field,2,'timber');
@@ -473,7 +492,7 @@ function labAction(g,a){
         if(h.exchange&&diff)h.exchange.warped=true;
         if(h.trip<=day)h.trip=0;
         h.lastSwarm=clamp(h.lastSwarm+diff,-999,day);
-        if(diff)clearTray(h,diff<0);
+        if(diff){clearTray(h,diff<0);delete h.journey}
         if(diff&&h.cold)delete h.cold.alert;
         if(diff&&h.conflict){delete h.conflict.alert;delete h.conflict.lastTaken}
         if(diff&&h.monitor&&!h.dead){
@@ -524,7 +543,7 @@ function labAction(g,a){
       break;
     }
     case 'colony':{
-      if(h){discardPortion(g,h);delete h.diet}
+      if(h){discardPortion(g,h);delete h.diet;delete h.journey;delete h.caseFile}
       check(h,'Select a hive.');resetQueens(h);delete h.eggCheck;h.dead='';h.deathDay=null;h.starved=0;clearTray(h,true);
       if(h.cold){h.cold.debt=h.cold.scar=h.cold.stalled=h.cold.draw=0}
       h.adult=adults(amount(a.workers,500,95000));h.males=amount(a.males,0,6000);
@@ -587,7 +606,7 @@ function labAction(g,a){
             s.adult.forEach((n,i)=>h.adult[i]+=n);h.honey+=s.honey;h.queen='laying';h.queenDue=0;h.line=s.line??null;h.queenAge=s.queenAge;h.exported-=sum(s.adult);
           }
           g.swarms=g.swarms.filter(s=>s.origin!==h.id);break;
-        case 'loss':fail(g,h,'Developer test loss.');break;
+        case 'loss':fail(g,h,'Developer test loss.','test');break;
         default:throw new Error('Unknown test event.');
       }break;
     }

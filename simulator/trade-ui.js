@@ -1,3 +1,4 @@
+import {caseLink,archiveLink,archiveInfo,caseDesk} from './loss-ui.js?v=1-20';
 import {surveyDesk,surveyEntry} from './survey-ui.js?v=1-20';
 import {lessonLink,libraryShelf} from './reader.js?v=1-20';
 import {swarmBook} from './swarm-ui.js?v=1-20';
@@ -249,11 +250,12 @@ function notebook(h){
 }
 export function journal(g,u){
   const h=hive(g);
+  if(u.section==='caseBook'&&u.caseBook)return caseDesk(g,h,u.caseBook);
   if(u.section==='estimate'&&u.survey&&h)return surveyDesk(g,h,u);
   const achievements=Object.entries(EVENTS).filter(([k])=>Object.hasOwn(g.milestones,k));
-  const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
+  const field=box('Hive notebook',jump(g)+row(caseLink(h),b('caseDesk','Compare decisions','trial'))+archiveInfo(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
     surveyEntry(h)+(!h.dead?row(b('dietDesk','Pollen & brood')):'')+(g.keeper?.visits.length&&!h.dead?row(b('keeperDesk','Visit replay','review')):'')+hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
-    (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
+    (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+archiveLink(r)+entries(r.notes))).join('')):''));
   const timeline='<div>'+swarmBook(g)+box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))))+'</div>';
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));
   return page(g.lab?'Developer copy':'Campaign records','Journal','Compare past visits, check cause and effect, and keep your own field notes.',libraryShelf(g)+cols(field,timeline,milestones));

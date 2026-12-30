@@ -1,3 +1,6 @@
+import {conditions as flags31,observed as knownRecords,woodCredit} from '../loss-record.js';
+import {examples as cases31,paths as options31,replay as lesson31,runPath} from '../loss-trial.js';
+import {caseDesk,openCase,caseControl} from '../loss-ui.js';
 import {bandGrid,observedGrids,gridCounts} from '../face-log.js';
 import {sharePollen,currentDiet,nursingDemand,collectPollen,nurseDay,drawPortion,sealedUnits,portionWeight} from '../nutrition.js';
 import {compareTrial,traceTrial} from '../nursing-trial.js';
@@ -1704,7 +1707,9 @@ test('Landing board pressure trial spends finite funds, protects a weak entrance
   assert.equal(weak.wild.waspLoss,sum(attacks.map(e=>e.n)));
   assert.equal(weak.wild.taken,sum(attacks.map(e=>e.oz)));
   assert.equal(weak.wild.waspLoss,98);assert.equal(weak.wild.taken,35);
-  assert.equal(weak.conflict.defenders,1538);assert.equal(weak.conflict.drowned,3);
+  // In this trial the last 22 oz go on day 13. Residual visits
+  // do not spend another day's defenders at a depleted stand.
+  assert.equal(weak.conflict.defenders,1406);assert.equal(weak.conflict.drowned,3);
   assert.equal(weak.conflict.honeyOz+weak.conflict.feedOz,330);
   assert.equal(food(weak)+weak.consumed+weak.conflict.spillOz+330,432+weak.ripened);
   assert.equal(covered.wild.waspLoss+covered.wild.taken,0);
@@ -2580,7 +2585,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,25);
+  assert.equal(Object.keys(readingIndex).length,26);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2603,7 +2608,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,25);check(g);
+    assert.equal(g.studyPins.length,26);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2666,7 +2671,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the fifty examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the fifty-two examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2676,7 +2681,7 @@ test('Field library artwork paints each of the fifty examples with distinct, loc
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,50);
+  assert.equal(all.size,52);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3226,6 +3231,241 @@ test('Whole-visit pressure uses the recorded timeline. Waiting, closing and a ho
   assert.equal(signal.frames,0);assert.equal(hive(closed).reading,null);
   assert.equal(closed.fuel,11);assert.equal(closed.skill,0);
   assert.equal(workers(hive(closed))+signal.guardLost,prior);check(closed);
+});
+test('A dated gap, theft, shortfall and vacant stand remain separate events with real observations',()=>{
+  const g=scenario('seam',now),h=hive(g);
+  assert.deepEqual(knownRecords(h,g.day),[[134,2,1],[131,0,2,20,2,1],[131,1,6,0],[131,2,1]]);
+  assert.equal(h.caseFile,undefined);
+  assert.equal(readingRecord(g,'history'),null);
+  const before=copy(g);
+  const page=caseDesk(g,h,openCase(g,'current'));
+  assert.match(page,/Gap observed/);assert.doesNotMatch(page,/Model history|Food taken by visitors|Adults emerged|5156/);
+  assert.deepEqual(g,before);
+  advance(g,32,false);const r=h.caseFile;
+  assert.equal(h.journey,undefined);assert.equal(h.deathDay,153);assert.equal(r.kind,'dead');
+  assert.equal(r.stand,h.id);assert.equal(r.held,false);
+  assert.equal(g.cash,7600);assert.equal(r.end[5],g.cash);assert.equal(r.end[2],0);
+  assert.deepEqual(r.evidence,knownRecords(h,g.day));
+  const start=slot=>{const q=r.weeks.find(v=>v[slot]);return q[0]+q[slot]-1};
+  assert.deepEqual([start(13),start(12),start(11)],[132,135,145]);
+  assert.equal(sum(r.weeks.map(q=>q[7])),287);
+  assert.equal(sum(r.weeks.map(q=>q[8])),h.conflict.defenders);
+  assert.equal(sum(r.weeks.map(q=>q[9])),9);
+  assert.equal(sum(r.weeks.map(q=>q[14])),h.born);
+  assert.ok(r.weeks.every(q=>!(q[2]&flags31.position)));
+  assert.equal(r.weeks.at(-1)[4],r.end[0]);assert.equal(r.weeks.at(-1)[16],r.end[1]);
+  const timeline=caseDesk(g,h,{...openCase(g,'current'),tab:'model',week:1});
+  assert.match(timeline,/Food taken by visitors/);assert.match(timeline,/211 oz/);
+  assert.match(timeline,/First unmet energy need/);
+  const snapshot=JSON.stringify(h.caseFile),wallet=g.cash;
+  fail(g,h,'Attempted duplicate');advance(g,35,false);check(g);
+  assert.deepEqual(g.outcomes,[1,0,0,0,0]);assert.equal(JSON.stringify(h.caseFile),snapshot);assert.equal(g.cash,wallet);
+});
+test('No second payment, even after save rotation. A pin survives clearance and the next purchase',()=>{
+  const g=scenario('seam',now),h=hive(g);advance(g,32,false);
+  const q=woodCredit(h),report=copy(h.caseFile);
+  assert.equal(q,2011);
+  const before=caseDesk(g,h,{...openCase(g,'current'),tab:'plan'});
+  assert.match(before,/\$156\.89/);assert.match(before,/\$96\.11/);
+  const wallet=g.cash,earned=g.income;
+  act(g,'retireBox');const entry=g.archive[0];assert.deepEqual(entry.caseFile,report);
+  assert.equal(g.cash,wallet+q);assert.equal(g.income,earned);
+  assert.deepEqual(entry.clearance,[g.day,g.ledger[0].id,q]);
+  const post=encode(g);assert.throws(()=>transition(g,{type:'retireBox'}));
+  assert.equal(encode(g),post);assert.equal(g.hives.length,0);
+  const restored=decode(post,'developer');
+  const after=caseDesk(restored,undefined,{...openCase(restored,report.id),tab:'plan'});
+  assert.match(after,/\$156\.89/);assert.match(after,/Already credited/);assert.doesNotMatch(after,/data-action="retireBox"/);
+  act(restored,'pinReading',{key:'history',sheet:report.id,example:0});
+  const reading=restored.studyPins[0].record;
+  assert.equal(reading.stand,h.id);assert.equal(reading.when,h.deathDay);assert.deepEqual(reading.values,[0,1,1,2,0]);
+  dev(restored,'cash',25300);act(restored,'buy',{key:'spare'});act(restored,'nuc');
+  assert.equal(restored.cash,0);assert.notEqual(hive(restored).id,h.id);
+  for(let i=0;i<856;i++)cash(restored,1,'Test adjustment','developer');
+  assert.equal(restored.ledger.length,850);assert.ok(restored.ledger.at(-1).id>entry.clearance[1]);
+  assert.deepEqual(readingRecord(restored,'history'),reading);
+  assert.deepEqual(restored.archive[0],entry);check(restored);
+});
+test('A swarm departure, a removal, a consolidation and a forced test each close once without a biological death',()=>{
+  const left=scenario('scouts',now);left.seed=28;catchAt(left);advance(left,4,false);
+  assert.equal(hive(left).caseFile.kind,'left');assert.deepEqual(left.outcomes,[0,1,0,0,0]);check(left);
+  const removed=begin({key:'patched',seed:54});visit(removed);care(removed,'review');advance(removed,4,false);
+  const c=hive(removed);assert.equal(c.caseFile.kind,'removed');assert.ok(c.caseFile.held);
+  assert.deepEqual(removed.outcomes,[0,0,1,0,0]);assert.equal(woodCredit(c),0);
+  const before=encode(removed),wallet=removed.cash,saved=removed.ledger.length;
+  act(removed,'retireBox');assert.equal(removed.cash,wallet);assert.equal(removed.ledger.length,saved);
+  assert.deepEqual(removed.archive[0].clearance,[4,0,0]);check(removed);
+  const bad=JSON.parse(before);bad.hives[0].caseFile.kind='test';assert.throws(()=>decode(JSON.stringify(bad)));
+  const merged=scenario('recovery',now),[home,donor]=merged.hives,d=copy(donor);
+  act(merged,'combine',{id:donor.id});
+  assert.deepEqual(merged.outcomes,[0,0,0,1,0]);
+  assert.equal(merged.archive[0].caseFile.kind,'joined');
+  assert.equal(merged.archive[0].caseFile.end[0],strength(d));
+  assert.equal(merged.archive[0].recipient,home.id);assert.equal(merged.archive[0].clearance,undefined);check(merged);
+  const forced=scenario('spring',now);dev(forced,'event','loss');
+  assert.deepEqual(forced.outcomes,[0,0,0,0,1]);check(forced);
+  dev(forced,'colony',0,{workers:9000,males:60,brood:4000,queen:'laying',honey:25,feed:0,mites:5,viral:0,beetles:0,moth:0});
+  assert.equal(hive(forced).caseFile,undefined);assert.equal(hive(forced).journey,undefined);check(forced);
+});
+test('An empty stand stops full-strength fighting after depletion and assigns no free honey or defenders',()=>{
+  const g=scenario('seam',now),h=hive(g);
+  advance(g,11,false);assert.equal(g.day,145);assert.equal(food(h),0);
+  const v=h.conflict,loss=v.defenders,stolen=v.honeyOz;
+  assert.ok(loss>0&&stolen===287);assert.equal(v.lastTaken,145);
+  const old=h.rob;
+  advance(g,1,false);assert.ok(h.rob<old);
+  advance(g,2,false);assert.equal(h.rob,0);
+  assert.equal(v.defenders,loss);assert.equal(v.honeyOz,stolen);assert.equal(v.lastTaken,145);
+  assert.ok(h.starved>1);assert.equal(g.bulk+g.income+g.harvested,0);check(g);
+});
+test('A replay of sixteen paths applies the normal costs and daily updates on separate copies',()=>{
+  const untouched=begin();const base=encode(untouched),original=scenario('seam',now);
+  const results={};
+  for(const k of Object.keys(cases31)){
+    results[k]=[];
+    for(const key of Object.keys(options31)){
+      const result=lesson31(k,key);
+      assert.ok(Object.isFrozen(result)&&Object.isFrozen(result.rows)&&result.rows.every(Object.isFrozen));
+      assert.equal(lesson31(k,key),result);assert.equal(result.rows.length,33);
+      assert.equal(result.work,{watch:0,repair:2,reduce:1,both:3}[key]);
+      assert.equal(result.price,['repair','both'].includes(key)?1100:0);
+      assert.equal(result.rows[0].food,335);
+      if(k==='seam')assert.deepEqual(result,runPath(original,key));
+      for(let i=1;i<result.rows.length;i++){
+        const p=result.rows[i-1],q=result.rows[i];
+        assert.ok(q.day===p.day+1&&q.guards>=p.guards&&q.taken>=p.taken);
+        if(!p.alive)assert.ok(!q.alive&&q.workers===0&&q.taken===p.taken&&q.food===p.food);
+      }
+      const last=result.rows.at(-1);results[k].push([last.food,last.taken,last.guards,last.alive]);
+    }
+  }
+  assert.deepEqual(results.seam,[[0,287,1326,false],[217,15,61,true],[197,30,115,true],[233,0,0,true]]);
+  assert.deepEqual(results.hard.map(a=>a[3]),[false,false,false,true]);
+  assert.ok(results.mild.every(a=>a[3]));assert.equal(results.edge[1][0],24);
+  for(const key of ['__proto__','',99])assert.throws(()=>lesson31('seam',key));
+  assert.equal(encode(untouched),base);assert.equal(original.day,134);
+  console.log('Model history • food, stolen, defender loss, still present',JSON.stringify(results));
+});
+test('Corrupt case files fail closed, including unverifiable clearance receipts and invented historical terms',()=>{
+  const g=scenario('seam',now);advance(g,24,false);act(g,'retireBox');
+  const raw=encode(g),file=g.archive[0].caseFile;
+  const duplicate=x=>{x.archive.push(copy(x.archive[0]));x.archive[1].caseFile.id=++x.serial;x.outcomes[0]++};
+  for(const mutate of [
+    x=>delete x.outcomes,x=>x.outcomes[0]=0,x=>x.outcomes.push(0),duplicate,
+    (x,r)=>r.kind='fake',(x,r)=>r.id=x.ledger[0].id,(x,r)=>r.held=true,
+    (x,r)=>r.stand=r.id,(x,r)=>r.site='__proto__',(x,r)=>r.weeks[0][2]=65536,
+    (x,r)=>r.weeks[1][0]++,(x,r)=>r.weeks[1][1]+=8,(x,r)=>r.weeks[0][13]=0,
+    (x,r)=>r.weeks[0][7]=0,(x,r)=>r.weeks[1][9]=9,
+    (x,r)=>r.weeks[1][11]=0,(x,r)=>r.weeks[2][17]=6,
+    (x,r)=>r.evidence[0][0]=r.day+1,(x,r)=>r.evidence[0][2]=45,(x,r)=>r.evidence[2][2]=301,
+    (x,r)=>r.evidence[1].push(0),(x,r)=>r.end[1]=-42,(x,r)=>r.recorded='extra',
+    x=>x.archive[0].clearance[1]--,x=>x.archive[0].clearance[2]++,x=>x.archive[0].clearance[0]++,
+    x=>x.archive[0].notes[0].text=null,x=>x.archive[0].notes[0].day=-1
+  ]){
+    const x=JSON.parse(raw);mutate(x,x.archive[0].caseFile);
+    assert.throws(()=>decode(JSON.stringify(x),'developer'),String(mutate));
+  }
+  for(const sheet of [file.id+1,0,-2,1.25,'none']){
+    assert.throws(()=>transition(g,{type:'pinReading',key:'history',sheet,example:0}));
+  }
+  assert.equal(encode(g),raw);
+});
+test('Older stand notes stay readable. An archived pin uses only the selected evidence and no personal text',()=>{
+  const g=scenario('seam',now),h=hive(g);
+  act(g,'note',{text:'North willow, orange returns'});advance(g,30,false);act(g,'retireBox');
+  const first=copy(g.archive[0]);
+  const legacy=JSON.parse(encode(g));legacy.version=21;delete legacy.outcomes;
+  delete legacy.archive[0].caseFile;delete legacy.archive[0].clearance;
+  const old=decode(JSON.stringify(legacy),'developer');
+  assert.equal(old.archive[0].caseFile,undefined);assert.equal(readingRecord(old,'history'),null);
+  assert.deepEqual(old.archive[0].notes,first.notes);check(old);
+  dev(g,'cash',48000);act(g,'buy',{key:'spare'});act(g,'nuc');
+  advance(g,1,false);dev(g,'event','loss');act(g,'retireBox');
+  assert.equal(g.archive.length,2);
+  const current=readingRecord(g,'history');assert.equal(current.values[0],4);
+  assert.notEqual(current.stand,first.caseFile.stand);
+  act(g,'pinReading',{key:'history',sheet:String(first.caseFile.id),example:1});
+  const v=g.studyPins[0].record;
+  assert.equal(v.stand,first.caseFile.stand);assert.deepEqual(v.values,[0,1,1,2,0]);assert.equal(v.when,153);
+  assert.ok(!JSON.stringify(g.studyPins).includes('North willow'));check(g);
+});
+test('Closed history distinguishes unreachable stores in winter from a depleted box',()=>{
+  const g=scenario('gap',now);advance(g,286-g.day,false);
+  const h=hive(g),r=h.caseFile;
+  assert.equal(h.deathDay,280);assert.equal(r.end[2],730);assert.equal(h.harvested,0);
+  assert.ok(r.weeks.every(q=>(q[2]&flags31.position)&&(q[2]&flags31.hunger)&&q[17]===q[11]));
+  assert.equal(r.weeks[0][0]+r.weeks[0][17]-1,272);
+  assert.ok(r.weeks.every(q=>!q[7]&&!q[12]));
+  const view=caseDesk(g,h,{...openCase(g,'current'),tab:'model'});
+  assert.match(view,/Food present during a shortfall/);assert.doesNotMatch(view,/Food taken<\/span>/);
+  const wallet=g.cash,n=woodCredit(h);
+  act(g,'retireBox');assert.equal(g.cash,wallet+n);assert.equal(g.income,0);
+  assert.equal(g.archive[0].caseFile.end[2],730);check(g);
+});
+test('A daybook freezes its evidence across clock changes without creating a second case',()=>{
+  const g=scenario('seam',now),compare=copy(g);
+  advance(compare,19,false);
+  g.mode='calendar';g.paused=false;g.pauseOnFight=false;
+  syncClock(g,now+32*DAY);assert.equal(g.day,153);
+  const ref=copy(hive(g).caseFile);
+  assert.deepEqual(ref,hive(compare).caseFile);
+  assert.match(g.returnNote.suggestion,/journal/);const snapshot=encode(g);
+  syncClock(g,now+32*DAY);syncClock(g,now+15*DAY);assert.equal(encode(g),snapshot);
+  const result=decode(snapshot,'developer');
+  for(const d of [70,160,2,36000,180]){
+    dev(result,'date',d);assert.deepEqual(hive(result).caseFile,ref);assert.equal(hive(result).deathDay,153);
+    assert.deepEqual(result.outcomes,[1,0,0,0,0]);check(result);
+    assert.equal(!!readingRecord(result,'history'),d>=153);
+  }
+  const live=scenario('seam',now),v=hive(live);
+  live.mode='calendar';live.paused=true;
+  const weeks=copy(v.journey);
+  syncClock(live,now+91*DAY);assert.deepEqual(v.journey,weeks);assert.equal(live.day,134);
+  dev(live,'date',55);assert.equal(v.journey,undefined);
+  advance(live,2,false);assert.equal(v.journey[0][0],56);check(live);
+});
+test('An empty stand does not recruit another full day of defenders. Residual pressure fades independently',()=>{
+  const g=scenario('wasps',now),h=hive(g);act(g,'outside',{key:'record'});
+  advance(g,12,false);assert.equal(food(h),26);
+  assert.equal(h.conflict.defenders,1278);assert.equal(h.conflict.honeyOz,294);
+  advance(g,1,false);assert.equal(food(h),0);assert.equal(h.conflict.honeyOz,316);
+  assert.equal(h.conflict.feedOz,14);assert.equal(h.conflict.defenders,1406);
+  const recruits=h.conflict.recruits,rob=h.rob,pred=h.wild.waspLoss;
+  advance(g,1,false);
+  assert.equal(food(h),0);assert.equal(h.conflict.defenders,1406);
+  assert.equal(h.conflict.honeyOz+h.conflict.feedOz,330);assert.ok(h.conflict.recruits<recruits&&h.rob<rob&&h.rob>0);
+  assert.ok(h.wild.waspLoss>pred);assert.equal(h.conflict.busy,0);check(g);
+});
+test('Colony history retains fifty cleared stands and separate lifetime outcomes without duplicating a payment',()=>{
+  const g=scenario('spring',now);dev(g,'scale',60);const initial=g.cash;
+  let proceeds=0;
+  const fileIds=[];
+  for(let i=0;i<60;i++){
+    const h=hive(g);dev(g,'event','loss');proceeds+=woodCredit(h);
+    fileIds.unshift(h.caseFile.id);act(g,'retireBox');
+  }
+  assert.deepEqual(g.outcomes,[0,0,0,0,60]);assert.equal(g.archive.length,50);
+  assert.deepEqual(g.archive.map(a=>a.caseFile.id),fileIds.slice(0,50));
+  assert.equal(new Set(g.archive.map(a=>a.clearance[1])).size,50);
+  assert.equal(g.cash,initial+proceeds);assert.equal(g.income,0);
+  assert.equal(g.hives.length,1);assert.equal(g.selected,0);
+  assert.throws(()=>transition(g,{type:'retireBox'}));check(g);
+});
+test('Colony history stays bounded through the first 180 days of a 1,001 hive career',()=>{
+  const g=scenario('spring',now);dev(g,'scale',1000);dev(g,'cash',800000);g.staff.count=12;
+  for(let i=0;i<6;i++){
+    advance(g,30,false);
+    assert.ok(g.hives.every(h=>(h.journey||h.caseFile.weeks).length<=16));
+    const data=encode(g);assert.ok(data.length<MAX_FILE/2);
+    const round=decode(data,'developer');assert.equal(encode(round),data);
+  }
+  const closed=g.hives.filter(h=>h.dead);
+  assert.ok(closed.length>0&&closed.length<g.hives.length);
+  assert.equal(sum(g.outcomes),closed.length);
+  assert.ok(closed.every(h=>h.caseFile?.day===h.deathDay&&!h.journey));
+  const survivor=g.hives.find(h=>!h.dead&&h.journey.length===16);
+  assert.equal(survivor.journey.at(-1)[1],180);assert.ok(survivor.journey[0][0]>60);
+  console.log('Colony history • six monthly checkpoints',closed.length,'closed,',encode(g).length,'JSON characters');
 });
 test('A deep face supplies a dated systematic sample from the actual grid. Undrawn and empty stay distinct',()=>{
   const g=begin(),h=hive(g),log=new Map();

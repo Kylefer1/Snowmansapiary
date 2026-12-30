@@ -1,3 +1,4 @@
+import {openCase,caseControl,clearPrompt} from './loss-ui.js?v=1-20';
 import {dietStart,dietControl,portionPrompt} from './nutrition-ui.js?v=1-20';
 import {fieldTime,keeperControl} from './keeper-ui.js?v=1-20';
 import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-20';
@@ -354,6 +355,31 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='caseDesk'){
+    u.caseBook=openCase(g,key);return jump('journal','caseBook');
+  }
+  if(k==='caseBack'){
+    const {ref,origin}=u.caseBook;
+    await jump('journal');
+    const target=$('[data-action=caseDesk][data-key="'+(ref||origin)+'"]')||$('[data-action=caseDesk]');
+    for(let p=target;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+    target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});return;
+  }
+  if(k==='caseControl'&&u.section==='caseBook'){
+    caseControl(u.caseBook,key,value);repaint();
+    if(key==='tab')$('.outcomeTabs')?.scrollIntoView({block:'start'});
+    if(key==='week'){
+      const target=$('.intervalCard h3');
+      if(target){
+        target.tabIndex=-1;target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      }
+    }
+    if(key==='interval'&&!$('.intervalCard')?.contains(document.activeElement)){
+      $('.intervalCard button:enabled')?.focus({preventScroll:true});
+    }
+    return;
+  }
   if(k==='dietDesk'){
     u.diet=dietStart(key);return jump('yard','dietDesk');
   }
@@ -690,7 +716,7 @@ async function clicked(el){
     retire:['Retire this career?',(serviceReserve(g)?'Transfer remaining warranties for '+dollars(serviceReserve(g))+'. ':'')+'The journal stays available. Continuing requires another save.'],
     sellLand:['Close property?','The site will be released at its current used value, less arrears.'],
     land:['Acquire site?',SITES[key]?.name+' • '+dollars(SITES[key]?.price||0)+' now, plus '+dollars(SITES[key]?.upkeep||0)+' every 30 days.'],
-    retireBox:['Clear this equipment?','The colony will be archived and the stand freed.'],
+    retireBox:k==='retireBox'?clearPrompt(hive(g)):null,
     stand:['Move to '+STANDS[key]?.name+'?',dollars(STANDS[key]?.cents||0)+' for a new stand. The old base, ant barrier and wildlife barrier go. The screen and mouse guard stay on the hive.'],
     sellQueen:['Sell the laying queen?','The selected colony loses its queen and six workers. Its own successor may fail. Allow $6 for delivery, with $44 paid by the buyer.'],
     part:key==='refit'?['Refit this spare?','Spend $2.75 and one work hour. A modified part can no longer be returned.']:key==='install'?['Install this component?','Allow one hour plus any travel. The old component goes into spare parts. The new one can no longer be returned.']:key==='sell'?['Sell this component?','The spare leaves inventory at its listed used value.']:null,

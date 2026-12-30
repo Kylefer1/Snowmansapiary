@@ -1,16 +1,16 @@
-import {trayDay,clearTray,sealed} from './mites.js?v=1-12';
-import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-12';
-import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-12';
-import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-12';
+import {trayDay,clearTray,sealed} from './mites.js?v=1-13';
+import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-13';
+import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-13';
+import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-13';
 export {succession};
-import {startSearch,recordArrival} from './scouts.js?v=1-12';
-import {localSky,landRules} from './flora.js?v=1-12';
-import {encounter,watchReport,coolingLoad} from './gate-ecology.js?v=1-12';
-import {settlement} from './ground.js?v=1-12';
-import {drainDay} from './extraction.js?v=1-12';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-12';
-import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-12';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-12';
+import {startSearch,recordArrival} from './scouts.js?v=1-13';
+import {localSky,landRules} from './flora.js?v=1-13';
+import {encounter,watchReport,coolingLoad} from './gate-ecology.js?v=1-13';
+import {settlement} from './ground.js?v=1-13';
+import {drainDay} from './extraction.js?v=1-13';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-13';
+import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-13';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-13';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);

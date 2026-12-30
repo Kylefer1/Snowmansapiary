@@ -1,8 +1,8 @@
 // The mite counter. These are synthetic observation processes, never a
 // conversion from fall to burden or a threshold for real management.
 // Evidence, bias and ranges are listed in SOURCES.md.
-import {clamp,roll,noise,sum,check,id,log} from './core.js?v=1-12';
-import {PEG} from './data.js?v=1-12';
+import {clamp,roll,noise,sum,check,id,log} from './core.js?v=1-13';
+import {PEG} from './data.js?v=1-13';
 
 export const samples={size:300,install:900,insert:125,limit:56,periods:[3,7],view:8};
 export const sealed=h=>sum(h.eggs.slice(PEG.workerCap))+sum(h.drones.slice(10));

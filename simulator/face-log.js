@@ -1,6 +1,6 @@
 // A notebook records only distinct faces the player actually brought up.
 // Bits 0–5 match the comb legend. Bits 0–8 in 'seen' are sighted specimens.
-import {check,amount,choice} from './core.js?v=1-12';
+import {check,amount,choice} from './core.js?v=1-13';
 
 export const boxes=['body','expansion','super'];
 export const cupNames=['','Empty queen cup','Developing queen cell','Replacement cell'];

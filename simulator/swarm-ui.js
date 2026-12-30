@@ -1,9 +1,9 @@
 // The player sees trends and routes, not a faultless tally of individual
 // scouts. The full test data is restricted to the developer view.
-import {SITES} from './data.js?v=1-12';
-import {sky,stamp,travel,dollars,clamp} from './core.js?v=1-12';
-import {box,row,button as b,icon,esc,nav,hiveName,fold,hint,tag,list,line,select} from './ui.js?v=1-12';
-import {cavities,perches,band,leader,searchOf,stageOf,stages,sourceOf,reviewCatch,labels,outcomes} from './scouts.js?v=1-12';
+import {SITES} from './data.js?v=1-13';
+import {sky,stamp,travel,dollars,clamp} from './core.js?v=1-13';
+import {box,row,button as b,icon,esc,nav,hiveName,fold,hint,tag,list,line,select} from './ui.js?v=1-13';
+import {cavities,perches,band,leader,searchOf,stageOf,stages,sourceOf,reviewCatch,labels,outcomes} from './scouts.js?v=1-13';
 
 const member=(g,s)=>s.visitor?'Visiting swarm':sourceOf(g,s)?hiveName(sourceOf(g,s).name):'From this yard';
 const current=(g,key)=>g.swarms.find(s=>s.id===key&&s.site===g.location);

@@ -1,8 +1,8 @@
 // Render fixed observations only. A pin remains a historical snapshot even
 // after the viewer switches hives, sells a business or moves a test clock.
-import {esc,hiveName} from './ui.js?v=1-12';
-import {dollars,stamp} from './core.js?v=1-12';
-import {index,modes,traffic} from './study-notes.js?v=1-12';
+import {esc,hiveName} from './ui.js?v=1-13';
+import {dollars,stamp} from './core.js?v=1-13';
+import {index,modes,traffic} from './study-notes.js?v=1-13';
 
 const missing={
   sample:'No adult sample on this date. A practice count cannot fill the gap.',

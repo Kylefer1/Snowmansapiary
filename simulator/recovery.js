@@ -1,10 +1,10 @@
-import {contest,reserveNotice} from './robbery.js?v=1-12';
-import {carryExposure,canChangeFeed} from './winter.js?v=1-12';
-import {startSearch} from './scouts.js?v=1-12';
-import {fileSample} from './crew-care.js?v=1-12';
-import {STANDS,PARTS,FEEDERS} from './data.js?v=1-12';
-import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-12';
-import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-12';
+import {contest,reserveNotice} from './robbery.js?v=1-13';
+import {carryExposure,canChangeFeed} from './winter.js?v=1-13';
+import {startSearch} from './scouts.js?v=1-13';
+import {fileSample} from './crew-care.js?v=1-13';
+import {STANDS,PARTS,FEEDERS} from './data.js?v=1-13';
+import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-13';
+import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-13';
 
 // An optional neighborhood report, entirely inside the game. A visiting
 // cluster enters once, with its own cohort record and no donor in this yard.

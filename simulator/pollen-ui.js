@@ -1,6 +1,6 @@
-import {inventory,pelletColors} from './pollen-watch.js?v=1-18';
-import {row,esc,hint,list} from './ui.js?v=1-18';
-import {lessonLink} from './reader.js?v=1-18';
+import {inventory,pelletColors} from './pollen-watch.js?v=1-19';
+import {row,esc,hint,list} from './ui.js?v=1-19';
+import {lessonLink} from './reader.js?v=1-19';
 
 const label=v=>'<span>'+esc(v)+'</span>';
 const noCount=r=>r.mode==='struggle'?'Fighting at the entrance obscures incoming trips.':r.mode==='quiet'?'No inbound traffic to compare.':'No distinct returning foragers in this view.';

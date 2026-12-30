@@ -1,7 +1,7 @@
 // Optional equipment retail standards. Fictional local grades, replacement
 // promises and costs are gameplay rules. Only the owner of a save sees them.
-import {STOCK,VENDORS} from './data.js?v=1-18';
-import {check,choice,amount,clamp,hours,noise,roll,id,sum,log,cash,award,dollars,countLabel} from './core.js?v=1-18';
+import {STOCK,VENDORS} from './data.js?v=1-19';
+import {check,choice,amount,clamp,hours,noise,roll,id,sum,log,cash,award,dollars,countLabel} from './core.js?v=1-19';
 
 export const floors={0:'Standard counter',60:'Checked stock',85:'Select stock'};
 export const policies={0:'At sale only',14:'14 game days',30:'30 game days'};

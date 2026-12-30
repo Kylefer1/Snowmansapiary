@@ -1,22 +1,22 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {colony,largeBee} from '../hive-bees.js?v=touch1';
-import {articulateWorker} from './worker-legs.js?v=1-18';
+import {articulateWorker} from './worker-legs.js?v=1-19';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
-import {waxField} from './wax-field.js?v=1-18';
-import {crowdLimit,onComb} from './frame-motion.js?v=1-18';
-import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-18';
+import {waxField} from './wax-field.js?v=1-19';
+import {crowdLimit,onComb} from './frame-motion.js?v=1-19';
+import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-19';
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm as sourceMM} from '../hive-pests.js?v=health1';
 import {woodGrain,random} from '../hive-art.js';
-import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-18';
-import {jumper} from './jumper.js?v=1-18';
-import {motion,floor,preyPose} from './jump-motion.js?v=1-18';
-import {visitorFly} from './visitor-fly.js?v=1-18';
+import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-19';
+import {jumper} from './jumper.js?v=1-19';
+import {motion,floor,preyPose} from './jump-motion.js?v=1-19';
+import {visitorFly} from './visitor-fly.js?v=1-19';
 import {beeTextures} from '../hive-textures.js?v=1';
-import {combStudy} from './comb-study.js?v=1-18';
-import {isBee,studyParts} from './field-lens.js?v=1-18';
-import {species,cases} from './observations.js?v=1-18';
-import {clamp} from './core.js?v=1-18';
+import {combStudy} from './comb-study.js?v=1-19';
+import {isBee,studyParts} from './field-lens.js?v=1-19';
+import {species,cases} from './observations.js?v=1-19';
+import {clamp} from './core.js?v=1-19';
 
 const V=(...v)=>new T.Vector3(...v);
 function group(parent){const g=new T.Group();parent.add(g);return g}

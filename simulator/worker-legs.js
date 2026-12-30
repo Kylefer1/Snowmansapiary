@@ -4,7 +4,7 @@
 // thousands of individual setae out of the scene graph.
 import * as T from '../vendor/three-0.170.0.min.js';
 import {random} from '../hive-art.js';
-import {brace,cellCenter,cellRadius,lip,footTip,relative,top,ax,ay,az,hinge,heel,smoothFace,middleRoot,positions,segments,anchor} from './pellet-poses.js?v=1-18';
+import {brace,cellCenter,cellRadius,lip,footTip,relative,top,ax,ay,az,hinge,heel,smoothFace,middleRoot,positions,segments,anchor} from './pellet-poses.js?v=1-19';
 const V=(...p)=>new T.Vector3(...p),tau=Math.PI*2;
 const limb=0x48241b,edge=0xa06036,black=0x261c17,joint=0x763b1d;
 const tawny=0xe8b264,darkHair=0x996333,lightHair=0xf9da96;

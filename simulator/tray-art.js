@@ -1,7 +1,7 @@
 // Schematic collection sheet. The same reading and sector always give
 // the same item positions. Every recorded mite appears exactly once.
 // No extra random calls are made in the live simulation.
-import {noise} from './core.js?v=1-18';
+import {noise} from './core.js?v=1-19';
 
 export const sectionName=i=>'ABC'[Math.floor(i/3)]+(i%3+1);
 export function trayLayout(record){

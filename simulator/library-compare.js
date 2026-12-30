@@ -1,8 +1,8 @@
 // Render fixed observations only. A pin remains a historical snapshot even
 // after the viewer switches hives, sells a business or moves a test clock.
-import {esc,hiveName} from './ui.js?v=1-18';
-import {dollars,stamp} from './core.js?v=1-18';
-import {index,modes,traffic} from './study-notes.js?v=1-18';
+import {esc,hiveName} from './ui.js?v=1-19';
+import {dollars,stamp} from './core.js?v=1-19';
+import {index,modes,traffic} from './study-notes.js?v=1-19';
 
 const missing={
   loads:'No dated group of arrivals here. Record a live entrance observation to compare it.',

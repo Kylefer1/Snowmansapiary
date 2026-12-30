@@ -1,9 +1,9 @@
 // A survey is an observation model. None of its weights, reference values
 // or pictures can put a worker into the business ledger or the hive.
-import {noise,clamp,sum,id,check,hive,amount} from './core.js?v=1-18';
-import {built} from './woodware.js?v=1-18';
-import {exitOpen} from './winter.js?v=1-18';
-import {boxes,faceKey} from './face-log.js?v=1-18';
+import {noise,clamp,sum,id,check,hive,amount} from './core.js?v=1-19';
+import {built} from './woodware.js?v=1-19';
+import {exitOpen} from './winter.js?v=1-19';
+import {boxes,faceKey} from './face-log.js?v=1-19';
 
 // Side dimensions in mm match frame-surface.js. The slots control the art.
 // The comparison table is transcribed separately from BEEBOOK Table 2.

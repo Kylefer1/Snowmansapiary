@@ -1,8 +1,8 @@
 // A representative crowd is built only for the face in the player's hands.
 // Neither sampling the layout nor watching it move consumes a colony roll.
 import {random} from '../hive-art.js';
-import {clamp} from './core.js?v=1-18';
-import {fieldWidth} from './frame-surface.js?v=1-18';
+import {clamp} from './core.js?v=1-19';
+import {fieldWidth} from './frame-surface.js?v=1-19';
 export const crowdLimit=164;
 const TAU=Math.PI*2;
 const clearance=(a,b)=>a.space+b.space;

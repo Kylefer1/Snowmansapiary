@@ -3,7 +3,7 @@
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-const version='1.18';
+const version='1.19';
 const stamp='?v='+version.replaceAll('.','-');
 const root=new URL('../',import.meta.url);
 const assets=new Set(readdirSync(root,{withFileTypes:true}).filter(d=>d.isFile()&&/\.(?:js|css|html)$/.test(d.name)).map(d=>d.name));

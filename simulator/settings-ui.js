@@ -1,10 +1,10 @@
-import {winterControls,winterWatch} from './winter-ui.js?v=1-10';
-import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-10';
-import {hive,stamp,date,dollars} from './core.js?v=1-10';
-import {brood,workers} from './colony.js?v=1-10';
-import {SLOTS} from './vault.js?v=1-10';
-import {siteTitles,hiveTitles} from './yard-ui.js?v=1-10';
-import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-10';
+import {winterControls,winterWatch} from './winter-ui.js?v=1-11';
+import {SITES,PROFILES,DEV_SEEDS,WEATHER} from './data.js?v=1-11';
+import {hive,stamp,date,dollars} from './core.js?v=1-11';
+import {brood,workers} from './colony.js?v=1-11';
+import {SLOTS} from './vault.js?v=1-11';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=1-11';
+import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-11';
 export const pretty=slot=>slot==='developer'?'Developer save':'Campaign '+slot.at(-1);
 const dev=(k,txt,v='',kind='')=>b('developer',txt,k,kind,`data-value="${esc(v)}"`);
 const mapTitles=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,v.name||v.title]));

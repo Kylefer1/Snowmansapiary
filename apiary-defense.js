@@ -9,7 +9,7 @@ const game=new Game();
 let modeChosen=false,pointerInput=null,shotsThrown=0,shopOpenedWave=-1,gameSpeed=1;
 function loadBest(){try{const n=Number(localStorage.getItem("snowmans_apiary_defense_v2_best_"+game.mode));return Number.isSafeInteger(n)&&n>0?n:0;}catch{return 0;}}
 const images={},names={landscape:'landscape.svg',snowman:'snowman.svg',hive:'hive.svg',bee:'guard-bee.svg',moth:'wax-moth.svg',beetle:'hive-beetle.svg',hornet:'hornet.svg',worm:'waxworm.svg',mouse:'mouse.svg',wasp:'wasp.svg',mite:'varroa.svg',vaporizer:'vaporizer.svg'};
-let scale=1,offsetX=0,offsetY=0,viewW=1100,viewH=600,last=0,artReady=false,visualTime=0,lastHud='',dialogPause=false,charging=false,chargeStart=0,pointerId=null,aim={x:700,y:330},keyboardIndex=0,throwFlash=0,endShown=false,best=0;
+let scale=1,offsetX=0,offsetY=0,viewW=1100,viewH=600,last=0,artReady=false,visualTime=0,lastHud='',dialogPause=false,pauseOwner=null,charging=false,chargeStart=0,pointerId=null,aim={x:700,y:330},keyboardIndex=0,throwFlash=0,endShown=false,best=0;
 const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');let reduced=systemMotion.matches;
 try{const saved=localStorage.getItem('snowmans_apiary_defense_motion');if(saved!==null)reduced=saved==='true';best=loadBest();}catch{}
 // Both renderers read the same simulation. Keep input and charge timing on the original canvas.
@@ -52,7 +52,7 @@ async function setHD(enabled,remember=true){
   const generation=++hdGeneration;
   hdLoading=true;hdStatus('Loading the 3D apiary…');
   try{
-   const module=await import('./apiary-hd.js?v=1');
+   const module=await import('./apiary-hd.js?v=field3');
    if(generation!==hdGeneration)return;
    if(!hdRequested){hdLoading=false;return;}
    const view=await module.createApiary(hdScene,portrait);
@@ -184,7 +184,9 @@ function draw(){
   const mites=game.miteCount(h);
   if(mites){const pulse=reduced?1:(1+Math.sin(visualTime*Math.PI*2/2.4))/2;ctx.fillStyle=`rgba(190,39,29,${.06+pulse*.13})`;ctx.strokeStyle=pulse>.5?'#ff5e4c':'#b33127';ctx.lineWidth=3+pulse*3;round(h.x-56,h.y-63,112,112,12);ctx.fill();ctx.stroke();
    for(let i=0;i<mites;i++){const t=reduced?i*1.7:visualTime*.9+i*1.7;const x=h.x+Math.sin(t)*31,y=h.y-17+Math.cos(t*.8+i)*22;image('mite',x-10,y-8,20,16,reduced?0:Math.floor(visualTime*5+i)%2);}
-   const size=Math.max(20,10/scale),w=size*5.6;ctx.fillStyle='#942b22';round(h.x+61,h.y+14,w,size+12,7);ctx.fill();text('TAP HIVE',h.x+61+w/2,h.y+size+18,size,'#fff4d6','center');
+   if(game.canBrush(h)){
+    const size=Math.max(20,10/scale),w=size*5.6;ctx.fillStyle='#942b22';round(h.x+61,h.y+14,w,size+12,7);ctx.fill();text('TAP HIVE',h.x+61+w/2,h.y+size+18,size,'#fff4d6','center');
+   }
   }else if(h.cleanTime>0)text('BRUSHED CLEAR',h.x,h.y+72,10,'#2c6648','center');
  }
  let snowX=10,snowY=290,snowFrame=throwFlash>0?1:0;
@@ -214,8 +216,8 @@ function draw(){
  if(game.slowTime>0){ctx.fillStyle='#e7e7c130';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(450+i*170,340,110,170,0,0,Math.PI*2);ctx.fill();}text('SMOKER CLOUD',650,175,12,'#385144','center');}
  if(!reduced)for(const e of game.effects){ctx.save();ctx.globalAlpha=Math.min(1,e.life*2);if(e.type==='burst'){ctx.strokeStyle='#f8ffff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,e.r*(1-e.life/.32),0,Math.PI*2);ctx.stroke();}else text(e.text,e.x,e.y-(1-e.life)*30,15,e.type==='reward'?'#756021':'#854b35','center');ctx.restore();}
  if(game.state==='wave'&&!game.paused){ctx.strokeStyle='#fffdeb';ctx.lineWidth=2;ctx.beginPath();ctx.arc(aim.x,aim.y,16,0,Math.PI*2);ctx.moveTo(aim.x-24,aim.y);ctx.lineTo(aim.x-10,aim.y);ctx.moveTo(aim.x+10,aim.y);ctx.lineTo(aim.x+24,aim.y);ctx.stroke();}
- if(game.state==='ready'||game.state==='between'){
-  ctx.fillStyle='#1a352bd9';round(410,80,500,80,14);ctx.fill();text(game.state==='ready'?'A little snow. A lot to protect.':'A moment to rebuild.',660,113,24,'#f4dfac','center');text(game.wave===0?'Choose your opening upgrades or start wave 1.':'Visit Upgrades, then start the next wave below.',660,140,14,'#d9e7ce','center');}
+ if(game.state==='ready'&&scale>.68){
+  ctx.fillStyle='#1a352bd9';round(410,80,500,80,14);ctx.fill();text('A little snow. A lot to protect.',660,113,24,'#f4dfac','center');text('Choose your opening upgrades or start wave 1.',660,140,14,'#d9e7ce','center');}
  ctx.restore();
 }
 function chargeValue(){return charging?clamp((performance.now()-chargeStart)/950,0,1):0;}
@@ -230,10 +232,17 @@ function fire(x,y,charge){
 }
 pointerInput=ApiaryInput.bind({canvas,
  begin(e){
-  if(game.state!=='wave'||game.paused||charging||game.brush)return false;
-  aim=pointerPoint(e);const labelSize=Math.max(20,10/scale);
-  const hive=game.hives.find(h=>h.hp>0&&game.miteCount(h)>0&&(Math.abs(h.x-aim.x)<70&&Math.abs(h.y-aim.y)<64||aim.x>=h.x+61&&aim.x<=h.x+61+labelSize*5.6&&aim.y>=h.y+14&&aim.y<=h.y+labelSize+26));
+  if(!modeChosen||game.paused||game.brush||!(game.state==='wave'||game.state==='between'))return false;
+  // A lost key-up (for example after tabbing away) must not block the next press.
+  if(charging)cancelCharge();
+  aim=pointerPoint(e);
+  const labelSize=Math.max(20,10/scale);
+  const hive=game.hives.filter(h=>game.canBrush(h)&&(
+   Math.abs(h.x-aim.x)<70&&Math.abs(h.y-aim.y)<64||
+   aim.x>=h.x+61&&aim.x<=h.x+61+labelSize*5.6&&aim.y>=h.y+14&&aim.y<=h.y+labelSize+26
+  )).sort((a,b)=>Math.abs(a.y-aim.y)-Math.abs(b.y-aim.y))[0];
   if(hive){game.clearMites(hive.id);updateHud();return false;}
+  if(game.state!=='wave')return false;
   canvas.focus({preventScroll:true});beginCharge(e.pointerType==='touch'||e.identifier!==undefined?'touch':'pointer');return true;
  },
  move(e){aim=pointerPoint(e);},
@@ -241,7 +250,7 @@ pointerInput=ApiaryInput.bind({canvas,
  cancel:cancelCharge
 });
 canvas.addEventListener('keydown',e=>{
- if(e.code==='Space'){e.preventDefault();if(e.repeat||charging||game.paused||game.state!=='wave')return;beginCharge('keyboard');}
+ if(e.code==='Space'){e.preventDefault();if(e.repeat||charging||game.paused||game.brush||game.state!=='wave')return;beginCharge('keyboard');}
  if(['Digit1','Digit2','Digit3'].includes(e.code)){e.preventDefault();cancelCharge();game.clearMites(Number(e.code.slice(-1))-1);updateHud();}
  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();const alive=[...game.enemies].sort((a,b)=>a.x-b.x);keyboardIndex=clamp(keyboardIndex+(e.code==='ArrowRight'?1:-1),0,Math.max(0,alive.length-1));const target=alive[keyboardIndex];if(target)aim={x:target.x,y:target.y};}
  if(e.code==='KeyP'){e.preventDefault();game.togglePause();cancelCharge();updateHud();}
@@ -249,26 +258,60 @@ canvas.addEventListener('keydown',e=>{
 canvas.addEventListener('keyup',e=>{if(e.code==='Space'&&pointerId==='keyboard'){e.preventDefault();const value=chargeValue();cancelCharge();const alive=[...game.enemies].sort((a,b)=>a.x-b.x),target=alive[Math.min(keyboardIndex,alive.length-1)];if(target)aim={x:target.x,y:target.y};fire(aim.x,aim.y,value);}});
 document.querySelectorAll('[data-hive]').forEach(b=>b.addEventListener('click',()=>{cancelCharge();game.clearMites(Number(b.dataset.hive));updateHud();}));
 document.addEventListener('visibilitychange',()=>{last=performance.now();cancelCharge();if(document.hidden&&game.state==='wave'&&!game.paused){game.paused=true;game.message='Paused while you were away. Resume when you’re ready.';updateHud();}});
-window.addEventListener('blur',()=>{if(pointerId!=='touch')cancelCharge();});
+canvas.addEventListener('blur',()=>{if(pointerId==='keyboard')cancelCharge();});
+window.addEventListener('blur',cancelCharge);
+window.addEventListener('pagehide',cancelCharge);
 function startNextWave(fromShop=false){
  if(!modeChosen||!['ready','between'].includes(game.state))return false;
- if(fromShop){if(!$('shopDialog').open)return false;dialogPause=false;game.paused=false;closeDialog('shopDialog');}
- if(!game.startWave())return false;cancelCharge();canvas.focus({preventScroll:true});updateHud();return true;
+ if(fromShop){if(!$('shopDialog').open)return false;pauseOwner=null;dialogPause=false;game.paused=false;closeDialog('shopDialog');}
+ else if(document.querySelector('dialog[open]'))return false;
+ if(!game.startWave())return false;
+ last=performance.now();cancelCharge();canvas.focus({preventScroll:true});updateHud();return true;
 }
 $('nextWave').addEventListener('click',()=>startNextWave());
 $('fieldStartWave').addEventListener('click',()=>startNextWave());
-$('fieldBuyUpgrades').addEventListener('click',()=>{if(game.state==='ready'&&!game.paused){renderShop();openDialog('shopDialog');}});
+$('fieldBuyUpgrades').addEventListener('click',showShop);
 $('gameSpeed').addEventListener('click',()=>{gameSpeed=gameSpeed%4+1;$('gameSpeed').textContent='Game Speed: '+gameSpeed+'×';$('gameSpeed').setAttribute('aria-label','Game speed '+gameSpeed+' times. Change speed');});
 $('shopNextWave').addEventListener('click',()=>startNextWave(true));
 $('pauseButton').addEventListener('click',()=>{game.togglePause();cancelCharge();updateHud();});
 $('resumeButton').addEventListener('click',()=>{if(!modeChosen||!game.paused||!['ready','between','wave'].includes(game.state)||document.querySelector('dialog[open]'))return;game.paused=false;last=performance.now();cancelCharge();updateHud();canvas.focus({preventScroll:true});});
 for(const id of ['smokeButton','fieldSmoke'])$(id).addEventListener('click',()=>{cancelCharge();game.smoke();updateHud();});
-function openDialog(id){if($(id).open)return;cancelCharge();dialogPause=game.paused;game.paused=true;$(id).showModal();updateHud();}
+function openDialog(id){
+ if($(id).open||document.querySelector('dialog[open]'))return;
+ cancelCharge();
+ dialogPause=game.paused;
+ $(id).showModal();
+ pauseOwner=id;
+ game.paused=true;
+ updateHud();
+}
 function closeDialog(id){$(id).close();}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeDialog(b.dataset.close)));
-for(const id of ['shopDialog','manualDialog','modeDialog'])$(id).addEventListener('close',()=>{game.paused=dialogPause;last=performance.now();updateHud();if(id==='manualDialog'&&endShown&&['won','lost'].includes(game.state)&&!$('endDialog').open)$('endDialog').showModal();});
+for(const id of ['shopDialog','manualDialog','modeDialog'])$(id).addEventListener('close',()=>{
+ // Native close events are queued. Ignore stale events if a different menu
+ // has opened or if play already resumed via the shop's Start button.
+ if(document.querySelector('dialog[open]'))return;
+ if(id!==pauseOwner)return;
+ pauseOwner=null;game.paused=dialogPause;
+ last=performance.now();lastHud='';updateHud();
+ if(id==='manualDialog'&&endShown&&['won','lost'].includes(game.state)&&!$('endDialog').open)$('endDialog').showModal();
+});
 $('endDialog').addEventListener('cancel',e=>e.preventDefault());
-$('shopButton').addEventListener('click',()=>{renderShop();openDialog('shopDialog');});
+function showShop(){
+ if(!modeChosen||game.paused||!['ready','between'].includes(game.state)||document.querySelector('dialog[open]'))return;
+ try{
+  renderShop();
+  openDialog('shopDialog');
+ }catch(error){
+  // A workshop error must never stop the animation loop or trap the player.
+  if(!$('shopDialog').open){
+   game.message='Upgrades could not open. Try Upgrades again or start the next wave.';
+   $('message').textContent=game.message;
+  }
+  console.warn('Workshop unavailable:',error.message);
+ }
+}
+$('shopButton').addEventListener('click',showShop);
 function upgradeArt(id,title){
  const art=document.createElement('span');art.className='upgradeArt';art.setAttribute('role','img');art.setAttribute('aria-label',title);
  if(hdActive){
@@ -292,7 +335,7 @@ function renderShop(){
   // Shopping pauses the simulation, but buying remains available in preparation.
   const wasPaused=game.paused;game.paused=false;const can=game.canBuy(id);game.paused=wasPaused;
   button.disabled=!can;button.textContent=max?'Fully upgraded':(id==='repair'?'Repair':'Buy')+(game.mode==='sandbox'?' · Free':' · '+game.cost(id)+' honey');
-  button.addEventListener('click',()=>{const was=game.paused;game.paused=false;game.buy(id);game.paused=was;renderShop();updateHud();const next=$('shopGrid').querySelector(`[data-upgrade="${id}"]`);if(next&&!next.disabled)next.focus();else $('shopDialog').querySelector('[data-close]').focus();});card.append(button);grid.append(card);
+  button.addEventListener('click',()=>{const was=game.paused;game.paused=false;game.buy(id);game.paused=was;renderShop();updateHud();const next=$('shopGrid').querySelector(`[data-upgrade="${id}"]`);if(next&&!next.disabled)next.focus();else $('shopTitle').focus({preventScroll:true});});card.append(button);grid.append(card);
  }
  $('specialtyStatus').textContent=game.specialty?'Your specialty: '+SPECIALTIES[game.specialty].title+'. Fixed for this run.':game.wave<7&&game.mode!=='sandbox'?'Specialties unlock after wave 7. Explore your opening build first.':'Choose one specialty for this run. '+(game.mode==='sandbox'?'Free in Sandbox.':'Cost: 250 honey.');
  const choices=$('specialtyChoices');choices.replaceChildren();
@@ -312,10 +355,10 @@ const entries={
  varroa:{title:'Varroa & the vaporizer',image:'vaporizer.svg',html:'<h4>In the game</h4><p>Varroa causes a small, continuous health loss to surviving hives during active waves. It is background pressure, rather than a giant flying enemy.</p><p>The oxalic acid vaporizer is a base upgrade: level 1 reduces that damage by 35%; level 2 reduces it by 70% in total. These are invented balance values, not real-world treatment efficacy. It does not damage moths, beetles or hornets.</p><h4>In a real apiary</h4><p>Varroa is a parasitic mite associated with serious bee-health problems and viral transmission. Oxalic acid vaporization targets mites on adult bees but does not reach those protected inside capped brood. Monitoring and follow-up matter.</p><div class="biologyNote"><p>Real treatments must follow the current label on the actual registered product, including protective equipment and application restrictions. This game provides no dose, recipe or treatment schedule. At Snowman’s Apiary, I use oxalic acid vapor treatments when necessary.</p></div>'}
 };
 
-entries.how.html='<p>Choose Campaign for 50 demanding waves and earned honey, or Sandbox for unlimited shopping and endless raids. A campaign victory unlocks an optional endless continuation.</p><h4>Choose a build</h4><p>Snowball power counters tough enemies. Powder Burst clears clusters; its final level doubles splash reach. Guard bees chase fast raiders, but armored beetles resist their attacks. Hold a snowball to charge an armor-piercing hit. Speed ramps up to a cap; enemy health and damage continue growing.</p><h4>Care for the hives</h4><p>Infestations can appear randomly during a wave; starting a wave does not add mites. Untreated mites carry over until brushed away. A pulsing red outline and a large Tap Hive label mark an infested box. Tap a hive, use its Brush button, or press 1, 2 or 3 while the battlefield is focused. The snowman walks over and brushes them away. You cannot throw while he works, so pick your moment. Worker bees repair the weakest surviving hive; scavenger bees gather a nectar bonus, paid only after clearing a wave.</p><h4>Commit after the opening</h4><p>After wave 7, choose one specialty for your run: stronger snowballs, faster guard bees, or stronger hive care. In Sandbox, specialties are available immediately. Read the next-raid forecast before spending. Up to 20 guard bees can defend at once; every guard leaves its perch, attacks and flies back. If its target dies before contact, it redirects to the closest living pest instead of wasting the attack. If no pests remain, it returns without spending its cooldown. Bee Training has no level limit, but guard cooldown cannot fall below one second, even with Swarm Commander. Further training then increases damage only. You can recruit up to 30 workers and 30 scavenger bees.</p><h4>Controls</h4><p>Mouse or touch: aim, hold, release. Keyboard: focus the battlefield, arrows pick a target, hold and release Space to throw, 1/2/3 brushes a hive, P pauses. Use the smoker button in the bottom-left of the battlefield for five seconds of slower enemies, once per wave. Fullscreen keeps all controls and menus available. On phones, turn sideways for the landscape layout. Use Exit fullscreen to return. The field manual pauses the game.</p><div class="biologyNote"><p>Snowball combat, oversized visible mites, brushing mites off boxes, repair points and nectar bonuses are arcade inventions. Real Varroa are parasites on bees and within brood cells; brushing a hive box is not a real Varroa treatment.</p></div>';
+entries.how.html='<p>Choose Campaign for 50 demanding waves and earned honey, or Sandbox for unlimited shopping and endless raids. A campaign victory unlocks an optional endless continuation.</p><h4>Choose a build</h4><p>Snowball power counters tough enemies. Powder Burst clears clusters; its final level doubles splash reach. Guard bees chase fast raiders, but armored beetles resist their attacks. Hold a snowball to charge an armor-piercing hit. Speed ramps up to a cap; enemy health and damage continue growing.</p><h4>Care for the hives</h4><p>Infestations can appear randomly during a wave; starting a wave does not add mites. Untreated mites carry over until brushed away. A pulsing red outline and a large Tap Hive label mark an infested box. Tap a hive, use its Brush button, or press 1, 2 or 3 while the battlefield is focused. During combat the snowman stops throwing while he brushes. Between waves, close Upgrades to brush marked hives instantly, reopen the shop or start the next wave right on the field. Worker bees repair the weakest surviving hive; scavenger bees gather a nectar bonus, paid only after clearing a wave.</p><h4>Commit after the opening</h4><p>After wave 7, choose one specialty for your run: stronger snowballs, faster guard bees, or stronger hive care. In Sandbox, specialties are available immediately. Read the next-raid forecast before spending. Up to 20 guard bees can defend at once; every guard leaves its perch, attacks and flies back. If its target dies before contact, it redirects to the closest living pest instead of wasting the attack. If no pests remain, it returns without spending its cooldown. Bee Training has no level limit, but guard cooldown cannot fall below one second, even with Swarm Commander. Further training then increases damage only. You can recruit up to 30 workers and 30 scavenger bees.</p><h4>Controls</h4><p>Mouse or touch: aim, hold, release. Keyboard: focus the battlefield, arrows pick a target, hold and release Space to throw, 1/2/3 brushes a hive, P pauses. Use the smoker button in the bottom-left of the battlefield for five seconds of slower enemies, once per wave. Fullscreen keeps all controls and menus available. On phones, turn sideways for the landscape layout. Use Exit fullscreen to return. The field manual pauses the game.</p><div class="biologyNote"><p>Snowball combat, oversized visible mites, brushing mites off boxes, repair points and nectar bonuses are arcade inventions. Real Varroa are parasites on bees and within brood cells; brushing a hive box is not a real Varroa treatment.</p></div>';
 entries.beetle.html=entries.beetle.html.replace('Slower enemies with more health. Charged snowballs and guard bees help wear them down. They start appearing in wave 2.','Armored enemies resist guard-bee attacks and ordinary snowballs. Hold to charge a shot and pierce their armor. They arrive from wave 2. The armor rules are a game mechanic.');
 entries.hornet.html=entries.hornet.html.replace('arrives in wave 10','returns every ten waves');
-entries.varroa.html=entries.varroa.html.replace('Varroa causes a small, continuous health loss to surviving hives during active waves. It is background pressure, rather than a giant flying enemy.','Mites can arrive randomly during an active wave, after a short opening grace period. A fresh wave does not automatically infest clean hives. Untreated mites remain between waves and cause health loss during battle. A pulsing red outline and a large Tap Hive label identify an infestation. Tap a hive or its Brush button to send the snowman to clear it. Brushing takes time and pauses your snowballs. Mites can return. This is an exaggerated game representation.');
+entries.varroa.html=entries.varroa.html.replace('Varroa causes a small, continuous health loss to surviving hives during active waves. It is background pressure, rather than a giant flying enemy.','Mites can arrive randomly during an active wave, after a short opening grace period. A fresh wave does not automatically infest clean hives. Untreated mites remain between waves and cause health loss during battle. A pulsing red outline and a large Tap Hive label identify an infestation. Tap a hive or its Brush button to send the snowman to clear it. Brushing pauses snowballs during a wave. Between waves you can brush instantly. Mites can return. This is an exaggerated game representation.');
 entries.worm={title:'Waxworms',sprite:'waxworm.svg',html:'<h4>In the game</h4><p>Tough comb crawlers appear from wave 3. Powerful snowballs make a bigger difference against their health. Their exaggerated size and durability are fictional.</p><h4>In a real apiary</h4><p>Waxworms are wax-moth larvae. They can tunnel through unprotected comb and leave webbing and debris. Their presence after a colony dies does not establish why it died.</p>'};
 entries.wasp={title:'Wasp raiders',sprite:'wasp.svg',html:'<h4>In the game</h4><p>Fast, lightly built raiders appear from wave 6, with larger rushes later on. Guard bees track them automatically; splash damage helps against clusters. Their speed and attack values are invented.</p><h4>In a real apiary</h4><p>Some social wasps prey on bees or take hive resources. Species and circumstances matter. This drawing is a fictional composite, not a guide to identifying insects or nests.</p>'};
 entries.mouse={title:'Mice',sprite:'mouse.svg',html:'<h4>In the game</h4><p>Heavy raiders appear from wave 9. They are slow but hard to stop and deal heavy damage if they reach the hives. Prioritize power and sturdy defenses.</p><h4>In a real apiary</h4><p>Mice can damage stored comb and may shelter in active hives during colder months. The marching, oversized raider is a game invention. Suitable entrance protection is part of real hive care.</p>'};
@@ -335,17 +378,27 @@ $('reviewButton').addEventListener('click',()=>{$('endDialog').close();manual('h
 $('restartButton').addEventListener('click',()=>{$('endDialog').close();openDialog('modeDialog');});
 $('modeButton').addEventListener('click',()=>openDialog('modeDialog'));
 $('modeDialog').addEventListener('cancel',e=>{if(!modeChosen)e.preventDefault();});
-document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{game.reset(b.dataset.mode);shopOpenedWave=-1;modeChosen=true;dialogPause=false;best=loadBest();endShown=false;lastHud='';cancelCharge();$('modeDialog').close();updateHud();draw();}));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{game.reset(b.dataset.mode);shopOpenedWave=-1;modeChosen=true;pauseOwner=null;dialogPause=false;best=loadBest();endShown=false;lastHud='';cancelCharge();$('modeDialog').close();updateHud();draw();}));
 $('endlessButton').addEventListener('click',()=>{if(game.continueEndless()){$('endDialog').close();endShown=false;lastHud='';updateHud();draw();}});
 function updateHud(){
  const values=[game.mothRaid?.phase||'',game.wave,game.honey,game.score,game.living().length,game.state,game.paused,game.upgrades.vaporizer,game.smokerUsed,game.message,best,game.infestation(),!!game.brush,game.specialty,game.mode,Math.floor(game.nectarBank),...game.hives.map(h=>Math.ceil(h.hp))].join('|');
  if(values===lastHud)return;lastHud=values;
  
  $('modeLabel').textContent=(game.mode==='sandbox'?'Sandbox · Endless':'Campaign'+(game.endless?' · Endless':''))+' · v2';
- $('openingActions').hidden=!modeChosen||!artReady||game.wave!==0||game.state!=='ready'||game.paused;$('fieldStartWave').disabled=!modeChosen||game.paused||game.state!=='ready';$('fieldBuyUpgrades').disabled=$('fieldStartWave').disabled;
+ const resting=game.state==='between',preparing=resting||game.state==='ready';
+ const fieldReady=modeChosen&&artReady&&preparing&&!game.paused&&!document.querySelector('dialog[open]');
+ $('openingActions').hidden=!fieldReady;
+ $('openingActions').classList.toggle('intermission',resting);
+ $('fieldStartWave').disabled=$('fieldBuyUpgrades').disabled=!fieldReady;
+ $('fieldStartWave').textContent=resting?'Start wave '+(game.wave+1):'Start Wave 1';
+ $('fieldBuyUpgrades').textContent=resting?'Upgrades':'Buy upgrades before starting';
+ $('fieldSmoke').hidden=preparing;
+ $('aimHelp').textContent=resting?(game.infestation()?'Tap a marked hive to brush it before the next wave.':'Choose upgrades or start the next wave.'):'Tap to throw · Hold for a bigger snowball';
  $('mothAlert').hidden=!game.mothRaid||game.state!=='wave';$('mothAlert').textContent=game.mothRaid?(game.mothRaid.phase==='warning'?'SURPRISE MOTH RAID!':'MOTH RAID · +'+game.mothRaid.bonus+' honey bonus'):'';
- $('nectarBank').textContent=Math.floor(game.nectarBank)+' honey gathered';
- for(const b of document.querySelectorAll('[data-hive]')){const h=game.hives[Number(b.dataset.hive)],m=game.miteCount(h);b.textContent=h.hp<=0?'Hive '+(h.id+1)+' · lost':`Hive ${h.id+1} · ${Math.ceil(h.hp)} HP · ${m} mites${m?' | Brush':' | clear'}`;b.disabled=game.state!=='wave'||game.paused||!!game.brush||!m;}
+ $('harvestLabel').textContent=resting?'Last harvest':'Nectar harvest pending';
+ $('nectarBank').textContent=(resting?game.lastHarvest:Math.floor(game.nectarBank))+(resting?' honey paid':' honey gathered');
+ $('harvestHint').hidden=resting;
+ for(const b of document.querySelectorAll('[data-hive]')){const h=game.hives[Number(b.dataset.hive)],m=game.miteCount(h);b.textContent=h.hp<=0?'Hive '+(h.id+1)+' · lost':`Hive ${h.id+1} · ${Math.ceil(h.hp)} HP · ${m} mite${m===1?'':'s'}${m?' | Brush':' | clear'}`;b.disabled=!game.canBrush(h);}
  const next=game.wave+1,plan=game.plan(next),kinds=[...new Set(plan.map(e=>TYPES[e.type].name))];
  $('wavePreview').textContent=`Next raid: wave ${next} · ${plan.length} enemies · ${kinds.join(', ')}. ${game.speedScale(next)>=LIMITS.speedMultiplier?'Speed has reached its cap.':'Speed and health increase as you advance.'}`;
 
@@ -368,7 +421,10 @@ function updateHud(){
   $('endSummary').textContent=`${game.state==='won'?'Fifty waves cleared.':'Reached wave '+game.wave+'.'} ${game.living().length} hives standing · ${game.kills} pests stopped · ${game.score} points. Best: ${best}.`;
   $('endlessButton').hidden=game.state!=='won';$('endDialog').showModal();$('best').textContent=best;
  }
- if(game.state==='between'&&shopOpenedWave!==game.wave&&!document.querySelector('dialog[open]')){shopOpenedWave=game.wave;renderShop();openDialog('shopDialog');}
+ if(resting&&!game.paused&&shopOpenedWave!==game.wave&&!document.querySelector('dialog[open]')){
+  shopOpenedWave=game.wave;
+  showShop();
+ }
 }
 function tick(now){
  const dt=last?clamp((now-last)/1000,0,.1):0;last=now;

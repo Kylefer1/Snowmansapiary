@@ -100,9 +100,19 @@ class Game{
   this.projectiles.push({x:99,y:345,sx:99,sy:345,tx:x,ty:y,t:0,duration:.18+Math.hypot(x-99,y-345)/2200,damage:(25+this.upgrades.power*12)*(1+charge*1.4)*(this.specialty==='snow'?1.3:1),radius:(48+charge*20)*(1+this.upgrades.splash/3),charge});
   this.cooldown=(.31+charge*.2)*(this.specialty==='snow'?.85:1);return true;
  }
+ canBrush(h){
+  return !this.paused&&!this.brush&&(this.state==='wave'||this.state==='between')&&!!h&&this.miteCount(h)>0;
+ }
  clearMites(id){
   const h=this.hives.find(h=>h.id===id);
-  if(this.paused||this.state!=='wave'||this.brush||!h||!this.miteCount(h))return false;
+  if(!this.canBrush(h))return false;
+  // Preparation has no running combat clock. Clean now without advancing
+  // enemies, workers, nectar, protection timers or the next raid.
+  if(this.state==='between'){
+   h.mites=0;h.cleanTime=5;
+   this.message='Hive '+(id+1)+' brushed clear. '+(this.infestation()?'Tap another infested hive or start the next wave.':'All hives clear. Ready for wave '+(this.wave+1)+'.');
+   return true;
+  }
   this.brush={hive:id,t:0,duration:this.specialty==='care'?1.17:1.8,cleared:false};
   this.message=`Brushing hive ${id+1}. Snowballs pause while the snowman works.`;return true;
  }
@@ -174,7 +184,7 @@ class Game{
   this.enemies=this.enemies.filter(e=>e.hp>0);this.effects.forEach(e=>e.life-=dt);this.effects=this.effects.filter(e=>e.life>0);
   if(!this.living().length){this.state='lost';this.brush=null;this.message='The apiary fell. Rethink your build and try again.';this.emit('end',{won:false});return;}
   if(!this.spawnQueue.length&&!this.enemies.length&&!this.mothRaid){
-   this.projectiles=[];this.brush=null;this.resetGuards();this.paused=false;this.lastHarvest=Math.floor(this.nectarBank);const bonus=20+this.wave*3+this.living().length*5+this.lastHarvest;this.honey+=bonus;this.score+=bonus*10;
+   this.projectiles=[];this.brush=null;this.workerTarget=null;this.slowTime=0;this.effects=[];this.resetGuards();this.paused=false;this.lastHarvest=Math.floor(this.nectarBank);const bonus=20+this.wave*3+this.living().length*5+this.lastHarvest;this.honey+=bonus;this.score+=bonus*10;
    if(this.wave===LIMITS.waves&&!this.endless){this.state='won';this.message='All fifty waves survived. The apiary stands!';this.emit('end',{won:true});}
    else{this.state='between';this.message=`Wave ${this.wave} cleared! +${bonus} honey${this.lastHarvest?' (including '+this.lastHarvest+' foraged)':''}. Study the next raid before upgrading.`;}
   }

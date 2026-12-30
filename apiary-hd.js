@@ -259,7 +259,7 @@ export async function createApiary(canvas,portrait){
    camera.updateProjectionMatrix();
   }
   const key=[season,g.wave,g.state,t,reduced,g.paused,g.upgrades.walls,g.upgrades.vaporizer,
-   g.upgrades.foragers,g.guards.length,...g.hives.map(h=>h.hp)].join(':');
+   g.upgrades.foragers,g.guards.length,...g.hives.flatMap(h=>[h.hp,g.miteCount(h)])].join(':');
   if(resized||drafted||active||key!==previousKey){
    land.update(season,width,height,flowers);
    sun.color.set(land.theme.sun);
@@ -324,8 +324,10 @@ function overlay({ctx:c,game:g,scale,aim,reduced,season,charging,charge},t,width
    rect(h.x-53,h.y-63,106,105,12,'rgba(199,36,29,'+(.06+.1*pulse)+')');
    c.lineWidth=Math.max(3,1.2/scale)+pulse*2.4;c.strokeStyle=pulse>.35?'#ff594a':'#ba342b';c.stroke();
    const size=Math.max(20,10/scale),w=size*5.6;
-   rect(h.x+61,h.y+14,w,size+12,7,'#9b2317f2');
-   text('TAP HIVE',h.x+61+w/2,h.y+size+18,'#fff4d6',size);
+   if(g.canBrush(h)){
+    rect(h.x+61,h.y+14,w,size+12,7,'#9b2317f2');
+    text('TAP HIVE',h.x+61+w/2,h.y+size+18,'#fff4d6',size);
+   }
   }
   if(g.workerTarget===h.id)text('+',h.x-56,h.y-45,'#c6ffbc',font+9);
   if(h.cleanTime>0&&g.brush?.hive!==h.id&&!mites)text('CLEAR',h.x,h.y+4,'#c3ffc0',font);

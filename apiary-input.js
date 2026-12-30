@@ -19,7 +19,9 @@ function bind({canvas,doc=document,win=window,begin,move,release,cancel,now=()=>
   canvas.addEventListener('pointerdown',e=>{
    if(e.isPrimary===false||(e.pointerType!=='touch'&&e.button!==0))return;
    if(e.pointerType==='touch'&&gesture?.nativeTouch)return;
-   if(e.pointerType==='mouse'&&(gesture?.nativeTouch||now()<ignoreMouseUntil))return;
+   // A physical mouse is immediately usable after a touch or a lost finger-up.
+   // Only suppress a compatibility event synthesized from that touch.
+   if(e.pointerType==='mouse'&&e.sourceCapabilities?.firesTouchEvents&&now()<ignoreMouseUntil)return;
    if(gesture)abort();
    if(start(e,e.pointerId,e.pointerType==='touch'?'touch':'pointer')){try{canvas.setPointerCapture(e.pointerId);}catch{/* Document release still works. */}}
   });

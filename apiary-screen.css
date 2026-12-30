@@ -137,6 +137,26 @@ body.immersive .dialogHead{position:sticky;top:-28px;background:#20392f;z-index:
 }
 
 .battleWrap #gameSpeed{position:absolute;top:10px;right:10px;z-index:2;min-height:44px;font-size:12px;padding:9px 12px;background:#20372ef2;box-shadow:0 3px 12px #10221b55}
+/* Both actions stay within the field after the shop closes. The left
+   side remains open to taps on all three hives and their labels. */
+.battleWrap:has(.intermission:not([hidden])){padding-bottom:0}
+body.immersive .battleWrap:has(.intermission:not([hidden])){padding-bottom:0}
+.messageRow #aimHelp{white-space:normal;flex:0 1 auto}
+.openingActions.intermission{left:48%;right:4%;top:50%;transform:translateY(-50%);gap:8px;pointer-events:none}
+.openingActions.intermission button{pointer-events:auto;min-width:0;width:min(220px,100%);padding:10px 6px}
+.openingActions.intermission #fieldBuyUpgrades{background:#17362cf5}
+.battleWrap:has(.openingActions:not([hidden])) #battlefield{cursor:default;touch-action:pan-y}
+#shopTitle:focus{outline:none}
+body.immersive .openingActions.intermission{left:51%;top:50%}
+@media(max-width:700px),(max-height:500px){
+ .openingActions.intermission{left:49%;top:max(98px,47%);gap:6px}
+ .openingActions.intermission button{min-height:42px;padding:7px 3px;font-size:13px}
+ #sceneBadge{font-size:8px;letter-spacing:.4px;max-width:calc(100% - 125px);margin:0}
+}
+@media(orientation:landscape) and (max-height:340px){
+ body.immersive .openingActions.intermission{top:54%;left:52%;gap:4px}
+ body.immersive .openingActions.intermission button{min-height:34px;padding:4px}
+}
 #resumeButton{pointer-events:auto;min-height:46px;min-width:150px;margin-top:10px;font-size:16px;box-shadow:0 4px 16px #10221b55}
 @media(max-width:700px){.battleWrap #gameSpeed{top:7px;right:7px;min-height:38px;font-size:11px;padding:7px 9px}#resumeButton{min-width:130px;font-size:15px}}
 @media(orientation:landscape) and (max-height:500px){body.immersive .battleWrap #gameSpeed{top:5px;right:7px;min-height:36px;padding:6px 9px;font-size:11px}body.immersive #resumeButton{min-height:42px;margin-top:5px}}

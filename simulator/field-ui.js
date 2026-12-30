@@ -1,9 +1,9 @@
-import {SITES,MONTHS} from './data.js?v=1-8';
-import {stamp,site,sky,clamp,dollars,sum} from './core.js?v=1-8';
-import {box,fold,icon,list,button as b,row,hint,tag,line,esc} from './ui.js?v=1-8';
-import {fieldReport,plots,plotType,field,abundance,groundName,districts} from './flora.js?v=1-8';
-import {fieldImage} from './field-art.js?v=1-8';
-import {quoteBed} from './habitat.js?v=1-8';
+import {SITES,MONTHS} from './data.js?v=1-9';
+import {stamp,site,sky,clamp,dollars,sum} from './core.js?v=1-9';
+import {box,fold,icon,list,button as b,row,hint,tag,line,esc} from './ui.js?v=1-9';
+import {fieldReport,plots,plotType,field,abundance,groundName,districts} from './flora.js?v=1-9';
+import {fieldImage} from './field-art.js?v=1-9';
+import {quoteBed} from './habitat.js?v=1-9';
 
 const eventName={cut:'Hay cutting',risk:'Possible exposure',shelter:'Work finished',loss:'Fewer returning foragers'};
 const noticeName={cut:'Hay cutting planned',drift:'Crop work near flowers'};

@@ -1,8 +1,8 @@
 // A site updates once per calendar tick, before any colony visits a patch.
 // The player can change land use but cannot cause nectar on a closed day.
-import {SITES} from './data.js?v=1-8';
-import {choice,clamp,cash,check,hours,log,noise,profile,roll,site,id,yday,stamp,travel,attendSite} from './core.js?v=1-8';
-import {landRules,districts,field,fieldReport,planted,plots,plotType,initialField} from './flora.js?v=1-8';
+import {SITES} from './data.js?v=1-9';
+import {choice,clamp,cash,check,hours,log,noise,profile,roll,site,id,yday,stamp,travel,attendSite} from './core.js?v=1-9';
+import {landRules,districts,field,fieldReport,planted,plots,plotType,initialField} from './flora.js?v=1-9';
 
 export const actions={
   water:['Water the beds',125,1,'Covers the planted beds for ten game days. Water for the bees is a separate improvement.'],

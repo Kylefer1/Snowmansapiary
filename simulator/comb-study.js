@@ -3,7 +3,7 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {lifeModel} from '../hive-cell.js?v=hd2';
 import {random} from '../hive-art.js';
-import {studyDays} from './field-lens.js?v=1-8';
+import {studyDays} from './field-lens.js?v=1-9';
 
 const TAU=2*Math.PI;
 function attach(root,geometry,material){

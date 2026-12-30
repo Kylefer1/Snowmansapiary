@@ -324,5 +324,15 @@ export function makePestViewer(world,lifted,getWorker){
    return shown.localToWorld(p.index===3?V(1.04,-.72,1.23):V());
  }
  function bar(){return labScale(p)*scale*(p.mode==='brood'?.407:1);}
- return {display,point,pose,bar};
+ function pick(x,y,project,reach){
+   if(p?.mode!=='specimen')return;
+   let part,best=Math.max(22,reach*2);
+   cases[p.index].parts.forEach(([,text,a,b,c],i)=>{
+     const q=project(tray.localToWorld(V(a,b,c).multiplyScalar(p.index===3?13/3.96:1)));
+     const d=Math.hypot(q.x-x,q.y-y);
+     if(d<best){best=d;part=i;}
+   });
+   return part;
+ }
+ return {display,point,pose,bar,pick};
 }

@@ -1,14 +1,15 @@
 /* Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com */
+import {beeTarget,axisDistance,wingCovers} from './hive-touch.js?v=touch1';
 import * as T from './vendor/three-0.170.0.min.js';
 import {clamp,mix,smooth,random,paintPrairie,woodGrain,cellAt,cells,beePose,sheet} from './hive-art.js';
-import {colony,largeBee} from './hive-bees.js?v=field2';
-import {largeBeeHD} from './hive-macro.js?v=field2';
+import {colony,largeBee} from './hive-bees.js?v=touch1';
+import {largeBeeHD} from './hive-macro.js?v=touch1';
 import {hiveSurfaces,combRelief,prairieScene} from './hive-materials.js?v=hd2';
 import {lifeModel} from './hive-cell.js?v=hd2';
 import {examples} from './hive-lessons.js?v=hd2';
 import {makeSwarm} from './hive-swarm.js?v=field2';
 import {broodSurface} from './hive-brood.js?v=hd2';
-import {makePestViewer} from './hive-pest-models.js?v=field2';
+import {makePestViewer} from './hive-pest-models.js?v=touch1';
 import {enlarged,closeZoom} from './hive-pests.js?v=field2';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const twoPI=Math.PI*2;
@@ -204,7 +205,7 @@ export function make3D(canvas,back,s,wake){
      return;
    }
    if(s.step===5&&s.focus&&cell){
-     targetZ=s.pest?closeZoom(s.pest):s.study?5:s.lesson==='quiz'?4.45:3.25;
+     targetZ=s.pest?closeZoom(s.pest):s.pickedWorker!==undefined?6:s.study?5:s.lesson==='quiz'?4.45:s.spot?4.25:3.25;
      targetX=(cell.x-.5)*W;targetY=(.5-cell.y)*H;limit();
    }
    if(analytic()&&s.part>=0&&high){
@@ -307,7 +308,8 @@ export function make3D(canvas,back,s,wake){
  }
  function drag(dx,dy){
    if(onFrame()&&targetZ>1.02){
-     targetX-=dx*span/h;targetY+=dy*span/h;limit();
+     const rate=span*z/targetZ/h;
+     targetX-=dx*rate;targetY+=dy*rate;limit();
    }else{
      targetAz-=dx*.009;targetEl+=dy*.009;
      if(onFrame()){targetAz=clamp(targetAz,-.79,.79);targetEl=clamp(targetEl,-.64,.64);}
@@ -319,9 +321,18 @@ export function make3D(canvas,back,s,wake){
      else targetEl=clamp(targetEl,.09,1.35);
    }
  }
- function zoom(f){
+ function zoom(f,from,to=from){
+   const before=targetZ,base=span*z/h;
    targetZ=clamp(targetZ*f,1,onFrame()?(s.pest?26:6):separated()||comparing()?1.75:3.15);
-   if(onFrame()&&targetZ>1.02)targetAz=targetEl=0;
+   if(onFrame()&&targetZ>1.02){
+     targetAz=targetEl=0;
+     if(from&&to){
+       // Work in the destination camera so successive pinch events compose
+       // without the easing of the visible camera pulling the anchor away.
+       targetX+=base*((from.x-w/2)/before-(to.x-w/2)/targetZ);
+       targetY-=base*((from.y-h/2)/before-(to.y-h/2)/targetZ);
+     }
+   }
    if(onFrame())limit();
  }
  function updateAssembly(t){
@@ -366,7 +377,8 @@ export function make3D(canvas,back,s,wake){
        foragers.place(i,Math.sin(p*4)*(.95+a*2.51)+Math.sin(rt*3)*.19,-1.25+a*(1.2+Math.sin(p*2.2)*1.19)+Math.cos(rt*2.6)*.12,2.24+a*(1.11+.5*Math.cos(p*7)),.139+.026*(i%3),Math.sin(rt*1.8)*1.35+p,t*29+p,false,true);
      }foragers.finish(18);
    }
-   if(lifted.visible){
+   workers.group.visible=!s.bareComb;
+   if(lifted.visible&&workers.group.visible){
      const layout=s.study?.bees||s.bees;
      const count=s.study?layout.length:s.step===5?9:layout.length;
      for(let i=0;i<count;i++){
@@ -425,55 +437,106 @@ export function make3D(canvas,back,s,wake){
    if(s.step===3)return project(brood.localToWorld(V(barX(s.frame),.55,.7)));
    if(s.step===4)return project(lifted.localToWorld(V(.52,.12,.12)));
    if(s.step===6&&selected&&s.part>=0)return project(V(...selected.pins[s.part]));
+   if(s.pickedWorker!==undefined&&s.study?.bees[s.pickedWorker]){
+      return {...project(point(s.study.bees[s.pickedWorker],time)),size:.246*h/span};
+   }
    if(s.step===7)return {...project(point(s.bees[Math.max(0,s.cursor)],time)),size:.414*h/span};
    const p=s.spot||cells[s.cell];
-   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.study?.107:s.lesson==='quiz'?.184:.243)*h/span};
+   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.spot?.091:s.study?.107:s.lesson==='quiz'?.184:.243)*h/span};
  }
- function hit(x,y,time){
+ function beeAt(x,y,time,reach){
+   const layout=s.study?.bees||s.bees;
+   const bodies=layout.slice(0,s.study||s.step===7?layout.length:9).map(b=>{
+     const p=beePose(b,s.still?0:time),unit=b.queen?.239:.17;
+     const end=d=>project(lifted.localToWorld(V((p.u-.5)*W+Math.cos(p.angle)*unit*d,
+         (.5-p.v)*H+Math.sin(p.angle)*unit*d,high?.11:.095)));
+     return {a:end(-.37),b:end(b.queen?.58:.38),r:unit*.215*h/span};
+   });
+   return beeTarget(x,y,bodies,reach,s.step===7);
+ }
+ function aim(x,y){
    ndc.set(2*x/w-1,1-2*y/h);ray.setFromCamera(ndc,camera);
-   if(comparing()){
-     for(const [i,m] of comparisons.entries())if(ray.intersectObject(m.bee,true).length)return {kind:i};
-     return null;
+ }
+ function anatomyAt(x,y,reach){
+   const meshes=[];
+   selected.bee.traverseVisible(m=>{if(m.isMesh&&m.userData.part!==undefined)meshes.push(m);});
+   // Let a ray pass through the invisible corners of each wing's image.
+   const first=ray.intersectObjects(meshes,false).find(i=>i.object.userData.part!==2||wingCovers(i));
+   if(first)return {part:first.object.userData.part};
+   // A thin feeler or foot can be only a couple of pixels wide. Measure
+   // to its projected segment, so even the very tip remains selectable.
+   let best=reach||3,part;
+   for(const m of meshes){
+     const id=m.userData.part;
+     if(id!==1&&id!==3||m.isInstancedMesh)continue;
+     const axis=u=>project(V(0,u,0).applyMatrix4(m.matrixWorld));
+     const d=axisDistance(x,y,axis(-.5),axis(.5));
+     if(d<best){best=d;part=id;}
    }
-   if(separated()){
-     const hits=ray.intersectObjects(layers,true);
-     for(const hit of hits){
-       if(hit.object===shade||hit.object===floor||!hit.object.visible)continue;
-       const layer=layers.indexOf(hit.object.parent);if(layer!==-1)return {layer};
-     }
+   if(part!==undefined)return {part};
+   for(const [index,coords] of selected.pins.entries()){
+     const pt=project(V(...coords)),d=Math.hypot(pt.x-x,pt.y-y);
+     if(d<best){best=d;part=index;}
+   }
+   return part===undefined?null:{part};
+ }
+ function hit(x,y,time=0,reach=0){
+   aim(x,y);
+   if(comparing()){
+     for(const [i,m] of comparisons.entries())if(ray.intersectObject(m.bee,true).some(h=>h.object.isMesh&&(h.object.userData.part!==2||wingCovers(h))))return {kind:i};
      return null;
    }
    if(life()||swarming()||s.lesson==='quiz')return null;
-   if(pestLab())return null;
-   if(s.lesson==='inspect'||s.lesson==='pests'&&s.step===5){
-     const f=ray.intersectObject(face)[0];
-     if(f?.uv&&f.face.normal.z>.9)return {spot:{x:f.uv.x,y:1-f.uv.y}};
-     return null;
+   if(pestLab()){
+     const part=pests.pick(x,y,project,reach);
+     return part===undefined?null:{pestPart:part};
    }
-   if(analytic()&&selected){
-     const targets=ray.intersectObjects(selected.bee.children,true).filter(i=>i.object.isMesh&&i.object.userData.part!==undefined);
-     const nearest=targets[0];
-     // A transparent wing may cover a leg. The equivalent text targets always remain available.
-     if(nearest)return {part:nearest.object.userData.part};
-     return null;
-   }
-   if(s.step<4){
+   if(analytic()&&selected)return anatomyAt(x,y,reach);
+   // Only widen a tap when it missed the whole object. Never jump past
+   // the current removal step or choose a different adjacent top bar.
+   function hardware(){
+     if(separated()){
+       for(const result of ray.intersectObjects(layers,true)){
+         const o=result.object;
+         if(o===shade||o===floor||!o.visible)continue;
+         const layer=layers.indexOf(o.parent);if(layer!==-1)return {layer};
+       }
+       return null;
+     }
+     if(s.step===4)return ray.intersectObjects(lifted.children.filter(o=>o.userData.tag),false).length?{action:true}:null;
      const group=[lid,honey,excluder,brood][s.step];
+     if(s.step===3){
+       // Intersect the plane of the top bars once. Include the narrow
+       // spaces between bars and the removable frame's empty slot.
+       const at=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-.5245),V());
+       if(at&&Math.abs(at.x)<=1.558&&Math.abs(at.z)<=1.97)return {action:true,frame:clamp(Math.round(at.x/.39+3.5),0,7)};
+     }
      const hits=ray.intersectObjects(group.children.filter(b=>b.visible),false);
      if(hits.length)return {action:true,frame:hits[0].object.userData.frame};
      if(s.step===1&&ray.intersectObjects(inner.children,false).length)return {action:true};
-     if(s.step===3&&ray.intersectObject(lifted,true).length)return {action:true};
+     if(s.step===3&&ray.intersectObject(lifted,true).length)return {action:true,frame:s.frame};
      return null;
    }
-   if(s.step===4)return {action:ray.intersectObjects(lifted.children.filter(o=>o.userData.tag),false).length>0};
-   let idx=-1,d=Infinity;
-   for(let i=0;i<(s.step===5?9:s.bees.length);i++){
-     const p=project(point(s.bees[i],time)),r=Math.hypot(x-p.x,y-p.y);
-     if(r<d){idx=i;d=r;}
+   if(separated()||s.step<=4){
+     const direct=hardware();
+     if(direct||!reach)return direct;
+     for(let i=0;i<8;i++){
+       const a=i*Math.PI/4;
+       aim(x+Math.cos(a)*reach*.82,y+Math.sin(a)*reach*.82);
+       const nearby=hardware();if(nearby)return nearby;
+     }
+     return null;
    }
-   if(d<Math.max(13,(idx===0?.17:.107)*h/span))return {bee:idx};
-   const h0=ray.intersectObject(face)[0];
-   if(h0?.uv)return {cell:cellAt(s.comb.spots,h0.uv.x,1-h0.uv.y),spot:{x:h0.uv.x,y:1-h0.uv.y}};
+   if(!s.pest&&!s.bareComb){
+     const bee=beeAt(x,y,time,reach);
+     if(bee>=0)return {bee};
+   }
+   const f=ray.intersectObject(face)[0];
+   if(f?.uv&&f.face.normal.z>.9){
+     const spot={x:f.uv.x,y:1-f.uv.y};
+     if(s.study)return {spot};
+     return {cell:cellAt(s.comb.spots,spot.x,spot.y),spot};
+   }
    return null;
  }
  function layerPoint(i){
@@ -481,5 +544,5 @@ export function make3D(canvas,back,s,wake){
    return project(layers[i].localToWorld(V(-Math.cos(az)*1.23,y,Math.sin(az)*1.23)));
  }
  function sizePoint(i){return project(V(0,(1-i)*3.065,0));}
- return {resize,render,hit,marker,reset,update,drag,zoom,layerPoint,sizePoint,scaleBar:()=>pestLab()?pests.bar()*h/span:0};
+ return {resize,render,hit,marker,reset,update,drag,zoom,nearComb:()=>onFrame()&&targetZ>=2.3,layerPoint,sizePoint,scaleBar:()=>pestLab()?pests.bar()*h/span:0};
 }

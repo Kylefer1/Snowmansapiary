@@ -179,7 +179,7 @@ function prepare(){
  };
 }
 function scenery(r,g,c,x,y,left,right,top,bottom,t,gentle){
- const art=r.flightArt;
+ const art=r.flightArt,scale=g.routeLength/11200;
  const dx=x*.28;
  const drift=gentle?0:Math.sin(t*.8)*4;
  const X=Math.floor((left-dx)/704)*704;
@@ -189,21 +189,21 @@ function scenery(r,g,c,x,y,left,right,top,bottom,t,gentle){
    const py=Math.sin(i*471)*19;
    for(const s of [-1,1])c.drawImage(art.flowers,i*451,s*(271+py)-80+drift);
  }
- if(right>5558&&left<8710)for(let X=5570;X<8300;X+=373){
+ if(right>5558*scale&&left<8710*scale)for(let X=5570*scale;X<8300*scale;X+=373){
    if(X>right+12||X+405<left)continue;
    for(const s of [-1,1]){
      c.save();c.translate(X,s*(143+Math.sin(X*.015)*12));c.scale(1,s);
      c.drawImage(art.wheat,drift,0);c.restore();
    }
  }
- if(right>8840)for(const s of [-1,1])for(let X=8860;X<g.routeLength+390;X+=162){
+ if(right>8840*scale)for(const s of [-1,1])for(let X=8860*scale;X<g.routeLength+390;X+=162){
    if(X>right+10||X+184<left)continue;
    const Y=s*206;
    stroke(c,X,Y+7,X+162,Y+8,'#071b1480',7);
    for(const j of [-1,1])stroke(c,X,Y+j*5,X+162,Y+j*5,'#c0a66a',2);
    disc(c,X+3,Y+6,9,8,'#101b14c9');disc(c,X,Y,7,7,'#573d21');disc(c,X-1,Y-1,5.5,5.5,'#cba272');
  }
- for(const pos of [3370,4715]){
+ for(const pos of (g.scenic?[3440,5940,7160,8740,15450]:[3370,4715])){
    if(pos+320<left||pos-320>right)continue;
    const half=Math.max(950,Math.abs(top)+4,bottom+4);
    c.drawImage(art.river,pos-312,-half,624,2*half);
@@ -218,7 +218,7 @@ function scenery(r,g,c,x,y,left,right,top,bottom,t,gentle){
      const n=i*17+s*49;
      const px=i*176+Math.sin(n*19)*59+drift;
      const py=(267+Math.cos(n)*43)*s;
-     const size=115+Math.sin(n*73)*61+(i>17&&i<32?48:4);
+     const size=115+Math.sin(n*73)*61+(i>17*scale&&i<32*scale?48:4);
      c.drawImage(art.trees[Math.abs(n)%3],px-size*.5,py-size*.5,size,size);
      if(bottom-top>580)c.drawImage(art.trees[Math.abs(n+1)%3],px-95,py*1.68-115,254,236);
    }
@@ -259,7 +259,8 @@ function render(r,g,alpha,dt,gentle){
  c.save();c.fillStyle='#233c31';c.fillRect(0,0,w,h);c.translate(px-x*z,cy);c.scale(z,z);
  scenery(r,g,c,x,y,left,right,top,bottom,drift,gentle);
  // Warm light on the ridge, then the tree line around the new hive.
- const gold=clamp(Math.min((x-5100)/800,(9800-x)/1200),0,1);
+ const mile=x*11200/g.routeLength;
+ const gold=clamp(Math.min((mile-5100)/800,(9800-mile)/1200),0,1);
  if(gold>0){c.globalAlpha=.13*gold;c.fillStyle='#ef9e29';c.fillRect(left,top,right-left,bottom-top);c.globalAlpha=1;}
  const s=Math.max(1,.62/z);
  const pop=Math.max(1,.78/z);

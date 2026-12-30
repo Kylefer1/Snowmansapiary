@@ -132,3 +132,46 @@ body.modal #loadout,body.modal .xpRow{display:none}
 }
 @media(max-width:350px){.flightGo{display:none}.migrating #specialPanel{width:30vw}}
 body:has(#gentle:checked) .fusionReveal .recipeResult{animation:none}@media(prefers-reduced-motion:reduce){.fusionReveal .recipeResult{animation:none}}
+/* Replayable bonus levels stay separate from campaign locks and upgrades. */
+.bonusChoice{margin:16px 0 19px}
+.bonusTitle{font-size:13px;color:#ffe7a7;letter-spacing:.32px;margin-bottom:7px}
+.bonusPair,.bonusRoutes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bonusPair .flightEntry{gap:10px;padding:11px 14px;min-height:72px}
+.bonusPair .flightEntry strong{font-size:clamp(19px,3vw,26px)}
+.bonusPair .flightGo{font-size:23px}
+.bonusPair .wagonEntry{background:radial-gradient(ellipse at 88% 130%,#723d5c99,transparent 72%),linear-gradient(115deg,#253f59,#11263c);border-color:#839dc8a1}
+.bonusPair .wagonEntry:before{background:radial-gradient(circle at 7% 20%,#ffe48a27,transparent 19%),radial-gradient(circle at 93% 15%,#f0efff12,transparent 48%)}
+.bonusPair .wagonEntry:hover,.bonusPair .wagonEntry:focus-visible{border-color:#bedfff}
+.bonusPair .wagonEntry :is(strong,.flightGo){color:#e1eeff}
+.bonusPair .wagonEntry small{color:#c5d9f8}
+.bonusPair .wagonEntry .manualArt{transform:rotate(25deg)}
+.nightBrief .flightRoute{background:linear-gradient(107deg,#50304c,#27334a,#354f69,#683957)}
+.nightBrief .flightRoute span:before{background:#fff6af;border-radius:50%;box-shadow:0 0 14px #e2f87a}
+.bonusRoutes{margin-top:14px}
+.bonusRoutes button{font-size:14px;padding:10px;min-height:44px}
+.bonusRoutes button[aria-pressed=true]{border-color:#ffda6e;background:#f1cf82;color:#192719;font-weight:700}
+.routePayout{text-align:center;font-size:14px;font-weight:650;color:#ffe8a6;margin-top:11px}
+.hauling .gameHud{background:linear-gradient(#050919f0,#07132cb5 72%,transparent)}
+.hauling #specialPanel,.hauling #eventAlert,.hauling #loadout .abilityTag{background-color:#0d1632dd;border-color:#8ab2d8aa}
+.hauling #specialFill{background:linear-gradient(90deg,#d4ea66,#fff8be)}
+.hauling #waveText{color:#d5e4f6}
+@media(max-width:740px){
+ .bonusChoice{margin:13px 0}
+ .bonusPair{grid-template-columns:auto;gap:7px}
+ .bonusPair .flightEntry{padding:7px 12px;min-height:55px}
+ .bonusPair .flightEntry strong{font-size:21px}
+ .bonusPair .flightEntry small{font-size:9px;margin-bottom:2px;letter-spacing:1.1px}
+ .bonusPair .flightGo{max-width:none;font-size:17px}
+ .bonusRoutes button{font-size:12px;padding:5px 6px}
+ .bonusTitle,.routePayout{font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .bonusPair{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bonusPair .flightEntry{gap:6px;min-height:57px;padding:6px}
+ .bonusPair .manualArt{min-height:0;width:34px;height:34px;flex-basis:34px}
+ .bonusPair .flightEntry strong{font-size:17px}
+ .bonusPair .flightEntry small{font-size:8px;letter-spacing:1px}
+ .bonusPair .flightGo{display:none}
+ .hauling #waxRun{display:inline;font-size:10px;margin-left:8px}
+}
+@media(max-width:355px){.bonusPair .flightGo{display:none}.bonusPair .flightEntry strong{font-size:18px}.hauling #waveText{font-size:10px;letter-spacing:0}}

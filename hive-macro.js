@@ -1,4 +1,5 @@
 /* Inside the Hive · HD honeybee anatomy · Kyle Fer */
+import {beeTextures} from './hive-textures.js?v=1';
 import * as T from './vendor/three-0.170.0.min.js';
 import {random,sheet,clamp} from './hive-art.js';
 const PI=Math.PI,TAU=PI*2;
@@ -69,13 +70,14 @@ function paintWing(rear=false){
  veins.forEach((d,i)=>{
    const line=new Path2D(d),r=i<3?1.32:i<8?1:.8;
    g.lineWidth=r*8;g.strokeStyle='#9a672752';g.stroke(line);
-   g.lineWidth=r*4.7;g.strokeStyle=i<4?'#49240bf0':'#75411bcc';g.stroke(line);
-   g.lineWidth=r*1.55;g.strokeStyle='#ffdb83ba';g.stroke(line);
+   g.lineWidth=r*5.6;g.strokeStyle=i<4?'#381f0bfc':'#5d3413e0';g.stroke(line);
+   g.lineWidth=r*1.35;g.strokeStyle='#ffdb83ba';g.stroke(line);
  });
  if(!rear){
    g.fillStyle='#613419';g.beginPath();g.ellipse(475,68,35,7,-.21,0,TAU);g.fill();
  }
  const map=texture(c);
+ // Preserve the fine leading edges as each membrane catches grazing light.
  const geo=new T.PlaneGeometry(1,1,32,12),pos=geo.attributes.position;
  for(let i=0;i<pos.count;i++){
    const x=pos.getX(i)+.5,z=pos.getY(i);
@@ -83,44 +85,20 @@ function paintWing(rear=false){
    pos.setXYZ(i,x,rise,z*(.35+.65*Math.min(1,x*5)));
  }
  geo.computeVertexNormals();
- const mat=new T.MeshPhongMaterial({map,color:0xf9f8f4,specular:0xf4d5a4,opacity:.94,shininess:82,side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.08});
+ const mat=new T.MeshPhongMaterial({map,color:0xe1e8e4,specular:0x886439,opacity:.92,shininess:65,side:T.DoubleSide,transparent:true,depthWrite:false,alphaTest:.08,bumpMap:map,bumpScale:.021});
  mat.forceSinglePass=true;
  return {geo,mat};
 }
 function materials(){
  if(shared)return shared;
- const c=sheet(512,256),g=c.getContext('2d'),rnd=random(44912);
- g.fillStyle='#211814';g.fillRect(0,0,512,256);
- for(let i=0;i<65;i++)for(let j=0;j<38;j++){
-   const x=i*8+(j%2)*4,y=j*7;
-   const light=g.createRadialGradient(x-1,y-1,0,x,y,4);
-   light.addColorStop(0,rnd()<.5?'#615243':'#4f4549');light.addColorStop(.8,'#322626');light.addColorStop(1,'#100b09');
-   g.fillStyle=light;g.beginPath();g.ellipse(x,y,4.15,4.2,0,0,TAU);g.fill();
- }
- const facets=texture(c,2);
- const coat=sheet(512,256),ctx=coat.getContext('2d');
- ctx.fillStyle='#8e7252';ctx.fillRect(0,0,512,256);
- for(let i=0;i<21000;i++){
-   const x=rnd()*512,y=rnd()*256;
-   ctx.fillStyle=rnd()>.5?'#2818094d':'#fce9b859';
-   ctx.fillRect(x,y,1+rnd()*1.9,1+rnd()*3);
- }
- const grain=texture(coat,2,false);
- const body=(c,r=.51)=>surface(c,r,{bumpMap:grain,bumpScale:.012});
- // Micro-pitting and cuticle color are separate from the long surface hairs.
- const scutum=sheet(256,256),sc=scutum.getContext('2d');
- sc.fillStyle='#927459';sc.fillRect(0,0,256,256);
- for(let n=0;n<4900;n++){
-   const x=rnd()*256,y=rnd()*256;
-   sc.fillStyle=rnd()>.43?'#41261899':'#c2a4785e';
-   sc.beginPath();sc.ellipse(x,y,.42+rnd()*1.8,.42+rnd()*1.2,.4,0,TAU);sc.fill();
- }
- const punctuation=texture(scutum,2);
+ const maps=beeTextures();
+ const body=(color,roughness=.76)=>surface(color,roughness,maps.shell);
  shared={
-   eye:surface(0xedd9c2,.275,{map:facets,bumpMap:facets,bumpScale:.007,metalness:.08}),
-   ocellus:surface(0x1a1412,.18),thorax:body(0x62402c),saddle:surface(0x9a7e68,.51,{map:punctuation,bumpMap:punctuation,bumpScale:.009}),black:body(0x271810,.45),
-   brown:body(0x643a1b,.46),rust:body(0xab6327,.49),chestnut:body(0x442412,.44),
-   honey:body(0xf8a322,.81),grain,wing:paintWing(),hind:paintWing(true),
+   eye:surface(0xd4cfca,.53,{...maps.eye,metalness:.06}),
+   ocellus:surface(0x140e0c,.22),thorax:surface(0xd4b99a,.9,maps.pile),
+   saddle:body(0x563521,.73),black:body(0x2e1c14,.63),
+   brown:body(0x734126,.73),rust:body(0x99542d,.68),chestnut:body(0x482616,.74),
+   honey:body(0xf8a322,.96),wing:paintWing(),hind:paintWing(true),
    silk:new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.69,depthWrite:false})
  };
  return shared;
@@ -167,14 +145,14 @@ function filaments(parent,part){
 }
 function pile(parent,part,rnd,center,radii,count,queen){
  const halo=filaments(parent,part),start=point(),dir=point(),size=point(...radii),ctr=point(...center);
- const colors=part===0?[0xbd9456,0xeecc92,0xa78554,0x8e652e,0xd8b778,0x715335]:[0xbe863d,0xdeb36f,0xb58345,0xe5ab50,0xf2d098,0x885423,0x694323];
+ const colors=part===0?[0xbd9456,0xeecc92,0xa78554,0x8e652e,0xd8b778,0x715335]:[0xb98947,0xf3ce86,0xc18b49,0xf3ce7e,0xf9dfa6,0x926534,0x664726];
  for(let i=0;i<count;i++){
    const a=rnd()*TAU,b=rnd()*2-1,c=Math.sqrt(1-b*b);
    dir.set(Math.cos(a)*c,b,Math.sin(a)*c);
    const saddle=part===4&&dir.y>.65&&dir.x>-.55&&dir.x<.63&&Math.abs(dir.z)<.55;
    if(saddle&&rnd()<(queen?.97:.64))continue;
    start.copy(dir).multiply(size).multiplyScalar(.994).add(ctr);
-   const l=part===0?.016+rnd()*.042:(queen?.019:.033)+rnd()*.086;
+   const l=part===0?.017+rnd()*.048:(queen?.019:.038)+rnd()*.094;
    dir.multiplyScalar(l);dir.x+=l*.55+(rnd()-.5)*.03;dir.y+=(rnd()-.5)*.026;dir.z+=(rnd()-.5)*.034;
    halo.add(start,dir,colors[Math.floor(rnd()*colors.length)],(.54+rnd()*.55)*(saddle?.4:1)*(queen?.73:1));
  }
@@ -212,6 +190,7 @@ function abdomen(bee,kind,rnd){
  for(let i=0;i<verts.count;i++){
    const p=data[i%(rings+1)],{t,plate,f}=p,a=Math.floor(i/(rings+1))/64*TAU;
    contour(coord,a,p);verts.setXYZ(i,coord.x,coord.y,coord.z);
+   geo.attributes.uv.setXY(i,a/TAU,plate+f);
    const edge=Math.sin(a)*.128+Math.cos(a*2)*.091+.018*Math.cos(a*9+plate);
    const orange=queen?0xc3742e:drone?0x673e26:plate>2?0x683e25:0xc37a28;
    const stripe=queen?.735:drone?.145:plate===0?.73:plate<3?.492:.268;
@@ -222,7 +201,7 @@ function abdomen(bee,kind,rnd){
    colors.push(shade.r,shade.g,shade.b);
  }
  geo.computeVertexNormals();geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- const m=add(bee,geo,surface(0xffffff,queen?.44:.56,{vertexColors:true,bumpMap:materials().grain,bumpScale:.012}),[.205,-.015,0],5);
+ const m=add(bee,geo,surface(0xfff9f1,queen?.57:.71,{vertexColors:true,...beeTextures().plates}),[.205,-.015,0],5);
  m.rotation.z=-PI/2-.09;m.userData.plates=segments;
  const hair=filaments(m,5),dir=point(),start=point();
  for(let i=0;i<(queen?3000:9200);i++){
@@ -299,6 +278,19 @@ export function largeBeeHD(kind){
        const a=rnd()*TAU,dir=point(Math.sin(a)*.65,-.53,Math.cos(a)*.82);
        root.addScaledVector(dir,(j===2?.12:.073)*(.67+t*.48));
        bristles.add(root,dir.multiplyScalar(.027+rnd()*.077),rnd()>.55?0xcc9441:0x7a4516,.55+rnd()*.46);
+     }
+     // Scatter short setae along each femur and the first segment of the foot.
+     // Reuse the leg line batch and a separate seed so the pollen stays put.
+     const fuzz=random(1160+j*153+sign);
+     for(const [from,to,radius] of [[base,knee,j===2?.125:.094],[ankle,heel,j===2?.095:.062]]){
+       const start=point(...from),end=point(...to),axis=end.clone().sub(start).normalize();
+       const side=axis.clone().cross(up).normalize(),normal=side.clone().cross(axis);
+       for(let n=0;n<136;n++){
+         const t=fuzz(),a=TAU*fuzz(),out=side.clone().multiplyScalar(Math.sin(a)).addScaledVector(normal,Math.cos(a));
+         const root=start.clone().lerp(end,t).addScaledVector(out,radius*(.96-.37*t));
+         const direction=out.addScaledVector(axis,.61).multiplyScalar(.014+.047*fuzz());
+         bristles.add(root,direction,n%3===0?0xf8ce8b:0xa87742,.56+fuzz()*.46);
+       }
      }
      if(j===2&&!queen&&!drone){
        const pollen=oval(bee,m.honey,[1.035,-.725,sign*1.155],[.182,.307,.149],3,.615);

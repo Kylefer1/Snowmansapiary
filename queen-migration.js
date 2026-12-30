@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(engine){
 'use strict';
 const {Game,ENEMIES}=engine;
-const LENGTH=11200,COUNT=80,GUARDS=12,TRAVEL=140,LANDING=3.3;
+const LENGTH=11200,COUNT=80,SCENIC_COUNT=140,GUARDS=12,TRAVEL=140,LANDING=3.3;
 const TAU=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -15,20 +15,20 @@ function trail(x){
  return Math.sin(x*.0054)*75+Math.cos(x*.0025)*37+Math.cos(x*.012+.73)*13;
 }
 class Migration extends Game{
- constructor({random,permanent={}}={}){
+ constructor({random,permanent={},scenic=false}={}){
    super({random,character:'queen',permanent});
-   this.migration=true;this.stage='migration';
-   this.stageInfo={name:'Hive Migration'};
-   this.routeLength=LENGTH;this.collected=0;this.leg=0;
+   this.bonus=this.migration=true;this.scenic=!!scenic;this.stage=scenic?'scenic':'migration';
+   this.stageInfo={name:scenic?'Hive Migration · Scenic route':'Hive Migration'};
+   this.routeLength=scenic?19600:LENGTH;this.collected=0;this.leg=0;
    this.guards=[];this.workers=[];this.marks=[];this.motes=[];
-   this.totalMarks=COUNT;this.nextAttack=435;this.attackNumber=0;
+   this.totalMarks=scenic?SCENIC_COUNT:COUNT;this.nextAttack=435;this.attackNumber=0;
    this.departure=0;this.settling=0;this.home=false;
    this.banner=0;this.message='';this.interceptions=0;
    this.aimed=false;this.damageTaken=0;
    this.commandClock=0;
    Object.assign(this.queen,{x:0,y:0,px:0,py:0,angle:0});
-   for(let i=0;i<COUNT;i++){
-     const x=286+i*(LENGTH-740)/(COUNT-1);
+   for(let i=0;i<this.totalMarks;i++){
+     const x=286+i*(this.routeLength-740)/(this.totalMarks-1);
      this.marks.push({id:i,x,y:trail(x),picked:false});
    }
    for(let i=0;i<98;i++){
@@ -51,7 +51,7 @@ class Migration extends Game{
    this.guards.push({x,y,px:x,py:y,angle:0,slot:i,phase:i*2.39996,
      target:null,cooldown:0,flash:0,inside:false});
  }
- get progress(){return Math.min(1,this.queen.x/LENGTH);}
+ get progress(){return Math.min(1,this.queen.x/this.routeLength);}
  get location(){return this.home?'Home':this.settling?'Landing':legs[this.leg];}
  get wax(){return Math.floor(this.progress*4)+Math.floor(this.collected/5)+(this.home?10:0);}
  get ready(){return this.guards.filter(g=>!g.target&&g.cooldown<=0).length;}
@@ -65,12 +65,12 @@ class Migration extends Game{
    if(this.settling>0){
      this._arrive(dt);
    }else{
-     const remaining=LENGTH-q.x,ramp=ease(this.time/1.3);
+     const remaining=this.routeLength-q.x,ramp=ease(this.time/1.3);
      const glide=clamp(remaining/300,0,1);
      const forward=TRAVEL+this.input.x*40;
      q.vx=ramp*forward*(.6+.4*glide);
      q.vy+=(this.input.y*206-q.vy)*(1-Math.exp(-15*dt));
-     q.x=Math.min(LENGTH,q.x+dt*q.vx);
+     q.x=Math.min(this.routeLength,q.x+dt*q.vx);
      q.y=clamp(q.y+dt*q.vy,-144,144)*Math.pow(glide,dt*3);
      q.angle=Math.atan2(q.y-q.py,Math.max(.15,q.x-q.px))*.62;
      const nextLeg=Math.min(3,Math.floor(this.progress*4));
@@ -84,7 +84,7 @@ class Migration extends Game{
      this._sendGuards(dt);
      this._contacts();
      if(q.hp<=0){q.hp=0;this.state='lost';return;}
-     if(q.x>=LENGTH){
+     if(q.x>=this.routeLength){
        this.settling=.0001;this.enemies=[];
        q.vx=q.vy=0;q.angle=0;q.y=0;
        this.announce('The workers have found a home',2.4);
@@ -220,9 +220,9 @@ class Migration extends Game{
  _landBee(b,lag,duration){
    if(!b.arrival)b.arrival={x:b.x,y:b.y};
    const t=ease((this.settling-lag)/duration);
-   b.x=b.arrival.x+(LENGTH-b.arrival.x)*t;
+   b.x=b.arrival.x+(this.routeLength-b.arrival.x)*t;
    b.y=b.arrival.y*(1-t)+Math.sin(t*Math.PI)*(b.slot%2?1:-1)*29;
-   b.angle=Math.atan2(-b.y,LENGTH-b.x);
+   b.angle=Math.atan2(-b.y,this.routeLength-b.x);
    b.inside=t>=1;
  }
  _arrive(dt){
@@ -233,7 +233,7 @@ class Migration extends Game{
    }
    if(this.settling>=LANDING){
      this.home=true;this.state='won';
-     this._event('home',LENGTH,0);
+     this._event('home',this.routeLength,0);
    }
  }
  spark(x,y,color,count){
@@ -243,5 +243,5 @@ class Migration extends Game{
    }
  }
 }
-return {Migration,LENGTH,COUNT,GUARDS,LANDING,legs,trail};
+return {Migration,LENGTH,COUNT,SCENIC_COUNT,GUARDS,LANDING,legs,trail};
 });

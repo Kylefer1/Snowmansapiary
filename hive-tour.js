@@ -1,11 +1,12 @@
 /* Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com */
 import {cells,combArt,beesOnFrame,clamp} from './hive-art.js?v=field1';
-import {visits,inspectFrame,cellLabels,cellDetail,nearest,newVisit,record,nextFrame,visitReport} from './hive-inspections.js?v=field1';
+import {visits,inspectFrame,cellLabels,cellDetail,nearest,newVisit,record,nextFrame,visitReport} from './hive-inspections.js?v=field2';
 import {story} from './hive-swarm.js?v=field2';
-import {makeFlat} from './hive-flat.js?v=field2';
+import {makeFlat} from './hive-flat.js?v=touch1';
 import {readHD,bindScreen} from './hive-screen.js?v=hd2';
 import {layers,life,stageForDay,clues,newQuiz,answer,nextCell,examples} from './hive-lessons.js?v=hd2';
 import {cases,beginCheck,checkFrame,onTarget,markAnswer,enlarged,labScale} from './hive-pests.js?v=field2';
+import {hiveGestures} from './hive-touch.js?v=touch1';
 const $=id=>document.getElementById(id);
 const stage=$('viewport'), canvas=$('model'), markers=$('hotspots');
 const chapters=['hive','comb','anatomy','queen'];
@@ -83,14 +84,32 @@ function outline(title,index,total){
 const originalComb=state.comb,records=visits.map(()=>newVisit());
 let trip=0,compare=false;
 const inspection=()=>records[trip];
+function combToggle(){
+ const name=state.bareComb?'Show bees':'Hide bees';
+ const b=action(name,()=>{
+   state.bareComb=!state.bareComb;
+   if(state.bareComb&&state.pickedWorker!==undefined){
+     const bee=state.study.bees[state.pickedWorker];
+     state.pickedWorker=undefined;
+     state.spot=nearest(state.comb.spots,bee.u,bee.v);
+     state.cell=state.spot.what;
+   }
+   refresh();
+   document.querySelector('.combToggle')?.focus({preventScroll:true});
+   showModel();
+ });
+ b.className='combToggle';b.setAttribute('aria-controls','model');
+ return b;
+}
 function restoreComb(){
- state.study=null;state.pest=null;state.comb=originalComb;compare=false;
+ state.bareComb=false;
+ state.pickedWorker=undefined;state.study=null;state.pest=null;state.comb=originalComb;compare=false;
 }
 function loadFrame(){
  const page=inspection();
  state.study=inspectFrame(compare?1-trip:trip,page.frame);
  state.comb=state.study.art;
- state.cell=-1;state.spot=null;state.focus=false;
+ state.pickedWorker=undefined;state.cell=-1;state.spot=null;state.focus=false;
 }
 function setFrame(i,focus){
  const page=inspection();
@@ -104,10 +123,11 @@ function switchVisit(i){
 }
 function checkCell(spot){
  if(inspection().summary)return;
+ state.pickedWorker=undefined;
  state.spot=nearest(state.comb.spots,spot.x,spot.y);
  state.cell=state.spot.what;
  state.focus=true;
- refresh(null,true);showModel();
+ refresh(null,!viewer?.nearComb?.());showModel();
 }
 function reportFile(){
  const doc=visitReport(trip,inspection()),link=document.createElement('a');
@@ -157,6 +177,9 @@ function pestMode(mode){
 }
 function pestTap(hit){
  const p=state.pest;
+ if(hit.pestPart!==undefined&&p.mode==='specimen'){
+   p.part=hit.pestPart;updatePest(cases[p.index].parts[p.part][0]);return;
+ }
  if(p.mode==='rack'){
    if(hit.action){
      if(hit.frame!==undefined)state.frame=hit.frame;
@@ -311,10 +334,10 @@ function inspectPanel(opts,next,extra){
  opts.append(rack);
  const tools=document.createElement('div');tools.className='fieldTools';
  tools.append(action(state.spot?'Whole frame':'Look closer',()=>{
-   if(state.spot){state.cell=-1;state.spot=null;state.focus=false;refresh(null,true);}
+   if(state.spot){state.pickedWorker=undefined;state.cell=-1;state.spot=null;state.focus=false;refresh(null,true);}
    else checkCell(state.study.focus);
    document.querySelector('.fieldTools button')?.focus({preventScroll:true});
- }),action(compare?'Return to '+data.name.toLowerCase():'Compare '+visits[1-trip].name.toLowerCase(),()=>{
+ }),combToggle(),action(compare?'Return to '+data.name.toLowerCase():'Compare '+visits[1-trip].name.toLowerCase(),()=>{
    compare=!compare;loadFrame();refresh(null,true);reading.scrollTop=0;showModel();
    document.querySelector('.fieldTools button:last-child')?.focus({preventScroll:true});
  },compare));
@@ -322,7 +345,14 @@ function inspectPanel(opts,next,extra){
  if(state.spot){
    ring=document.createElement('div');ring.className='ring';markers.append(ring);
    const readout=document.createElement('div');readout.className='lensReadout';readout.setAttribute('role','status');
-   const name=document.createElement('strong');label(name,cellLabels[state.cell]);readout.append(name,' ',cellDetail[state.cell]);opts.append(readout);
+   const name=document.createElement('strong');
+   if(state.pickedWorker!==undefined){
+     label(name,'Worker bee');
+     readout.append(name,'Her abdomen ends close to her wingtips. Tap a cell beside her to check the comb.');
+   }else{
+     label(name,cellLabels[state.cell]);readout.append(name,' ',cellDetail[state.cell]);
+   }
+   opts.append(readout);
  }
  if(compare){
    const comparison=visible.frames[visit.frame];
@@ -346,7 +376,7 @@ function inspectPanel(opts,next,extra){
  const n=nextFrame(visit);
  label(next,n<0?'Read my notes →':done?'Inspect frame '+data.frames[n].n+' →':'Choose a finding');
  next.disabled=!done;
- return state.spot?'Tap a cell · Drag to pan':'Tap a cell or choose Look closer';
+ return state.pickedWorker!==undefined?'Worker bee · Drag to pan':state.spot?cellLabels[state.cell]+' · Drag to pan':state.bareComb?'Tap a cell':'Tap a bee or cell';
 }
 function advanceInspection(){
  const v=inspection();
@@ -359,7 +389,7 @@ function advanceInspection(){
  const n=nextFrame(v);
  if(n>=0)setFrame(n);
  else{
-   v.summary=true;state.focus=false;state.spot=null;state.cell=-1;
+   v.summary=true;state.pickedWorker=undefined;state.focus=false;state.spot=null;state.cell=-1;
    refresh(null,true);reading.scrollTop=0;showModel();
  }
 }
@@ -562,14 +592,18 @@ function drawGuide(focusKey){
  }else if(step===5){
    const selected=cells[state.cell];
    announce(selected?.name || (state.cell===5?'An open cell':'What’s in a cell?'),
-    selected?.text || (state.cell===5?'This open cell has no visible egg, larva or cap. Try the cells beside it.':'Tap a cell to identify it, or choose an example below. Tap a bee to see its anatomy.'),
+    selected?.text || (state.cell===5?'This open cell has no visible egg, larva or cap. Try the cells beside it.':(state.bareComb?'Tap a cell to see what’s underneath. Choose Show bees to bring the bees back.':'Tap a cell to identify it or a bee to see its anatomy. Choose Hide bees to inspect the cells underneath.')),
     state.focus?'Drag to pan. Use the reset arrow to see the whole frame.':'Pale caps, brown caps and open cells each tell a different part of the story.');
    cells.forEach((c,i)=>opts.append(action(c.name,()=>chooseCell(i),state.cell===i)));
-   if(state.cell<0||state.cell===5)opts.append(action('Show me',()=>chooseCell(0)));
-   else opts.append(action(state.focus?'Full frame':'Show me',()=>chooseCell(state.cell,!state.focus)));
+   if(state.cell<0||state.cell===5&&!state.spot)opts.append(action('Show me',()=>chooseCell(0)));
+   else opts.append(action(state.focus?'Full frame':'Show me',()=>{
+     if(state.spot){state.cell=-1;state.spot=null;state.focus=false;refresh(null,true);showModel();}
+     else chooseCell(state.cell,!state.focus);
+   }));
+   opts.append(combToggle());
    if(selected||state.spot){ring=document.createElement('div');ring.className='ring';markers.append(ring);}
    extra.append(action('Worker life cycle',()=>startLesson('life')),action('Cell challenge',()=>startLesson('quiz')),action('Practice an inspection',()=>startLesson('inspect')));
-   label(next,'Meet the bees →');hint=state.focus?'Drag to pan · Tap a cell':'Tap a cell or bee · Pinch to zoom';
+   label(next,'Meet the bees →');hint=state.spot?cellLabels[state.cell]+' · Drag to pan':state.focus?'Drag to pan · Tap a cell':state.bareComb?'Tap a cell · Pinch to zoom':'Tap a cell or bee · Pinch to zoom';
  }else if(step===6){
    const data=creatures[state.kind];
    announce(castes[state.kind]+(state.kind===2?'':' bee'),data.intro,state.part===-1?'Tap the model or choose a body part. Switch bees to compare the same feature.':parts[state.part]+'. '+data.parts[state.part]);
@@ -601,7 +635,7 @@ function drawGuide(focusKey){
      }),action('New challenge',shuffle));
    }
    label(next,found?'Visit the hive again ↻':'Back to the hive ↻');
-   hint=found?'Queen marked in gold':state.cursor!==-1?'Arrows to choose · Enter to guess':'Tap the queen · Pinch to zoom';
+   hint=found?'Queen marked in gold':state.feedback?(state.cursor!==-1?'Worker · Try again':'Try tapping a bee'):state.cursor!==-1?'Arrows to choose · Enter to guess':'Tap the queen · Pinch to zoom';
  }
  if(focusKey){
     const choice=Array.from(opts.querySelectorAll('button')).find(b=>b.textContent===focusKey);
@@ -618,7 +652,7 @@ function showModel(){
  if(screen.isOpen())return;
  if(!window.matchMedia('(max-width:825px), (max-height:580px)').matches)return;
  const r=stage.getBoundingClientRect();
- if(r.top < -10 || r.top > 115) shell.scrollIntoView({block:'start'});
+ if(r.top < -10 || r.bottom>innerHeight+10) shell.scrollIntoView({block:'start'});
 }
 function updateView(prev,reset){
  try{viewer?.update(prev,reset);}
@@ -656,8 +690,10 @@ function advance(){
  go(step===7?0:step+1);
 }
 function chooseCell(index,focus=true,spot=null){
- state.cell=index;state.spot=spot;state.focus=focus&&index<5;
- refresh(index<5?cells[index].name:null,!spot);
+ // Mark the actual cell, including an empty one. Only zoom from the wide view.
+ if(spot)spot=nearest(state.comb.spots,spot.x,spot.y);
+ state.cell=spot?.what??index;state.spot=spot;state.focus=focus;
+ refresh(!spot&&index<5?cells[index].name:null,!spot||!viewer?.nearComb?.());
  showModel();
 }
 function revealNote(){
@@ -679,7 +715,13 @@ function tap(hit){
  if(!hit||state.winter||busy)return;
  if(state.lesson){
    if(state.lesson==='pests')pestTap(hit);
-   if(state.lesson==='inspect'&&hit.spot)checkCell(hit.spot);
+   if(state.lesson==='inspect'&&!inspection().summary){
+     if(hit.bee!==undefined){
+       const b=state.study.bees[hit.bee];
+       state.pickedWorker=hit.bee;state.spot={x:b.u,y:b.v};state.cell=-1;state.focus=true;
+       refresh(null,!viewer?.nearComb?.());showModel();
+     }else if(hit.spot)checkCell(hit.spot);
+   }
    if(state.lesson==='layers'&&hit.layer!==undefined)chooseLayer(hit.layer);
    if(state.lesson==='sizes'&&hit.kind!==undefined){state.kind=hit.kind;refresh(castes[hit.kind]);reading.scrollTop=0;}
    return;
@@ -689,12 +731,12 @@ function tap(hit){
    if(hit.action)advance();
  }else if(step===5){
    if(hit.bee!==undefined){state.kind=hit.bee===0?1:0;state.part=-1;go(6);}
-   else if(hit.cell!==undefined)chooseCell(hit.cell,false,hit.spot);
+   else if(hit.cell!==undefined)chooseCell(hit.cell,true,hit.spot);
  }else if(step===6&&hit.part!==undefined)choosePart(hit.part);
  else if(step===7&&!state.found){
    state.cursor=-1;
    if(hit.bee===0){state.found=true;state.feedback='You spotted her in '+(state.misses+1)+' '+(state.misses===0?'try':'tries')+'. Try a new frame to practice again.';}
-   else if(hit.bee!==undefined){state.misses++;state.feedback='That’s a worker. Look for a longer body and a smooth, copper-colored abdomen.';}
+   else if(hit.bee!==undefined){state.cursor=hit.bee;state.misses++;state.feedback='That’s a worker. Look for a longer body and a smooth, copper-colored abdomen.';}
    else state.feedback='Look for a bee on the comb. You can zoom in for a closer look.';
    refresh();showModel();
  }
@@ -766,43 +808,61 @@ function loop(stamp){
    no3d=true;switchRenderer(true);return;
  }
  drawMarkers();dirty=false;
- if(moving||(!state.still&&(state.lesson==='swarm'||(!flat&&!state.winter&&(!state.lesson||state.lesson==='quiz'||state.lesson==='inspect'||state.lesson==='pests'&&!enlarged(state.pest))))))request();
+ const animateBees=!flat&&!state.winter&&!state.bareComb&&
+   (!state.lesson||state.lesson==='quiz'||state.lesson==='inspect'||state.lesson==='pests'&&!enlarged(state.pest));
+ if(moving||!state.still&&(state.lesson==='swarm'||animateBees))request();
 }
 function kick(){dirty=true;request();}
-const touches=new Map();let past=null,gesture=false;
-function distance(){const [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y);}
-canvas.addEventListener('pointerdown',e=>{
- if(e.button!==0||!viewer)return;
- canvas.setPointerCapture(e.pointerId);
- if(!touches.size)gesture=false;
- touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});
- if(touches.size>1){gesture=true;past=distance();}
-});
-canvas.addEventListener('pointermove',e=>{
- const t=touches.get(e.pointerId);if(!t||!viewer)return;
- const dx=e.clientX-t.x,dy=e.clientY-t.y;t.x=e.clientX;t.y=e.clientY;
- if(touches.size>1){const d=distance();if(past>4&&d>4)viewer.zoom(d/past);past=d;}
- else{if(Math.hypot(t.x-t.x0,t.y-t.y0)>5)gesture=true;if(gesture)viewer.drag(dx,dy);}
- kick();
-});
-function release(e){
- const t=touches.get(e.pointerId);if(!t)return;
- touches.delete(e.pointerId);
- if(!gesture&&e.type==='pointerup'&&viewer){
-   const r=canvas.getBoundingClientRect();
-   tap(viewer.hit(e.clientX-r.left,e.clientY-r.top,time));
+const local=p=>{const r=canvas.getBoundingClientRect();return {x:p.x-r.left,y:p.y-r.top};};
+const gestures=hiveGestures({
+ press:id=>{try{canvas.setPointerCapture(id);}catch{}},
+ release:id=>{try{canvas.releasePointerCapture(id);}catch{}},
+ drag:(dx,dy)=>{viewer.drag(dx,dy);kick();},
+ pinch:(ratio,a,b)=>{viewer.zoom(ratio,local(a),local(b));kick();},
+ pick:(x,y,reach,button)=>{
+   if(!viewer||busy)return;
+   const p=local({x,y});
+   if(button){
+     if(!button.isConnected)return;
+     // A thumb-sized marker can span neighboring bars. Prefer the actual
+     // slot directly under a tap on its dot. The label keeps its shortcut.
+     if(step===3&&button===pin){
+       const label=button.firstChild.getBoundingClientRect();
+       if(y<label.top||y>label.bottom){
+         const frameHit=viewer.hit(p.x,p.y,time,0);
+         if(frameHit?.action&&frameHit.frame!==undefined){tap(frameHit);return;}
+       }
+     }
+     button.click();return;
+   }
+   const hit=viewer.hit(p.x,p.y,time,reach);
+   if(hit)tap(hit);
+   else if(step===7&&!state.found)tap({});
  }
- if(touches.size<2)past=null;
-}
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
+});
+stage.addEventListener('pointerdown',e=>{
+ if(!viewer||busy)return;
+ // A drag or pinch can start on a moving label too. Keyboard clicks
+ // on that label keep their native behavior.
+ const marker=e.target.closest('.pin');
+ if(e.target!==canvas&&!marker)return;
+ if(gestures.start(e,marker))e.preventDefault();
+});
+stage.addEventListener('pointermove',gestures.move);
+for(const ev of ['pointerup','pointercancel'])stage.addEventListener(ev,gestures.end);
+// Touch devices transfer implicit capture from a pin to the canvas.
+canvas.addEventListener('lostpointercapture',gestures.end);
+window.addEventListener('blur',gestures.clear);
+document.addEventListener('visibilitychange',gestures.clear);
 canvas.addEventListener('wheel',e=>{
  if(!viewer||!(e.ctrlKey||e.metaKey))return;
- e.preventDefault();viewer.zoom(Math.exp(-e.deltaY*.004));kick();
+ e.preventDefault();const p=local({x:e.clientX,y:e.clientY});viewer.zoom(Math.exp(-e.deltaY*.004),p,p);kick();
 },{passive:false});
 canvas.addEventListener('keydown',e=>{
  if(!viewer||e.ctrlKey||e.altKey||e.metaKey)return;
  const keys={ArrowLeft:[-42,0],ArrowRight:[42,0],ArrowUp:[0,-42],ArrowDown:[0,42]};
  if(step===7&&!state.found&&keys[e.key]){
+   state.feedback='';
    const total=state.bees.length;
    if(state.cursor===-1)state.cursor=state.seed%total;
    else state.cursor=(state.cursor+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+total)%total;
@@ -821,7 +881,7 @@ $('zoomIn').onclick=()=>{viewer?.zoom(1.3);kick();};
 $('zoomOut').onclick=()=>{viewer?.zoom(1/1.3);kick();};
 $('resetCamera').onclick=()=>{
  state.focus=state.lesson==='quiz'&&!state.quiz.finished;
- if(state.study){state.spot=null;state.cell=-1;}
+ if(state.study||!state.lesson&&step===5){state.pickedWorker=undefined;state.spot=null;state.cell=-1;}
  if(step===6)state.part=-1;
  if(state.pest){
    state.pest.part=-1;
@@ -853,7 +913,7 @@ async function switchRenderer(useFlat){
    if(!useFlat){
      if(!model3D){
        if(!window.WebGL2RenderingContext)throw new Error('WebGL2 unavailable');
-       const {make3D}=await import('./hive-model.js?v=field2');
+       const {make3D}=await import('./hive-model.js?v=touch1');
        model3D=make3D(canvas,$('meadow'),state,kick);
      }
      viewer=model3D;

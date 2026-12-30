@@ -28,7 +28,6 @@ function hdStatus(message=''){
  document.body.classList.toggle('hdActive',hdActive);
  hdScene.hidden=!hdActive;
  if(!hdActive)hdViewer.hidden=true;
- if(!hdLoading||!hdRequested)try{localStorage.setItem(hdKey,String(hdRequested));}catch{}
 }
 function hdFallback(error){
  hdGeneration++;hdActive=hdLoading=hdRequested=false;
@@ -41,7 +40,9 @@ hdScene.addEventListener('webglcontextlost',event=>{
  event.preventDefault();
  if(hd||hdLoading)hdFallback();
 });
-async function setHD(enabled){
+async function setHD(enabled,remember=true){
+ // Save only explicit choices. A temporary GPU failure shouldn't turn off HD permanently.
+ if(remember)try{localStorage.setItem(hdKey,String(enabled));}catch{}
  hdRequested=enabled;
  if(!enabled){
   hdActive=false;hdStatus();resize();return;
@@ -377,6 +378,8 @@ function tick(now){
 Promise.allSettled(Object.entries(names).map(([key,file])=>new Promise((resolve,reject)=>{const img=new Image();images[key]=img;img.onload=resolve;img.onerror=reject;img.src='apiary-art/'+file+'?v=3';}))).then(results=>{artReady=true;$('loading').hidden=true;if(results.some(r=>r.status==='rejected'))game.message='Some artwork could not load. You can still play with simple shapes.';resize();lastHud='';updateHud();});
 entries.how.html+='<h4>Speed and bonus raids</h4><p>Use Game Speed in the top-right corner of the battlefield to cycle through 1×, 2×, 3× and 4×. Use Resume on the pause screen to continue playing. Combat, bees and cooldowns all speed up together. Pauses and menus still stop the simulation. Surprise moth raids arrive on an occasional random timer during battle, with a brief warning. Their smaller, golden-highlighted moths give normal kill rewards; clearing the entire bonus swarm also earns extra honey. A raid must be cleared before the wave finishes.</p>';
 manual('how');resize();updateHud();$('modeDialog').showModal();
-try{if(localStorage.getItem(hdKey)==='true')setHD(true);}catch{}
+let startInHD=true;
+try{startInHD=localStorage.getItem(hdKey)!=='false';}catch{}
+setHD(startInHD,false);
 requestAnimationFrame(tick);
 })();

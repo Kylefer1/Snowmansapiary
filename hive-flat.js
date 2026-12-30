@@ -1,4 +1,5 @@
 /* The low-power guide uses the same lessons, comb and queen locations as WebGL. */
+import {beeTarget} from './hive-touch.js?v=touch1';
 import {clamp,cells,cellAt,paintPrairie,flatBee} from './hive-art.js';
 import {flatSwarm} from './hive-swarm.js?v=field2';
 import {enlarged,flatPest,flatLabel,closeZoom,flatScale} from './hive-pests.js?v=field2';
@@ -27,15 +28,18 @@ export function makeFlat(background,s,wake){
     k=enlarged(s.pest)?Math.min(w/475,h/(s.pest.index===0?440:347)):s.lesson==='swarm'?Math.min(w/424,h/266):stack()?Math.max(.08,Math.min((w-115)/340,(h<390?h-46:h)/600)):s.lesson==='life'?Math.min(w/610,h/354):frame()?Math.min(w/574,h/345):Math.min(w/440,h/513);
     if(clear)reset();
     const p=s.spot||cells[s.cell];
-    if(s.step===5&&s.focus&&p&&!enlarged(s.pest)){
-     zoom=s.pest?closeZoom(s.pest):s.lesson==='quiz'||s.lesson==='inspect'?4:2.75;panX=-(p.x-.5)*490*k*zoom;panY=-(p.y-.5)*210*k*zoom;limit();
+    if(clear&&s.step===5&&s.focus&&p&&!enlarged(s.pest)){
+     zoom=s.pest?closeZoom(s.pest):s.pickedWorker!==undefined?6:s.lesson==='quiz'||s.lesson==='inspect'||s.spot?4:2.75;panX=-(p.x-.5)*490*k*zoom;panY=-(p.y-.5)*210*k*zoom;limit();
     }
  }
  function resize(width,height){
    w=width;h=height;
    const d=Math.min(devicePixelRatio||1,2);
    background.width=Math.round(w*d);background.height=Math.round(h*d);
-   base=document.createElement('canvas');update(s.step,false);limit();
+   base=document.createElement('canvas');
+    const oldScale=k;update(s.step,false);
+    if(oldScale>0){panX*=k/oldScale;panY*=k/oldScale;}
+    limit();
  }
  function box(x,y,width,height,color){
     g.fillStyle=color;g.strokeStyle='#5b3817';g.lineWidth=1.5;g.fillRect(x,y,width,height);g.strokeRect(x,y,width,height);
@@ -111,7 +115,7 @@ export function makeFlat(background,s,wake){
     else if(frame()){
       box(-258,-117,516,234,'#d89c52');box(-270,-123,540,19,'#fed392');
       g.drawImage(s.comb.canvas,-245,-105,490,210);
-      (s.study?.bees||s.bees).forEach((b,i)=>{if(!s.study&&s.step===5&&i>8)return;flatBee(g,(b.u-.5)*490,(b.v-.5)*210,b.queen?36:25,b.angle,b.queen);});
+      if(!s.bareComb)(s.study?.bees||s.bees).forEach((b,i)=>{if(!s.study&&s.step===5&&i>8)return;flatBee(g,(b.u-.5)*490,(b.v-.5)*210,b.queen?36:25,b.angle,b.queen);});
       if(s.pest)flatPest(g,s.pest);
     }else if(images[s.kind].naturalWidth)g.drawImage(images[s.kind],-182,-182,364,364);
     else {g.fillStyle='#ffda7c';g.font='16px system-ui';g.fillText('Loading bee…',-52,0);}
@@ -129,9 +133,9 @@ export function makeFlat(background,s,wake){
     if(s.step===6&&s.part>=0){const [u,v]=anchors[s.kind][s.part];return pt((u-.5)*364,(v-.5)*364);}
     const b=s.step===7?s.bees[Math.max(0,s.cursor)]:s.spot||cells[s.cell];
     if(!b)return null;
-    return {...pt(((b.u??b.x)-.5)*490,((b.v??b.y)-.5)*210),size:(s.step===7?56:s.lesson==='quiz'?28:s.study?16:41)*zoom*k};
+    return {...pt(((b.u??b.x)-.5)*490,((b.v??b.y)-.5)*210),size:(s.step===7?51:s.lesson==='quiz'?28:s.pickedWorker!==undefined?34:s.spot?13:s.study?16:41)*zoom*k};
  }
- function hit(x,y){
+ function hit(x,y,time=0,reach=0){
     const a=(x-w/2-panX)/k/zoom,b=(y-midpoint()-panY)/k/zoom;
     if(s.lesson==='layers'){
       if(Math.abs(a-56/(k*zoom))>150)return null;
@@ -139,27 +143,56 @@ export function makeFlat(background,s,wake){
       return layer<0?null:{layer};
     }
     if(s.lesson==='sizes')return {kind:clamp(Math.round(b/182)+1,0,2)};
-    if(enlarged(s.pest))return null;
+    if(enlarged(s.pest)){
+      if(s.pest.mode!=='specimen')return null;
+      let best=Math.max(20,reach*2),part;
+      for(let i=0;i<3;i++){
+        const q=pt(...flatLabel({...s.pest,part:i})),d=Math.hypot(q.x-x,q.y-y);
+        if(d<best){part=i;best=d;}
+      }
+      return part===undefined?null:{pestPart:part};
+    }
+    if(!s.bareComb&&!s.pest&&(s.lesson==='inspect'||!s.lesson&&(s.step===5||s.step===7))){
+      const list=s.study?.bees||s.bees;
+      const targets=list.slice(0,s.study||s.step===7?list.length:9).map(p=>{
+        const span=p.queen?36:25;
+        const end=d=>pt((p.u-.5)*490+span*d*Math.cos(p.angle),(p.v-.5)*210+span*d*Math.sin(p.angle));
+        return {a:end(-.37),b:end(p.queen?.46:.37),r:span*.213*k*zoom};
+      });
+      const bee=beeTarget(x,y,targets,reach,s.step===7);
+      if(bee>=0)return {bee};
+    }
     if((s.lesson==='inspect'||s.pest&&s.step===5)&&Math.abs(a)<245&&Math.abs(b)<105)return {spot:{x:a/490+.5,y:b/210+.5}};
     if(s.lesson&&!s.pest)return null;
-    if(s.step===2)return {action:Math.abs(a)<134&&b>=-75&&b<=-6};
-    if(s.step===3)return {action:Math.abs(a)<132&&b>=-75&&b<=-6,frame:clamp(Math.floor((a+128)/32),0,7)};
-    if(s.step<5)return {action:Math.abs(a)<(frame()?260:155)&&Math.abs(b)<185};
+    if(s.step<5){
+      const r=reach/(k*zoom);
+      const [width,top,bottom]=[[147,-137,-108],[132,-108,-12],[134,-75,-6],[132,-75,-6],[269,-123,118]][s.step];
+      const hit={action:Math.abs(a)<width+r&&b>=top-r&&b<=bottom+r};
+      if(s.step===3)hit.frame=clamp(Math.floor((a+128)/32),0,7);
+      return hit;
+    }
     if(s.step===6){
       let closest=Infinity,part;
       anchors[s.kind].forEach(([u,v],i)=>{const d=Math.hypot((u-.5)*364-a,(v-.5)*364-b);if(d<closest){part=i;closest=d;}});
       return closest<85?{part}:null;
     }
-    let closest=Infinity,bee;
-    s.bees.forEach((p,i)=>{if(s.step===5&&i>8)return;const d=Math.hypot((p.u-.5)*490-a,(p.v-.5)*210-b);if(d<closest){bee=i;closest=d;}});
-    if(closest<=Math.max(bee===0?19:14,12/k/zoom))return {bee};
     if(Math.abs(a)<245&&Math.abs(b)<105)return {cell:cellAt(s.comb.spots,a/490+.5,b/210+.5),spot:{x:a/490+.5,y:b/210+.5}};
     return null;
  }
  return {resize,render,hit,marker,reset,update,layerPoint(i){return pt(-90+56/(k*zoom),positions[i]);},
    sizePoint(i){return pt(0,(i-1)*182);},
    scaleBar:()=>enlarged(s.pest)?flatScale(s.pest,k*zoom):0,
-   zoom(f){zoom=clamp(zoom*f,1,s.pest&&frame()?29:4);limit();},
+   nearComb:()=>frame()&&zoom>=2.3,
+   zoom(f,from,to=from){
+     const before=zoom;
+     zoom=clamp(zoom*f,1,s.pest&&frame()?29:frame()?6:4);
+     if(from&&to){
+       const c=w/2,d=midpoint();
+       panX=to.x-c-(from.x-c-panX)*zoom/before;
+       panY=to.y-d-(from.y-d-panY)*zoom/before;
+     }
+     limit();
+   },
    drag(x,y){panX+=x;panY+=y;limit();}
  };
 }

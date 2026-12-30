@@ -109,7 +109,8 @@ export function inspectFrame(index,frame){
 export function nearest(spots,x,y,kind){
  let d=Infinity,best=null;
  for(const {u,v,what} of spots){
-  if((kind!==undefined&&what!==kind)||u<.009||v<.02||u>.991||v>.98)continue;
+  // Keep examples in from the rim. A real tap can also land on an edge cell.
+  if(kind!==undefined?(what!==kind||u<.009||v<.02||u>.991||v>.98):(u<0||v<0||u>1||v>1))continue;
   const dist=(u-x)**2+((v-y)*.43)**2;
   if(dist<d){d=dist;best={x:u,y:v,what};}
  }

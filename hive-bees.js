@@ -1,5 +1,6 @@
 /* Created by Kyle Fer | Snowman's Apiary | snowmansapiary.com
  * Three enlarged honeybee models and an instanced miniature colony. */
+import {beeTextures} from './hive-textures.js?v=1';
 import * as T from './vendor/three-0.170.0.min.js';
 import {random,sheet} from './hive-art.js';
 const v=(...xyz)=>new T.Vector3(...xyz);
@@ -160,15 +161,14 @@ function detailedColony(){
  for(let i=0;i<positions.count;i++)positions.setZ(i,(1-positions.getX(i)**2)*.12);
  const wingMaterial=new T.MeshPhongMaterial({map:makeWingTexture(),transparent:true,opacity:.84,shininess:36,alphaTest:.08,side:T.DoubleSide,depthWrite:false});
  wingMaterial.forceSinglePass=true;
- const c=sheet(128,128),p=c.getContext('2d');
-  p.fillStyle='#f6f0ea';p.fillRect(0,0,128,128);
-  for(let i=0;i<4600;i++){
-    const x=rnd()*128,y=rnd()*128;
-    p.strokeStyle=i%3===0?'#42190765':'#fffced9c';p.lineWidth=.73;
-    p.beginPath();p.moveTo(x,y);p.lineTo(x+1.5+rnd()*3,y-1+rnd()*4);p.stroke();
-  }
-  const grain=new T.CanvasTexture(c);grain.colorSpace=T.SRGBColorSpace;
-  smallForms={abdomen,body,wing,wingMaterial,amber:new T.MeshStandardMaterial({map:grain,vertexColors:true,roughness:.62}),eye:new T.SphereGeometry(1,11,8)};
+ const maps=beeTextures();
+ const uv=abdomen.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setY(i,uv.getY(i)*6);
+ smallForms={abdomen,body,wing,wingMaterial,eye:new T.SphereGeometry(1,11,8),
+    amber:new T.MeshStandardMaterial({...maps.plates,vertexColors:true,roughness:.69}),
+    coat:new T.MeshStandardMaterial({...maps.pile,color:0xffdfaa,vertexColors:true,roughness:.82}),
+    head:new T.MeshStandardMaterial({...maps.shell,color:0x3c2b22,roughness:.68}),
+    facet:new T.MeshStandardMaterial({...maps.eye,color:0xc1baa5,roughness:.51})};
  return smallForms;
 }
 // Share all mesh data across a colony. One draw call per small body shape.
@@ -195,9 +195,9 @@ export function colony(max){
    if(enabled){
      const hd=detailedColony();
      ab.geometry=hd.abdomen;ab.material=hd.amber;
-     thorax.geometry=hd.body;thorax.material=hd.amber;
-     head.material=dark;
-     band.geometry=band2.geometry=hd.eye;band.material=band2.material=black;
+     thorax.geometry=hd.body;thorax.material=hd.coat;
+     head.material=hd.head;
+     band.geometry=band2.geometry=hd.eye;band.material=band2.material=hd.facet;
      w1.geometry=w2.geometry=hd.wing;w1.material=w2.material=hd.wingMaterial;
    }else{
      items.forEach((item,i)=>{[item.geometry,item.material]=originals[i];});

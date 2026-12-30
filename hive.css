@@ -55,6 +55,8 @@
 .further a{font-size:14px;font-weight:650;text-decoration:none}
 .further span{text-transform:uppercase;letter-spacing:1.6px;font:650 11px system-ui}
 
+/* Keep snowfall behind the interactive hive, including low controls. */
+.hivePage.snowReady.infoPage>.contentShell{z-index:7}
 .tourShell{--gutter:clamp(20px,2.25vw,33px);scroll-margin-top:6px;position:relative}
 .tourBar,.tools,.tools button,.tools label,.extraLessons,.further,.screenName{display:flex;align-items:center}
 .tourBar{gap:12px;justify-content:space-between;margin:0 0 12px;position:relative;z-index:4}
@@ -339,5 +341,16 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
 }
 @media(max-width:600px) and (orientation:landscape){
  [data-lesson=pests] .frameBadge{display:none}
+}
+.tourShell button,.tourShell label{touch-action:manipulation}
+#model,#hotspots .pin{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+#hotspots .ring{min-width:20px;min-height:20px}
+#hotspots .pin{min-width:44px;min-height:44px}
+#hotspots .pin span{pointer-events:auto}
+@media(pointer:coarse),(max-width:825px){
+ .tourShell .choices button,.tourShell .viewTools button,.tourShell .chapters button{min-height:44px}
+ .tourShell .viewTools button{width:44px}
+ .visitTabs button{min-height:39px}
+ .tourShell #viewHint{margin-right:156px}
 }
 @media(prefers-reduced-motion:reduce){.hivePage button{transition:none}}

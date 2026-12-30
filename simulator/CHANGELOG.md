@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.4
+
+- Look under the lid with **Show box stands**. Work through a lower deep, upper deep and a medium or shallow super when fitted. The size of the hexagons stays constant. Newly built frames show how far the wax has grown.
+- Lift either face, select **Focus on cells**, and compare six kinds of cell with cutaways. Step through an example worker’s development without using simulated time. Explore pin labels on a worker, drone, queen, jumping spider, fly and three pests.
+- Follow workers near the queen. Move some workers clear of the frame edges with a brush. Cover spare bars in the cold. Exposure and rough movement can cost brood and damage the part that took the knock. The new **Cold spring & queen cups** developer scenario makes these choices repeatable.
+- Compare observed cell types, specimens and queen structures by frame, box and side in the journal. Calendar time and visit minutes stay still while reading. A visible mite still calls for a separate estimate.
+- Keep the model in sight as the tools scroll in portrait or landscape. Preserve the active view through language changes and pans starting on a small target. Load earlier campaigns and developer slots into schema 5, preserving a download of the earlier record on first write.
+
 ## December 30, 2026 • Beta 1.3
 
 - Review mite samples across a property, select individual colonies for crew follow-up, and compare the costs, dates and hours in the journal and route receipts.

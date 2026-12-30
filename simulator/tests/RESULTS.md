@@ -1,5 +1,22 @@
 # Beekeeping Simulator verification
 
+## Beta 1.4 • December 30, 2026
+
+The [1.3 release](https://github.com/Kylefer1/Snowmansapiary/commit/1a731c118d1cf08f6c9e583284f9d370b2a75ff6) passed all 19 public browser runs after [Pages deployment](https://github.com/Kylefer1/Snowmansapiary/actions/runs/52695040023). All 51 ordinary URLs and 43 versioned URLs matched the released files byte for byte.
+
+The 1.4 candidate passed 76 tests with no skips on Node 24 and 24 browser runs across 20 scripts in headless Chrome 159. All started in isolated profiles. The runs covered English and Spanish, dark and light themes, simulated touch and a separate illustrated path with WebGL unavailable. No physical phone, Safari or Firefox testing. The visitor counts, damage and economic outcomes below reflect simulation settings.
+
+| Check | Observed result |
+| --- | --- |
+| `study.cjs` | Six cell cutaways opened. The worker study stepped through days 1, 6, 10, 16 and 21 and compared three castes. Visiting both sides of frame 5, revisiting side A and looking at side A of another box produced three distinct notebook entries and two lifts. Desktop, phone and illustrated runs retained evidence after reload. |
+| `stands.cjs` | On the 38 °F spring fixture a keeper selected an upper box on the rest, covered spare bars, cleared the edges and distinguished three queen structures. A 16-minute visit lost no brood. A longer unprotected visit recorded a chilled cohort. The same controls left the campaign untouched. |
+| Matched model runs | In one cold fixture the simulated brood loss was 438 for a long opening, 39 with protection and 615 with the frame held out. The model tested brood age, the exposed box, handling and the condition of the actual part returned. |
+| `landmarks.cjs` and `regression.cjs` | 33 pins on eight models stayed in focus, including after language changes. A drag starting over a mite moved the camera. Escape restored the previous view after magnifying a specimen. Reading did not spend extra visit time. |
+| Drawing comb | All 7,520 cell centers across three frame depths and edge cases near seams mapped back to the selected cell. Crowding, queen and brood distribution checks bounded representative detail. In the earned workshop run a new shallow frame was 62% drawn after 28 days. Bare foundation and a completed cell responded differently to inspection. |
+| `viewport.cjs` | The view and controls stayed accessible through 320 × 568, 360 × 740, 390 × 844, 430 × 932, 667 × 375, 844 × 390, 768 × 1024 and 1024 × 768. The session saved one inspection. |
+| Earlier records | Fresh campaigns and developer files from 1.0, 1.1, 1.2 and 1.3 opened. A second run carried 1.1 through each release. Earlier records remained downloadable. The first market still closed with $143 on day 100, then $67 and 799 oz of stores on day 365 on both desktop and phone. |
+| Scale | For 1,001 colonies, 30 simulated days took 719 ms in Node. The JSON occupied 1,766,228 characters. Chrome took 410 ms to install and save the colonies and 934 ms for the month, save and redraw. A crew visited 12 selected hives. These timings are a single run, not a performance guarantee. |
+
 ## Beta 1.3 • December 30, 2026
 
 The [1.2 release](https://github.com/Kylefer1/Snowmansapiary/commit/c8cc464c983ab636e625e7a6cbd5bb2e74655c74) passed all 14 public browser scripts, including saves from both earlier releases, after [Pages deployed it](https://github.com/Kylefer1/Snowmansapiary/actions/runs/52690241885). All 43 ordinary runtime URLs and 35 versioned URLs matched Git byte for byte.

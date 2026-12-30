@@ -12,6 +12,14 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Inspect a frame
+
+**Show box stands** lets you see the open stack and select a box on the rest in 3D. The box buttons also work with reduced graphics. A shallow super has fewer cell rows. On a frame with new wax, bare foundation and empty cells give different observations.
+
+Select a name or tap a specimen. In 3D, choose a body part to center it under a marker. Use **Focus on cells** when a bee covers a cell. The study buttons list only categories that occur on this face. The illustrated view keeps the same names, records and developmental examples. A cutaway offers a comparison with a possible interior. It cannot identify a pupa hidden under an actual cap. **Return to frame** or Escape restores the face, scale, angle and pan.
+
+The simulation uses minutes for handling actions and **Study +5 min**. Time spent turning a model, reading field notes or using magnification does not cost the colony. Finish the visit to save. Expand **Observed frames** in the journal to compare the evidence on each side and box. Reopening a face within the same visit merges its observations.
+
 ### A second hive
 
 In **Apiary → All stands** on the home lot, you can turn on **Neighborhood swarm reports**. A visiting cluster may pass through in spring. Your own swarms are tracked separately. A simulated catch needs room, time, a carrier and an empty kit. A queen can be missing or the cluster can leave again. There is no obligation to catch one.
@@ -52,7 +60,8 @@ Choose **Copy to Developer Options** or a seeded scenario. A persistent banner i
 
 - Change cash exactly, add funds or offset every cost with a developer credit. Sales and expenses remain visible. Adjust weather and drought, pause, step days or jump to a season or date. Stepping runs payroll, growth and other daily effects. A date jump repositions deadlines without simulating skipped days. Jumping backward can clear stale observations. Use Step to test the economy.
 - Set colony cohorts, stores, queen, pest pressure and movement hold. Force a reachable swarm, robbing, ants, spider prey, a sting, a rough visit, a failed sensor or a loss. Resolve events, add gear, alter inventory, add land or populate a ranch. Simulate a market, filing, opposition or fraudulent demand.
-- Use the pest preset and trigger a single catch, then open the lid in 3D. Follow the rim or replay the event. The catch is booked once, independently of the animation. Use the commercial preset to compare individually selected hives and crew routes. The ninth preset, **Weak queenless neighbor**, is ready for a trial consolidation. Use **Restore pre-change copy** to revisit the decision.
+- Use the pest preset and trigger a single catch, then open the lid in 3D. Follow the rim or replay the event. The catch is booked once, independently of the animation. Use the commercial preset to compare individually selected hives and crew routes. **Weak queenless neighbor** is ready for a trial consolidation. Use **Restore pre-change copy** to revisit the decision.
+- Load **Cold spring & queen cups**. Inspect lower frame 5 and compare its empty cup with **Developing queen cell** in **Reproduce an event**. The **Swarm in the yard** scenario offers a different clue. For a handling comparison, reload the cold scenario, vary cover and time with the frame out, then check the journal. Exact losses are internal game values.
 
 ## Run locally
 
@@ -76,6 +85,10 @@ node simulator/tests/enterprise.cjs
 node simulator/tests/appearance.cjs
 node simulator/tests/monitoring.cjs
 node simulator/tests/handling.cjs
+node simulator/tests/stands.cjs
+node simulator/tests/study.cjs
+node simulator/tests/landmarks.cjs
+node simulator/tests/viewport.cjs
 node simulator/tests/cold.cjs
 node simulator/tests/recovery.cjs
 node simulator/tests/workshop.cjs
@@ -89,7 +102,7 @@ node simulator/tests/upgrades.cjs
 
 Before a release, set the version in `tests/release-assets.mjs` and run `node simulator/tests/release-assets.mjs --write` once. The script pins the local module graph, worker, styles and entry scripts to one cache key. It leaves shared site files and URLs untouched. The usual check above is read-only.
 
-The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export. Set `SIM_EARLIER=1.2` to replay `c8cc464c983ab636e625e7a6cbd5bb2e74655c74` or `SIM_EARLIER=chain` to step from 1.1 through 1.2 and verify both earlier downloads.
+The optional `upgrades.cjs` replay needs the initial public commit `0ffb24964f637221b033abf11beb8943f4b49c9a` in local Git history. It serves that commit in a temporary profile, creates synthetic saves through Games, then reloads the current build. It reads no personal save files. Run it again with `SIM_EARLIER=1.1` to replay `13bf79961ef43a9c9f375922235c1da4af6ed871` and check the retained pre-update export. Set `SIM_EARLIER=1.2` to replay `c8cc464c983ab636e625e7a6cbd5bb2e74655c74` or `SIM_EARLIER=1.3` to replay `1a731c118d1cf08f6c9e583284f9d370b2a75ff6`. Use `SIM_EARLIER=chain` to step from 1.1 through 1.2 and 1.3 before loading the current build. Verify the original and the two separate intermediate downloads.
 
 Each browser script starts a loopback server by default, uses fresh headless contexts, and writes visual evidence in a sibling `simulator-evidence` directory outside the site. `SIM_BROWSER` chooses a Chromium channel. `SIM_CASE` selects one named case in the play, enterprise, handling or regression suite. `SIM_PUBLIC=1` exercises the deployed site. `SIM_PREVIEW=1` targets the author's loopback preview on port 48473. Never set both. The public checks use local browser state and read-only site requests. They perform no external transactions.
 
@@ -101,11 +114,14 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |
 | `app.js`, `ui.js`, `*-ui.js`, `labels.js`, `calendar.js`, `trends.js` | Input, accessible controls, calendar projections, pricing and label artwork |
 | `yard.js`, `inspect.js`, `observations.js`, `view3d.js`, `lift-control.js` | Original landscape, visit state machine, representative comb and specimen views |
+| `comb-plan.js`, `frame-surface.js`, `frame-motion.js`, `wax-field.js` | Allocate the visible worker brood across the installed frames, project physical cell centers, place representative activity and instance detailed wax at close range |
+| `face-log.js`, `visit-work.js` | Validate the observed faces and types, account for work, weather exposure and losses |
+| `field-lens.js`, `comb-study.js`, `visitor-fly.js` | Cell studies, anatomy notes, model anchors and original geometry |
 | `theme.js`, `game.css`, `theme.css` | Responsive layout, reduced motion, device palette and dark theme |
 
 The website supplies its own local Three.js distribution, hive bees, macro bee, materials, brood, comb art and pest modules. This game imports them without editing the guide. Its yard, marks, stamp editor, jumping spider and fly are original to this simulator. The Games thumbnail comes from the game scene.

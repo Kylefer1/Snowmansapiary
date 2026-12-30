@@ -1,5 +1,24 @@
 # Beekeeping Simulator verification
 
+## Beta 1.6 • December 30, 2026
+
+On the laptop, the 1.5 preview matched its Git files at all 64 plain and 56 versioned URLs after accounting for Windows line endings. The Games entry, first career, equipment shop, appearance, enterprise, Spanish and chained upgrades passed in fresh profiles there.
+
+The 1.6 candidate passed 96 Node 24 tests and 28 runs of 22 browser scripts in isolated Chrome 159 profiles. These trials use artificial seeds and fictional balance parameters. The touch runs use device emulation. Physical handsets and non-Chromium browsers remain unverified.
+
+| Trial | Observed result |
+| --- | --- |
+| Current entrance | A free live note survived reload. Cash, hours, stress, inspections and the sensor stayed unchanged. Repeating an unchanged record was refused. Altering the opening, then adding water and shade in the heated first-flight scenario produced three distinct records on the same day. The cooling load rose with restriction and dropped with the site improvements. |
+| Yellowjackets | Seed 219 ran 14 days with 3,860 workers at the start. With an open feeder the simulator attributed 99 workers and 33 oz of food to wasps. Adding an $8.50 screen, narrowing, cleaning and fitting a $28 sealed feeder left $42.50 and no losses attributed to wasps on that run. Robbing and other losses remain separate. Neither branch generated revenue. Two seven-day steps with a reload matched the continuous run. |
+| Cold and wildlife | Seed 464 held the guard purchase until the wildlife check. A $9.50 visit and $5 guard left $64.50. In seven days, the untreated stand lost 10 oz and suffered more frame wear. A forced series of night visits on a low stand cost fewer guards with a barrier. These are game results only. Replacing a stand kept the attached screen and retired its ground barrier. |
+| Travel and practice | The initial ranch trip could be canceled. Accepting charged $17.94 and two hours. Checking a neighboring hive used that trip. Returning the next day needed another. Five practice patterns allowed no fabricated records and did not alter the colony. |
+| `gate.cjs` | The Games page led to the correct simulator on desktop, a 390 × 844 touch viewport and a separate run with WebGL unavailable. All 15 features of the worker, ant and yellowjacket were selected and centered in each. Comparing workers, Escape, changing languages on the ant, light and dark, reloading, reducing motion and returning to the magnified entrance worked. The original campaign stayed identical. |
+| Recovery | A real WebGL context reset during a zoomed ant observation kept the same clue and position in the illustrated view. Earlier tests caught an invalid canvas ellipse and a conflict between 2D and 3D after changing colors. The revised renderers passed both the forced graphics reset and a repeated theme switch. |
+| Save replay | The four public builds 1.0–1.3, both prior local builds 1.4–1.5 and the 1.1 onward sequence loaded with their pre-update exports intact. New tests rejected duplicate IDs, future reports, excessive counts and losses absent from the worker or store totals. |
+| Scale | The model advanced 1,001 hives by 30 days in 915 ms, using 1,766,228 JSON characters. In Chrome, installation and saving took 942 ms. A 30-day step, save and redraw took 1,925 ms. Twelve crew visits and individual drill-down passed. Hardware load affects these results. |
+
+Chrome also requested a default favicon while testing the site root. The temporary server returned a 404 for that request. The simulator has its own icon. Expected WebGL warnings appeared in two deliberate fallback tests.
+
 ## Beta 1.5 • December 30, 2026
 
 The 1.4 laptop preview matched all 61 standard and 53 tagged URLs after normalizing Windows text line endings. Its additional Games, first season, 3D, Spanish, touch, layout and upgrade checks passed on the preview server.

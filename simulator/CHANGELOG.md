@@ -1,5 +1,11 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.6
+
+- Watch a hive from its landing board before lifting the lid. Follow returning foragers, short orientation flights, a cluster in the heat or a struggle at the door. Compare practice scenes and record live signs in the journal.
+- Investigate an ant trail, passing barn swallow, circling yellowjacket or traces of a mouse or skunk. Turn the three insect models, examine 15 labeled features and return to the same view. Switch between 3D and the original diagrams, English and Spanish, or light and dark.
+- Weigh heat, access, food exposure, weather, equipment wear and the cost of a trip before intervening. Compare changes against three reproducible Developer Options scenarios. Read older saves through schema 6 and preserve their first pre-update copy on upgrade to 7.
+
 ## December 30, 2026 • Beta 1.5
 
 - Check trade stock piece by piece, compare suppliers by past deliveries and decide whether to repair faulty units or seek supplier credit. Credit goes toward goods from the same supplier, including eligible standing orders.

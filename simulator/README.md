@@ -22,6 +22,15 @@ You can assign employees to the counter in **Business desk → Land & team**. En
 
 For a quick trial, load **Feeder returns & warranties** in Developer Options. Inspect the lot, return the defective feeders, serve a shift, then try **+7 days**. Compare the cost of a repair with the effect of an exchange. Calendar jumps preserve the remaining time and stepping spends it.
 
+### Watch without opening
+
+On **Apiary**, pick a hive and choose **Watch entrance**. At your current yard this spends no money or time. Review and accept the travel quote to visit a remote site. Watching does not count as an inspection or update a sensor.
+
+- Tap a numbered sign to follow it. Both the illustrated and 3D views accept a drag, pinch, keyboard arrows and zoom buttons. With the canvas focused, Space pauses the view, plus or minus zooms and Home resets. Stop the calendar separately. Reduced-motion mode starts the scene still.
+- If a yellowjacket, worker ant or honey bee is visible, select its **Study** button. Turn the specimen and pick features in any order. The list retains all the labels when markers are too close together. Use **Compare worker**, **Whole insect**, or **Return to entrance**. Escape on the insect also restores the paused or moving view. These are representative models with estimated scale bars.
+- **Compare flight patterns** replays examples. Return to **Live entrance** to record actual signs, review the most recent twelve observations in the journal and compare conditions. Make another note after an opening, weather or water change. The same unchanged view cannot be logged twice in a row.
+- In **Protect the entrance**, check materials, price and labor before choosing a response. A narrower entrance can slow intruders but also increase heat stress. A screen stays on the box. A wildlife barrier goes with the stand. A mouse guard excludes new arrivals only while in good condition. All costs, activity and visit rates are fictional.
+
 ### Inspect a frame
 
 **Show box stands** lets you see the open stack and select a box on the rest in 3D. The box buttons also work with reduced graphics. A shallow super has fewer cell rows. On a frame with new wax, bare foundation and empty cells give different observations.
@@ -73,6 +82,8 @@ Choose **Copy to Developer Options** or a seeded scenario. A persistent banner i
 - Use the pest preset and trigger a single catch, then open the lid in 3D. Follow the rim or replay the event. The catch is booked once, independently of the animation. Use the commercial preset to compare individually selected hives and crew routes. **Weak queenless neighbor** is ready for a trial consolidation. Use **Restore pre-change copy** to revisit the decision.
 - Load **Cold spring & queen cups**. Inspect lower frame 5 and compare its empty cup with **Developing queen cell** in **Reproduce an event**. The **Swarm in the yard** scenario offers a different clue. For a handling comparison, reload the cold scenario, vary cover and time with the frame out, then check the journal. Exact losses are internal game values.
 
+- **First flights & barn swallow**, **Yellowjackets in a dearth** and **Tracks under the stand** open three different conditions. From Apiary, choose Watch entrance. Compare a week with and without protection by loading the same preset again. The developer save can also trigger or clear signs directly.
+
 ## Run locally
 
 Serve the **repository root** over HTTP so the same-origin hive modules and game page are both present. A local server is only a development convenience.
@@ -96,6 +107,7 @@ node simulator/tests/appearance.cjs
 node simulator/tests/monitoring.cjs
 node simulator/tests/handling.cjs
 node simulator/tests/stands.cjs
+node simulator/tests/gate.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -125,7 +137,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `counter-service.js`, `shop-ui.js` | Trade quality, stocking rules, credits, receipts, customer claims and transfers |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |
@@ -134,6 +146,9 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | `comb-plan.js`, `frame-surface.js`, `frame-motion.js`, `wax-field.js` | Allocate the visible worker brood across the installed frames, project physical cell centers, place representative activity and instance detailed wax at close range |
 | `face-log.js`, `visit-work.js` | Validate the observed faces and types, account for work, weather exposure and losses |
 | `field-lens.js`, `comb-study.js`, `visitor-fly.js` | Cell studies, anatomy notes, model anchors and original geometry |
+| `gate-ecology.js`, `gate-traffic.js`, `gate-stage.js` | Daily signs, losses, expenses, representative motion and shared camera projection |
+| `gate-ui.js`, `gate-view.js`, `gate-flat.js`, `gate-three.js` | Entrance controls, observation journal, practice patterns and graphics recovery |
+| `gate-lens.js`, `gate-visitors.js`, `gate-plate.js` | Comparative insect features, original yellowjacket and ant models and diagrams |
 | `theme.js`, `game.css`, `theme.css` | Responsive layout, reduced motion, device palette and dark theme |
 
 The website supplies its own local Three.js distribution, hive bees, macro bee, materials, brood, comb art and pest modules. This game imports them without editing the guide. Its yard, marks, stamp editor, jumping spider and fly are original to this simulator. The Games thumbnail comes from the game scene.

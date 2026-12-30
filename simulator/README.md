@@ -12,6 +12,14 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Keep a weather notebook
+
+1. Choose **More campaign settings → Regional model** before buying bees. Original prairie is the default and stays with existing saves. Liberal and Wichita generate fictional seasons around two different sets of 1991–2020 station averages. Real time uses a clock, with no lookup of the player's location or weather.
+2. In the apiary, choose a day in the outlook. Read the chance of a wet day, the temperature band, the wind and the flight scenarios. **Kansas stations** compares typical months. The station view for today also has **Flight through the day**. The nine samples are a game model.
+3. **Save this outlook** and **Stop on this day**. Advance the game or use Run. Real time enters vacation on reaching that day. A care window can intervene first. Review the sky and entrance before opening. Dismiss the stop or continue whenever ready.
+4. **Saved issues** compares observations with the forecast as originally issued. Change the lead time to compare one-day or three-day forecasts fairly. The five rows compare predicted chances with observed frequencies. Every issue is local to this save.
+5. In **Developer Options → A changeable week in Liberal**, file the outlook, choose Tuesday and advance a week. At the stop, compare the 29% chance with the rain that arrived. Try the lesson about showers and gusts. A fixed weather day is excluded from the forecast score.
+
 ### Study a jumper
 
 1. In **Developer Options**, load **A jumper on the rim**. This test begins with a recorded fly catch. Lift the lid and select **Replay today’s catch** or **Watch the rim**.
@@ -196,6 +204,7 @@ node simulator/tests/winter.cjs
 node simulator/tests/robbing.cjs
 node simulator/tests/mites.cjs
 node simulator/tests/jumper.cjs
+node simulator/tests/weather.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -223,6 +232,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `noise.js`, `atmosphere.js`, `outlook.js`, `weather-ui.js`, `weather.css` | Keyed events, station tables, daylight, weather, probabilities, observations and forecast verification |
 | `lid.js`, `lid-ui.js`, `lid-signs.js`, `jumper.js`, `jump-motion.js`, `jump-plate.js`, `jumper.css` | Visitor observations, life under the lid, model, movement, board grain and illustrated study |
 | `mites.js`, `mite-ui.js`, `tray-art.js`, `mites.css` | Cohort-sensitive readings, timed fall collection, schematic drawer, history and practice |
 | `robbery.js`, `door-ui.js`, `door-art.js`, `door.css` | Feeder accounts, neighboring encounters, entrance observations, loss records, two-site isolation and flight studies |
@@ -252,7 +262,7 @@ The website supplies its own local Three.js distribution, hive bees, macro bee, 
 
 Add an action to the relevant model and route it through `engine.js`. Use cents and ounces. Validate before committing, test a refused transaction and a round trip, and expose the action in the appropriate view. Rendering must never collect income, draw biological event rolls from a shared mutable RNG, or advance time. Any new saved field needs a safe default or explicit schema migration. Test the shared viewer whenever the site updates its materials or model exports.
 
-See [data dictionary](DATA.md), [evidence and tuning](SOURCES.md), [verification](tests/RESULTS.md) and [changelog](CHANGELOG.md). Beta limits include one regional profile, bounded stand positions, representative comb and cohorts, a simplified keeper and workforce, a limited collection of sale channels and a local fictional registry. This is a playable first campaign with room to extend its science and careers.
+See [data dictionary](DATA.md), [evidence and tuning](SOURCES.md), [verification](tests/RESULTS.md) and [changelog](CHANGELOG.md). Beta limits include one Kansas landscape with two station options and the original prairie model, bounded stand positions, representative comb and cohorts, a simplified keeper and workforce, a limited collection of sale channels and a local fictional registry. This is a playable first campaign with room to extend its science and careers.
 
 ## Release and rollback
 

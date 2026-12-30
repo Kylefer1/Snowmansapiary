@@ -1,5 +1,55 @@
 # Beekeeping Simulator verification
 
+## Beta 1.15 • December 30, 2026
+
+The served 1.14 build matched 124 plain and 116 tagged requests after normalization. The local Games page, original season, jumper, theme, language, library and upgrade chain passed in new browser profiles.
+
+The 1.15 candidate passed 204 tests with Node 24 and 46 Chrome runs from 31 browser scripts. Syntax checks covered 146 scripts and modules. The release check found 122 tagged local assets. [Weather notes](../SOURCES.md#simulated-weather-in-two-kansas-districts) distinguish the station tables, limits of the flight research and game settings.
+
+### Station validation
+
+One set of 1,200 reserved seeds per station used 365 days in 2030. A total of 876,000 station days was checked. Tests include temperature order, state bounds, wind and gusts, snowfall, liquid water, no modeled flight during snow and a separate monthly interpolation check across leap and ordinary years. A development trial with excess snow in Wichita led to revising the model of mixed precipitation before running these tests.
+
+| Simulated mean | Liberal | Wichita |
+| --- | --- | --- |
+| High / low °F | 70.27 / 41.47 | 68.95 / 46.59 |
+| Wet days / inches liquid | 53.29 / 21.05 | 87.28 / 34.32 |
+| Fewest and most wet days in a run | 30–78 | 57–120 |
+| Days at least 1 in | 4.93 | 10.63 |
+| Days with measurable snow / inches of snow | 6.53 / 13.94 | 9.28 / 12.69 |
+| Days reaching 100°F / days with low ≤32°F | 15.57 / 128.13 | 12.23 / 101.95 |
+| Wind mph | 12.3, regional proxy | 11.5 |
+
+For each of the three models, 1,350 issues provided 8,100 predictions. First and sixth lead results are below. Error is the mean absolute difference in °F. Coverage is the fraction of simulated daily temperatures inside the ordered forecast band, including ties. Brier score concerns precipitation only.
+
+| Model | Mean error +1 / +6 | Coverage +1 / +6 | Brier +1 / +6 |
+| --- | --- | --- | --- |
+| Original prairie | 0.80 / 3.89 | 91.63% / 85.04% | 0.0251 / 0.0958 |
+| Liberal | 1.32 / 5.78 | 88.30% / 84.37% | 0.0288 / 0.1042 |
+| Wichita | 1.36 / 6.00 | 88.37% / 84.07% | 0.0330 / 0.1437 |
+
+The tests check five probability groups, horizon behavior, gusts and flight chances. These are diagnostics of the synthetic generator. The bands are discrete and the errors are correlated through the weather pattern. They do not quantify forecast skill for either actual city.
+
+### Consequences in the yard
+
+A first 129-seed exercise in each new district found no starter with ten pounds above the planning reserve on day 100. Peak heat was charging the colony for the full day. The collection scale omitted the duration of daylight. After separating the peak from daytime cooling and adding the daylight reference, 17 Liberal and 12 Wichita starters cleared that test. The original prairie calculations stay in the original weather path.
+
+A different group of 96 starts per station was reserved to check the change. Counts below refer to the group at day 100, before extracting. The final column shows those still alive on day 365 after sampling, an eligible follow-up, seasonal care and no harvest. These are game populations, with identical choices and strong assumptions about management.
+
+| Station | Lost | Living zero | Under 10 lb | 10 lb dips into reserve | 10 lb keeps reserve | Living next spring |
+| --- | --- | --- | --- | --- | --- | --- |
+| Liberal | 9 | 10 | 1 | 62 | 14 | 42 |
+| Wichita | 5 | 12 | 2 | 62 | 15 | 53 |
+
+- The standard seed 713 bought the field kit and blocks, sold eight of ten jars on day 100, kept two, booked a $67.40 stall margin, held $143 cash after market and $67 following care. Both station paths survived to day 365, with identical outcomes after restoring the earlier checkpoint. Margins include the cost of sold units. Remaining cash includes all costs paid.
+- On the changeable week exercise, three forecasts of 82%, 3% and 29% had wet, dry and wet outcomes. The last predicted 55°F. The day’s low and high were 35 and 59°F. The daily value was 47°F with 0.46 inches of precipitation. The score for that one wet prediction displayed as 0.504.
+- Through Games, clean keyboard and emulated touch profiles tested the new start, a saved weather stop, Run, automatic halt, forecast filing, weekly advances, corrections for lead time, the 17-link lesson, station changes, a fixed snow exercise, reloading, both languages and campaign separation. A 320-pixel layout check led to adding weekday labels below the graph for wrapped day controls.
+- Old saves keep the original weather pattern. During development the classic stream matched 25,500 weather comparisons. The committed tests include reference vectors and migration of paid assets, campaign and test slots, the original exports and weather history. A one-week elapsed-time test stopped on day three, turned on vacation and did not replay elapsed time on refresh, resume or a backward clock correction.
+- In the illustrated touch test a scale comparison ran before the entrance had visibly repainted. The revised test waits for the visible frame, then requires the original width and the same scale label. The desktop, touch and illustrated cases passed. No camera behavior was changed for this check.
+- Chrome installed and saved 1,001 hives in 467 ms. A 30-day step, save and overview took 1076 ms. Commercial measurements depend on machine load.
+
+Physical phones, assistive technology, Safari and Firefox remain unverified.
+
 ## Beta 1.14 • December 30, 2026
 
 The served 1.13 preview matched 116 plain addresses and 108 pinned addresses after line-ending normalization. Seven checks through Games covered the sampling bench, both appearances, saves, first season, site links, language and library.

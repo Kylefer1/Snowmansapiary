@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.15
+
+- Added Liberal and Wichita weather options. Existing games retain the original prairie model. Station options use separate daily highs, lows, daylight, precipitation, cloud, snow and gusts for fictional seasons.
+- Linked collection time and cooling demand to daylight, soil recharge to precipitation depth, and lower entrance access to snowfall. The entrance can show peak heat while a colony responds to conditions across the day.
+- Added a weather notebook with six uncertain lead times, saved forecasts, observed outcomes, one score per date and lead, district comparisons, and a calendar stop that respects vacation. Fixed weather and changes of district are kept out of normal scoring.
+- Added a bilingual weather lesson, two original illustrations, station and flight research, and the scope of the USDA yield survey. The library now has 21 topics, 42 cases and 112 distinct links.
+- Added a reproducible developer scenario, in-place upgrade checks for schema 16, and automated climate, probability, accounting, survival and browser tests.
+
 ## December 30, 2026 • Beta 1.14
 
 - Improved the jumping spider model, including a coordinated gait, eye arrangement, segmented palps, reflective chelicerae, body markings and spinnerets. Added an illustrative safety line, approach, pause, launch, landing and retreat.

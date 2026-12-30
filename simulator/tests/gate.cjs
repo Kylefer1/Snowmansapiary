@@ -94,7 +94,20 @@ run(async({newPage,enter,begin,click,form,screen})=>{
       await shot('avispas');
       await press(p.locator('#apiaryLanguage'));
       await p.waitForFunction(()=>document.documentElement.lang==='en');
+      // A translated panel or an offscreen lens can redraw on the next
+      // visible frame. Read and compare only the repainted entrance.
+      await show();await focus();
       const keep=await width();
+      const units=await p.locator('.gateScale span').innerText();
+      const restored=async()=>{
+        await focus();
+        await p.waitForFunction(([width,text])=>{
+          const stage=document.querySelector('#gateStage');
+          return stage.dataset.specimen===''&&parseFloat(stage.querySelector('.gateScale i').style.width)===width&&
+            stage.querySelector('.gateScale span').innerText===text;
+        },[keep,units],{timeout:5000});
+        assert.equal(await width(),keep);
+      };
       // The same 15 features are reachable without hitting a tiny moving animal.
       const lens=k=>press(p.locator('[data-action=fieldLens][data-key='+k+']'));
       const aligned=async i=>{
@@ -146,14 +159,13 @@ run(async({newPage,enter,begin,click,form,screen})=>{
           await lens('whole');assert.equal(await p.locator('#gateTargets .highlight').count(),0);
           await lens('back');
         }
-        await focus();assert.equal(await width(),keep);
+        await restored();
         assert.equal(await stage.getAttribute('data-specimen'),'');
         assert.equal(await cue('wasp').getAttribute('aria-pressed'),'true');
         assert.equal(await pause.getAttribute('aria-pressed'),'true');
       }
       assert.deepEqual((await record(p,slot)).g,trial);
-      await p.locator('[data-theme-toggle]').click();await show();await focus();
-      assert.equal(await width(),keep);
+      await p.locator('[data-theme-toggle]').click();await show();await restored();
       assert.equal(await cue('wasp').getAttribute('aria-pressed'),'true');
       await p.locator('[data-theme-toggle]').click();await show();
       await press(cue('ant'));await shot('ants');

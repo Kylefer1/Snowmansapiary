@@ -160,8 +160,19 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       if(mobile)await p.setViewportSize({width:320,height:640});
       const requests=[];
       p.on('request',r=>requests.push(r.url()));
-      await p.goto(base+'/simulator/field-guide.html');await p.locator('main [data-read]').waitFor();
-      await open('main [data-read]','mites');
+      await p.goto(base+'/simulator/field-guide.html');
+      // Exercise each lesson shortcut below the main launcher. Never
+      // select the first of multiple buttons without checking its topic.
+      const shortcuts=p.locator('main [data-read]:not([data-read=mites])');
+      const topics=await shortcuts.evaluateAll(nodes=>nodes.map(e=>e.dataset.read));
+      assert.ok(topics.includes('stores'));
+      for(const k of topics){
+        const link='main [data-read="'+k+'"]';
+        assert.equal(await p.locator(link).count(),1);
+        await open(link,k);await visibleArt();await close();
+        assert.ok(await p.locator(link).evaluate(el=>el===document.activeElement));
+      }
+      await open('main [data-read=mites]','mites');
       assert.equal(await button('pin').count(),0);
       if(mobile)await language('es');
       const keys=await book.locator('#readerIndex button[data-topic]').evaluateAll(els=>els.map(e=>e.dataset.topic));
@@ -190,7 +201,10 @@ run(async({newPage,enter,screen,begin,click,base})=>{
       console.log(kind,'• 20 topics, 40 illustrated examples, 72 distinct source links, responsive guide and no off-site requests passed.');
     }catch(e){
       await screen(p,kind+'-failed-library');
-      console.log((await book.innerText()).slice(0,340),await p.locator('#toast').textContent());throw e;
+      // The standalone guide has no game toast. Never mask the failure
+      // behind a new timeout while collecting diagnostics for that page.
+      console.log(p.url(),(await book.allTextContents()).join('').slice(0,340),
+        (await p.locator('#toast').allTextContents()).join('').slice(0,160));throw e;
     }finally{await p.context().close()}
   }
 }).catch(e=>{console.error(e);process.exitCode=1});

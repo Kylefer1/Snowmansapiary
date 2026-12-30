@@ -1,9 +1,9 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
-import {observedGrids} from './face-log.js?v=1-19';
-import {inventory} from './pollen-watch.js?v=1-19';
-import {check,choice,amount,hive,sky} from './core.js?v=1-19';
+import {observedGrids} from './face-log.js?v=1-20';
+import {inventory} from './pollen-watch.js?v=1-20';
+import {check,choice,amount,hive,sky} from './core.js?v=1-20';
 
 export const shelves={
   brood:'Brood & queens',
@@ -39,7 +39,7 @@ export const index={
   brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"},
   weather:{group:'season',kind:'weather',title:"Does a wet forecast rule out flight?"}
 };
-import {decisions,encounters} from './lid.js?v=1-19';
+import {decisions,encounters} from './lid.js?v=1-20';
 const recordBounds={
   grid:[[1,10],[0,1],[0,1],...Array(7).fill([0,144])],
   loads:[[0,12],[0,12],[0,12],[0,12],[0,12],[0,5],[0,3]],

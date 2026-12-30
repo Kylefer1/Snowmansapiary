@@ -1,9 +1,9 @@
-import {CLIMATES,MONTHS} from './data.js?v=1-19';
-import {forecast,sky,stamp,date,marketIn,clamp} from './core.js?v=1-19';
-import {normals,stationMode,opportunity} from './atmosphere.js?v=1-19';
-import {score,members,atPlan} from './outlook.js?v=1-19';
-import {button as b,row,lead,box,hint,fold,tag,list,nav,weatherIcon,icon} from './ui.js?v=1-19';
-import {lessonLink} from './reader.js?v=1-19';
+import {CLIMATES,MONTHS} from './data.js?v=1-20';
+import {forecast,sky,stamp,date,marketIn,clamp} from './core.js?v=1-20';
+import {normals,stationMode,opportunity} from './atmosphere.js?v=1-20';
+import {score,members,atPlan} from './outlook.js?v=1-20';
+import {button as b,row,lead,box,hint,fold,tag,list,nav,weatherIcon,icon} from './ui.js?v=1-20';
+import {lessonLink} from './reader.js?v=1-20';
 
 const f=t=>t+'°F',wind=n=>n+' mph',count=n=>n+' / '+members;
 const mark=day=>`<time>${stamp(day,true)}</time>`;

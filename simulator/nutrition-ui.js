@@ -1,11 +1,11 @@
-import {choice,clamp,amount,stamp,dollars,travel} from './core.js?v=1-19';
-import {row,line,box,lead,tag,fold,form,fields,number,select,button as b,esc,hiveName,list,hint} from './ui.js?v=1-19';
-import {lessonLink} from './reader.js?v=1-19';
-import {inventory} from './pollen-watch.js?v=1-19';
-import {observedGrids} from './face-log.js?v=1-19';
-import {dietRules as rules,sealedUnits} from './nutrition.js?v=1-19';
-import {versions,compareTrial,trialLength} from './nursing-trial.js?v=1-19';
-import {marks,marker,cells,measures,trajectories} from './nutrition-art.js?v=1-19';
+import {choice,clamp,amount,stamp,dollars,travel} from './core.js?v=1-20';
+import {row,line,box,lead,tag,fold,form,fields,number,select,button as b,esc,hiveName,list,hint} from './ui.js?v=1-20';
+import {lessonLink} from './reader.js?v=1-20';
+import {inventory} from './pollen-watch.js?v=1-20';
+import {observedGrids} from './face-log.js?v=1-20';
+import {dietRules as rules,sealedUnits} from './nutrition.js?v=1-20';
+import {versions,compareTrial,trialLength} from './nursing-trial.js?v=1-20';
+import {marks,marker,cells,measures,trajectories} from './nutrition-art.js?v=1-20';
 
 const tabs={frame:'Frame records',replay:'Compare two choices',food:'Food & supplies'};
 const label=v=>'<span>'+esc(v)+'</span>';

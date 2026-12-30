@@ -1,6 +1,6 @@
 // A lid may carry signs of more than one visitor over its lifetime.
 // These values are pacing choices, never a natural history time budget.
-import {roll,id} from './core.js?v=1-19';
+import {roll,id} from './core.js?v=1-20';
 
 export const encounters=['jumper','silk','cast','traces'];
 export const decisions=['leave','move','remove'];

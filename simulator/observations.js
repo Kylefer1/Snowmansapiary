@@ -1,15 +1,15 @@
-import {pollenPlate,pollenScale} from './pollen-plate.js?v=1-19';
-import {rimPlate,lidPlate,spiderPlate} from './jump-plate.js?v=1-19';
-import {cellClue,isCupFace} from './queens.js?v=1-19';
-import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-19';
+import {pollenPlate,pollenScale} from './pollen-plate.js?v=1-20';
+import {rimPlate,lidPlate,spiderPlate} from './jump-plate.js?v=1-20';
+import {cellClue,isCupFace} from './queens.js?v=1-20';
+import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-20';
 export {cellNames,cellInfo,cases};
 import {cases,flatPest,mm} from '../hive-pests.js?v=health1';
 import {flatBee} from '../hive-art.js';
-import {drawComb,readCell,fieldWidth,frameMM} from './frame-surface.js?v=1-19';
-import {frameCrowd,onComb} from './frame-motion.js?v=1-19';
-import {clamp,noise} from './core.js?v=1-19';
-import {planFace} from './comb-plan.js?v=1-19';
-import {workers,brood} from './colony.js?v=1-19';
+import {drawComb,readCell,fieldWidth,frameMM} from './frame-surface.js?v=1-20';
+import {frameCrowd,onComb} from './frame-motion.js?v=1-20';
+import {clamp,noise} from './core.js?v=1-20';
+import {planFace} from './comb-plan.js?v=1-20';
+import {workers,brood} from './colony.js?v=1-20';
 
 export const species=[
   ...cases.slice(0,3).map(x=>({name:x.title,size:x.size,body:x.lesson+' '+x.limits,features:x.parts.map(p=>p[0]).join(' · '),scale:x.scale,span:x.span})),

@@ -1,10 +1,10 @@
-import {lessonLink} from './reader.js?v=1-16';
-import {fieldControls} from './gate-lens.js?v=1-16';
-import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-16';
-import {lessons} from './gate-traffic.js?v=1-16';
-import {dollars,stamp,sky,countLabel} from './core.js?v=1-16';
-import {travel} from './operations.js?v=1-16';
-import {button as b,esc,hiveName,icon,tag,line,nav,row,box,fold,list,hint} from './ui.js?v=1-16';
+import {lessonLink} from './reader.js?v=1-17';
+import {fieldControls} from './gate-lens.js?v=1-17';
+import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-17';
+import {lessons} from './gate-traffic.js?v=1-17';
+import {dollars,stamp,sky,countLabel} from './core.js?v=1-17';
+import {travel} from './operations.js?v=1-17';
+import {button as b,esc,hiveName,icon,tag,line,nav,row,box,fold,list,hint} from './ui.js?v=1-17';
 
 export const clues={
   worker:['Returning worker','Some workers come straight home. Look for paired pollen loads on the back legs. Traffic alone cannot tell you how many bees live inside.'],

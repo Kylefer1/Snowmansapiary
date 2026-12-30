@@ -1,8 +1,8 @@
 // Render fixed observations only. A pin remains a historical snapshot even
 // after the viewer switches hives, sells a business or moves a test clock.
-import {esc,hiveName} from './ui.js?v=1-16';
-import {dollars,stamp} from './core.js?v=1-16';
-import {index,modes,traffic} from './study-notes.js?v=1-16';
+import {esc,hiveName} from './ui.js?v=1-17';
+import {dollars,stamp} from './core.js?v=1-17';
+import {index,modes,traffic} from './study-notes.js?v=1-17';
 
 const missing={
   coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',

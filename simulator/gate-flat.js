@@ -1,9 +1,9 @@
 // A distinct illustrated view for tablets, graphics resets and devices
 // without WebGL. It shares the same animal paths and projected hit areas.
-import {drawDiagram} from './gate-plate.js?v=1-16';
-import {noise} from './core.js?v=1-16';
-import {scuffs} from './gate-traffic.js?v=1-16';
-import {activeGuard} from './gate-ecology.js?v=1-16';
+import {drawDiagram} from './gate-plate.js?v=1-17';
+import {noise} from './core.js?v=1-17';
+import {scuffs} from './gate-traffic.js?v=1-17';
+import {activeGuard} from './gate-ecology.js?v=1-17';
 const tau=Math.PI*2;
 export function flatEntrance(canvas,h){
   const c=canvas.getContext('2d',{alpha:false}),back=document.createElement('canvas'),ink=back.getContext('2d');

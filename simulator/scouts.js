@@ -1,7 +1,7 @@
 // A scout is a role within a worker cohort. These indices describe
 // competing recruitment, never additional workers or observed nest GPS.
-import {SITES} from './data.js?v=1-16';
-import {attendSite,check,choice,clamp,cash,hours,log,noise,profile,roll,sky,sum,travel} from './core.js?v=1-16';
+import {SITES} from './data.js?v=1-17';
+import {attendSite,check,choice,clamp,cash,hours,log,noise,profile,roll,sky,sum,travel} from './core.js?v=1-17';
 
 export const cavities=[
   {name:'Cottonwood hollow',key:'hollow',note:'Repeated trips to a tree opening can draw more scouts. Individual scouts explore before the group moves.'},

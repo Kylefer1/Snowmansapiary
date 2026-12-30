@@ -1,9 +1,9 @@
 // Pure descriptions and form previews. Stock only changes in the model.
-import {PARTS,VENDORS} from './data.js?v=1-16';
-import {hive,stamp,dollars,countLabel,sum} from './core.js?v=1-16';
-import {upperBrood} from './colony.js?v=1-16';
-import {woods,starters,vendorNotes,partPlan,namedPart,exterior,framed,partGate,defective,repairable,spaceName,fitIssues} from './woodware.js?v=1-16';
-import {button as b,esc,hiveName,tag,line,row,box,fold,form,select,number,tick,fields,hint} from './ui.js?v=1-16';
+import {PARTS,VENDORS} from './data.js?v=1-17';
+import {hive,stamp,dollars,countLabel,sum} from './core.js?v=1-17';
+import {upperBrood} from './colony.js?v=1-17';
+import {woods,starters,vendorNotes,partPlan,namedPart,exterior,framed,partGate,defective,repairable,spaceName,fitIssues} from './woodware.js?v=1-17';
+import {button as b,esc,hiveName,tag,line,row,box,fold,form,select,number,tick,fields,hint} from './ui.js?v=1-17';
 
 const options=(table,pick)=>Object.fromEntries(Object.entries(table).map(([k,v])=>[k,pick(v,k)]));
 const names=options(PARTS,([s],k)=>k==='super'?'Honey super & frames':s);

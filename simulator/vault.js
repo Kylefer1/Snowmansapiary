@@ -1,3 +1,4 @@
+import {outcomes} from './scouts.js?v=1-7';
 import {districts,plotType,plots as habitatTypes} from './flora.js?v=1-7';
 import {outsideModes,visitorNames} from './gate-ecology.js?v=1-7';
 import {faultDay,coverageDraw} from './counter-service.js?v=1-7';
@@ -46,7 +47,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -203,6 +204,76 @@ function checkRoutes(rows,g,unique){
     valid(r.task==='harvest'||r.crop===0,'Only a harvest route can include a crop.');
     valid(r.total===r.trip+supplies,'Route receipt does not reconcile.');
   }
+}
+function checkVector(a,cap){
+  list(a,3);valid(a.length===3);for(const n of a)integer(n,0,cap);
+}
+function checkSearch(s,q){
+  if(!q)return;
+  obj(q);integer(q.seed,1,2000000000);integer(q.perch,0,3);
+  valid((q.perch<2)===s.reachable,'Inconsistent cluster location.');
+  integer(q.round,0,33);valid(q.round%3===0);integer(q.weatherDelay,0,2);
+  integer(q.count,1,200000);valid(q.count===sum(s.adult),'The cluster head count changed.');
+  integer(q.initial,0,20000);integer(q.consumed,0,q.initial);
+  valid(s.honey+q.consumed===q.initial,'The cluster food balance changed.');
+  integer(q.winner,-1,2);checkVector(q.quality,94);checkVector(q.distance,19);
+  checkVector(q.interest,100);checkVector(q.visits,2500);flags(q,['help']);
+  valid(q.quality.every(n=>n>=30)&&q.distance.every(n=>n>=2));
+  valid(!q.help||s.attempted,'The helper has no recorded attempt.');
+  valid(q.winner<0||q.visits[q.winner]>=64,'Scouts have not reached that opening.');
+  list(q.trail,6);valid(q.trail.length===Math.min(6,q.round/3));
+  for(const [i,r] of q.trail.entries()){
+    obj(r);integer(r.age,1,q.round/3);valid(r.age===q.round/3-i);
+    flags(r,['fly']);checkVector(r.interest,100);
+    if(!i)valid(q.interest.every((n,j)=>r.interest[j]===n));
+  }
+}
+function checkMoves(g,unique){
+  if(g.swarmBook!==undefined)list(g.swarmBook,32);
+  const byId=new Map(),newHives=new Set(),origins=new Set();
+  let departed=0,visitors=0;
+  for(const e of g.swarmBook||[]){
+    obj(e);unique(e);byId.set(e.id,e);choice(e.site,SITES);choice(e.result,outcomes);
+    integer(e.day,0,36524);flags(e,['visitor','help']);integer(e.origin,1,g.serial);
+    valid(e.visitor?e.origin===e.id&&e.site==='yard':e.origin<e.id);
+    integer(e.colony,0,g.serial);integer(e.count,1,200000);integer(e.perch,0,3);
+    integer(e.age,0,11);integer(e.winner,-1,2);checkVector(e.interest,100);
+    for(const k of ['carried','consumed','remaining'])integer(e[k],0,20000);
+    valid(e.carried===e.remaining+e.consumed,'The archived swarm food balance changed.');
+    const housed=['housed','stayed','left','lost'].includes(e.result);
+    valid(housed===!!e.colony&&(!housed||e.perch<2));
+    valid(housed?[8,10].includes(e.width):e.width===0);
+    valid(e.result!=='gone'||e.winner>=0);
+    if(e.colony){
+      valid(e.colony>e.id&&!newHives.has(e.colony));newHives.add(e.colony);
+      if(e.result!=='housed')integer(e.resolved,0,36524);
+      else valid(e.resolved===undefined);
+    }else{
+      departed+=e.count;if(e.visitor)visitors+=e.count;
+      valid(e.resolved===undefined&&(!e.help||e.result==='missed'));
+    }
+  }
+  valid(departed<=(g.departed||0)&&visitors<=(g.outsideDeparted||0),'The departure record is incomplete.');
+  for(const s of g.swarms){
+    valid(!origins.has(s.origin),'Duplicate live swarm.');origins.add(s.origin);
+    valid(sum(s.adult)>0&&sum(s.adult)<=200000);
+    if(s.search!==undefined){
+      valid(!!s.search&&s.day<=g.day&&s.until>=g.day&&s.until-g.day<=9);checkSearch(s,s.search);
+    }
+    if(s.line){
+      choice(s.line.key,QUEENS);integer(s.line.age);scalar(s.line.expression,0,1);scalar(s.line.target,.3,2);
+    }
+  }
+  const refs=new Set();
+  for(const h of g.hives){
+    if(h.arrival===undefined)continue;
+    const a=h.arrival;obj(a);integer(a.from,1,h.id-1);flags(a,['help','checked']);
+    valid(!refs.has(a.from)&&!origins.has(a.from)&&!h.dead&&h.pending>g.day&&h.pending<=g.day+4);
+    refs.add(a.from);const e=byId.get(a.from);
+    // Earlier entries can roll off the journal on commercial swarm days.
+    valid(e?e.colony===h.id&&e.result==='housed'&&e.help===a.help&&e.count===h.received&&e.width===h.width:g.swarmBook?.length===32);
+  }
+  for(const e of byId.values())if(e.result==='housed')valid(refs.has(e.id),'A new arrival is missing.');
 }
 function checkField(l,unique,day){
   const f=l.field;
@@ -498,6 +569,7 @@ export function validate(g,slot){
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
   list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkWild(h,unique,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
+  if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
   if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
   if(g.departed!==undefined)integer(g.departed);
   if(g.outsideDeparted!==undefined)integer(g.outsideDeparted,0,g.departed??0);
@@ -505,6 +577,7 @@ export function validate(g,slot){
   for(const s of g.swarms){
     if(s.visitor!==undefined){flags(s,['visitor']);valid(s.visitor&&s.id===s.origin&&s.site==='yard','Invalid visiting cluster.')}
     unique(s);list(s.adult,5);valid(s.adult.length===5);for(const n of s.adult)integer(n);integer(s.honey);integer(s.until,-36524);choice(s.site,SITES);integer(s.origin,1,g.serial);integer(s.queenAge);integer(s.day);scalar(s.mites);scalar(s.temperament);scalar(s.fecundity);flags(s,['reachable','attempted'])}
+  checkMoves(g,unique);
   let running=g.broughtForward,sales=0,expenses=0;
   if(g.ledgerCarry){
     integer(g.ledgerCarry.sales);integer(g.ledgerCarry.expenses);

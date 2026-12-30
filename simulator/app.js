@@ -2,6 +2,9 @@ import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-7';
 import {storageQuestion} from './lots-ui.js?v=1-7';
 import {moveHours,moveCost} from './ground.js?v=1-7';
 import {updateLevel,levelDetails} from './ground-ui.js?v=1-7';
+import {nucPlan} from './apiary.js?v=1-7';
+import {reviewCatch} from './scouts.js?v=1-7';
+import {mountSwarm} from './swarm-art.js?v=1-7';
 import {quoteBed} from './habitat.js?v=1-7';
 import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-7';
 import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-7';
@@ -117,15 +120,20 @@ function shopAlert(){
 }
 function returnNote(){
   const r=g.returnNote;
-  if(!r||u.page!=='yard')return '';
+  if(!r||u.page!=='yard'||u.section!=='home'||r.day!==g.day)return '';
+  const sighting=g.swarms.find(x=>x.id>r.ref&&x.site===g.location)||g.swarms.find(x=>x.id>r.ref);
+  const held=r.suggestion.startsWith('A swarm arrived. Vacation pause is on.');
+  const showAdvice=(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
   return `<aside class="returnNote card" aria-label="While away">
     <p class="kicker">Welcome back • ${stamp(r.from)} to ${stamp(r.day)}</p>
     <p>${esc(r.summary)}</p>
     ${r.news.length?'<ul>'+r.news.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':''}
-    <p><strong>${esc(r.suggestion)}</strong></p>
-    ${row(b('readReturn','Back to the yard','','primary'),nav('journal','View journal'))}</aside>`;
+    ${showAdvice?'<p><strong>'+esc(r.suggestion)+'</strong></p>':''}
+    ${row(sighting?b('returnScout','Follow scouts',sighting.id,'primary'):'',
+      b('readReturn','Back to the yard','',sighting?'':'primary'),nav('journal','View journal'))}</aside>`;
 }
 function mountLandscape(){
+  if($('#scoutStage')){animEnd=mountSwarm(g,u);return}
   if($('#gateStage')){
     gateControl=mountGate(g,hive(g),u);
     animEnd=()=>{gateControl?.dispose();gateControl=null};
@@ -136,11 +144,16 @@ function mountLandscape(){
   function render(){
     animEnd?.();
     const visible=!g.started&&u.intro?{...g,day:u.firstDay||0,stand:u.stand,prep:u.prep,offer:u.offer}:g;
-    animEnd=paintYard(canvas,visible,marks=>{
+    animEnd=paintYard(canvas,visible,(marks,perch)=>{
       box.innerHTML=marks.map(({h,x,y,label})=>{
         if(!g.started&&u.intro!==2)return '';
         return b(g.started?'select':'focusPlot',g.started?hiveName(label):esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
       }).join('');
+      if(perch){
+        const x=clamp(perch.x,.265,.735);
+        box.insertAdjacentHTML('beforeend',b('scouts','Follow scouts',perch.id,'standTag scoutTag',
+          `style="left:${x*100}%;top:${(perch.y+.065)*100}%"`));
+      }
     },u.plot);
   }
   render();
@@ -151,7 +164,7 @@ function mountLandscape(){
 }
 // Switching colors leaves unsaved forms, focus, and the running clock alone.
 document.addEventListener('simulator-theme',()=>{
-  if($('#yard,#gateStage')){animEnd?.();observer?.disconnect();mountLandscape()}
+  if($('#yard,#gateStage,#scoutStage')){animEnd?.();observer?.disconnect();mountLandscape()}
 });
 // Keep open folds across redraws even when the displayed captions change language.
 const captions=new WeakMap();
@@ -214,7 +227,7 @@ function handleError(e){
 async function catchUp(){
   if(!g.started||g.retired||g.mode!=='calendar'||g.paused||Date.now()-g.clock<DAY||blocked)return;
   const {game:next,result:summary}=await runAction(g,null);
-  if(summary){await storeGame(next,true);tell(summary);u.section='home'}
+  if(summary){await storeGame(next,true);if(u.page!=='yard')tell(summary);u.section='home'}
 }
 async function loadSlot(target,go=true){
   check(SLOTS.includes(target),'Unknown slot.');
@@ -287,6 +300,44 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='scouts'||k==='returnScout'){
+    if(k==='returnScout'){
+      const s=g.swarms.find(x=>x.id===+key);check(s,'The group is no longer here.');
+      if(s.site!==g.location)await action({type:'location',key:s.site});
+    }
+    u.clusterId=+key;u.scoutPick=null;u.scoutPause=false;u.catchWidth=10;u.scoutElapsed=null;
+    return jump('yard','scouts');
+  }
+  if(k==='scoutBack')return jump('yard','home');
+  if(k==='scoutPick'||k==='routePin'){
+    u.scoutPick=+key;repaint();
+    if(k==='scoutPick')$('#scoutStage')?.scrollIntoView({block:'center'});
+    return;
+  }
+  if(k==='scoutPause'){u.scoutPause=!u.scoutPause;repaint();return}
+  if(k==='scoutReplay'){u.scoutPause=false;u.scoutElapsed=null;repaint();return}
+  if(k==='swarmWidth'){u.catchWidth=+key;repaint();return}
+  if(k==='catch'||k==='assistCatch'){
+    const s=g.swarms.find(x=>x.id===+key),help=k==='assistCatch';
+    check(s,'The group is no longer here.');
+    const q=reviewCatch(g,s,help),width=u.section==='scouts'?u.catchWidth||10:10;
+    check(!q.issue,q.issue);
+    if(q.cost){
+      const bill=[dollars(q.cost),q.time+' h',q.trip.cost?'Travel included':'',
+        'Costs apply even if the catch fails. The kit is only used for a successful move.'].filter(Boolean).join(' • ');
+      if(!await confirmChoice('Attempt a catch?',bill,'Confirm'))return;
+    }
+    return action({type:'catch',id:s.id,help,width},true);
+  }
+  if(k==='leaveCluster'){
+    if(!await confirmChoice('Close this sighting?','The group leaves the yard. No bees or gear will be added to a stand.','Let it pass'))return;
+    return action({type:k,id:+key},true);
+  }
+  if(k==='settleCluster'){
+    const h=hive(g),trip=h&&travel(g,h.site);
+    if(trip?.cost&&!await confirmChoice('Quiet check',dollars(trip.cost)+' • '+(trip.hours+1)+' h • Travel included','Confirm'))return;
+    return action({type:k});
+  }
   if(k==='landscape'){u.patch=null;return jump('yard','forage')}
   if(k==='fieldReturn')return jump('yard','home');
   if(k==='patch'||k==='plantRow'){
@@ -408,6 +459,13 @@ async function clicked(el){
     if(day<g.day)day=(Date.UTC(year+1,+key-1,15)-EPOCH)/DAY;
     if(day>36500)day=(Date.UTC(date(day).getUTCFullYear()-1,+key-1,15)-EPOCH)/DAY;
     return action({type:'developer',key:'date',value:day});
+  }
+  if(k==='nuc'){
+    const q=nucPlan(g);check(!q.issue,q.issue);
+    const bill=[SITES[g.location].name,dollars(q.cost),q.time+' h',q.trip.cost?'Travel included':'',
+      'Use one spare kit for a ten-frame stand with bees and a queen.'].filter(Boolean).join(' • ');
+    if(!await confirmChoice('Install this nuc?',bill,'Confirm'))return;
+    return action({type:k},true);
   }
   if(k==='pollinate'){
     const p=pollinationPlan(g);check(!p.issue,p.issue);
@@ -567,6 +625,10 @@ main.addEventListener('change',e=>{
     u[el.name]=el.name==='plot'?+el.value:el.value;repaint();$('[name='+el.name+']')?.focus({preventScroll:true});
   }
   if(el.name==='refit'){u.refit=el.checked;repaint()}
+  if(el.name==='chooseCluster'){
+    halt();u.clusterId=+el.value;u.scoutPick=null;u.scoutPause=false;u.catchWidth=10;u.scoutElapsed=null;
+    jump('yard','scouts').catch(handleError);return;
+  }
   if(el.name==='jumpHive'||el.name==='location'){
     const section=u.section,page=u.page;
     action(el.name==='jumpHive'?{type:'select',id:+el.value}:{type:'location',key:el.value}).then(()=>{

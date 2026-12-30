@@ -1,7 +1,8 @@
+import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-7';
 import {localSky} from './flora.js?v=1-7';
 import {borderAt} from './habitat.js?v=1-7';
 import {OFFERS,STANDS,PARTS,VENDORS,SITES,IMPROVEMENTS,GEAR,FEEDERS,TREATMENTS,QUEENS} from './data.js?v=1-7';
-import {attendSite,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-7';
+import {attendSite,travel,yday,check,amount,choice,label,profile,site,hive,countAt,sky,roll,sum,id,log,award,cash,hours,weight,dollars,message,active,countLabel} from './core.js?v=1-7';
 import {colony,workers,brood,food,take,takeWorkerBrood,upperBrood,capacity,room,smokeState,lose,succession,observe,telemetry,sampleText,queenReady,introduce,requestReview} from './colony.js?v=1-7';
 
 import {defective,repairable,makePart,partPlan,namedPart,partGate,fitIssues} from './woodware.js?v=1-7';
@@ -13,7 +14,10 @@ import {outsideAction} from './gate-ecology.js?v=1-7';
 import {combine} from './recovery.js?v=1-7';
 
 export const offerPrice=(g,k,refit)=>OFFERS[k].cents-profile(g).discount-(g.deal||0)+(k==='mismatch'&&refit?6500:0);
-export const available=(g,k)=>Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!g.hives.some(h=>h.site===k&&h.plot===i));
+export function available(g,k){
+  const occupied=new Set(g.hives.filter(h=>h.site===k).map(h=>h.plot));
+  return Array.from({length:SITES[k].cap},(_,i)=>i).filter(i=>!occupied.has(i));
+}
 export function addHive(g,h){
   g.hives.push(h);g.selected=h.id;g.location=h.site;
   const n=active(g).length;
@@ -28,18 +32,17 @@ export function receive(g,o){
   for(let i=0;i<o.qty;i++)g.spares.push(makePart(g,o,i,id(g)));
   message(g,'parts@mill.example','Parts delivered',VENDORS[o.vendor][0]+' • '+o.qty+' × '+namedPart(o.key,o)+'. Check fit, finish and return terms in the workshop.');
 }
-function makeTransfer(g,h,swarm){
+function makeTransfer(g,h,swarm,width=10){
   const plot=available(g,g.location)[0];
   check(plot!==undefined,'No open stand. Lease a site or clear empty equipment.');
   check(g.gear.spare>0,'Buy an empty hive kit in the workshop first.');
-  const child=colony(g,{width:swarm?10:h.width,workers:0,brood:0,condition:82,mites:swarm?swarm.mites:h.mites,super:0},plot,'timber');
+  const child=colony(g,{width:swarm?width:h.width,workers:0,brood:0,condition:82,mites:swarm?swarm.mites:h.mites,super:0},plot,'timber');
   child.pollen=child.nectar=child.honey=0;
   if(swarm){
     child.adult=swarm.adult;child.honey=swarm.honey;child.queenAge=swarm.queenAge;
     child.temperament=swarm.temperament;child.fecundity=swarm.fecundity;child.line=swarm.line?{...swarm.line}:null;
     child.pending=g.day+4;
     if(swarm.visitor){child.visitor=true;if(roll(g,null,858)<.11)child.queen='absent'}
-    g.swarms=g.swarms.filter(s=>s.id!==swarm.id);
     award(g,'rescue');
   }else{
     check(!h.quarantine&&queenReady(h)&&workers(h)>=15500&&sum(h.eggs.slice(0,4))>100&&brood(h)>4500&&food(h)>=300,'A split needs a laying queen, young brood, a strong workforce and adequate food.');
@@ -132,6 +135,13 @@ function inspection(g,h,a){
   const note=frames?h.reading.text:'Lid check only';
   log(g,`${note}. ${duration} min, ${countLabel(frames,'frame lift')}. ${losses?countLabel(losses,'handling loss','handling losses')+'.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
   return stung?'A sting interrupted the visit. See your journal.':chilled?'Cold exposure caused brood loss. See your journal.':'Visit saved. '+note+'.';
+}
+export function nucPlan(g){
+  const trip=travel(g,g.location),price=16500,work=2;
+  const plot=available(g,g.location)[0];
+  const issue=plot===undefined?'No open stand at this site.':
+    !g.gear.spare?'Buy a compatible empty hive kit first.':'';
+  return {price,work,trip,time:work+trip.hours,cost:price+trip.cost,issue,plot};
 }
 export function manage(g,a){
   const h=hive(g),l=site(g),key=a.key;
@@ -262,20 +272,14 @@ export function manage(g,a){
       g.spares.splice(i,1);return 'Workshop inventory updated.';
     }
     case 'nuc':{
-      const plot=available(g,l.key)[0];check(plot!==undefined,'No open stand at this site.');
-      check(g.gear.spare>0,'Buy a compatible empty hive kit first.');
-      hours(g,2);cash(g,-16500,'Local nuc with queen','asset');g.gear.spare--;
+      const {issue,plot,work,price}=nucPlan(g);check(!issue,issue);
+      attendSite(g,l.key);hours(g,work);cash(g,-price,'Local nuc with queen','asset');g.gear.spare--;
       addHive(g,colony(g,{width:10,workers:9300,brood:5800,condition:88,mites:1.2,super:0},plot,'timber'));
       return 'Nuc installed. Watch for brood and stores.';
     }
-    case 'catch':{
-      const swarm=g.swarms.find(s=>s.id===+a.id);
-      check(swarm&&swarm.site===l.key&&swarm.reachable&&!swarm.attempted,'This cluster is out of reach. No unsafe removal.');
-      check(g.gear.net&&g.gear.spare&&available(g,l.key).length,'You need a carrier, an empty kit and a free stand.');
-      hours(g,2);
-      if((swarm.visitor?roll(g,null,857):roll(g,swarm,48))<.17*profile(g).risk){swarm.attempted=true;return 'The cluster lifted off before the queen settled. The equipment remains.'}
-      makeTransfer(g,null,swarm);return 'Swarm housed. Watch for signs that it stays.';
-    }
+    case 'catch':return catchCluster(g,a,(s,width)=>makeTransfer(g,null,s,width));
+    case 'leaveCluster':return leaveCluster(g,a);
+    case 'settleCluster':return checkArrival(g,h);
     case 'retireBox':{
       check(h?.dead,'Only vacated equipment can be cleared.');
       g.archive.unshift({name:h.name,reason:h.dead,day:h.deathDay,notes:h.notes.slice(0,8)});g.archive.length=Math.min(50,g.archive.length);

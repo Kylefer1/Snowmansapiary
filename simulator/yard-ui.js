@@ -1,4 +1,5 @@
 import {forageView,fieldButton} from './field-ui.js?v=1-7';
+import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-7';
 import {localSky} from './flora.js?v=1-7';
 import {watchBoard} from './gate-ui.js?v=1-7';
 import {watchReport,visitorRisk} from './gate-ecology.js?v=1-7';
@@ -8,7 +9,7 @@ import {PROFILES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTH
 import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-7';
 import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-7';
 import {planner,recentReport} from './calendar.js?v=1-7';
-import {offerPrice} from './apiary.js?v=1-7';
+import {offerPrice,nucPlan} from './apiary.js?v=1-7';
 import {trendView} from './trends.js?v=1-7';
 import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-7';
 import {allJars} from './honey.js?v=1-7';
@@ -99,19 +100,6 @@ function guidance(g,h){
   return 'Keep notes between visits. Take only surplus floral honey. Some seasons are for building a stronger colony.';
 }
 function care(key,text,cls=''){return b('care',text,key,cls)}
-function clusterList(g){
-  const away=[...new Set(g.swarms.filter(x=>x.site!==g.location).map(x=>SITES[x.site].name))];
-  return (away.length?hint('Switch property to review a swarm at '+away.join(' or ')+'.',true):'')+g.swarms.filter(x=>x.site===g.location).map(s=>{
-    const heading=s.visitor?'Visiting swarm • home lot':'Swarm from '+esc(g.hives.find(h=>h.id===s.origin)?.name||'this yard');
-    const available=s.reachable&&!s.attempted;
-    const age=Math.max(0,g.day-s.day);
-    const note=age===0?'A loose cluster has just settled.':age>1?'Scouts keep leaving the branch. The cluster may move soon.':'Scouts are exploring possible homes.';
-    const status=available?'Opportunity through '+stamp(s.until)+'.':s.attempted?'The attempted catch failed. The group is moving on.':'Beyond safe reach. Let it move on.';
-    return box(heading,hint(note+' '+status,true)+(available?
-      hint((g.gear.net?'Carrier ready':'Needs a carrier')+' • '+(g.gear.spare?'empty kit ready':'needs a spare kit')+' • two work hours. Catching the queen and keeping this group are uncertain.')+
-      row(b('catch','Try to catch swarm',s.id,'primary'),(!g.gear.net||!g.gear.spare)?nav('work','Find gear'):''):''));
-  }).join('');
-}
 function recovery(g,h){
   const local=candidates(g);
   if(!local.length)return '';
@@ -127,7 +115,7 @@ function home(g,h){
   if(h.dead)return lead('Vacated stand',hiveName(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));
   const w=sky(g),guide=g.settings.mentor;
   const human=h.reading;
-  const swarm=clusterList(g);
+  const swarm=clusterList(g)+arrivalNote(g,h);
   const next=h.quarantine?sub('health','Brood review'):h.reading?.pressure||h.cells>=4?sub('health','Review space'):g.bulk?nav('honey','Bottle honey'):allJars(g)?nav('market','Plan market'):recommended(h)>=16?nav('honey','Review surplus'):!h.sample?sub('health','Check health'):sub('site','Stand & site');
   return `<div class="sectionHead"><h2>${hiveName(h.name)}</h2>${tag(h.width+' frames • '+(h.parts.expansion?'two deeps':'one deep')+(h.parts.super?' + super':''))}</div>
     <p>${esc(entrance(g,h,w))}</p>
@@ -201,10 +189,12 @@ function monitor(g,h,u){
     entries(h.notes.filter(x=>x.kind==='wildlife').slice(0,6)));
 }
 function overview(g){
+  const install=nucPlan(g);
   const here=g.hives.filter(h=>h.site===g.location),p=SITES[g.location];
   const alerts=here.filter(h=>h.dead||h.quarantine||h.rob||h.snow>=3||food(h)<120||h.damp>1||h.leak||visitorRisk(h));
   return lead('Stand map',p.name,p.notes)+list([['Hives here',here.length+' / '+p.cap],['Living, all sites',active(g).length],['Needs a look',alerts.length],['Staff checks',g.staff.last]])+
-    row(b('nuc','Install nuc • $165'),b('buy','Buy spare kit • $88','spare'),nav('office','Find land'))+
+    row(b('nuc','Install nuc • '+dollars(install.cost)),b('buy','Buy spare kit • $88','spare'),nav('office','Find land'))+
+    (install.trip.cost?hint('Travel included'+' • '+dollars(install.trip.cost)+' • '+install.time+' h'):'')+
     hint('A new nuc, split or caught swarm needs a spare kit. Choose any stand below to visit it. The yard shows up to eight stands at once.')+
     (g.location==='yard'?fold('Neighborhood swarm reports',hint('Watch for a passing cluster in spring and early summer. Sightings are optional, never guaranteed, and appear only in this game. Your own swarms are tracked separately.')+
       row(b('swarmWatch',g.swarmWatch?'Stop reports':'Watch for swarms'),g.gear.net?tag('Carrier ready'):b('buy','Carrier • $16','net')),!!g.swarmWatch):'')+
@@ -214,6 +204,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='scouts')return swarmDesk(g,u);
   if(u.section==='forage')return forageView(g,u);
   if(u.section==='watch'&&h&&!h.dead)return watchBoard(g,h);
   const main=!h||u.section==='map'?overview(g):h.dead?home(g,h):u.section==='health'?health(g,h):u.section==='site'?terrain(g,h):u.section==='monitor'?monitor(g,h,u):home(g,h);

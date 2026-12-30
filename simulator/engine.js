@@ -1,3 +1,4 @@
+import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-7';
 import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-7';
 import {initialField,planted} from './flora.js?v=1-7';
 import {visitorTrial} from './gate-ecology.js?v=1-7';
@@ -59,18 +60,15 @@ function step(g){
       const h=hives[i];liveDay(g,h,local,l,n,n>1?hives[(i+1)%n]:null,risk);
       if(h.pending&&h.pending<=g.day){
         h.pending=0;
-        if((h.visitor?roll(g,null,859):roll(g,h,306))<.12*risk&&!h.dead){
+        const aid=h.arrival?.help ? .75 : 1,follow=h.arrival?.checked ? .58 : 1;
+        if((h.visitor?roll(g,null,859):roll(g,h,306))<.12*risk*aid*follow&&!h.dead){
+          departAgain(g,h,workers(h));
           h.exported+=workers(h);h.adult.fill(0);fail(g,h,'The captured swarm left to follow its scouts.');
-        }else if(!h.dead)log(g,'The caught swarm appears to be settling in.',h,'queen');
+        }else if(!h.dead){recordArrival(g,h,'stayed');log(g,'The caught swarm appears to be settling in.',h,'queen')}
       }
     }
   }
-  for(const s of g.swarms.filter(s=>g.day>s.until)){
-    log(g,'Scouts found a new cavity and the cluster moved on.',g.hives.find(h=>h.id===s.origin),'queen');
-    g.departed=(g.departed||0)+sum(s.adult);
-    if(s.visitor)g.outsideDeparted=(g.outsideDeparted||0)+sum(s.adult);
-  }
-  g.swarms=g.swarms.filter(s=>g.day<=s.until);
+  moveDay(g,w);
   if(g.swarmWatch)visitingSwarm(g);
   for(const o of g.orders.filter(o=>o.due===g.day))if(!delayed(g,o,w))receive(g,o);
   g.orders=g.orders.filter(o=>o.due>g.day);
@@ -94,12 +92,14 @@ export function syncClock(g,now){
   const days=Math.min(elapsed,45),start=g.day,before=g.cash,ref=g.serial;
   advance(g,days,true);
   g.clock+=elapsed*DAY;
+  const held=!!g.pauseOnSwarm&&g.swarms.some(s=>s.id>ref);
+  if(held)g.paused=true;
   const news=g.log.filter(x=>x.id>ref).length;
   const summary=`While away, ${countLabel(g.day-start,'day')} passed. ${countLabel(news,'field and business note')}. Cash changed by ${((g.cash-before)/100).toFixed(2)} dollars.${elapsed>g.day-start?' Extra time was held for a care window.':''}`;
   const priorities=['loss','warning','queen','winter','care','landscape','market','milestone'];
   const updates=g.log.filter(x=>x.id>ref&&priorities.includes(x.kind)).sort((a,b)=>priorities.indexOf(a.kind)-priorities.indexOf(b.kind));
   const highlights=[...new Set(updates.map(x=>x.text))].slice(0,4);
-  const suggestion=g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
+  const suggestion=held?'A swarm arrived. Vacation pause is on. Review the sighting and resume when ready.':g.swarms.length?'Look for a reachable cluster in the yard. The window is measured in game days.':
     g.hives.some(h=>!h.dead&&h.rob)?'Watch the entrances for fighting. Check the feeders and small gaps.':
     g.hives.some(h=>!h.dead&&food(h)<120)?'A hive feels light. Check accessible food and the next few days of weather.':
     updates.some(x=>x.kind==='loss')?'Open the journal to review what happened. A cleared stand can hold another colony.':
@@ -150,6 +150,10 @@ function execute(g,a,now){
   }
   if(a.type==='pause'){
     g.paused=!g.paused;g.clock=Math.max(now,g.clock);return g.paused?'Vacation pause on. No time passes.':'Vacation pause off.';
+  }
+  if(a.type==='pauseOnSwarm'){
+    g.pauseOnSwarm=!g.pauseOnSwarm;
+    return g.pauseOnSwarm?'Real time will pause at a new swarm.':'Automatic vacation at sightings is off.';
   }
   if(a.type==='mode'){
     g.mode=choice(a.key,['season','calendar']);g.clock=Math.max(now,g.clock);return 'Clock changed. No days skipped.';
@@ -222,13 +226,18 @@ export function scenario(key,now=Date.now()){
     visitorTrial(h,'mouse');visitorTrial(h,'skunk');
     log(g,'Something visited overnight. Check the landing board before fitting a new guard.',h,'watch');
   }
+  if(key==='scouts'||key==='high'){
+    g.day=44;g.weather='sun';g.weatherUntil=g.day+7;g.gear.net=1;g.gear.spare=1;
+    h.adult=adults(35500);h.cells=8;h.honey=700;
+    depart(g,h);setAccess(g,g.swarms[0],key==='scouts');
+  }
   if(key==='nursery'){
     h.parts.expansion={width:h.width,condition:94,depth:'deep',age:38};
     h.cells=2;g.gear.rest=1;g.gear.precision=1;
     log(g,'Cold spring trial. Compare a short visit with a prolonged opening on the same seed. Look for a queen cup on a central lower frame.',h,'care');
   }
   if(key==='dry'){g.dryUntil=160;h.honey=850;h.feed=60}
-  if(key==='swarm'){h.adult=adults(39000);h.cells=9;g.gear.net=g.gear.spare=1;depart(g,h);g.swarms[0].reachable=true}
+  if(key==='swarm'){h.adult=adults(39000);h.cells=9;g.gear.net=g.gear.spare=1;depart(g,h);setAccess(g,g.swarms[0],true)}
   if(key==='winter'){
     g.day=268;g.weather='snow';g.weatherUntil=g.day+8;h.adult=[650,720,330,700,15000];h.honey=1130;
     h.eggs.fill(0);h.drones.fill(0);h.insulated=true;h.snow=5;
@@ -326,7 +335,9 @@ function labAction(g,a){
       // Retain days to delivery and days left for supplier returns,
       // including lots received on day zero. Warranties use career age.
       for(const lot of g.shop.stock)lot.due=Math.max(-36524,lot.due+diff);
-      for(const x of [...g.swarms,...g.webOrders,g.web])shift(x,'until');
+      shiftSearches(g,diff);
+      for(const s of g.swarms)s.until+=diff;
+      for(const x of [...g.webOrders,g.web])shift(x,'until');
       for(const x of g.swarms)x.day=clamp(x.day+diff,0,day);
       // A jump must not qualify a young firm for credit or reset the 30-day payroll cycle.
       g.founded=clamp((g.founded??0)+diff,-36524,day);
@@ -358,7 +369,7 @@ function labAction(g,a){
       }
       check(h&&!h.dead,'Choose a living hive.');
       switch(n){
-        case 'swarm':check(depart(g,h),'Use a laying colony with no swarm in flight.');g.swarms.at(-1).reachable=true;break;
+        case 'swarm':check(depart(g,h),'Use a laying colony with no swarm in flight.');setAccess(g,g.swarms.at(-1),true);break;
         case 'robbing':h.rob=3;h.spill=1;break;
         case 'wasp':case 'mouse':case 'skunk':visitorTrial(h,n);break;
         case 'ants':h.ants=5;h.weeds=68;break;

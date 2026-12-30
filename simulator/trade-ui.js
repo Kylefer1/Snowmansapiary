@@ -1,3 +1,4 @@
+import {swarmBook} from './swarm-ui.js?v=1-7';
 import {traceBook} from './gate-ui.js?v=1-7';
 import {counterBoard,warrantyBooks} from './shop-ui.js?v=1-7';
 import {sighted,cupNames} from './face-log.js?v=1-7';
@@ -248,7 +249,7 @@ export function journal(g,u){
   const field=box('Hive notebook',jump(g)+(h?form('note',input('text','Add a field observation','','required maxlength="360" autocomplete="off" placeholder="Keep names and details fictional"'),'Save note')+
     hint(sampleText(h))+sampleBook(h)+traceBook(h)+notebook(h)+entries(h.notes):hint('No selected hive.'))+
     (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
-  const timeline=box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))));
+  const timeline='<div>'+swarmBook(g)+box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))))+'</div>';
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));
   return page(g.lab?'Developer copy':'Campaign records','Journal','Compare past visits, check cause and effect, and keep your own field notes.',cols(field,timeline,milestones));
 }

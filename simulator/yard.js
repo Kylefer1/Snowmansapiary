@@ -1,3 +1,4 @@
+import {perchOf} from './scouts.js?v=1-7';
 import {fieldReport} from './flora.js?v=1-7';
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
@@ -291,6 +292,7 @@ export function paintYard(canvas,g,update,preview=1){
     }
   }
   const swarms=g.swarms.filter(s=>s.site===g.location);
+  const perch=swarms.length?perchOf(g,swarms[0]):null;
   let animation=0,last=-1000;
   const motion=g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   function neighbor(t){
@@ -362,11 +364,23 @@ export function paintYard(canvas,g,update,preview=1){
         oval(x,y,2.65,1.65,'#422e18',a);oval(x+.5,y,1.38,1.53,'#eaaa38',a);oval(x,y-2,2.35,1.1,'#fffcdbd9',Math.sin(a*33));
       }
     }
-    if(swarms.length){
-      const a=swarms[0],x=W*(.09+(g.day-a.day)*.027),y=286;
-      for(let j=0;j<166;j++){
-        const i=j*2.39,r=17*Math.sqrt(j/166);
-        oval(x+Math.cos(i)*r+Math.sin(t+i)*1.3,y+Math.sin(i)*r*1.42,2.2,1.68,j%4?'#493021':'#d99331');
+    if(perch){
+      const offset=perch.x<.5?1:-1,xx=perch.x*W,yy=perch.y*H;
+      const root=offset>0?-12:W+12;
+      line(root,yy+6,xx,yy-24,'#503724',10*m);
+      line(root,yy+1,xx,yy-28,'#87713d',4*m);
+      line(xx-offset*32,yy-21,xx+offset*48,yy-39,'#63422b',4*m);
+      for(let j=0;j<15;j++){
+        const x=xx+offset*(25+noise(j,20)*47),y=yy-42+noise(j,18)*19;
+        oval(x,y,(8+noise(2,j)*8)*m,4*m,j%2?'#416030':'#768634',Math.sin(j)*1.35);
+      }
+      const moving=swarms[0].attempted,fly=w.flight>.14&&!w.wet;
+      for(let j=0;j<171;j++){
+        const i=j*2.39,r=22*m*Math.sqrt(j/171),active=moving||fly&&j<9;
+        const x=xx+Math.cos(i)*r+(active?Math.sin(t*1.73+i)*77:Math.sin(t+i)*1.3);
+        const y=yy+Math.sin(i)*r*1.42+(active?Math.cos(t*1.77+i*5)*31:0);
+        oval(x,y,3.45,2.45,j%4?'#3d291d':'#cb8f35',i);
+        if(j%6===0)oval(x,y-1,3.4,1.6,'#f2edd47d',i);
       }
     }
     if(!storm)for(let j=0;j<4;j++){
@@ -379,7 +393,7 @@ export function paintYard(canvas,g,update,preview=1){
       if(snow)oval(x,y,1.7,1.7,'#fffef1d7');else line(x,y,x-3,y+12,'#dfeced77',1.1);
     }
   }
-  update(hives.map(o=>({...o,label:o.h.id?o.h.name:PLOTS[preview][0]})));
+  update(hives.map(o=>({...o,label:o.h.id?o.h.name:PLOTS[preview][0]})),perch?{...perch,id:swarms[0].id}:null);
   animate(0);
   return ()=>cancelAnimationFrame(animation);
 }

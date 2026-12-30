@@ -1,3 +1,4 @@
+import {startSearch} from './scouts.js?v=1-7';
 import {fileSample} from './crew-care.js?v=1-7';
 import {STANDS,PARTS,FEEDERS} from './data.js?v=1-7';
 import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-7';
@@ -13,7 +14,7 @@ export function visitingSwarm(g,forced=false){
   const group={id:key,origin:key,visitor:true,site:'yard',adult:adults(n),honey:Math.ceil(n/680),queenAge:104+Math.floor(roll(g,null,853)*371),
     temperament:.71+roll(g,null,854)*.55,fecundity:.9+roll(g,null,855)*.19,mites:.4+roll(g,null,856)*2.7,
     day:g.day,until:g.day+profile(g).grace,reachable:true,attempted:false};
-  g.swarms.push(group);g.visitorYear=year;
+  startSearch(g,group);g.swarms.push(group);g.visitorYear=year;
   log(g,'A passing cluster stopped by the home lot. Scouts are checking cavities. This group came from outside the yard. Let it pass or review the simulated catch.',null,'queen');
   return true;
 }

@@ -1,3 +1,4 @@
+import {startSearch,recordArrival} from './scouts.js?v=1-7';
 import {localSky,landRules} from './flora.js?v=1-7';
 import {encounter,protectedRush,watchReport,coolingLoad} from './gate-ecology.js?v=1-7';
 import {settlement} from './ground.js?v=1-7';
@@ -72,6 +73,7 @@ export function eat(h,n){
 }
 export function fail(g,h,why){
   if(h.dead)return;
+  if(h.arrival){recordArrival(g,h,'lost');h.pending=0}
   h.dead=why;h.deathDay=g.day;
   h.lost+=strength(h);h.broodLost+=brood(h);h.adult.fill(0);h.eggs.fill(0);h.drones.fill(0);
   delete h.superCells;h.queen='absent';h.queenDue=0;h.review=null;h.males=0;h.course=null;h.foraging=0;
@@ -94,6 +96,7 @@ export function depart(g,h){
   g.swarms.push({id:id(g),origin:h.id,site:h.site,adult:migrant,honey:provisions,queenAge:h.queenAge,
     fecundity:h.fecundity,temperament:h.temperament,line:h.line?{...h.line}:null,mites:h.mites,day:g.day,until:g.day+profile(g).grace,
     reachable:!h.quarantine&&roll(g,h,28)>.12,attempted:false});
+  startSearch(g,g.swarms.at(-1));
   succession(g,h,'A swarm left with the old queen and many flying workers.',true);
   return true;
 }

@@ -1,0 +1,68 @@
+/* Only the drawing moves. All route controls stay in a predictable place. */
+.swarmDesk{--accent:#236647;align-items:start}
+[data-theme=dark] .swarmDesk{--accent:#90d4b2}
+.swarmLeft,.swarmRight{display:grid;gap:16px;align-content:start;min-width:0}
+.swarmDesk .card,.clusterNotice,.arrivalNote{min-width:0}
+.swarmDesk .watchHead p,.swarmDesk .watchHead h2{margin:0}
+.swarmDesk .watchHead{margin:0 0 16px;gap:12px;flex-wrap:wrap}
+#scoutStage{position:relative;isolation:isolate;border-radius:15px;overflow:hidden;background:var(--soft);aspect-ratio:840/520;margin:0 0 15px}
+#scoutCanvas{display:block;width:100%;height:100%}
+#scoutStage .scoutPin{display:grid;place-items:center;width:44px;min-height:44px;height:44px;padding:0;position:absolute;transform:translate(-50%,-50%);border-radius:50%;font:700 1.01rem/1 var(--serif);color:#f9f2dc;background:#123a32;border:2px solid #fff9d7;box-shadow:0 1px 7px #1d2d264a}
+#scoutStage .scoutPin:is(.chosen,:hover){background:#ffcd6b;color:#211509;border-color:#422812;box-shadow:0 0 0 2px #fff6cd,0 4px 9px #452f2269}
+#scoutStage .scoutPin[data-key="0"]{left:73.2%;top:18.8%}
+#scoutStage .scoutPin[data-key="1"]{left:85.48%;top:48.46%}
+#scoutStage .scoutPin[data-key="2"]{left:71.9%;top:76.92%}
+#scoutStage [data-action=scoutPause]{position:absolute;bottom:11px;left:11px;background:#0b3029e8;color:#fff9db;border-color:#faf6dbcc;min-height:44px}
+#scoutStage button:focus-visible{outline:3px solid #ffb80e;outline-offset:4px}
+.scoutCue{border-left:4px solid var(--yellow);padding:2px 0 3px 13px;margin:10px 0 16px}
+.scoutCue strong{font:700 1.38rem/1.15 var(--serif)}
+.scoutCue p,.scoutDescription p{margin:4px 0 0}
+.scoutChoices{display:grid;gap:7px}
+.swarmDesk .routeChoice{padding:11px 15px 11px 10px;display:grid;grid-template-columns:31px minmax(0,1fr) auto;gap:10px;text-align:left;align-items:center;color:var(--ink);background:var(--cream);border:1.5px solid var(--line)}
+.swarmDesk .routeChoice:is(.chosen,:hover){background:var(--soft);border-color:var(--accent)}
+.routeChoice>i:first-child,.swarmCounts i{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;font:700 1rem/1 var(--serif)}
+.routeChoice>i:first-child{color:#fffced;background:#1d4a3e}
+.routeChoice.chosen>i:first-child{color:#23210f;background:var(--yellow)}
+.routeChoice small{display:block;font-weight:400;color:var(--muted)}
+.signalBars{display:flex;gap:4px;align-items:end}
+.signalBars i{width:7px;border-radius:2px;height:9px;background:var(--line)}
+.signalBars i:nth-child(2){height:15px}
+.signalBars i:nth-child(3){height:21px}
+.signalBars i:nth-child(4){height:27px}
+.signalBars i.lit{background:var(--accent)}
+.swarmCounts{display:flex;gap:6px}
+.swarmCounts i{color:var(--ink);border:1px solid var(--line);font-style:normal;background:color-mix(in srgb,var(--yellow) calc(var(--intensity)*100%),var(--soft))}
+[data-theme=dark] .swarmCounts i{background:color-mix(in srgb,#91530f calc(var(--intensity)*100%),var(--soft))}
+.scoutDescription{margin-top:13px;padding:16px 18px;border-radius:14px;background:var(--soft)}
+.scoutDescription h3{margin:0}
+#stands .scoutTag,#stands .scoutTag:hover{min-height:44px;max-width:46%;color:#272211;background:#ffd16f;border-color:#705224;padding:8px 12px}
+.swarmChoices .line,.swarmTrail .line,.arrivalNote .line,.swarmHistory .line{flex-wrap:wrap;gap:8px}
+.clusterNotice,.arrivalNote{background:var(--soft);border-color:var(--line);border-radius:15px;padding:15px;margin:10px 0 15px}
+.clusterNotice h3,.arrivalNote h3{margin:0}
+.swarmDesk .actions{gap:8px}
+.swarmDesk .line small{line-height:1.45}
+.swarmDesk .hint{overflow-wrap:anywhere}
+.swarmDesk .tag{white-space:normal}
+@media(max-width:1020px){
+  .yardGrid.swarmDesk{grid-template-columns:minmax(0,1.47fr) minmax(295px,1fr)}
+  .swarmDesk .card{padding:15px}
+}
+@media(max-width:860px){
+  .yardGrid.swarmDesk{grid-template-columns:minmax(0,1fr);gap:14px}
+  .swarmLeft,.swarmRight{display:contents}
+  .swarmHero{order:1}.swarmChoices{order:2}.swarmTrail{order:3}.swarmGuide{order:4}
+}
+@media(max-width:520px){
+  #scoutStage{margin-inline:-8px}
+  #scoutStage [data-action=scoutPause]{bottom:5px;left:5px;padding:5px 9px}
+  .swarmDesk .watchHead h2{font-size:1.51rem}
+  .swarmDesk .watchHead{gap:8px}
+  .swarmDesk .routeChoice{padding:7px 10px;gap:8px}
+  .swarmDesk .routeChoice span{line-height:1.35}
+  .swarmDesk .card{padding:13px}
+  .swarmDesk .scoutDescription{padding:13px}
+  .swarmDesk .scoutCue strong{font-size:1.19rem}
+  .swarmDesk .scoutCue p,.swarmDesk .scoutDescription p{font-size:.94rem}
+}
+
+@media(prefers-reduced-motion:reduce){[data-action=scoutPause],[data-action=scoutReplay]{display:none}}

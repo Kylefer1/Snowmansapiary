@@ -1,3 +1,4 @@
+import {sendOn} from './scouts.js?v=1-7';
 import {localSky} from './flora.js?v=1-7';
 import {exteriorValue} from './gate-ecology.js?v=1-7';
 import {intake,debitCredit,usedCredit,shopCredit,countedStock,deskAction,bookValue,retailDay,retailShift,
@@ -123,6 +124,7 @@ function closeLand(g,key,forced=false){
   const l=g.sites.find(x=>x.key===key);
   const net=(key==='orchard'?0:Math.floor(l.value*(forced?.58:.85)))-l.arrears;
   if(net)cash(g,net,'Close '+p.name,'asset');
+  for(const s of g.swarms.filter(s=>s.site===key))sendOn(g,s,'unseen');
   g.sites=g.sites.filter(l=>l.key!==key);
   g.location='yard';g.selected=g.hives.find(h=>h.site==='yard')?.id||0;
   return 'Site closed. Other properties are unchanged.';

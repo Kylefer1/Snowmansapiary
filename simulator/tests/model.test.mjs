@@ -1,3 +1,4 @@
+import {searchOf,reviewCatch,stageOf} from '../scouts.js';
 import {field,fieldReport,localSky} from '../flora.js';
 import {landscapeDay,quoteBed} from '../habitat.js';
 import {studyFrame,referenceCamera,lenses} from '../gate-lens.js';
@@ -2039,4 +2040,224 @@ test('Calendar lists field work and irrigation without side effects. Grower cont
   advance(t,12,false);assert.equal(t.income,0);
   const finish=decode(encode(t));advance(finish,1,false);assert.equal(finish.cash,money+9600);
   assert.equal(hive(finish).trip,0);advance(finish,2,false);assert.equal(finish.income,11800);check(finish);
+});
+
+const catchAt=(g,s=g.swarms[0],opts={})=>act(g,'catch',{id:s.id,...opts});
+test('Scouting is a worker role, uses carried food and changes routes without duplicating cohorts or polls',()=>{
+  const g=scenario('scouts',now),s=g.swarms[0],h=hive(g),q=searchOf(g,s);
+  assert.equal(sum(s.adult)+workers(h),35500);assert.equal(s.honey+h.honey,700);
+  assert.equal(s.queenAge,h.queenAge);assert.equal(h.queen,'raising');
+  assert.equal(stageOf(q,sky(g)),'explore');assert.equal(q.winner,-1);
+  const workersOut=sum(s.adult),first=copy(g);
+  for(let i=0;i<100;i++){reviewCatch(g,s);searchOf(g,s);monthPlan(g)}
+  assert.deepEqual(g,first);assert.equal(h.exported,workersOut);
+  advance(g,1,false);assert.equal(stageOf(q,sky(g)),'rally');assert.equal(q.round,3);
+  const reload=decode(encode(g),'developer');
+  advance(reload,1,false);advance(g,1,false);assert.deepEqual(g,reload);
+  assert.equal(stageOf(q,sky(g)),'warm');assert.equal(q.winner,0);assert.equal(q.round,6);
+  assert.equal(q.trail.length,2);assert.equal(q.initial,q.consumed+s.honey);
+  assert.deepEqual([s.honey,q.consumed],[13,4]);assert.equal(sum(s.adult),workersOut);
+  assert.ok(q.visits[0]>q.visits[1]);assert.ok(q.interest[0]>q.interest[1]);
+  assert.ok(q.interest[2]<q.trail[1].interest[2]);
+  advance(g,1,false);assert.equal(g.day,s.until);
+  assert.equal(g.swarms.length,1);assert.ok(monthPlan(g).events.some(e=>e.id==='cluster-'+s.id));
+  advance(g,1,false);assert.equal(g.swarms.length,0);assert.equal(g.departed,workersOut);
+  const e=g.swarmBook[0];assert.equal(e.result,'gone');assert.equal(e.winner,0);assert.equal(e.id,s.id);
+  assert.equal(e.count,workersOut);assert.equal(e.remaining+e.consumed,e.carried);
+  const resumed=decode(encode(g));advance(resumed,6,false);
+  assert.equal(resumed.departed,workersOut);assert.equal(resumed.swarmBook.length,1);check(resumed);
+});
+test('Wet or windy searches can outlast a sunny one. An unseen cluster is not reported as a confirmed nest',()=>{
+  const a=scenario('scouts',now),b=copy(a),c=copy(a);
+  dev(a,'weather','rain',{days:14});dev(b,'weather','wind',{days:14});
+  advance(c,4,false);
+  for(const g of [a,b]){
+    const s=g.swarms[0],q=s.search,initial=q.interest.slice();
+    advance(g,4,false);assert.equal(g.day,s.until);assert.equal(q.weatherDelay,1);
+    assert.equal(stageOf(q,sky(g)),'shelter');assert.deepEqual(q.interest,initial);
+    assert.equal(q.winner,-1);assert.deepEqual(q.visits,[0,0,0]);assert.equal(q.consumed,4);
+    assert.ok(q.trail.every(r=>!r.fly));assert.equal(c.swarms.length,0);
+    advance(g,2,false);assert.equal(g.swarms.length,0);
+    assert.equal(g.swarmBook[0].result,'unseen');assert.equal(g.swarmBook[0].winner,-1);
+    assert.equal(g.swarmBook[0].age,5);check(g);
+  }
+  const h=scenario('high',now);advance(h,3,false);
+  assert.equal(h.swarms[0].search.winner,1);assert.equal(h.swarms[0].reachable,false);
+  const snap=encode(h);for(const help of [false,true])
+    assert.throws(()=>transition(h,{type:'catch',id:h.swarms[0].id,help}),/reach/);
+  assert.equal(encode(h),snap);
+});
+test('Trial arrivals use only food left in the cluster. Width, costs, helper, follow-up and settlement survive save',()=>{
+  const g=scenario('swarm',now),s=g.swarms[0],donor=hive(g);
+  advance(g,2,false);const failed=copy(g),n=sum(s.adult),original=s.honey;
+  const before=g.cash;
+  catchAt(failed);assert.equal(failed.swarms[0].attempted,true);
+  assert.equal(failed.gear.spare,1);assert.equal(failed.cash,before);
+  assert.throws(()=>transition(failed,{type:'catch',id:s.id,help:true}));
+  advance(failed,1,false);assert.equal(failed.swarmBook[0].result,'missed');
+  assert.equal(failed.swarmBook[0].count,n);assert.equal(failed.departed,n);
+  assert.equal(failed.hives.length,1);check(failed);
+  const force=copy(g);force.seed=6;catchAt(force,force.swarms[0],{help:true});
+  assert.equal(force.swarms[0].attempted,true);assert.equal(force.cash,before-900);
+  assert.equal(force.gear.spare,1);assert.equal(force.hours,9);check(force);
+  assert.throws(()=>transition(g,{type:'catch',id:s.id,width:9}));
+  catchAt(g,s,{help:true,width:8});
+  const h=hive(g),entry=g.swarmBook[0];
+  assert.equal(h.width,8);assert.equal(h.parts.body.width,8);assert.equal(h.parts.frames.width,8);
+  assert.equal(g.hours,9);assert.equal(g.cash,before-900);assert.equal(g.gear.spare,0);
+  assert.equal(h.honey,original);assert.equal(h.crop,0);assert.equal(h.received,n);
+  assert.equal(entry.count,n);assert.equal(entry.colony,h.id);assert.equal(entry.id,s.id);
+  assert.equal(entry.carried,original+entry.consumed);assert.equal(entry.result,'housed');
+  assert.equal(h.arrival.from,s.id);assert.equal(h.pending,g.day+4);
+  assert.equal(h.queen,'laying');assert.notEqual(donor.queen,'laying');
+  assert.throws(()=>transition(g,{type:'catch',id:s.id}),/reach/);
+  const stress=h.stress;act(g,'settleCluster');assert.equal(g.hours,8);
+  assert.equal(stress,h.stress);assert.equal(h.inspections,0);
+  assert.ok(monthPlan(g).events.some(e=>e.id==='settle-'+h.pending));
+  assert.throws(()=>transition(g,{type:'settleCluster'}));
+  const t=decode(encode(g));advance(g,4,false);advance(t,4,false);assert.deepEqual(g,t);
+  assert.equal(entry.result,'stayed');assert.equal(entry.resolved,g.day);assert.ok(!h.arrival);
+  assert.equal(h.pending,0);assert.equal(g.ledger.filter(e=>e.text==='Swarm helper').length,1);check(g);
+});
+test('Matched catches share the same possible destination colony, including across a paid-helper invoice',()=>{
+
+ const g=scenario('swarm',now);advance(g,2,false);
+ let missed=0,helped=0,both=0,established=0,left=0,improved=0;
+ for(let seed=1;seed<=160;seed++){
+  let t=copy(g),z=copy(t);t.seed=z.seed=seed;
+  const catchIt=(x,help)=>act(x,'catch',{id:x.swarms[0].id,help,width:8});
+  catchIt(t,false);catchIt(z,true);
+  assert.equal(z.cash,t.cash-900);assert.equal(z.hours,t.hours+1);
+  if(t.swarms.length)missed++;
+  if(z.swarms.length){both++;assert.equal(t.swarms.length,1)}
+  if(!z.swarms.length&&t.swarms.length)helped++;
+  if(!t.swarms.length){
+    const a=hive(t),b=hive(z);
+    assert.equal(a.id,b.id);assert.deepEqual(a.adult,b.adult);
+    assert.equal(a.width,8);assert.equal(a.honey,b.honey);assert.equal(a.queen,b.queen);
+    for(const x of [t,z])advance(x,4,false);
+    if(t.swarmBook[0].result==='stayed'){established++;assert.equal(z.swarmBook[0].result,'stayed')}
+    if(t.swarmBook[0].result==='left'){left++;if(z.swarmBook[0].result==='stayed')improved++}
+  }
+  check(t);check(z);
+ }
+ console.log('Solo misses, successful with help, both missed, both stayed, solo left, stayed only with help',missed,helped,both,established,left,improved);
+  assert.ok(both&&helped&&established&&improved&&left>improved);
+});
+test('Settlement is uncertain and uses a distinct departure record from the donor transfer',()=>{
+  const a=scenario('scouts',now);a.seed=28;const b=copy(a);
+  for(const g of [a,b])catchAt(g);
+  const child=hive(a),other=hive(b);assert.deepEqual(child,other);
+  act(b,'settleCluster');advance(a,4,false);advance(b,4,false);
+  assert.equal(a.swarmBook[0].result,'left');assert.equal(b.swarmBook[0].result,'stayed');
+  assert.equal(workers(child),0);assert.ok(workers(other)>0);assert.equal(child.exported,a.departed);
+  assert.equal(child.exported,workers(other));assert.match(child.dead,/scouts/);
+  const old=a.departed;advance(a,8,false);assert.equal(a.departed,old);check(a);check(b);
+  const failed=scenario('scouts',now);catchAt(failed);dev(failed,'event','loss');
+  assert.equal(failed.swarmBook[0].result,'lost');assert.equal(hive(failed).pending,0);check(failed);
+});
+
+test('Real time can take automatic vacation on the first sighting without processing the rest of a long absence',()=>{
+  const g=begin({seed:4,key:'patched'});visit(g,{frames:2,minutes:7,smoke:1});
+  for(const key of ['net','spare'])act(g,'buy',{key});
+  act(g,'swarmWatch');act(g,'mode',{key:'calendar'});const free=copy(g);act(g,'pauseOnSwarm');
+  const summary=syncClock(g,now+39*DAY);
+  assert.equal(g.day,29);assert.ok(g.paused);assert.ok(g.swarms[0].visitor);
+  assert.match(g.returnNote.suggestion,/Vacation pause/);assert.match(summary,/care window/);
+  syncClock(free,now+39*DAY);assert.equal(free.day,29);assert.equal(free.paused,false);
+  const revert=decode(encode(g),'campaign-1');
+  const saved=copy(revert.swarms);syncClock(revert,now+300*DAY);
+  assert.deepEqual(revert.swarms,saved);assert.equal(revert.day,29);
+  syncClock(free,now+48*DAY);assert.equal(free.swarms.length,0);assert.ok(free.outsideDeparted);
+  apply(revert,{type:'pause'},now+301*DAY);syncClock(revert,now+302*DAY);
+  assert.equal(revert.day,30);assert.equal(revert.swarms[0].search.round,3);
+  syncClock(revert,now+302*DAY);assert.equal(revert.day,30);check(revert);check(free);
+});
+test('Released groups retain one record. A later date jump and a second attempt cannot create or recover workers',()=>{
+  const g=scenario('spring',now);dev(g,'event','visitor');const s=g.swarms[0],id=s.id;
+  const before=copy(g.hives[0]),funds=g.cash,n=sum(s.adult);
+  assert.throws(()=>transition(g,{type:'catch',id}),/carrier/);
+  act(g,'leaveCluster',{id});assert.equal(g.swarms.length,0);
+  assert.equal(g.swarmBook.length,1);assert.equal(g.swarmBook[0].result,'passed');
+  assert.deepEqual(g.hives[0],before);assert.equal(g.cash,funds);
+  assert.equal(g.outsideDeparted,n);assert.equal(g.departed,n);
+  const snapshot=encode(g);
+  for(const type of ['catch','leaveCluster'])assert.throws(()=>transition(g,{type,id}));
+  assert.equal(encode(g),snapshot);
+  dev(g,'date',180);dev(g,'date',0);assert.equal(g.departed,n);check(g);
+});
+test('A legacy live swarm needs no fabricated trips. Its first real day establishes the new scout history',()=>{
+  const old=scenario('swarm',now);old.version=8;const s=old.swarms[0];delete s.search;
+  const raw=JSON.stringify(old),g=decode(raw),first=copy(g),live=g.swarms[0];
+  assert.equal(g.version,VERSION);
+  assert.equal(searchOf(g,live).consumed,0);assert.equal(searchOf(g,live).round,0);
+  assert.deepEqual(g,first);dev(g,'date',220);const age=live.search.seed;
+  assert.equal(live.until,223);assert.equal(live.search.round,0);assert.equal(live.honey,s.honey);
+  dev(g,'date',0);advance(g,1,false);const q=copy(live.search);
+  assert.equal(q.seed,age);assert.equal(q.round,3);assert.equal(q.trail.length,1);
+  dev(g,'date',35900);dev(g,'date',0);assert.deepEqual(live.search,q);assert.equal(live.until,2);
+  assert.equal(JSON.stringify(old),raw);check(g);
+});
+test('Capture on a ranch requires one paid trip and a free shift. A movement hold prevents capture',()=>{
+  const g=scenario('commercial',now);dev(g,'unlock');dev(g,'event','swarm');
+  const s=g.swarms[0],h=hive(g),id=s.id;
+  assert.equal(s.site,'range');const q=reviewCatch(g,s,true);
+  assert.deepEqual([q.time,q.cost,q.trip.cost],[3,2694,1794]);
+  h.quarantine=true;assert.throws(()=>transition(g,{type:'catch',id,help:true}),/hold/);h.quarantine=false;
+  dev(g,'cash',2500);const before=encode(g);
+  assert.throws(()=>transition(g,{type:'catch',id,help:true}),/more/);
+  assert.equal(encode(g),before);dev(g,'add',10000);
+  const hours=g.hours;catchAt(g,s,{help:true});assert.equal(g.cash,12500-2694);
+  assert.equal(g.routes.range,g.day);assert.equal(g.hours,hours-3);assert.ok(g.gear.spare===11||s.attempted);
+  if(g.hives.length===202){act(g,'settleCluster');assert.equal(g.hours,hours-4);assert.equal(g.cash,12500-2694)}
+  check(g);
+});
+test('Corrupt scout histories, duplicate IDs, phantom bees, spent provisions and forged arrival references fail offline',()=>{
+  const g=scenario('scouts',now);advance(g,2,false);
+  for(const badState of [s=>s.search.initial++,s=>s.honey++,s=>s.search.quality[0]=120,
+    s=>s.search.visits[0]=0,s=>s.search.weatherDelay=5,s=>s.search.winner=3,s=>s.search.round++,
+    s=>s.search.trail[0].age=0,s=>s.search.trail[0].interest[2]=120,s=>s.search.perch=3,s=>s.until+=15,
+    s=>s.adult.fill(0),s=>s.adult[1]++,s=>s.search.count--,s=>s.search.help=true]){
+    const bad=copy(g);badState(bad.swarms[0]);assert.throws(()=>decode(JSON.stringify(bad)));
+  }
+  const t=copy(g);act(t,'leaveCluster',{id:t.swarms[0].id});
+  const both=copy(g);both.swarmBook=t.swarmBook;both.departed=t.departed;
+  assert.throws(()=>decode(JSON.stringify(both)),/Duplicate/);
+  catchAt(g);
+  for(const damage of [g=>g.swarmBook[0].remaining++,g=>g.swarmBook[0].count=0,
+    g=>g.swarmBook[0].result='gone',g=>g.swarmBook[0].id=g.hives[0].id,g=>g.swarmBook[0].colony=0,
+    g=>delete hive(g).arrival,g=>g.swarmBook[0].count++,g=>g.swarmBook[0].width=8,g=>hive(g).arrival.from=1,g=>hive(g).pending=0,g=>hive(g).arrival.help=true,g=>g.pauseOnSwarm=1]){
+    const bad=copy(g);damage(bad);assert.throws(()=>decode(JSON.stringify(bad),'developer'));
+  }
+  check(g);check(t);
+});
+import {nucPlan} from '../apiary.js';
+test('A remote nuc uses an available stand, one spare, work time, one trip and a separate livestock purchase',()=>{
+  const g=scenario('commercial',now);dev(g,'unlock');
+  const a=nucPlan(g),n=g.hives.length,kits=g.gear.spare,hours=g.hours;
+  assert.deepEqual([a.time,a.cost,a.trip.cost,a.plot],[4,18294,1794,200]);
+  const poor=copy(g);dev(poor,'cash',17000);const snapshot=encode(poor);
+  assert.throws(()=>transition(poor,{type:'nuc'}),/more/);assert.equal(encode(poor),snapshot);
+  const tired=copy(g);tired.hours=3;assert.throws(()=>transition(tired,{type:'nuc'}));
+  const start=g.cash;
+  act(g,'nuc');assert.equal(g.cash,start-18294);assert.equal(g.routes.range,g.day);
+  assert.equal(hive(g).site,'range');assert.equal(hive(g).plot,200);assert.equal(g.hours,hours-4);
+  assert.equal(nucPlan(g).cost,16500);act(g,'nuc');
+  assert.equal(g.cash,start-34794);assert.equal(hive(g).plot,201);assert.equal(g.hours,hours-6);
+  assert.equal(g.hives.length,n+2);assert.equal(g.gear.spare,kits-2);
+  assert.equal(g.ledger.filter(x=>x.text==='Local nuc with queen').length,2);
+  assert.equal(g.ledger.filter(x=>x.text.startsWith('Round trip to ')).length,1);
+  check(g);
+});
+
+test('Commercial swarms share a bounded search ledger without generating new bees on another yard',()=>{
+  const g=scenario('commercial',now),orig=g.hives.reduce((n,h)=>n+workers(h),0);
+  for(let i=1;i<=47;i++)assert.ok(depart(g,g.hives[i]));
+  assert.equal(g.swarms.length,47);
+  assert.equal(g.hives.reduce((n,h)=>n+workers(h),0)+sum(g.swarms.map(s=>sum(s.adult))),orig);
+  const expected=sum(g.swarms.map(s=>sum(s.adult)));
+  const copyG=decode(encode(g));advance(copyG,7,false);advance(g,7,false);
+  assert.deepEqual(copyG,g);assert.equal(g.swarms.length,0);assert.equal(g.swarmBook.length,32);
+  assert.equal(g.departed,expected);assert.equal(new Set(g.swarmBook.map(e=>e.id)).size,32);
+  assert.equal(g.outsideDeparted||0,0);check(g);
 });

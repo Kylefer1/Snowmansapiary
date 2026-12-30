@@ -1,15 +1,15 @@
-import {sign} from './lid.js?v=1-13';
-import {moments,rimEnd} from './jump-motion.js?v=1-13';
-import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-13';
-import {lessonLink} from './reader.js?v=1-13';
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-13';
-import {clamp,hive,sky} from './core.js?v=1-13';
-import {entrance,smokeState} from './colony.js?v=1-13';
-import {frameGrip} from './lift-control.js?v=1-13';
-import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-13';
-import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-13';
-import {recordFace} from './face-log.js?v=1-13';
-import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-13';
+import {sign} from './lid.js?v=1-14';
+import {moments,rimEnd} from './jump-motion.js?v=1-14';
+import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-14';
+import {lessonLink} from './reader.js?v=1-14';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-14';
+import {clamp,hive,sky} from './core.js?v=1-14';
+import {entrance,smokeState} from './colony.js?v=1-14';
+import {frameGrip} from './lift-control.js?v=1-14';
+import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-14';
+import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-14';
+import {recordFace} from './face-log.js?v=1-14';
+import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-14';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
@@ -446,7 +446,7 @@ export async function inspect(g,commit,buzz){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-13'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-14'),skip]);
       if(closing)return;
       scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&innerWidth>720&&navigator.hardwareConcurrency>=4)):illustrated(canvas);
     }

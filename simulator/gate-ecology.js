@@ -1,10 +1,10 @@
-import {lowerBlocked,exitOpen} from './winter.js?v=1-13';
+import {lowerBlocked,exitOpen} from './winter.js?v=1-14';
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
 // to the existing worker and food accounts, with no harvest credit.
-import {localSky} from './flora.js?v=1-13';
-import {FEEDERS} from './data.js?v=1-13';
-import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-13';
+import {localSky} from './flora.js?v=1-14';
+import {FEEDERS} from './data.js?v=1-14';
+import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-14';
 
 export const visitorNames={
   worker:'Returning worker',circuit:'Orientation flights',rush:'Nectar traffic',

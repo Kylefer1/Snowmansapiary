@@ -1,6 +1,6 @@
 // Illustrative Kansas game parameters. All temperature breakpoints are
 // scenario choices in degrees F. See SOURCES.md for the evidence and limits.
-import {clamp,roll,log,sky,check,sum,id,amount,choice} from './core.js?v=1-13';
+import {clamp,roll,log,sky,check,sum,id,amount,choice} from './core.js?v=1-14';
 export const WINTER={
   thaw:40,loose:49,arrange:57,fallHalfLight:13.88,solidReach:1,airDays:6,reachDays:210,exposureDays:14
 };

@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.8
+
+- Added a selectable cluster in the yard. Watch workers visit three possible homes, compare recruitment, follow a weather delay and review an earlier move. Mobile, keyboard, reduced motion and both languages are supported.
+- Added eight- and ten-frame catches, optional paid help, a quiet post-arrival check, a separate swarm journal and automatic vacation at new sightings as a Real time option.
+- Account for food used while scouts search, missed attempts, travel, departures from trial stands and groups from outside the property. Each move retains its ID. Replay is read-only.
+- Added **The scouts decide** and **Beyond reach** to Developer Options. Schema 9 keeps earlier records and starts an imported active search at its first new observation.
+- Corrected the single-nuc installation quote and ledger at remote properties. It now shares one trip per site with other visits on that day.
+
 ## December 30, 2026 • Beta 1.7
 
 - Added an illustrated, keyboard-accessible forage map for each property, seasonal windows, flower details, distance, carrying capacity and the last eight weeks of weather and forage. The illustration changes with season, water, cutting and planted strips.

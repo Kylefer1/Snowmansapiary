@@ -1,5 +1,23 @@
 # Beekeeping Simulator verification
 
+## Beta 1.8 • December 30, 2026
+
+The 1.7 laptop preview matched its Git content at 82 plain and 74 versioned addresses after normalizing Windows line endings. The Games entry, map, appearance, chained upgrades, first season, language and buyers passed at that address.
+
+The 1.8 release candidate passed 123 Node 24 tests and 32 Chrome runs from 24 scripts. The two main scout passes used fresh 1,440 × 940 keyboard and 390 × 844 emulated touch profiles. The recorded drawings, outcomes and counts describe this model. No rates are estimates of wild swarm behavior.
+
+| Trial | Observed result |
+| --- | --- |
+| Search and transfer | In seed 94 a donor and its departing cluster accounted for 35,500 workers and 700 oz. In sun, the three activity scores reached 40, 19 and 13 after a day. On day two scouts gathered at the cottonwood. The group had used 4 of 17 oz. An eight-frame assisted catch took one kit, one hour and $9. The exact adult cohorts and 13 oz went to the new hive, with no jar-ready crop. A quiet check took another hour. The group stayed on day 50. |
+| Other paths | Waiting through day four in clear weather released the group once. Forced rain and wind delayed a seed 94 search twice, left the scores unchanged and ended it without reporting a known destination. Seed 168 was out of reach in the view and model. Passing it up changed neither money nor equipment. In seed 122, waiting two days and then trying alone missed the catch. Help succeeded that day. |
+| Matched alternatives | From the same two-day snapshot, 160 paired test seeds varied the outcome draw. There were 31 misses solo, including 17 also missed with help. Assistance secured 14 additional catches. Both groups remained on 115 paired trials. Fourteen successful solo catches left again, including two that stayed with help. An earlier implementation let a helper invoice change the colony ID and subsequent fate. Now both options create the same prospective stand ID before payment. |
+| Real time and safety | A new seed 4 career bought its kit and carrier and enabled neighborhood reports and automatic vacation. A 41-day absence stopped at day 29 and the visitor was unchanged on return at 300 elapsed days. Resuming and waiting one day advanced three search rounds. Reloading that moment did nothing. Hidden testing indices stayed out of the campaign. Developer actions, theme and language switches and replay left campaign data unchanged. |
+| Remote decisions | A first assisted catch at Three Rivers quoted and charged $26.94 and three hours, including $17.94 travel. A remote single nuc cost $182.94 and four hours with that trip, followed by $165 and two hours on a paid route. The quote, cancellation and ledger were checked. Insufficient funds, invalid history links, fabricated head counts, excess food and duplicate IDs were rejected. |
+| Scene and history | The moving canvas changed, froze on request, responded to three pairs of pins and route buttons, and kept its state through a palette change. Keyboard focus and 44 px targets were checked. English and Spanish, low and unreachable scenes, retry guards, movement records and replay were exercised. A previous rendering let a rectangular shadow extend beyond the bees. The final light and dark captures use a clipped gradient. |
+| Scale and saves | Forty-seven simultaneous departures conserved the adult population. Reopening and playing the next seven days matched continuous play, with 32 records retained. A 1,001-hive Chrome trial took 453 ms to install and save, and 824 ms to run 30 days, save and redraw. Timings vary with load. Original campaigns and developer saves from 1.0 through 1.7 passed upgrade tests. |
+
+This illustration is a selected view of the property and a few candidate openings. The route signals do not locate actual nests. Commercial history has a fixed capacity. The mobile checks emulate touch in Chrome. Physical phones, Safari, Firefox and low-end graphics hardware remain unverified.
+
 ## Beta 1.7 • December 30, 2026
 
 The 1.6 laptop preview matched its Git content at 76 plain and 68 versioned addresses, after normalizing Windows line endings. The Games entry, entrance, appearance, chained upgrades, first season and language checks passed there.

@@ -52,6 +52,10 @@ The simulation uses minutes for handling actions and **Study +5 min**. Time spen
 
 In **Apiary → All stands** on the home lot, you can turn on **Neighborhood swarm reports**. A visiting cluster may pass through in spring. Your own swarms are tracked separately. A simulated catch needs room, time, a carrier and an empty kit. A queen can be missing or the cluster can leave again. There is no obligation to catch one.
 
+Choose **Follow scouts** on the yard or sighting card. Select the numbered openings on the scene or use the three route buttons. The bars summarize recent interest. A promising route can fade. **Pause scene** stops the moving illustration. **Vacation** pauses the game itself. In a Real time career, you can also turn on **Saves & settings → Time & vacation → Vacation at sightings**. The first new swarm will hold the clock even through later absences until you resume.
+
+A reachable cluster offers a choice between eight or ten frames. Trying alone takes two hours, while Mae’s help takes one hour and costs $9. Travel is extra on the first visit to a remote site. A failed attempt still uses time, travel and any agreed helper fee. The spare kit stays with you unless a colony moves in. Watch the entrance, make a quiet check during the first four days and look for evidence of a laying queen when appropriate. Open **Journal → Swarm journal** to review the last 32 moves. Replaying a flight does not repeat a transfer. For an alternative on an empty stand, **Install nuc** quotes both the colony and any remaining trip cost.
+
 For a struggling queenless colony, select the stronger hive and open **Health → Consolidate a weak colony**. Review the conditions for both hives. The receiving hive keeps its queen and the incoming honey stays with the bees. The action takes a safety copy before retirement of the second stand.
 
 A monitor becomes available after three gentle inspection days or a market sale. Use **Monitor** to review the last 31 days with the slider, arrow keys or daily list. Choose a measure to see what changed. Gaps in readings are preserved.
@@ -95,6 +99,8 @@ Choose **Copy to Developer Options** or a seeded scenario. A persistent banner i
 
 - **Dry meadow** starts with a young fall planting and a stand of sunflowers. Compare a week with and without watering. **Crop alert** has a pending neighbor event. Run it for seven days, reload the preset and contact the grower before repeating. The developer indices include missed returns. Normal saves show field observations only.
 
+- **The scouts decide** starts with a cluster at a garden trellis and clear weather. Advance one day at a time. Compare a solo attempt, help and letting the group leave. **Beyond reach** offers observation only. Try **Swarm in the yard** and compare two attempts on the second day after departure.
+
 ## Run locally
 
 Serve the **repository root** over HTTP so the same-origin hive modules and game page are both present. A local server is only a development convenience.
@@ -120,6 +126,7 @@ node simulator/tests/handling.cjs
 node simulator/tests/stands.cjs
 node simulator/tests/gate.cjs
 node simulator/tests/field.cjs
+node simulator/tests/swarm.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -147,9 +154,10 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `scouts.js`, `swarm-ui.js`, `swarm-art.js`, `swarm.css` | Recruitment, catch decisions, outcomes, original landscape, route controls and review |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js`, `es-swarm.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `counter-service.js`, `shop-ui.js` | Trade quality, stocking rules, credits, receipts, customer claims and transfers |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |

@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.16
+
+- Added daily evening scale readings, a reconstructed first light to evening path, a separate after-work reading and a comparison with the prior day. The older daily charts are preserved. Interrupted records leave gaps.
+- Distinguished stand loading from measured platform weight. Brood, adult cohorts, stores, equipment, moisture and transfers affect the monitor. A community feeder sits off the platform. An intervention can change the display without changing colony strength.
+- Added central, wall and outside air readings, five practice comparisons, a reference exercise and **An unexplained gain** in Developer Options. Campaign hives require equipment, travel and labor paid for by the business.
+- Added English and Spanish reading notes and 13 research and measurement references. Save schema 17 retains earlier observations. Detailed points begin with new measurements.
+
 ## December 30, 2026 • Beta 1.15
 
 - Added Liberal and Wichita weather options. Existing games retain the original prairie model. Station options use separate daily highs, lows, daylight, precipitation, cloud, snow and gusts for fictional seasons.

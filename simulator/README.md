@@ -12,6 +12,13 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Read a hive scale
+
+1. Choose **Apiary → Monitor → Try the scale exercise**. This is free even before a monitor is unlocked. Compare **An evening drop** with the box left in place. Check both traces after work and open the interpretation.
+2. With a purchased monitor, use **Open scale notebook**. The trace uses evening readings and a reconstructed path. Choose a different date, compare the prior day and select the individual time points. Gaps stay visible. Open **Probes** to compare air above the frames with outside conditions.
+3. In **Developer Options → An unexplained gain**, look at the size and timing of the apparent increase. Under **Reference**, compare the zero and 20 lb readings. A reference test takes one work hour plus any travel. Service costs $9.50 and one work hour plus any travel. Test again and compare the reported weight with the hive’s unchanged stores.
+4. The play exercise, the additive error and the scale response are fictional. A single bench check cannot determine accuracy over the full range. See [the evidence and limits](SOURCES.md#interpreting-a-scale-and-two-air-probes).
+
 ### Keep a weather notebook
 
 1. Choose **More campaign settings → Regional model** before buying bees. Original prairie is the default and stays with existing saves. Liberal and Wichita generate fictional seasons around two different sets of 1991–2020 station averages. Real time uses a clock, with no lookup of the player's location or weather.
@@ -205,6 +212,7 @@ node simulator/tests/robbing.cjs
 node simulator/tests/mites.cjs
 node simulator/tests/jumper.cjs
 node simulator/tests/weather.cjs
+node simulator/tests/scale.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -232,6 +240,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `instruments.js`, `scale-ui.js`, `scale-art.js`, `scale.css` | Aggregate mass, evening readings and work log, daylight reconstruction, probe responses, examples and reference checks |
 | `noise.js`, `atmosphere.js`, `outlook.js`, `weather-ui.js`, `weather.css` | Keyed events, station tables, daylight, weather, probabilities, observations and forecast verification |
 | `lid.js`, `lid-ui.js`, `lid-signs.js`, `jumper.js`, `jump-motion.js`, `jump-plate.js`, `jumper.css` | Visitor observations, life under the lid, model, movement, board grain and illustrated study |
 | `mites.js`, `mite-ui.js`, `tray-art.js`, `mites.css` | Cohort-sensitive readings, timed fall collection, schematic drawer, history and practice |

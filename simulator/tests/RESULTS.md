@@ -1,5 +1,20 @@
 # Beekeeping Simulator verification
 
+## Beta 1.16 • December 30, 2026
+
+The served 1.15 build matched 130 plain and 122 tagged requests after normalization. The local Games page, original season, weather, appearance, language, library and save upgrade chain all passed through the same loopback origin in fresh profiles.
+
+The 1.16 candidate passed 218 tests under Node 24 and 48 Chrome runs from 32 browser scripts. Syntax checks covered 151 scripts and modules. The release check found 127 tagged local assets. [Measurement notes](../SOURCES.md#interpreting-a-scale-and-two-air-probes) distinguish the evidence on flight and instrument placement from the assumptions about simulated hardware.
+
+- The original spring sale funded a monitor without a cash adjustment. Paired monitored and unmonitored colonies had equal biological state after nine more days. An earlier export and replay agreed. Older daily readings remained intact, with no invented detailed path on the first reading.
+- On May 26 in the test scenario, the platform changed from 106.88 to 111.21 lb. Zero showed 1.55 lb. The second reading was 22.06 lb, a change of 20.51 lb. Two displayed readings are individually rounded and the battery was at 91%. An early test expected 20.52 lb by applying the injected change alone. It now checks both independent readings and their difference.
+- Service cost $9.50. The second reference was 0.01 and 20.01 lb. Three work hours covered two checks and one service. Honey and workers did not change. The serviced platform reported 106.91 lb, retaining the earlier 106.88 lb as the first record of the evening. The exercise also passed in Chrome after a reload.
+- A community tray and five fitted feeder types preserved the floral inventory. Only food on the platform added to its weight. A split conserved adult, brood and stored mass, including one developing queen cell. For a 200-stand work site, a crew survey tagged 12 stops and seven subsequent harvests removed a combined 70 lb. A travel test charged one ranch trip. Re-reading both hives in a robbing trial after each of nine days left the records unchanged.
+- Desktop keyboard and emulated touch reached five paired examples, six time points, three probe locations, overlays, a stale sensor, an interrupted series, both languages and all 16 references in the scale lesson. Across 21 topics and 42 examples, the browser found 125 distinct source links and made no external requests. The initial live chart failed with comparisons off. The 320 px Spanish layout broke its weight buttons. Both were repaired and retested. Read-only views and developer exercises left the earned save intact.
+- The dedicated large-monitor test fitted 1,001 hives, advanced 31 days and retained 31 daily rows and 14 detailed rows per hive. An export contained 4,313,631 characters against the 18,874,368-character limit. Decode and comparison passed. This fixture uses new careers without long journals or extensive custom artwork. In the separate ordinary Chrome commercial test, install and save took 462 ms. A 30-day step, save and overview took 996 ms. Timings depend on hardware and machine load.
+
+The test does not validate real hardware, visit estimates, remote products, physical phones, assistive technology, Safari or Firefox.
+
 ## Beta 1.15 • December 30, 2026
 
 The served 1.14 build matched 124 plain and 116 tagged requests after normalization. The local Games page, original season, jumper, theme, language, library and upgrade chain passed in new browser profiles.

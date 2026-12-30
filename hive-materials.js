@@ -92,58 +92,7 @@ export function hiveSurfaces(assembly,lifted,palette,woodSource,wake){
  };
 }
 
-// Build every hexagonal rim in the same mesh. UVs correspond to the cell
-// lookup map used for hit testing, so the raised wax stays under the labels.
-export function combRelief(spots,wax,width,height){
- const rng=random(732),positions=[],normals=[],uv=[],indices=[],color=[];
- const ring=(u,v,r,z,ny,b)=>{
-   for(let i=0;i<6;i++){
-     const a=(i+.5)*TAU/6;
-     const x=r*Math.cos(a),y=r*Math.sin(a);
-     const px=u+x/1792,py=v+y/768;
-     const shade=b+rng()*.075;
-     positions.push((px-.5)*width,(.5-py)*height,z+(rng()-.5)*.0014);
-     normals.push(ny*Math.cos(a),-ny*Math.sin(a),Math.sqrt(1-ny*ny));
-     uv.push(px,1-py);color.push(shade,shade*.98,shade*.93);
-   }
- };
- for(const {u,v,what} of spots){
-   if(u<.011||u>.989||v<.024||v>.976)continue;
-   const capped=what===2||what===4,brood=what===2;
-   const start=positions.length/3,depth=.077+rng()*.0022;
-   ring(u,v,21,.069,0,.79);
-   ring(u,v,20.4,depth,.46,1);
-   ring(u,v,19.15,depth+.001,-.18,1.15);
-   if(capped){
-     ring(u,v,17.3,depth-.002,.05,.83);
-     ring(u,v,12.2,depth+.0016,.18,.96);
-     ring(u,v,4.5,depth+(brood?.005:.003),.08,1);
-   }else{
-     ring(u,v,18.25,depth-.004,-.86,.89);
-     ring(u,v,17.25,what===3?.071:.063,-.62,.5);
-     ring(u,v,10.4,what===3?.07:.063,0,.96);
-   }
-   const center=positions.length/3;
-   positions.push((u-.5)*width,(.5-v)*height,capped?depth+(brood?.005:.003):what===3?.071:.063);
-   uv.push(u,1-v);normals.push(0,0,1);color.push(1,1,1);
-   for(let j=0;j<6;j++){
-     const a=start+j,b=start+(j+1)%6;
-     for(let n=0;n<5;n++){
-       const q=a+n*6,r=b+n*6;
-       indices.push(q,q+6,r,r,q+6,r+6);
-     }
-     indices.push(a+30,center,b+30);
-   }
- }
- const geometry=new T.BufferGeometry();
- for(const [key,data,n] of [['position',positions,3],['normal',normals,3],['color',color,3],['uv',uv,2]]){
-   geometry.setAttribute(key,new T.Float32BufferAttribute(data,n));
- }
- geometry.setIndex(indices);
- const speckle=surfaceNoise('wax');speckle.repeat.set(7,3);
- const mat=new T.MeshStandardMaterial({map:wax,roughness:.59,bumpMap:speckle,bumpScale:.0011,vertexColors:true});
- const m=new T.Mesh(geometry,mat);m.receiveShadow=true;return m;
-}
+export {closeComb as combRelief} from './hive-wax.js?v=health1';
 
 export function prairieScene(wake){
  const images={};

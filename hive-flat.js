@@ -2,7 +2,7 @@
 import {beeTarget} from './hive-touch.js?v=touch1';
 import {clamp,cells,cellAt,paintPrairie,flatBee} from './hive-art.js';
 import {flatSwarm} from './hive-swarm.js?v=field2';
-import {enlarged,flatPest,flatLabel,closeZoom,flatScale} from './hive-pests.js?v=field2';
+import {enlarged,flatPest,flatLabel,closeZoom,flatScale} from './hive-pests.js?v=health1';
 import {drawLife} from './hive-development.js?v=hd2';
 import {examples} from './hive-lessons.js?v=hd2';
 const anchors=[
@@ -27,9 +27,12 @@ export function makeFlat(background,s,wake){
  function update(prev,clear){
     k=enlarged(s.pest)?Math.min(w/475,h/(s.pest.index===0?440:347)):s.lesson==='swarm'?Math.min(w/424,h/266):stack()?Math.max(.08,Math.min((w-115)/340,(h<390?h-46:h)/600)):s.lesson==='life'?Math.min(w/610,h/354):frame()?Math.min(w/574,h/345):Math.min(w/440,h/513);
     if(clear)reset();
+    if(clear&&s.pest?.mode==='worker'&&s.pest.highlight){
+      const [x,y]=flatLabel(s.pest);zoom=2.32;panX=-x*k*zoom;panY=-y*k*zoom;
+    }
     const p=s.spot||cells[s.cell];
     if(clear&&s.step===5&&s.focus&&p&&!enlarged(s.pest)){
-     zoom=s.pest?closeZoom(s.pest):s.pickedWorker!==undefined?6:s.lesson==='quiz'||s.lesson==='inspect'||s.spot?4:2.75;panX=-(p.x-.5)*490*k*zoom;panY=-(p.y-.5)*210*k*zoom;limit();
+     zoom=s.pest?closeZoom(s.pest):s.pickedWorker!==undefined?6:s.health?13.4:s.lesson==='quiz'||s.lesson==='inspect'||s.spot?4:2.75;panX=-(p.x-.5)*490*k*zoom;panY=-(p.y-.5)*210*k*zoom;limit();
     }
  }
  function resize(width,height){
@@ -122,6 +125,7 @@ export function makeFlat(background,s,wake){
     return false;
  }
  function marker(){
+    if(s.pest?.mode==='worker')return {...pt(...flatLabel(s.pest)),size:2.06*24*zoom*k};
     if(enlarged(s.pest))return pt(...flatLabel(s.pest));
     if(s.pest&&s.step===5){
       const {site,index}=s.pest,a=[6.15,0,0,6.37][index],b=index===3?5.54:0;
@@ -129,7 +133,7 @@ export function makeFlat(background,s,wake){
       const q=pt((site.x-.5)*490+a*Math.cos(theta)-b*Math.sin(theta),(site.y-.5)*210+a*Math.sin(theta)+b*Math.cos(theta));
       return {...q,size:clamp([5,16,33,10][index]*k*zoom,28,Math.min(w,h)*.67)};
     }
-    if(s.step<5)return pt(0,[-127,-62,-40,-40,0][s.step]);
+    if(s.step<5)return pt(s.step===3?(s.frame-3.5)*32:0,[-127,-62,-40,-40,0][s.step]);
     if(s.step===6&&s.part>=0){const [u,v]=anchors[s.kind][s.part];return pt((u-.5)*364,(v-.5)*364);}
     const b=s.step===7?s.bees[Math.max(0,s.cursor)]:s.spot||cells[s.cell];
     if(!b)return null;
@@ -144,6 +148,10 @@ export function makeFlat(background,s,wake){
     }
     if(s.lesson==='sizes')return {kind:clamp(Math.round(b/182)+1,0,2)};
     if(enlarged(s.pest)){
+      if(s.pest.mode==='worker'){
+        const q=pt(...flatLabel(s.pest));
+        return s.pest.turned&&s.pest.infested&&Math.hypot(q.x-x,q.y-y)<Math.max(16,reach*1.4,24*zoom*k)?{pestPart:0}:null;
+      }
       if(s.pest.mode!=='specimen')return null;
       let best=Math.max(20,reach*2),part;
       for(let i=0;i<3;i++){
@@ -152,7 +160,7 @@ export function makeFlat(background,s,wake){
       }
       return part===undefined?null:{pestPart:part};
     }
-    if(!s.bareComb&&!s.pest&&(s.lesson==='inspect'||!s.lesson&&(s.step===5||s.step===7))){
+    if(!s.bareComb&&!s.pest&&(s.lesson==='inspect'||s.health&&s.step===5||!s.lesson&&(s.step===5||s.step===7))){
       const list=s.study?.bees||s.bees;
       const targets=list.slice(0,s.study||s.step===7?list.length:9).map(p=>{
         const span=p.queen?36:25;
@@ -162,8 +170,8 @@ export function makeFlat(background,s,wake){
       const bee=beeTarget(x,y,targets,reach,s.step===7);
       if(bee>=0)return {bee};
     }
-    if((s.lesson==='inspect'||s.pest&&s.step===5)&&Math.abs(a)<245&&Math.abs(b)<105)return {spot:{x:a/490+.5,y:b/210+.5}};
-    if(s.lesson&&!s.pest)return null;
+    if((s.lesson==='inspect'||(s.pest||s.health)&&s.step===5)&&Math.abs(a)<245&&Math.abs(b)<105)return {spot:{x:a/490+.5,y:b/210+.5}};
+    if(s.lesson&&!s.pest&&!s.health)return null;
     if(s.step<5){
       const r=reach/(k*zoom);
       const [width,top,bottom]=[[147,-137,-108],[132,-108,-12],[134,-75,-6],[132,-75,-6],[269,-123,118]][s.step];
@@ -179,13 +187,17 @@ export function makeFlat(background,s,wake){
     if(Math.abs(a)<245&&Math.abs(b)<105)return {cell:cellAt(s.comb.spots,a/490+.5,b/210+.5),spot:{x:a/490+.5,y:b/210+.5}};
     return null;
  }
- return {resize,render,hit,marker,reset,update,layerPoint(i){return pt(-90+56/(k*zoom),positions[i]);},
+ return {resize,render,hit,marker,reset,update,
+   workerPoint(i){
+     const b=s.study.bees[i];
+     return {...pt((b.u-.5)*490,(b.v-.5)*210),size:25*zoom*k};
+   },layerPoint(i){return pt(-90+56/(k*zoom),positions[i]);},
    sizePoint(i){return pt(0,(i-1)*182);},
    scaleBar:()=>enlarged(s.pest)?flatScale(s.pest,k*zoom):0,
    nearComb:()=>frame()&&zoom>=2.3,
    zoom(f,from,to=from){
      const before=zoom;
-     zoom=clamp(zoom*f,1,s.pest&&frame()?29:frame()?6:4);
+     zoom=clamp(zoom*f,1,(s.pest||s.health)&&frame()?26:frame()?6:4);
      if(from&&to){
        const c=w/2,d=midpoint();
        panX=to.x-c-(from.x-c-panX)*zoom/before;

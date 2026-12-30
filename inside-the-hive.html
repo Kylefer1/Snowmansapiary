@@ -7,12 +7,12 @@
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>Inside the Hive | Snowman’s Apiary</title>
-  <meta name="description" content="Inspect brood frames in 3D, spot Varroa and beetles, follow a swarm to its new home and watch a worker grow from egg to adult." />
+  <meta name="description" content="Pull a 3D hive frame, compare brood disease signs with healthy cells, look for Varroa on workers and follow a swarm to its new home." />
   <link rel="icon" href="apiary-mark.svg" type="image/svg+xml" />
   <meta name="theme-color" content="#0a0907" />
   <link rel="stylesheet" href="site.css?v=winter2" /><script src="site-snow.js?v=2" defer></script>
-  <link rel="stylesheet" href="hive.css?v=touch1" />
-  <script type="module" src="hive-tour.js?v=touch1"></script>
+  <link rel="stylesheet" href="hive.css?v=health1" />
+  <script type="module" src="hive-tour.js?v=health1"></script>
 </head>
 <body class="infoPage hivePage">
 <a class="skipLink" href="#main">Skip to the hive</a>
@@ -55,6 +55,29 @@
       </button>
     </div>
    </div>
+   <nav class="hiveActivities" aria-label="Hive activities">
+     <details id="activityList">
+       <summary>Try an activity</summary>
+       <div class="allActivities">
+         <a href="#practice">Practice inspection</a>
+         <a href="#inspect">Seasonal inspections</a>
+         <a href="#pests">Pest check</a>
+         <a href="#health">Brood health</a>
+         <a href="#mites">Varroa on bees</a>
+         <a href="#swarm">Follow a swarm</a>
+         <a href="#layers">Hive layers</a>
+         <a href="#life">Worker life cycle</a>
+         <a href="#quiz">Cell challenge</a>
+         <a href="#sizes">Compare bees</a>
+       </div>
+     </details>
+     <a href="#practice">Practice<span> inspection</span></a>
+     <a href="#pests">Pest check</a>
+     <a href="#health">Brood health</a>
+     <a href="#mites">Varroa on bees</a>
+     <a href="#swarm">Follow a swarm</a>
+     <a href="#quiz">Cell challenge</a>
+   </nav>
   <div id="experience" class="experience">
     <div class="viewport" id="viewport">
       <canvas id="meadow" aria-hidden="true"></canvas>
@@ -76,8 +99,8 @@
       <div class="stepHeader"><span id="stageLabel">FIELD GUIDE</span><span id="count"></span></div>
       <div id="progress" aria-hidden="true"></div>
       <div id="details" aria-live="polite" aria-atomic="true">
-        <h2 id="stepTitle">At the apiary</h2>
-        <p id="stepCopy">Follow a frame from the hive to the comb. Compare three kinds of honeybee, then try to spot the queen.</p>
+        <h2 id="stepTitle">Lift the lid to inspect the hive</h2>
+        <p id="stepCopy">Check all eight frames. Some have healthy brood and others have warning signs. Each visit starts with a different mix.</p>
       </div>
       <div id="choices" class="choices"></div>
       <div id="detailNote" aria-live="polite" aria-atomic="true"></div>
@@ -90,17 +113,7 @@
     </section>
   </div>
   </div>
-  <div class="extraLessons">
-    <span>Try an activity</span>
-    <a href="#inspect">Practice inspections</a>
-    <a href="#pests">Pest check</a>
-    <a href="#swarm">Follow a swarm</a>
-    <a href="#layers">Hive layers</a>
-    <a href="#life">Worker life cycle</a>
-    <a href="#quiz">Cell challenge</a>
-    <a href="#sizes">Compare bees</a>
-    <small>Teaching model · Some details enlarged</small>
-  </div>
+  <p class="modelNotice">Teaching model · Some details are enlarged. These simulations can help you learn what to look for, but can’t diagnose a real hive.</p>
   <noscript><p>Turn on JavaScript to use the controls. You can also read <a href="bee-biology.html">Inside the colony</a> or <a href="seasons.html">A year with the bees</a>.</p></noscript>
   <footer class="further"><span>Keep exploring</span><a href="bee-biology.html">Inside the colony →</a><a href="seasons.html">A year with the bees →</a><a href="bee-glossary.html">Glossary →</a></footer>
 </main>

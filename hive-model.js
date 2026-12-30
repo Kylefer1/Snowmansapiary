@@ -4,13 +4,13 @@ import * as T from './vendor/three-0.170.0.min.js';
 import {clamp,mix,smooth,random,paintPrairie,woodGrain,cellAt,cells,beePose,sheet} from './hive-art.js';
 import {colony,largeBee} from './hive-bees.js?v=touch1';
 import {largeBeeHD} from './hive-macro.js?v=touch1';
-import {hiveSurfaces,combRelief,prairieScene} from './hive-materials.js?v=hd2';
+import {hiveSurfaces,combRelief,prairieScene} from './hive-materials.js?v=health1';
 import {lifeModel} from './hive-cell.js?v=hd2';
 import {examples} from './hive-lessons.js?v=hd2';
 import {makeSwarm} from './hive-swarm.js?v=field2';
-import {broodSurface} from './hive-brood.js?v=hd2';
-import {makePestViewer} from './hive-pest-models.js?v=touch1';
-import {enlarged,closeZoom} from './hive-pests.js?v=field2';
+import {broodSurface} from './hive-brood.js?v=health1';
+import {makePestViewer} from './hive-pest-models.js?v=health1';
+import {enlarged,closeZoom} from './hive-pests.js?v=health1';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const twoPI=Math.PI*2;
 export function make3D(canvas,back,s,wake){
@@ -158,7 +158,7 @@ export function make3D(canvas,back,s,wake){
    relief.traverse(obj=>{
      if(obj.isInstancedMesh)resources.add(obj);
      if(obj.geometry)resources.add(obj.geometry);
-     if(obj.material){
+     if(obj.material&&!obj.material.userData.keepOnFrameChange){
        resources.add(obj.material);
        if(obj.material.map)resources.add(obj.material.map);
        if(obj.material.bumpMap)resources.add(obj.material.bumpMap);
@@ -205,7 +205,7 @@ export function make3D(canvas,back,s,wake){
      return;
    }
    if(s.step===5&&s.focus&&cell){
-     targetZ=s.pest?closeZoom(s.pest):s.pickedWorker!==undefined?6:s.study?5:s.lesson==='quiz'?4.45:s.spot?4.25:3.25;
+     targetZ=s.pest?closeZoom(s.pest):s.pickedWorker!==undefined?6:s.health?13.4:s.study?5:s.lesson==='quiz'?4.45:s.spot?4.25:3.25;
      targetX=(cell.x-.5)*W;targetY=(.5-cell.y)*H;limit();
    }
    if(analytic()&&s.part>=0&&high){
@@ -251,7 +251,9 @@ export function make3D(canvas,back,s,wake){
    goal=Math.min(4,s.step);
    if(s.winter)goal=0;
    const sequential=prev+1===s.step&&s.step<=4;
-   const jump=lastStep===-1||s.still||(!sequential&&Math.abs(goal-phase)>1.6)||prev===6&&s.step!==6||s.winter||lastLesson!==s.lesson;
+   // When the box is ready for another exercise, its top bars and
+   // pointer targets must already agree, even after a high-zoom clue.
+   const jump=lastStep===-1||s.still||s.step===3&&(s.health||s.pest)&&!(prev===2&&s.health?.visit)||(!sequential&&Math.abs(goal-phase)>1.6)||prev===6&&s.step!==6||s.winter||lastLesson!==s.lesson&&!(prev===2&&s.health?.visit);
    lastLesson=s.lesson;
    if(selected)selected.bee.visible=false;
    selected=null;
@@ -279,13 +281,13 @@ export function make3D(canvas,back,s,wake){
    }
    if(development)development.root.visible=life();
    if(onFrame()&&high&&!relief){
-     const detail=broodSurface(s.comb.spots,s.comb.canvas,W,H);
-     relief=combRelief(s.comb.spots,texture(detail.canvas),W,H);
+     const detail=broodSurface(s.comb.spots,W,H);
+     relief=combRelief(s.comb.spots,W,H);
      relief.add(detail.group);lifted.add(relief);
    }
    if(relief)relief.visible=high;
    if(resetView){defaults();focus();}
-   if(jump||pestLab()||resetView&&s.pest&&z>6)snap();
+   if(jump||pestLab()&&s.pest.mode!=='worker'||resetView&&s.pest&&z>6)snap();
    lastStep=s.step;
    // A cutaway replaces the front wall for a winter view.
    for(const panel of front)panel.visible=!s.winter;
@@ -323,7 +325,7 @@ export function make3D(canvas,back,s,wake){
  }
  function zoom(f,from,to=from){
    const before=targetZ,base=span*z/h;
-   targetZ=clamp(targetZ*f,1,onFrame()?(s.pest?26:6):separated()||comparing()?1.75:3.15);
+   targetZ=clamp(targetZ*f,1,onFrame()?(s.pest||s.health||s.step===5&&high?26:6):separated()||comparing()?1.75:3.15);
    if(onFrame()&&targetZ>1.02){
      targetAz=targetEl=0;
      if(from&&to){
@@ -429,6 +431,7 @@ export function make3D(canvas,back,s,wake){
    if(s.pest&&s.step>=4){
      const p=pests.point();
      if(!p)return null;
+     if(s.pest.mode==='worker')return {...project(p),size:2.06*4.4/17.25*h/span};
      return {...project(p),size:clamp([.035,.13,.257,.067][s.pest.index]*h/span,28,Math.min(w,h)*.67)};
    }
    if(s.step===0)return project(lid.localToWorld(V(.3,2.2,1.17)));
@@ -442,7 +445,7 @@ export function make3D(canvas,back,s,wake){
    }
    if(s.step===7)return {...project(point(s.bees[Math.max(0,s.cursor)],time)),size:.414*h/span};
    const p=s.spot||cells[s.cell];
-   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.spot?.091:s.study?.107:s.lesson==='quiz'?.184:.243)*h/span};
+   if(s.step===5&&p)return {...project(lifted.localToWorld(V((p.x-.5)*W,(.5-p.y)*H,.077))),size:(s.spot||z>7?.091:s.study?.107:s.lesson==='quiz'?.184:.243)*h/span};
  }
  function beeAt(x,y,time,reach){
    const layout=s.study?.bees||s.bees;
@@ -488,7 +491,7 @@ export function make3D(canvas,back,s,wake){
    }
    if(life()||swarming()||s.lesson==='quiz')return null;
    if(pestLab()){
-     const part=pests.pick(x,y,project,reach);
+     const part=pests.pick(x,y,project,reach,camera);
      return part===undefined?null:{pestPart:part};
    }
    if(analytic()&&selected)return anatomyAt(x,y,reach);
@@ -544,5 +547,9 @@ export function make3D(canvas,back,s,wake){
    return project(layers[i].localToWorld(V(-Math.cos(az)*1.23,y,Math.sin(az)*1.23)));
  }
  function sizePoint(i){return project(V(0,(1-i)*3.065,0));}
- return {resize,render,hit,marker,reset,update,drag,zoom,nearComb:()=>onFrame()&&targetZ>=2.3,layerPoint,sizePoint,scaleBar:()=>pestLab()?pests.bar()*h/span:0};
+ return {resize,render,hit,marker,reset,update,drag,zoom,
+    workerPoint(i,t){
+      if(phase<3.92)return null;
+      return {...project(point(s.study.bees[i],t)),size:.17*h/span};
+    },nearComb:()=>onFrame()&&targetZ>=2.3,layerPoint,sizePoint,scaleBar:()=>pestLab()?pests.bar()*h/span:0};
 }

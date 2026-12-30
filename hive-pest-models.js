@@ -1,7 +1,7 @@
 /* Original identification models for Inside the Hive · Kyle Fer */
 import * as T from './vendor/three-0.170.0.min.js';
 import {random,sheet} from './hive-art.js?v=field1';
-import {cases,mm,labScale,enlarged} from './hive-pests.js?v=field2';
+import {cases,mm,labScale,enlarged} from './hive-pests.js?v=health1';
 import {lifeModel} from './hive-cell.js?v=hd2';
 
 const V=(...xyz)=>new T.Vector3(...xyz),TAU=2*Math.PI;
@@ -269,14 +269,25 @@ export function makePestViewer(world,lifted,getWorker){
    if(!p||p.mode==='rack')return;
    const spec=cases[p.index],lab=enlarged(p),brood=p.mode==='brood';
    let host;
-   if(p.index===3||p.index===0&&!lab){
+   if(p.index===3||p.index===0&&(!lab||p.mode==='worker')){
      host=worker(high);host.traverse(o=>{if(o.userData.pollen)o.visible=p.index===3;});
    }
    if(!models[p.index]&&p.index<3)models[p.index]=[varroa,beetle,moth][p.index]();
    subject=p.index===3?host:models[p.index];
-   subject.scale.setScalar(1);subject.rotation.set(0,0,0);subject.position.set(0,0,0);
+   subject.visible=true;subject.scale.setScalar(1);subject.rotation.set(0,0,0);subject.position.set(0,0,0);
    tray.visible=lab;mount.visible=!lab;web.visible=p.index===2;
-   if(lab){
+   if(p.mode==='worker'){
+     // Use the same millimetre scale for the ~13 mm worker and mite.
+     // A female is tucked at a ventrolateral seam, invisible from above.
+     scale=4.4/17.25;tray.scale.setScalar(scale);
+     host.rotation.set(0,0,0);host.position.set(0,0,0);host.scale.setScalar(13/3.96);
+     subject.position.set(4.64,high?-1.97:-2.01,.95);
+     subject.rotation.set(1.11,-.13,Math.PI/2-.1);
+     subject.visible=p.infested;
+     tray.add(host,subject);
+     tag=subject.position.clone();
+     angle=p.turned?[.06,-1.22]:[-.12,1.29];
+   }else if(lab){
      span=brood?5.87:spec.span;
      scale=4.4/span;tray.scale.setScalar(scale);
      angle=brood?[.12,.117]:[[.09,-.192],[.137,.29],[-.061,.48],[-.24,.42]][p.index];
@@ -314,6 +325,10 @@ export function makePestViewer(world,lifted,getWorker){
    let [az,el]=angle;
    if(el<-1.49){az+=Math.PI;el=-Math.PI-el;}
    // Leave the opposite pair of legs in view while examining the mite on a phone.
+   if(p.mode==='worker'){
+     const zoom=p.highlight?2.32:1;
+     return {az,el,zoom,offset:tag.clone().multiplyScalar(p.highlight?scale:0)};
+   }
    const mite=p.index===0;
    const zoom=p.part>=0&&p.mode==='specimen'?(mite ? 1.22 : 1.42):1;
    return {az,el,zoom,offset:tag.clone().multiplyScalar(zoom>1?scale*(mite ? .38 : .76):0)};
@@ -324,7 +339,17 @@ export function makePestViewer(world,lifted,getWorker){
    return shown.localToWorld(p.index===3?V(1.04,-.72,1.23):V());
  }
  function bar(){return labScale(p)*scale*(p.mode==='brood'?.407:1);}
- function pick(x,y,project,reach){
+ function pick(x,y,project,reach,camera){
+   if(p?.mode==='worker'){
+     if(!p.infested||!camera)return;
+     const origin=tray.localToWorld(V()),look=camera.position.clone().sub(origin).normalize();
+     // A click through the bee's back must not reveal the hidden mite.
+     if(look.y>-.32||look.dot(V(0,-.88,.47))<.5)return;
+     const q=project(point()),edge=project(tray.localToWorld(tag.clone().add(V(1,0,0))));
+     const unit=Math.hypot(q.x-edge.x,q.y-edge.y);
+     if(Math.hypot(q.x-x,q.y-y)<Math.max(16,reach*1.4,unit*.98))return 0;
+     return;
+   }
    if(p?.mode!=='specimen')return;
    let part,best=Math.max(22,reach*2);
    cases[p.index].parts.forEach(([,text,a,b,c],i)=>{

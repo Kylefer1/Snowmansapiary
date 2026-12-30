@@ -58,7 +58,7 @@
 /* Keep snowfall behind the interactive hive, including low controls. */
 .hivePage.snowReady.infoPage>.contentShell{z-index:7}
 .tourShell{--gutter:clamp(20px,2.25vw,33px);scroll-margin-top:6px;position:relative}
-.tourBar,.tools,.tools button,.tools label,.extraLessons,.further,.screenName{display:flex;align-items:center}
+.tourBar,.tools,.tools button,.tools label,.further,.screenName{display:flex;align-items:center}
 .tourBar{gap:12px;justify-content:space-between;margin:0 0 12px;position:relative;z-index:4}
 .tools{gap:7px}
 .tools button,.tools label{justify-content:center;gap:8px;font-size:14px;min-height:44px}
@@ -86,9 +86,7 @@
 #activities button{color:var(--accent);min-height:38px;font-size:13px;padding:7px 11px;background:#332711aa;border-color:#755a28}
 #activities button:hover{background:#493713}
 #activities .resume{width:100%}
-.extraLessons{gap:12px 21px;flex-wrap:wrap;color:var(--muted);padding:15px 0 17px;font-size:13px}
-.extraLessons a{font-weight:600;text-decoration-thickness:1px;text-underline-offset:4px}
-.extraLessons small{margin-left:auto;font-size:12px}
+
 .further{flex-wrap:wrap;color:var(--muted)}
 #hotspots .layerLabel{position:absolute;pointer-events:auto;background:#1d150aea;color:var(--text);border-color:#f4c66f85;font-size:12px;min-height:32px;padding:5px 9px;white-space:nowrap;transform:translateY(-50%)}
 #hotspots .layerLabel[aria-pressed=true]{background:var(--honey);color:var(--ink)}
@@ -155,7 +153,6 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
  .tourBar,.tools{gap:6px}
  .quality{padding:0 4px}
  .hivePage{--pagePad:16px}
- .extraLessons small{display:none}
 }
 @media(max-width:825px) and (orientation:portrait), (max-width:825px) and (min-height:581px), (max-width:519px){
  .hiveIntro{margin-top:14px}
@@ -200,8 +197,6 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
  .pin span{font-size:12px}
  .further span{width:100%}
  .tourShell{--gutter:15px}
- .extraLessons{justify-content:space-between;gap:8px;font-size:12px}
- .extraLessons span{width:100%}
  .stepButtons #advance{min-height:44px}
  #reading[data-lesson=anatomy] .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
  #reading[data-lesson=anatomy] .chooser{grid-column:1/-1;gap:5px;margin:0 0 3px}
@@ -276,11 +271,11 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
 .visitTabs{left:14px;pointer-events:auto}
 .visitTabs button{background:none;min-height:38px;font-size:13px;padding:7px 12px;border-color:transparent}
 .frameBadge{right:14px;min-height:38px;top:19px;padding:7px 12px;font-size:13px;color:#ffdf86;font-weight:680;pointer-events:none}
-:is([data-lesson=inspect],[data-lesson=pests]) #stepTitle{font-size:clamp(23px,2.15vw,34px);margin-bottom:9px}
-:is([data-lesson=inspect],[data-lesson=pests]) #stepCopy{font-size:15px;line-height:1.45;margin-bottom:12px}
-:is([data-lesson=inspect],[data-lesson=pests]) #choices{margin-bottom:12px;gap:6px}
-:is([data-lesson=inspect],[data-lesson=pests]) #progress{margin-bottom:15px}
-:is([data-lesson=inspect],[data-lesson=pests]) #detailNote{font-size:13px}
+:is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #stepTitle{font-size:clamp(23px,2.15vw,34px);margin-bottom:9px}
+:is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #stepCopy{font-size:15px;line-height:1.45;margin-bottom:12px}
+:is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #choices{margin-bottom:12px;gap:6px}
+:is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #progress{margin-bottom:15px}
+:is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #detailNote{font-size:13px}
 .frameRack,.fieldTools{display:flex;gap:6px;width:100%}
 .frameRack button,.fieldTools button{flex:1;min-width:0;padding:7px 4px}
 .frameRack button{font-size:14px;font-variant-numeric:tabular-nums;border-top:3px solid #d5a861;background:linear-gradient(#453621,#2c2116)}
@@ -302,13 +297,13 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
   .frameBadge{right:7px;top:10px;padding:6px;min-height:32px}
   .visitTabs{left:7px;padding:2px}
   .visitTabs button{min-height:34px;font-size:12px;padding:3px 7px}
-  :is([data-lesson=inspect],[data-lesson=pests]) #stepTitle{font-size:23px}
-  :is([data-lesson=inspect],[data-lesson=pests]) #stepCopy{font-size:14px;line-height:1.4;margin-bottom:9px}
-  :is([data-lesson=inspect],[data-lesson=pests]) #progress{margin-bottom:10px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #stepTitle{font-size:23px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #stepCopy{font-size:14px;line-height:1.4;margin-bottom:9px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #progress{margin-bottom:10px}
   .choices .fieldAnswer,.choices .visitNote{font-size:13px;min-height:38px}
   .fieldTools button,.frameRack button{font-size:12px;padding:6px 4px}
   .frameRack,.fieldTools{gap:4px}
-  :is([data-lesson=inspect],[data-lesson=pests]) #choices{gap:5px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #choices{gap:5px}
 }
 @media(max-width:385px),(max-width:648px) and (orientation:landscape){
   .chapters button{font-size:11px;padding-inline:2px;line-height:1.1}
@@ -316,9 +311,9 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
   .visitTabs button{font-size:11px;padding-inline:5px}
 }
 @media(orientation:landscape) and (max-height:580px){
-  :is([data-lesson=inspect],[data-lesson=pests]) #stepTitle{font-size:20px}
-  :is([data-lesson=inspect],[data-lesson=pests]) #stepCopy{font-size:13px}
-  :is([data-lesson=inspect],[data-lesson=pests]) .stepHeader{letter-spacing:.6px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #stepTitle{font-size:20px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) #stepCopy{font-size:13px}
+  :is([data-lesson=inspect],[data-lesson=pests],[data-lesson=health]) .stepHeader{letter-spacing:.6px}
   .visitTabs{top:4px;left:4px}
   .frameBadge{top:7px;right:4px}
 }
@@ -354,3 +349,101 @@ html.inHive,html.inHive body{overflow:hidden;overscroll-behavior:none}
  .tourShell #viewHint{margin-right:156px}
 }
 @media(prefers-reduced-motion:reduce){.hivePage button{transition:none}}
+#hotspots .beeNumber{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;min-width:28px;min-height:28px;width:28px;height:28px;padding:0;border-radius:50%;background:#261804;color:#fff3ce;border:1px solid #ffd47e;box-shadow:0 1px 6px #2d1207aa;font:700 13px/1 system-ui}
+#hotspots .beeNumber.viewed{background:#384c2a;border-color:#e1ffa8}
+#hotspots .beeNumber.hasMite,#hotspots .beeNumber:hover{background:#ffd16c;color:#2d1307;border-color:#fff}
+[data-lesson=health] .checkedCount{font-size:13px;font-weight:600;color:#e9c882}
+[data-lesson=health] .stepHeader{letter-spacing:1px}
+[data-lesson=health] .healthAnswers button:first-child{grid-column:span 2}
+[data-lesson=health] .ring{box-shadow:0 0 0 1.5px #422404,0 0 8px #ffcf51}
+[data-lesson=health] .healthMenu button,[data-lesson=health] .healthAnswers button{overflow-wrap:anywhere}
+[data-lesson=health] .healthMenu button[aria-pressed=true]{background:#ffd16c;color:#201604;border-color:#ffe5a3}
+[data-lesson=health] .fieldTools{flex-wrap:wrap}
+[data-lesson=health] .fieldTools button{flex:1 1 78px}
+[data-lesson=health] .workerList button{white-space:nowrap;padding-inline:1px}
+@media(max-width:670px),(max-height:560px){
+  [data-lesson=health] .stepHeader{font-size:11px}
+  .healthBadge{right:6px;top:6px;min-height:27px;font-size:11px}
+  .visitTabs{max-width:calc(100% - 14px)}
+  .visitTabs button{min-width:0;line-height:1.05}
+}
+@media(max-width:370px),(max-height:360px){.visitTabs button{font-size:11px;padding-inline:4px}}
+@media(max-height:380px) and (orientation:landscape){.healthBadge{display:none}}
+
+/* The activity menu stays in the fullscreen tree. Keep the most useful
+   shortcuts in the row and the complete set one tap away, including on phones. */
+.hiveActivities{
+ position:relative;display:flex;align-items:center;gap:5px 9px;z-index:3;flex:none;
+ padding:0 0 10px;margin-top:-2px;
+}
+.hiveActivities details{position:relative;flex:none;margin:0;border:0;padding:0}
+.hiveActivities a,.hiveActivities summary{
+ display:inline-flex;justify-content:center;align-items:center;min-height:41px;
+ line-height:1.2;color:#ecd6a6;font-size:14px;font-weight:610;
+ padding:7px 10px;text-decoration:none;border-radius:8px;touch-action:manipulation;
+ cursor:pointer;white-space:nowrap
+}
+.hiveActivities summary{list-style:none;gap:13px;background:#2c2110;border:1px solid #8e682e;color:#ffda7e;padding-inline:14px}
+.hiveActivities summary::-webkit-details-marker{display:none}
+.hiveActivities summary:after{content:'';width:6px;height:6px;border-bottom:2px solid;border-right:2px solid;transform:translateY(-2px) rotate(45deg)}
+.hiveActivities details[open] summary:after{transform:translateY(2px) rotate(-135deg)}
+.hiveActivities a[aria-current]{background:#382b14;color:#ffd577;box-shadow:inset 0 -2px #daa341}
+.hiveActivities a:hover,.hiveActivities summary:hover,.hiveActivities details[open] summary{background:#483312;color:#ffe6a8}
+.hiveActivities a:focus-visible,.hiveActivities summary:focus-visible{outline:2px solid #ffd56e;outline-offset:2px}
+.hiveActivities a span{margin-left:.28em}
+.allActivities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:absolute;top:calc(100% + 6px);left:0;overflow-y:auto;overscroll-behavior:contain;max-height:min(370px,60dvh);width:min(415px,calc(100vw - 50px));padding:8px;gap:4px;background:#1b160dfc;border:1px solid #977238;box-shadow:0 14px 36px #05030094;border-radius:12px}
+.allActivities a{justify-content:flex-start;white-space:normal;min-height:44px;font-size:14px}
+.modelNotice{margin:14px auto 20px;color:var(--muted);font-size:13px;line-height:1.5}
+.expanded .hiveActivities{padding:0 12px 7px;margin-top:0}
+.hiveActivities>a[href="#quiz"]{display:none}
+.hiveActivities details[open]{z-index:2}
+@media(min-width:826px) and (min-height:581px){
+ .tourShell:not(.expanded) .experience{grid-template-rows:minmax(504px,min(74dvh,800px))}
+ .tourShell:not(.expanded) .viewport{min-height:0}
+ .tourShell:not(.expanded) .guidePanel{overflow:hidden}
+ .tourShell:not(.expanded) #reading{overflow-y:auto;flex:1 1 0;scroll-padding-block:12px}
+ .tourShell:not(.expanded) .stepButtons{border-top:1px solid var(--line);padding-block:14px}
+}
+@media(min-width:1120px){.hiveActivities>a[href="#quiz"]{display:inline-flex}}
+@media(max-width:940px){
+ .hiveActivities{gap:5px}
+ .hiveActivities a,.hiveActivities summary{font-size:13px;padding-inline:9px}
+ .hiveActivities>a[href="#swarm"]{display:none}
+}
+@media(max-width:760px){
+ .hiveActivities>a[href="#mites"]{display:none}
+ .hiveActivities{justify-content:flex-start}
+}
+@media(max-width:615px){
+ .hiveActivities>a[href="#health"]{display:none}
+ .hiveActivities{gap:4px;justify-content:space-between}
+ .hiveActivities>a,.hiveActivities summary{font-size:12px;min-height:44px;padding-inline:7px;gap:6px}
+ .hiveActivities>a span{display:none}
+ .allActivities a{font-size:13px;padding:6px 7px}
+ .expanded .hiveActivities{padding:0 6px 4px}
+ .expanded .hiveActivities>a,.expanded .hiveActivities summary{min-height:36px}
+}
+@media(max-width:355px){
+ .hiveActivities>a,.hiveActivities summary{font-size:11px;padding-inline:4px}
+}
+@media(orientation:landscape) and (max-height:580px){
+ .tourShell .hiveActivities{padding:0 6px 4px;margin:0}
+ .hiveActivities>a,.hiveActivities summary{min-height:33px;font-size:12px;padding:4px 7px}
+ .hiveActivities>a span{display:none}
+ .allActivities{max-height:calc(100dvh - 107px)}
+}
+@media(pointer:coarse) and (min-height:581px) and (min-width:616px){
+ .hiveActivities>a,.hiveActivities summary{min-height:44px}
+}
+.boxFrames{gap:4px}
+.boxFrames button.recorded:after{content:' ✓';font-size:.8em;color:#b4d990}
+.boxReport{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.boxReport button{font-size:13px;padding:7px;line-height:1.25}
+.boxReport button.matched{color:#e7f4cd;border-color:#6e884f}
+.boxReport button.matched:before{content:'✓ ';color:#c3e69c}
+.boxReport button.review{color:#ffd592;border-color:#987240}
+.boxReport button.review:before{content:'↻ '}
+@media(max-width:380px),(max-height:580px) and (max-width:885px){
+ .boxFrames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .boxReport button{padding:5px;font-size:12px}
+}

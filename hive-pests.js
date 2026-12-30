@@ -71,8 +71,8 @@ export function markAnswer(p,answer){
  if(p.guess!==null||p.mode!=='close'||!cases[answer])return;
  p.guess=answer;p.part=-1;p.mode='specimen';
 }
-export const enlarged=p=>p?.mode==='specimen'||p?.mode==='brood';
-export const labScale=p=>p.mode==='brood'?2:cases[p.index].scale;
+export const enlarged=p=>p?.mode==='worker'||p?.mode==='specimen'||p?.mode==='brood';
+export const labScale=p=>p.mode==='worker'?5:p.mode==='brood'?2:cases[p.index].scale;
 export const closeZoom=p=>[12.5,15,8.4,11][p.index];
 
 // Independent drawings for the low-power guide, using the same coordinates
@@ -142,7 +142,30 @@ function caterpillar(g,web){
 export function flatPest(g,p){
  const spec=cases[p.index],lab=enlarged(p);
  g.save();
- if(p.mode==='brood'){
+ if(p.mode==='worker'){
+   g.scale(24,24);
+   if(!p.turned)flatBee(g,0,0,13,0,false);
+   else{
+     for(const d of [-1,1]){
+       oval(g,1.26,d*2.02,4.11,.92,'#fdeac096',d*.31);
+       joint(g,-4.8,.28*d,-6.74,d*2,.087,'#f2c588');
+     }
+     oval(g,-4.46,0,1.66,1.57,'#2a190e');
+     oval(g,-1.45,0,2.42,2.01,'#784822');
+     oval(g,3.7,0,3.55,2.02,'#241b16');
+     for(let i=0;i<6;i++){
+       const x=1.44+i*.96,r=1.94-.107*(i-2)**2;
+       oval(g,x,0,.99,r,'#dba45c');
+       oval(g,x-.2,0,.78,r*.92,i<3?'#915323':'#513223');
+     }
+     for(const d of [-1,1])for(let j=0;j<3;j++){
+       const x=j*2.01-3.32;
+       joint(g,-2.5+j*.97,d*.61,x,d*2.26,.27,'#3b2111');
+       joint(g,x,d*2.26,x+.86*(j-1),d*3.9,.234,'#a47246');
+     }
+     if(p.infested){g.translate(4.54,.96);g.rotate(1.5);mite(g);}
+   }
+ }else if(p.mode==='brood'){
    drawLife(g,16);g.translate(-116,8);g.scale(39,39);mite(g);
  }else{
    if(lab)g.scale(414/spec.span,414/spec.span);
@@ -163,6 +186,7 @@ export function flatPest(g,p){
  g.restore();
 }
 export function flatLabel(p){
+ if(p.mode==='worker')return [4.54*24,.96*24];
  if(p.mode==='brood')return [-116,8];
  const spec=cases[p.index],part=spec.parts[p.part];
  if(!part)return [0,0];
@@ -170,5 +194,5 @@ export function flatLabel(p){
  return [part[2]*414/spec.span,-part[3]*414/spec.span];
 }
 export function flatScale(p,k){
- return (p.mode==='brood'?39:414/cases[p.index].span)*labScale(p)*k;
+ return (p.mode==='worker'?24:p.mode==='brood'?39:414/cases[p.index].span)*labScale(p)*k;
 }

@@ -2,10 +2,12 @@
 import {cells,combArt,beesOnFrame,clamp} from './hive-art.js?v=field1';
 import {visits,inspectFrame,cellLabels,cellDetail,nearest,newVisit,record,nextFrame,visitReport} from './hive-inspections.js?v=field2';
 import {story} from './hive-swarm.js?v=field2';
-import {makeFlat} from './hive-flat.js?v=touch1';
+import {makeFlat} from './hive-flat.js?v=health1';
 import {readHD,bindScreen} from './hive-screen.js?v=hd2';
 import {layers,life,stageForDay,clues,newQuiz,answer,nextCell,examples} from './hive-lessons.js?v=hd2';
-import {cases,beginCheck,checkFrame,onTarget,markAnswer,enlarged,labScale} from './hive-pests.js?v=field2';
+import {cases,beginCheck,checkFrame,onTarget,markAnswer,enlarged,labScale} from './hive-pests.js?v=health1';
+import {clinic} from './hive-clinic.js?v=health1';
+import {workerIndex} from './hive-health.js?v=health1';
 import {hiveGestures} from './hive-touch.js?v=touch1';
 const $=id=>document.getElementById(id);
 const stage=$('viewport'), canvas=$('model'), markers=$('hotspots');
@@ -44,13 +46,14 @@ const creatures=[
 ];
 const names=['The hive','The hive','The hive','The hive','The hive','Read the comb','Anatomy','Find the queen'];
 const preferred=window.matchMedia('(prefers-reduced-motion: reduce)');
-const sideLessons={layers:0,life:5,quiz:5,sizes:6,inspect:5,pests:3,swarm:0};
+const sideLessons={layers:0,life:5,quiz:5,sizes:6,inspect:5,pests:3,health:3,mites:3,swarm:0};
 const requested=location.hash.slice(1);
+const activities=$('activityList');
 let step=Object.hasOwn(sideLessons,requested)?sideLessons[requested]:starts[Math.max(0,chapters.indexOf(requested))],previousStep=step;
-const seed=Math.floor(Math.random()*1000000);
-const state={step,hd:readHD(),lesson:'',layer:0,day:1,quiz:null,winter:false,still:preferred.matches,kind:0,cell:-1,spot:null,part:-1,hint:0,found:false,misses:0,feedback:'',seed,bees:beesOnFrame(seed),comb:combArt(),focus:false,frame:3,cursor:-1};
+const seed=Math.floor(Math.random()*4294967296);
+const state={step,guided:requested==='tour'||step>0,hd:readHD(),lesson:'',layer:0,day:1,quiz:null,winter:false,still:preferred.matches,kind:0,cell:-1,spot:null,part:-1,hint:0,found:false,misses:0,feedback:'',seed,bees:beesOnFrame(seed),comb:combArt(),focus:false,frame:3,cursor:-1};
 let viewer,flat=false,no3d=false,busy=false,active=true,time=0,last=0,dirty=true,raf=0;
-let pin,ring,layerTags=[];
+let pin,ring,layerTags=[],workerTags=[];
 const shell=$('tourShell'),reading=$('reading');
 const screen=bindScreen(on=>{ state.hd=on; refresh(null,state.step===6); },resize);
 const chapter=()=>step<5?'hive':chapters[step-4];
@@ -89,6 +92,7 @@ function combToggle(){
  const b=action(name,()=>{
    state.bareComb=!state.bareComb;
    if(state.bareComb&&state.pickedWorker!==undefined){
+     if(state.health){clinicGuide.hideWorker();return;}
      const bee=state.study.bees[state.pickedWorker];
      state.pickedWorker=undefined;
      state.spot=nearest(state.comb.spots,bee.u,bee.v);
@@ -103,7 +107,7 @@ function combToggle(){
 }
 function restoreComb(){
  state.bareComb=false;
- state.pickedWorker=undefined;state.study=null;state.pest=null;state.comb=originalComb;compare=false;
+ state.pickedWorker=undefined;state.study=null;state.pest=null;state.health=null;state.comb=originalComb;compare=false;
 }
 function loadFrame(){
  const page=inspection();
@@ -205,6 +209,36 @@ function advancePest(){
 }
 const seenPests=new Set();
 let scaleLabel=null;
+const clinicGuide=clinic(state,{
+ original:originalComb,action,refresh,label,announce,marker:setMarker,showModel,reading,markers,
+ advance:$('advance'),startLesson,link:activityLink,toggleBees:combToggle,near:()=>viewer?.nearComb(),
+ lid(){go(0);},
+ visited(visit,n){
+   label($('stageLabel'),'Practice hive');label($('count'),n+' / 8 checked');meter(-1,8);
+   visit.forEach((f,i)=>{if(f.answer!==null)$('progress').children[i].classList.add('filled');});
+ },
+ progress(value,total){
+   label($('stageLabel'),'Health check');label($('count'),value+' / '+total+' reviewed');meter(value-1,total);
+ },
+ numberWorkers(){
+   const h=state.health;
+   workerTags=state.study.bees.map((b,i)=>{
+     const m=action(String(i+1),()=>clinicGuide.tap({bee:i}));
+     m.className='beeNumber'+(h.found&&b.carriesMite?' hasMite':h.checked.has(i)?' viewed':'');
+     m.tabIndex=-1;m.title='Examine worker '+(i+1);m.setAttribute('aria-label',m.title);
+     m.hidden=true;markers.append(m);return m;
+   });
+ },
+ addRing(){ring=document.createElement('div');ring.className='ring';markers.append(ring);},
+ setScale(){scaleLabel=document.createElement('span');scaleLabel.className='measure';markers.append(scaleLabel);},
+ miteLesson(){
+   restoreComb();state.lesson='pests';resetPest(0);
+   state.study=checkFrame(state.pest);state.comb=state.study.art;
+   // A demonstration doesn't count as an answer in the separate pest quiz.
+   state.pest.guess=null;
+   history.replaceState(null,'','#pests');pestMode('specimen');
+ }
+});
 function pestPanel(opts,next,extra){
  const p=state.pest,spec=cases[p.index],lab=enlarged(p),seen=p.guess!==null;
  const badge=document.createElement('div');badge.className='frameBadge';
@@ -224,7 +258,7 @@ function pestPanel(opts,next,extra){
      resetPest(other[Math.floor(Math.random()*other.length)],true);updatePest('Mystery frame');
    },!!p.blind));
    setMarker('Pull frame',advancePest);
-   extra.append(action('Seasonal inspections',()=>startLesson('inspect')));
+   extra.append(action('Brood health',()=>startLesson('health')),action('Mites on workers',()=>startLesson('mites')),action('Seasonal inspections',()=>startLesson('inspect')));
    label(next,'Pull a frame →');
    return 'Tap a top bar · Drag to turn';
  }
@@ -260,7 +294,7 @@ function pestPanel(opts,next,extra){
  }
  const brood=p.mode==='brood';
  const right=p.guess===p.index;
- const feedback=right?'Correct. ':'You picked “'+cases[p.guess].title+'.” Look again. ';
+ const feedback=!seen?'':right?'Correct. ':'You picked “'+cases[p.guess].title+'.” Look again. ';
  announce(brood?'Under the cap':spec.title,brood?spec.brood:p.part<0?feedback+spec.lesson:spec.parts[p.part][1],
    brood?'A teaching cutaway. You can’t see through an intact wax cap.':spec.limits);
  const tag=document.createElement('div');tag.className='lensReadout';
@@ -280,7 +314,10 @@ function pestPanel(opts,next,extra){
      setMarker(spec.parts[p.part][0],()=>pestMode('specimen'));
      pin.classList.add('windowPin');
    }
-   if(p.index===0)tools.append(action('Under the cap',()=>pestMode('brood')));
+   if(p.index===0){
+     tools.append(action('Under the cap',()=>pestMode('brood')));
+     extra.append(action('Check six workers for mites',()=>startLesson('mites')));
+   }
  }
  tools.append(action('On the frame',()=>pestMode('close')),action('Cases',rack));
  opts.append(tools);
@@ -298,7 +335,7 @@ function inspectPanel(opts,next,extra){
  visits.forEach((v,i)=>tabs.append(action(v.name,()=>{
    switchVisit(i);document.querySelectorAll('.visitTabs button')[i].focus({preventScroll:true});
  },i===trip)));
- tabs.append(action('Pest check',()=>startLesson('pests')));
+ tabs.append(action('Pest check',()=>startLesson('pests')),action('Health',()=>startLesson('health')));
  markers.append(tabs);
  const viewed=visit.log.filter(Number.isInteger).length,answers=visit.log[visit.frame];
  const done=answers!==undefined;
@@ -394,13 +431,17 @@ function advanceInspection(){
  }
 }
 function startLesson(key,fromHash=false){
+ const wasPractice=!!state.health?.visit;
  restoreComb();
- const returnPoint=fromHash?sideLessons[key]:key==='quiz'?5:step;
+ const returnPoint=wasPractice?0:fromHash?sideLessons[key]:key==='quiz'?5:step;
  state.lesson=key;state.winter=false;state.step=sideLessons[key];
  state.from=returnPoint;
  state.layer=0;state.day=1;state.cell=-1;state.spot=null;state.focus=key==='quiz';
  if(key==='inspect')loadFrame();
  if(key==='pests')resetPest(0);
+ if(key==='health'||key==='mites'){
+   state.lesson='health';clinicGuide.choose(key==='mites'?workerIndex:1);
+ }
  if(key==='swarm'){state.swarmStep=0;state.swarmAt=time;}
  if(key==='quiz'){state.quiz=newQuiz();state.cell=state.quiz.order[0];}
  if(!fromHash)history.replaceState(null,'','#'+key);
@@ -450,6 +491,7 @@ function selectDay(day){
  setDay(day);updateView(step,false);kick();
 }
 function advanceLesson(){
+ if(state.health){clinicGuide.advance();return;}
  if(state.lesson==='inspect'){advanceInspection();return;}
  if(state.lesson==='pests'){advancePest();return;}
  if(state.lesson==='swarm'){
@@ -476,6 +518,7 @@ function advanceLesson(){
  }
 }
 function lessonPanel(opts,next,extra){
+ if(state.health)return clinicGuide.panel(opts,next,extra);
  if(state.lesson==='pests')return pestPanel(opts,next,extra);
  if(state.lesson==='inspect')return inspectPanel(opts,next,extra);
  if(state.lesson==='swarm')return swarmPanel(opts,next,extra);
@@ -554,20 +597,27 @@ function lessonPanel(opts,next,extra){
 function drawGuide(focusKey){
  const extra=$('activities');
  extra.replaceChildren();
- layerTags=[];
+ layerTags=[];workerTags=[];
  $('advance').disabled=false;
  step=state.step;
  $('experience').dataset.chapter=chapter();
  $('experience').dataset.lesson=state.lesson;
- for(const b of document.querySelectorAll('[data-chapter]')){
-   if(!['inspect','pests','swarm'].includes(state.lesson)&&b.dataset.chapter===chapter())b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+ const practice=state.health?.visit,opening=!state.lesson&&step<=2&&!state.guided&&!state.winter;
+ const current=practice||opening?'practice':state.health?.index===workerIndex?'mites':state.lesson;
+ for(const link of document.querySelectorAll('.hiveActivities a')){
+   if(link.hash==='#'+current)link.setAttribute('aria-current','step');
+   else link.removeAttribute('aria-current');
  }
- if(state.lesson==='inspect'||state.lesson==='pests')$('inspectFrames').setAttribute('aria-current','step');else $('inspectFrames').removeAttribute('aria-current');
+ for(const b of document.querySelectorAll('[data-chapter]')){
+   if(!['inspect','pests','health','swarm'].includes(state.lesson)&&b.dataset.chapter===chapter())b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+ }
+ if(state.lesson==='inspect'||state.lesson==='pests'||state.health)$('inspectFrames').setAttribute('aria-current','step');else $('inspectFrames').removeAttribute('aria-current');
  $('seasonSwitch').hidden=step>4||!!state.lesson;
  reading.dataset.lesson=state.lesson||chapter();
  for(const b of document.querySelectorAll('[data-season]'))press(b,(b.dataset.season==='winter')===state.winter);
  $('previous').disabled=!step&&!state.winter&&!state.lesson;
- $('previous').setAttribute('aria-label',state.lesson?'Back to walkthrough':'Previous step');
+ const back=practice&&state.health.mode==='rack'?'Back to the queen excluder':state.health&&state.health.mode!=='rack'?(state.health.mode==='scan'||state.health.mode==='report'?'Choose a frame':'Whole frame'):state.lesson?'Back to walkthrough':'Previous step';
+ $('previous').setAttribute('aria-label',back);$('previous').title=back;
  const opts=$('choices'),next=$('advance'),progress=$('progress');opts.replaceChildren();markers.replaceChildren();pin=ring=scaleLabel=null;
  const titles=state.winter?['Seasonal view','Winter']:step<5?[names[step], '0'+(step+1)+' / 05']:[names[step], '0'+(step-4)+' / 03'];
  label($('stageLabel'),titles[0]);label($('count'),titles[1]);progress.replaceChildren();
@@ -581,13 +631,22 @@ function drawGuide(focusKey){
      'Look between the boxes. The queen excluder is gone for winter so the queen can move up with the cluster as the bees eat their way through the honey.');
    label(next,'Return to summer →');hint='Winter cutaway · Cluster inside';
  }else if(step<5){
-   const [title,copy,button,tip]=steps[step];announce(title,copy,tip);label(next,button+' →');
+   const [title,copy,button,tip]=steps[step];
+   if(step===0&&!state.guided){
+     announce('Lift the lid to inspect the hive',
+       'Take off the covers, honey super and queen excluder. Then pick any of the eight frames. Some look healthy. Can you spot the ones that need a closer look?',
+       'The frames change each time you load the page. Your observations stay with each frame during this visit.');
+     opts.append(action('Guided tour with a healthy frame',()=>{state.guided=true;go(0);}));
+     hint='Start an inspection · Tap the lid';
+   }else{
+     announce(title,copy,tip);
+     if(step===0)opts.append(action('Switch to practice inspection',()=>{state.guided=false;go(0);}));
+   }
+   label(next,button+' →');
    setMarker(pinLabels[step],advance);
-   if(step<4)extra.append(action('Explore hive layers',()=>startLesson('layers')));
-   else extra.append(action('Worker life cycle',()=>startLesson('life')));
-   if([0,3,4].includes(step))extra.append(action('Pest check',()=>startLesson('pests')));
-   if(step===0)extra.append(action('Follow a swarm',()=>startLesson('swarm')));
-   if([0,3,4].includes(step))extra.append(action('Practice an inspection',()=>startLesson('inspect')));
+   if(step===0)extra.append(action('Seasonal inspections',()=>startLesson('inspect')),action('Hive layers',()=>startLesson('layers')));
+   if(step===1||step===2)extra.append(action('Explore hive layers',()=>startLesson('layers')));
+   if(step>2)extra.append(action('Worker life cycle',()=>startLesson('life')),action('Pest check',()=>startLesson('pests')),action('Brood health',()=>startLesson('health')),action('Seasonal inspections',()=>startLesson('inspect')));
    if(step===4)hint='Tap the comb to inspect it';
  }else if(step===5){
    const selected=cells[state.cell];
@@ -602,7 +661,7 @@ function drawGuide(focusKey){
    }));
    opts.append(combToggle());
    if(selected||state.spot){ring=document.createElement('div');ring.className='ring';markers.append(ring);}
-   extra.append(action('Worker life cycle',()=>startLesson('life')),action('Cell challenge',()=>startLesson('quiz')),action('Practice an inspection',()=>startLesson('inspect')));
+   extra.append(action('Worker life cycle',()=>startLesson('life')),action('Cell challenge',()=>startLesson('quiz')),action('Practice an inspection',()=>startLesson('inspect')),action('Brood health',()=>startLesson('health')));
    label(next,'Meet the bees →');hint=state.spot?cellLabels[state.cell]+' · Drag to pan':state.focus?'Drag to pan · Tap a cell':state.bareComb?'Tap a cell · Pinch to zoom':'Tap a cell or bee · Pinch to zoom';
  }else if(step===6){
    const data=creatures[state.kind];
@@ -652,7 +711,7 @@ function showModel(){
  if(screen.isOpen())return;
  if(!window.matchMedia('(max-width:825px), (max-height:580px)').matches)return;
  const r=stage.getBoundingClientRect();
- if(r.top < -10 || r.bottom>innerHeight+10) shell.scrollIntoView({block:'start'});
+ if(r.top < -10 || r.bottom>innerHeight+10||state.health&&r.top>innerHeight*.26) shell.scrollIntoView({block:'start'});
 }
 function updateView(prev,reset){
  try{viewer?.update(prev,reset);}
@@ -673,10 +732,11 @@ function refresh(focusKey,reset=false){
 function go(n,fromHash=false){
  restoreComb();
  previousStep=step;state.lesson='';state.step=clamp(n,0,7);state.winter=false;state.focus=false;
+ if(state.step>=3)state.guided=true;
  if(state.step===5){state.cell=-1;state.spot=null;}
  if(state.step===7){state.hint=0;state.found=false;state.feedback='';state.misses=0;state.cursor=-1;}
  refresh(null,true);
- if(!fromHash)history.replaceState(null,'','#'+chapter());
+ if(!fromHash)history.replaceState(null,'','#'+(state.step<=2?(state.guided?'tour':'practice'):chapter()));
  // Keep the model in view after advancing from a panel below it on phones.
  const r=stage.getBoundingClientRect();
  if(!fromHash&&!screen.isOpen()&&(r.top< -10||r.bottom>innerHeight+24||innerWidth<=825))shell.scrollIntoView({block:'start'});
@@ -687,13 +747,21 @@ function season(winter){restoreComb();state.winter=winter;state.step=0;state.les
 function advance(){
  if(state.lesson){advanceLesson();return;}
  if(state.winter){season(false);return;}
+ if(step===2&&!state.guided){
+   restoreComb();state.lesson='health';state.from=2;
+   clinicGuide.box();
+   return;
+ }
+ if(step===7)state.guided=false;
  go(step===7?0:step+1);
 }
 function chooseCell(index,focus=true,spot=null){
  // Mark the actual cell, including an empty one. Only zoom from the wide view.
- if(spot)spot=nearest(state.comb.spots,spot.x,spot.y);
+ const tapped=!!spot;
+ if(tapped)spot=nearest(state.comb.spots,spot.x,spot.y);
+ else if(focus&&cells[index])spot=nearest(state.comb.spots,cells[index].x,cells[index].y,index);
  state.cell=spot?.what??index;state.spot=spot;state.focus=focus;
- refresh(!spot&&index<5?cells[index].name:null,!spot||!viewer?.nearComb?.());
+ refresh(!tapped&&index<5?cells[index].name:null,!tapped||!viewer?.nearComb?.());
  showModel();
 }
 function revealNote(){
@@ -714,6 +782,7 @@ function shuffle(){
 function tap(hit){
  if(!hit||state.winter||busy)return;
  if(state.lesson){
+   if(state.health){clinicGuide.tap(hit);return;}
    if(state.lesson==='pests')pestTap(hit);
    if(state.lesson==='inspect'&&!inspection().summary){
      if(hit.bee!==undefined){
@@ -760,6 +829,15 @@ function drawMarkers(){
    const text=value+' mm';
    if(scaleLabel.textContent!==text)label(scaleLabel,text);
    scaleLabel.style.width=width+'px';
+ }
+ if(workerTags.length){
+   const width=stage.clientWidth,height=stage.clientHeight;
+   for(const [i,b] of workerTags.entries()){
+     const xy=viewer.workerPoint(i,time);
+     const where=xy?xy.y-Math.max(19,xy.size*.55+11):0;
+     b.hidden=!xy||xy.x<15||xy.x>width-15||where<14||where>height-14||xy.size>height*.4;
+     if(!b.hidden)b.style.transform='translate('+Math.round(xy.x-14)+'px,'+Math.round(where-14)+'px)';
+   }
  }
  if(!pin&&!ring)return;
  const target=viewer.marker(time);
@@ -809,7 +887,7 @@ function loop(stamp){
  }
  drawMarkers();dirty=false;
  const animateBees=!flat&&!state.winter&&!state.bareComb&&
-   (!state.lesson||state.lesson==='quiz'||state.lesson==='inspect'||state.lesson==='pests'&&!enlarged(state.pest));
+   (!state.lesson||state.lesson==='quiz'||state.lesson==='inspect'||(state.lesson==='pests'||state.health&&step===5)&&!enlarged(state.pest));
  if(moving||!state.still&&(state.lesson==='swarm'||animateBees))request();
 }
 function kick(){dirty=true;request();}
@@ -844,7 +922,7 @@ stage.addEventListener('pointerdown',e=>{
  if(!viewer||busy)return;
  // A drag or pinch can start on a moving label too. Keyboard clicks
  // on that label keep their native behavior.
- const marker=e.target.closest('.pin');
+ const marker=e.target.closest('.pin,.beeNumber');
  if(e.target!==canvas&&!marker)return;
  if(gestures.start(e,marker))e.preventDefault();
 });
@@ -873,13 +951,15 @@ canvas.addEventListener('keydown',e=>{
  else if(e.key==='+'||e.key==='=')viewer.zoom(1.2);
  else if(e.key==='-')viewer.zoom(1/1.2);
  else if(e.key==='Home')$('resetCamera').click();
- else if(e.key==='Enter'&&step<5&&(!state.lesson||state.pest))advance();
+ else if(e.key==='Enter'&&step<5&&(!state.lesson||state.pest||state.health))advance();
+ else if(e.key==='Escape'&&state.health&&!screen.isOpen()&&clinicGuide.undo())kick();
  else return;
  e.preventDefault();kick();
 });
 $('zoomIn').onclick=()=>{viewer?.zoom(1.3);kick();};
 $('zoomOut').onclick=()=>{viewer?.zoom(1/1.3);kick();};
 $('resetCamera').onclick=()=>{
+ if(state.health&&state.health.mode==='cell'){clinicGuide.whole();return;}
  state.focus=state.lesson==='quiz'&&!state.quiz.finished;
  if(state.study||!state.lesson&&step===5){state.pickedWorker=undefined;state.spot=null;state.cell=-1;}
  if(step===6)state.part=-1;
@@ -892,15 +972,46 @@ $('resetCamera').onclick=()=>{
 $('still').checked=state.still;
 $('still').onchange=e=>{state.still=e.target.checked;kick();};
 $('inspectFrames').onclick=()=>startLesson('inspect');
-$('previous').onclick=()=>state.lesson?backToTour():state.winter?season(false):go(step-1);
+$('previous').onclick=()=>{
+ if(state.health&&clinicGuide.undo())return;
+ if(state.health?.visit){go(2);return;}
+ if(state.lesson)backToTour();else if(state.winter)season(false);else go(step-1);
+};
 $('advance').onclick=advance;
 document.querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>season(b.dataset.season==='winter'));
-document.querySelectorAll('[data-chapter]').forEach(b=>b.onclick=()=>go(starts[chapters.indexOf(b.dataset.chapter)]));
-window.addEventListener('hashchange',()=>{
- const key=location.hash.slice(1),i=chapters.indexOf(key);
- if(Object.hasOwn(sideLessons,key))startLesson(key,true);
- else if(i!==-1||!key)go(starts[Math.max(0,i)],true);
+document.querySelectorAll('[data-chapter]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.chapter==='hive')state.guided=false;
+ go(starts[chapters.indexOf(b.dataset.chapter)]);
 });
+function followActivity(key,fromHash){
+ if(key==='practice'||key==='tour'){
+   state.guided=key==='tour';go(0,fromHash);
+ }else if(Object.hasOwn(sideLessons,key))startLesson(key,fromHash);
+ else{
+   const i=chapters.indexOf(key);
+   if(i!==-1||!key){state.guided=i>0;go(starts[Math.max(0,i)],true);}
+ }
+}
+const closeActivities=()=>{activities.open=false;};
+for(const a of document.querySelectorAll('.hiveActivities a')){
+ a.addEventListener('click',event=>{
+   if(event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   event.preventDefault();
+   const key=a.hash.slice(1);
+   closeActivities();
+   followActivity(key,false);
+   if(a.closest('details'))activities.querySelector('summary').focus({preventScroll:true});
+ });
+}
+document.addEventListener('pointerdown',e=>{if(activities.open&&!activities.contains(e.target))closeActivities();});
+activities.addEventListener('focusout',e=>{if(e.relatedTarget&&!activities.contains(e.relatedTarget))closeActivities();});
+activities.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&activities.open){
+   event.preventDefault();event.stopPropagation();closeActivities();
+   activities.querySelector('summary').focus();
+ }
+});
+window.addEventListener('hashchange',()=>followActivity(location.hash.slice(1),true));
 document.addEventListener('visibilitychange',resumeView);
 window.addEventListener('pageshow',resumeView);
 window.addEventListener('focus',resumeView);
@@ -913,7 +1024,7 @@ async function switchRenderer(useFlat){
    if(!useFlat){
      if(!model3D){
        if(!window.WebGL2RenderingContext)throw new Error('WebGL2 unavailable');
-       const {make3D}=await import('./hive-model.js?v=touch1');
+       const {make3D}=await import('./hive-model.js?v=health1');
        model3D=make3D(canvas,$('meadow'),state,kick);
      }
      viewer=model3D;

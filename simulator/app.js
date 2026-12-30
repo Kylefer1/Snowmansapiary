@@ -218,12 +218,23 @@ function halt(){
   clearInterval(automatic);automatic=0;
 }
 function meta(row){return row?{name:row.name,day:row.day,rev:row.rev}:null}
-async function getMeta(){
+// The newest navigation wins. A slow catalog read may finish after a
+// different tab, a game action or a slot switch has already been chosen.
+let navigation=0;
+async function getMeta(request=navigation){
   if(!vault)return;
-  for(const k of SLOTS)u.meta[k]=meta(await vault.get(k));
-  u.hasLegacy=!!await vault.get(slot+':legacy');
-  u.earlier=[];
-  if(u.hasLegacy)for(let n=1;n<VERSION;n++)if(await vault.get(slot+':pre-v'+n))u.earlier.push(n);
+  const current=slot,rows={},earlier=[];
+  for(const k of SLOTS){
+    rows[k]=meta(await vault.get(k));
+    if(request!==navigation)return;
+  }
+  const legacy=!!await vault.get(current+':legacy');
+  if(legacy)for(let n=1;n<VERSION;n++){
+    if(request!==navigation)return;
+    if(await vault.get(current+':pre-v'+n))earlier.push(n);
+  }
+  if(request!==navigation||slot!==current)return;
+  Object.assign(u,{meta:rows,hasLegacy:legacy,earlier});
 }
 async function storeGame(game,backup=false,target=slot,expected=rev){
   check(!blocked||target!==slot||(recoverable&&backup==='recovery'),'Load the latest save first.');
@@ -257,16 +268,21 @@ async function loadSlot(target,go=true){
   check(SLOTS.includes(target),'Unknown slot.');
   check(vault,'Browser storage is unavailable. Export the current game before changing slots.');
   halt();
-  const record=vault?await vault.read(target):null;
-  if(!record&&target==='developer'){u.page='developer';repaint(true);return}
-  slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
-  if(!g.lab)lastCampaign=slot;
-  try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
-  Object.assign(u,{gate:null,survey:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,climate:g.climate,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
-  await catchUp();repaint(true);
+  navigation++;
+  const wasLoading=loading;loading=true;
+  try{
+    const record=vault?await vault.read(target):null;
+    u.meta[target]=meta(record);
+    if(!record&&target==='developer'){u.page='developer';repaint(true);return}
+    slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
+    if(!g.lab)lastCampaign=slot;
+    try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
+    Object.assign(u,{gate:null,survey:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,climate:g.climate,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
+    await catchUp();repaint(true);
+  }finally{loading=wasLoading}
 }
 async function action(a,backup=false){
-  check(!locked,'Saving your previous action.');locked=true;
+  check(!locked&&!loading,'Saving your previous action.');locked=true;navigation++;
   try{
     const {game,result}=await runAction(g,a);
     if(game.day!==g.day){u.pickedDay=null;u.offset=0}
@@ -319,13 +335,20 @@ async function restore(key){
 }
 async function jump(page,section='home'){
   halt();clearReceipt();
-  if(page==='save'||page==='developer')await getMeta();
+  const request=++navigation;
+  // An active developer slot already knows its own revision. Render that
+  // panel immediately. The return control stays usable from the keyboard.
+  if(page==='save'||page==='developer'&&!g.lab){
+    await getMeta(request);
+    if(request!==navigation)return;
+  }
   if(section!=='watch')u.gate=null;
   if(section!=='estimate')u.survey=null;
   u.page=page;u.section=section;repaint(true);
 }
 async function clicked(el){
   if(loading||locked||dialog.open)return;
+  navigation++;
   const {action:k,key,id,value}=el.dataset;
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
@@ -813,7 +836,7 @@ bindLibrary({
   }
 });
 bindStudio(main);
-main.addEventListener('submit',e=>{e.preventDefault();if(!locked)submitted(e.target).catch(handleError)});
+main.addEventListener('submit',e=>{e.preventDefault();if(!locked&&!loading)submitted(e.target).catch(handleError)});
 main.addEventListener('input',updateInput);
 main.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.isComposing||e.target.name!=='sector'||u.section!=='estimate'||!u.survey)return;

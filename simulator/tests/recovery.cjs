@@ -38,7 +38,38 @@ run(async({newPage,enter,begin,click,screen,form})=>{
     await click(p,'nav','developer');
     const undo=await changed(p,async()=>{await click(p,'restore','safety');await p.locator('#confirm button[value=yes]').click()},'developer');
     assert.deepEqual(undo.hives,before.hives);assert.equal(undo.cash,before.cash);
-    await click(p,'campaign');await p.locator('#yard').waitFor();assert.deepEqual(await record(p),campaign);
+    const testSaved=await record(p,'developer');
+    // Delay just the catalog read in our own synthetic browser profile.
+    // Keep the slot switch and both saved campaigns on the real code path.
+    const holdCatalog=async()=>{
+      await p.evaluate(async()=>{
+        const url=performance.getEntriesByType('resource').find(r=>r.name.includes('/vault.js')).name;
+        const {Vault}=await import(url),get=Vault.prototype.get;
+        window.holding=false;
+        Vault.prototype.get=async function(slot){
+          const result=await get.call(this,slot);
+          if(slot.endsWith(':legacy')){
+            Vault.prototype.get=get;
+            await new Promise(release=>{window.resumeCatalog=release;window.holding=true});
+          }
+          return result;
+        };
+      });
+      await click(p,'nav','save');await p.waitForFunction(()=>window.holding);
+    };
+    const release=async()=>{
+      await p.evaluate(()=>window.resumeCatalog());
+      await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    };
+    await holdCatalog();
+    await p.locator('.labBar button').press('Enter');
+    await p.locator('.labBar').waitFor({state:'hidden'});await release();
+    await p.locator('#yard').waitFor();assert.deepEqual(await record(p),campaign);
+    await holdCatalog();await click(p,'nav','journal');await release();
+    assert.ok(await p.locator('button.on[data-key=journal]').isVisible());
+    assert.deepEqual(await record(p,'developer'),testSaved);
+    await click(p,'nav','save');await p.locator('form[data-form=settings]').waitFor();
+    console.log('Delayed catalog reads respected keyboard return, later navigation and both saved games.');
     console.log('Earned guest swarm, stop on day 29, named stand, canceled and accepted consolidation, archive, rollback and isolated campaign passed.');
   }catch(e){await screen(p,'failed-recovery');throw e}
   finally{await p.context().close()}

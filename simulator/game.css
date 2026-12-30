@@ -521,11 +521,11 @@ form[data-form=levelStand] .actions{margin:0}
 
 /* Keep the model in sight as the player works through the tool tray. */
 #inspect #apiaryLanguage{position:absolute;top:21px;right:15px}
-@media(min-width:761px) and (min-height:481px){
+@media(min-width:821px) and (min-height:481px){
   #inspect .visitHead{padding-right:130px}
   #inspect .visitHead h2{min-height:1.86rem}
 }
-@media(min-width:521px) and (max-width:760px) and (min-height:481px){
+@media(min-width:521px) and (max-width:820px) and (min-height:481px){
   #inspect .visitHead{padding-right:114px}
   #inspect .visitHead h2{min-height:1.4rem}
 }
@@ -537,7 +537,7 @@ form[data-form=levelStand] .actions{margin:0}
 #inspect .close{min-width:43px;min-height:43px}
 #inspect .visitPanel .lensParts{gap:6px}
 #inspect .visitPanel:focus-visible{outline:2px solid var(--yellow);outline-offset:-3px}
-@media(max-width:760px) and (min-height:480px){
+@media(max-width:820px) and (min-height:480px){
   #inspect[open]{height:95dvh;max-height:95dvh;overflow:hidden}
   #inspect .visit{display:flex;flex-direction:column;height:100%}
   #inspect .visitHead{flex:none}

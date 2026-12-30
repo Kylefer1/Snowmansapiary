@@ -32,7 +32,7 @@ run(async({newPage,enter,begin,screen,click})=>{
     assert.ok(metrics.hidden<=1&&metrics.scrollTop===0&&metrics.trayHeight>=120&&metrics.modelHeight>=164,msg);
     await screen(p,'tray-'+name);
   };
-  const sizes=[[320,568],[360,740],[390,844],[430,932],[667,375],[844,390],[768,1024],[1024,768]];
+  const sizes=[[320,568],[360,740],[390,844],[430,932],[667,375],[844,390],[760,1024],[761,1024],[768,1024],[820,1180],[821,1180],[1024,768]];
   try{
     await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
     await enter(p);await begin(p);const campaign=await record(p);
@@ -58,7 +58,7 @@ run(async({newPage,enter,begin,screen,click})=>{
     const done=await changed(p,()=>p.locator('.visitHead button.close').tap());
     assert.equal(done.hives[0].reading.handling.frames,1);
     assert.equal(done.hives[0].reading.records.length,1);
-    console.log('Portrait, tablet and landscape at eight sizes kept tray, lens and close targets available. One saved inspection.');
+    console.log('Portrait, tablet and landscape at twelve sizes kept tray, lens and close targets available. One saved inspection.');
   }catch(e){await screen(p,'failed-tray');throw e}
   finally{await p.context().close()}
 }).catch(e=>{console.error(e);process.exitCode=1});

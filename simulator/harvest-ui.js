@@ -1,9 +1,9 @@
-import {GEAR} from './data.js?v=1-11';
-import {hive,check,weight,dollars,stamp,countLabel} from './core.js?v=1-11';
-import {recommended,harvestable} from './colony.js?v=1-11';
-import {travel} from './operations.js?v=1-11';
-import {methods,preferred,availableMethods,harvestPlan,installReason,drainReason,drawCharge,drainPrice,drainResale} from './extraction.js?v=1-11';
-import {button,esc,tag,line,row,fold,form,select,number,tick,list,meter,hint} from './ui.js?v=1-11';
+import {GEAR} from './data.js?v=1-12';
+import {hive,check,weight,dollars,stamp,countLabel} from './core.js?v=1-12';
+import {recommended,harvestable} from './colony.js?v=1-12';
+import {travel} from './operations.js?v=1-12';
+import {methods,preferred,availableMethods,harvestPlan,installReason,drainReason,drawCharge,drainPrice,drainResale} from './extraction.js?v=1-12';
+import {button,esc,tag,line,row,fold,form,select,number,tick,list,meter,hint} from './ui.js?v=1-12';
 
 export function planText(g,h,p){
   const t=travel(g,h.site);

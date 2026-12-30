@@ -5,7 +5,7 @@ import * as T from '../vendor/three-0.170.0.min.js';
 import {combRelief} from '../hive-materials.js?v=health1';
 import {broodSurface} from '../hive-brood.js?v=health1';
 import {mm as sourceMM} from '../hive-pests.js?v=health1';
-import {sceneWidth as W,frameMM} from './frame-surface.js?v=1-11';
+import {sceneWidth as W,frameMM} from './frame-surface.js?v=1-12';
 
 const scale=frameMM/sourceMM,base=.06*(1-scale);
 const varieties=5;

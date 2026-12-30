@@ -1,3 +1,6 @@
+import {sign} from './lid.js?v=1-13';
+import {moments,rimEnd} from './jump-motion.js?v=1-13';
+import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-13';
 import {lessonLink} from './reader.js?v=1-13';
 import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-13';
 import {clamp,hive,sky} from './core.js?v=1-13';
@@ -15,7 +18,7 @@ export async function inspect(g,commit,buzz){
   const h=hive(g),w=sky(g),dialog=document.querySelector('#inspect');
   const abort=new AbortController(),signal=abort.signal;
   const boxes={body:'Lower deep',expansion:'Upper deep',super:h.parts.super?.depth==='shallow'?'Shallow super':'Honey super'};
-  const s={stage:'closed',layer:'body',subject:null,detail:-1,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,replay:0,hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
+  const s={stage:'closed',layer:'body',subject:null,detail:-1,study:0,table:false,cloth:false,swept:false,probe:false,frame:Math.floor(h.width/2),side:0,width:h.width,spider:h.spider,flight:w.flight,rim:false,rimTime:0,frozen:false,focusPose:-1,trace:sign(h),hunt:h.prey.find(p=>p[0]===g.day)?.[1]||'',
     pull:0,ready:false,cover:0,startPull:0,zoom:1,pitch:0,yaw:0,x:0,y:0,motion:g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches};
   let camera=null,toolsScroll=0,frame=null,scene,marks=[],dirty=true,last=0,request=0,closing=false,pan=false,
     minutes=0,lifts=0,rough=false,smoke=0,lastSmoke=0,tool=false,spiderChoice='',message=entrance(g,h,w),recordFailed=false;
@@ -94,7 +97,7 @@ export async function inspect(g,commit,buzz){
         [[-.34,.15,1.86],[-2.33,-.21,2.14],[-2.48,.12,1.94]]
       ][s.subject]?.[index]||(
         isBee(s.subject)?[[.47,.4],[.29,.05],[.84,.17],[-.46,-.2],[.73,-.12],[.12,-.17]][index]:
-        s.subject===5?[[.04,.02],[-.56,-.14],[.58,-.03]][index]:
+        s.subject===5?[[.01,-.02,2.14],[-.5,-.19,2.25],[.41,-.83,1.78],[.51,-1.61,2.16],[-.56,-.29,2.38],[-.62,-2.9,2.33],[1.12,-.26,1.92]][index]:
         s.subject===7?[[.04,-.14],[.94,.52,.85],[-1.72,.45,.99]][index]:[0,-.11]);
       s.pitch=angle[0];s.yaw=angle[1];s.zoom=angle[2]??(s.subject<3?1.54:1.84);
     }
@@ -112,29 +115,36 @@ export async function inspect(g,commit,buzz){
     let html='';
     if(lab){
       html=specimenPanel();
-      if(s.subject===5&&h.spider){
-        const prey=h.prey.filter(p=>p[0]>g.day-30);
-        html+=hint('Past 30 game days here • '+prey.filter(p=>p[1]==='bee').length+' bees and '+prey.filter(p=>p[1]==='fly').length+' flies.')+row(act('leave','Leave it'),act('move','Relocate'),act('remove','Remove','danger'));
+      if(s.subject===5){
+        html+=currentTrace(s.trace);
+        if(s.spider)html+=row(act('leave','Leave it'),act('move','Relocate'),act('remove','Remove','danger'));
+        html+=lidHistory(g,h,true);
       }
     }else{
       html=`<p class="kicker">Step ${index+1} / 3</p><p>${description[index]}</p>`;
       if(!index)html+=row(act('open','Lift lid gently','primary'),act('quick','Pull quickly','quiet'))+
         hint((g.gear.suit?'Suit, veil & gloves':'Veil & jacket')+' • '+(g.gear.rest?'frame rest':'clean lid stand')+' • hive tool ready.');
       if(index===1){
-        if(s.spider){
-          html+=row(act('species5','Little visitor under the lid','visitor'),
-            scene?.mode.startsWith('3D')?act('watch',s.rim?'Back to hive':s.motion&&s.hunt?'Replay today’s catch':'Watch the rim','small'):'');
-          if(s.rim)html+=row(act(s.hunt==='bee'?'species3':'species7',s.hunt==='bee'?'Study worker':'Study fly','small'),s.motion?act('replay','Replay','small'):'');
+        if(s.spider||s.trace==='traces'){
+          const cover=s.trace==='silk'||s.trace==='traces';
+          const closer=s.trace==='silk'?'See the silk':s.trace==='traces'?'See the cast skin':
+            s.motion&&s.hunt?'Replay today’s catch':'Watch the rim';
+          html+=row(act('species5',cover?'Study a jumper':'Little visitor under the lid','visitor'),
+            act('watch',s.rim?'Back to hive':closer,'small'));
+          if(s.rim)html+=movement(s);
+          else if(s.trace!=='jumper')html+=currentTrace(s.trace);
         }
         if(!s.rim){
           const stand=scene.mode.startsWith('3D')?act('table',s.table?'Back to the bars':'Show box stands',s.table?'active small':'small'):'';
           html+=row(stand,work.fitted?tag('Spare bars covered'):act('cloth','Cover spare bars · 2 min','small'));
           if(s.table)html+=hint('Tap a box to work there. The upper boxes and lid sit on a clean rest. Looking around takes no game time.');
         }
-        if(h.parts.super||h.parts.expansion)html+=row(...Object.keys(boxes).filter(k=>h.parts[k]).map(k=>act('box-'+k,boxes[k],s.layer===k?'active small':'small')));
-        html+=`<div class="frames" aria-label="Choose a frame">${Array.from({length:h.width},(_,i)=>act('frame'+(i+1),i+1,i+1===s.frame?'active':'',`aria-label="Frame ${i+1}"`)).join('')}</div>`;
-        html+=row(!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary'),act('yank','Force it','quiet'));
-        if(tool&&!s.rim&&!s.table)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
+        if(!s.rim){
+          if(h.parts.super||h.parts.expansion)html+=row(...Object.keys(boxes).filter(k=>h.parts[k]).map(k=>act('box-'+k,boxes[k],s.layer===k?'active small':'small')));
+          html+=`<div class="frames" aria-label="Choose a frame">${Array.from({length:h.width},(_,i)=>act('frame'+(i+1),i+1,i+1===s.frame?'active':'',`aria-label="Frame ${i+1}"`)).join('')}</div>`;
+          html+=row(!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary'),act('yank','Force it','quiet'));
+          if(tool&&!s.rim&&!s.table)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
+        }
         html+=act('finish','Replace lid & record','wide');
       }
       if(index===2){
@@ -226,7 +236,7 @@ export async function inspect(g,commit,buzz){
     closing=true;
     if(!discard&&(s.stage!=='closed'||smoke)){
       try{
-        const result=await commit({type:'inspection',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,work:closingWork(),spiderChoice,records:[...recorded.values()],faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
+        const result=await commit({type:'inspection',opened:s.stage!=='closed',minutes:clamp(minutes+2,2,80),frames:lifts,smoke,smokeAge:smoke?Math.max(0,clamp(minutes+2,2,80)-lastSmoke):0,rough,work:closingWork(),spiderChoice,records:[...recorded.values()],faces:[...faces],seen:[...seen],sketch,layers:[...layers],centralSeen,storageOnly,upperSeen});
         if(result===false)throw new Error('Visit could not be recorded. Check the save status.');
       }catch(e){
         closing=false;recordFailed=true;inform(e.message+' You can leave without recording this visit.');
@@ -257,11 +267,26 @@ export async function inspect(g,commit,buzz){
     if(key==='probe'&&s.stage==='frame'){
       s.probe=!s.probe;return refresh();
     }
+    if(key.startsWith('freeze')&&s.rim){
+      const n=+key.slice(6);
+      if(!moments[n])return;
+      s.focusPose=n;s.frozen=true;s.rimTime=moments[n][1];refresh();
+      $('[data-key="'+key+'"]')?.focus({preventScroll:true});return;
+    }
+    if(key==='holdRim'&&s.rim&&s.motion){
+      s.frozen=!s.frozen;s.focusPose=-1;
+      if(!s.frozen){last=performance.now();if(s.rimTime>=rimEnd)s.rimTime=0}
+      refresh();$('[data-key="holdRim"]')?.focus({preventScroll:true});return;
+    }
     if(key==='watch'||key==='replay'){
       s.table=false;
       if(s.rim&&key==='watch'){reset();message='Back to the whole box.'}
       else{
-        reset();s.rim=true;s.replay++;s.pitch=-.37;s.yaw=.24;s.zoom=10;
+        reset();s.rim=true;last=performance.now();s.pitch=-.37;s.yaw=.24;s.zoom=10;
+        const covered=s.trace==='silk'||s.trace==='traces';
+        s.frozen=!s.motion||covered;s.focusPose=s.frozen&&!covered?0:-1;s.rimTime=s.frozen?moments[0][1]:0;
+        if(scene.mode==='Illustrated'){s.pitch=0;s.yaw=0}
+        if(covered){message='Study the signs under the cover. The game clock stays still.';return refresh()}
         message=s.hunt?'Today’s record • one '+(s.hunt==='bee'?'worker':'fly')+' caught. Watching again costs no bees.':'A visitor rests near the rim. No catch recorded today.';
       }
       return refresh();
@@ -278,7 +303,9 @@ export async function inspect(g,commit,buzz){
       const n=+key.slice(4);if(currentFace?.types&(1<<n))return identify(9+n);
     }
     if(['leave','move','remove'].includes(key)){
-      spiderChoice=key;s.spider=key==='leave';back();if(!s.spider&&s.rim){reset();refresh()}return inform('Choice noted. It takes effect when you close the hive.');
+      spiderChoice=key;s.spider=key==='leave';
+      if(!s.spider)s.trace=s.trace==='cast'?'traces':'';
+      back();if(!s.spider&&s.rim){reset();refresh()}return inform('Choice noted. It takes effect when you close the hive.');
     }
     if(minutes>=78&&key!=='return')return inform('End this visit to make another lift.');
     if(key==='cloth'&&s.stage==='open'&&!work.fitted){
@@ -376,11 +403,11 @@ export async function inspect(g,commit,buzz){
         else if(selected)action('table');
         return;
       }
-      const targets=marks.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).filter(p=>p.d<(p.index===3?11:24));
+      const targets=marks.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).filter(p=>p.d<(s.rim?30:p.index===3?11:24));
       targets.sort((a,b)=>(a.d+(a.index===3?14:0))-(b.d+(b.index===3?14:0)));
       if(targets.length)return identify(targets[0].index);
       if(s.stage==='frame')return inspectCell(x,y);
-      if(s.stage==='open'){
+      if(s.stage==='open'&&!s.rim){
         const bar=scene.pickBar?.(x,y);if(bar)action('frame'+bar);
       }
       if(s.stage==='closed')action('open');
@@ -433,7 +460,12 @@ export async function inspect(g,commit,buzz){
   bind();refresh();
   function draw(ms){
     request=requestAnimationFrame(draw);
-    if(document.hidden||document.getElementById('library')?.open||(!dirty&&(!s.motion||ms-last<1000/26)))return;
+    if(document.hidden||document.getElementById('library')?.open){last=ms;return}
+    if(!dirty&&(!s.motion||s.rim&&s.frozen||ms-last<1000/26))return;
+    if(s.rim&&s.motion&&!s.frozen){
+      s.rimTime=Math.min(rimEnd,s.rimTime+Math.min(.15,Math.max(0,ms-last)*.001));
+      if(s.rimTime>=rimEnd){s.frozen=true;refresh()}
+    }
     dirty=false;last=ms;
     try{
       const out=scene.draw(s,s.motion?ms*.001:0);marks=out.marks;

@@ -23,7 +23,7 @@ export const index={
   condensation:{group:'season',kind:'weather',title:"Snow, air and a wet cover"},
   stores:{group:'season',kind:'stores',title:"Food the cluster can reach"},
   pests:{group:'health',kind:'visit',title:"Who damaged the comb?"},
-  spider:{group:'door',kind:'gate',title:"Under the lid with a jumper"},
+  spider:{group:'door',kind:'lid',title:"Under the lid with a jumper"},
   handling:{group:'health',kind:'visit',title:"Reading a disturbed colony"},
   sensor:{group:'health',kind:'sensor',title:"Can a scale count bees?"},
   space:{group:'brood',kind:'visit',title:"Space the bees can use"},
@@ -32,7 +32,9 @@ export const index={
   debt:{group:'business',kind:'money',title:"Cash today, bills tomorrow"},
   brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"}
 };
+import {decisions,encounters} from './lid.js?v=1-13';
 const recordBounds={
+  lid:[[0,3],[0,3],[0,30],[0,30],[0,7],[0,7]],
   sample:[[0,300],[0,1],[0,1]],
   visit:[[0,1],[0,1],[0,3],[0,1],[0,1],[0,1000000],[0,1000000],[0,3],[0,80],[0,1],[0,1]],
   stores:[[0,1000000],[0,1000000]],
@@ -68,6 +70,11 @@ export function reference(g,key){
       return observed(r,kind==='stores'?[r.food,r.adult]:
         [bit(r.central),bit(r.central&&r.eggs),r.cell||0,bit(r.central&&r.uneven),bit(r.transferred),r.food,r.adult,
          traces,r.handling?.minutes||0,bit(r.handling?.rough),bit(r.handling?.work?.chilled)]);
+    }
+    case 'lid':{
+      const r=h?.lid?.visits?.[0];
+      return r?observed(r,[encounters.indexOf(r.kind),1+decisions.indexOf(r.decision),
+        r.bees,r.flies,r.recentBees,r.recentFlies]):null;
     }
     case 'gate':{
       const r=h?.wild?.observed[0];
@@ -120,7 +127,9 @@ export function verifyPins(g){
     const r=p.record;if(r===null)continue;
     ok(plain(r)&&Object.keys(r).length===4&&r.day===p.day);
     int(r.when,0,r.day);int(r.stand,0,g.serial);
-    const {kind}=index[p.key],perHive=['sample','visit','gate','sensor','stores'].includes(kind);
+    // Existing jumper pins carry the four values from entrance observations.
+    const kind=p.key==='spider'&&r.values?.length===4?'gate':index[p.key].kind;
+    const perHive=['sample','visit','gate','sensor','stores','lid'].includes(kind);
     ok(perHive===!!r.stand);
     const limits=recordBounds[kind];
     ok(Array.isArray(r.values)&&r.values.length===limits.length);
@@ -131,6 +140,9 @@ export function verifyPins(g){
       ok((a||!(b||c||d||e))&&(!e||b));
       const [minutes,rough,chilled]=r.values.slice(8);
       ok(minutes>=2||!(minutes||rough||chilled));
+    }
+    if(kind==='lid'){
+      const f=r.values[5];ok((a!==3||!b)&&c+d<=30&&e+f<=7&&e<=c&&f<=d&&c+d-e-f<=23);
     }
     if(kind==='brand')ok(!c||b);
   }

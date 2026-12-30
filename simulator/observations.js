@@ -1,3 +1,4 @@
+import {rimPlate,lidPlate,spiderPlate} from './jump-plate.js?v=1-13';
 import {cellClue,isCupFace} from './queens.js?v=1-13';
 import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-13';
 export {cellNames,cellInfo,cases};
@@ -53,21 +54,6 @@ export function frameData(g,h,n,side,layer='body'){
     cup,pests,storage,formed,outside,fullness:stores,attended:h.queen==='laying'});
   return {comb,bees,pests,queen:bees.some(b=>b.queen),cup,drone:bees.some(b=>b.drone),outside,layer,storage,upper,profile};
 }
-function spider2d(c){
-  c.save();c.scale(17,17);c.lineCap='round';c.lineJoin='round';
-  for(const s of [-1,1]){
-    for(let i=0;i<4;i++){
-      c.beginPath();c.moveTo(s,-1+i*.72);c.lineTo(s*(4.2+Math.sin(i)*1.3),-4+i*2.5);c.lineTo(s*(6+Math.sin(i)*1.3),-5+i*3.2);c.strokeStyle='#704832';c.lineWidth=.87;c.stroke();
-    }
-  }
-  function oval(x,y,a,b,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fill()}
-  oval(0,2,2.7,3.2,'#9a724e');oval(0,-1.65,3.4,2.86,'#69452f');
-  for(const s of [-1,1]){
-    oval(s*1.28,-2.27,1.15,1.15,'#211d21');oval(s*1.28-.3,-2.55,.31,.31,'white');
-    oval(s*2.75,-1.7,.48,.48,'#1b1512');oval(s*.83,-4.2,.67,.94,'#70b0a1');
-  }
-  c.restore();
-}
 // Same evidence and specimen controls on the illustrated, low-power path.
 export function illustrated(canvas){
   const c=canvas.getContext('2d');
@@ -83,12 +69,16 @@ export function illustrated(canvas){
     const spin=yaw+pitch*.35;
     projected=[];c.save();c.translate(cx,cy);c.rotate(spin);c.scale(k,k);
     const mark=(x,y,index)=>projected.push({x:cx+k*(x*Math.cos(spin)-y*Math.sin(spin)),y:cy+k*(x*Math.sin(spin)+y*Math.cos(spin)),index});
-    let grip=null;
+    let grip=null,pins=[];
     const box=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)};
     pose={cx,cy,k,spin,width:state.width};
     if(subject!==null){
       if(subject<3)flatPest(c,{index:subject,mode:'specimen',part:-1});
-      else if(subject===5)spider2d(c);
+      else if(subject===5){
+        pins=spiderPlate(c,414/species[5].span).map(([x,y],i)=>({
+          x:cx+k*(x*Math.cos(spin)-y*Math.sin(spin)),y:cy+k*(x*Math.sin(spin)+y*Math.cos(spin)),i
+        }));
+      }
       else if(subject===7){
         for(const d of [-1,1]){
           for(let j=-1;j<=1;j++)box(0,j*45,d*102,5,'#352e26');
@@ -102,6 +92,8 @@ export function illustrated(canvas){
         flatBee(c,0,0,subject===3?268:290,0,subject===4);
         if(subject===8)droneEyes(c,0,0,290,0);
       }
+    }else if(state.rim){
+      rimPlate(c,state.rimTime,state.hunt,.68,mark,state.trace);
     }else if(stage==='frame'&&frame){
       const factor=490/fieldWidth,depth=frame.comb.height*factor;
       box(-266,-depth/2-16,532,depth+32,'#a66328');box(-277,-depth/2-27,554,22,'#f5c378');
@@ -138,12 +130,12 @@ export function illustrated(canvas){
       }
       box(-152,42,304,93,'#ebc571');box(-151,87,302,43,'#efdfba');box(-57,113,114,9,'#46311f');
       if(stage==='closed')box(-165,-120,330,163,'#a1b2a9');
-      else if(state.spider){c.save();c.translate(-106,36);c.scale(.14,.14);spider2d(c);c.restore();mark(-106,36,5)}
+      else if(state.spider||state.trace==='traces'){c.save();c.translate(-106,36);lidPlate(c,490/fieldWidth,state.trace);c.restore();mark(-106,36,5)}
     }
     c.restore();
     const unit=subject===3?268/13:subject===4?345/17:subject===8?290/15:
       subject>=9?160/5.3*(state.study===4?.8:1):subject===6?13:subject!==null?414/species[subject].span:490/fieldWidth;
-    return {marks:projected,grip,scale:k*unit};
+    return {marks:projected,pins,grip,scale:k*(subject===null&&state.rim?.68:unit)};
   }
   function hit(x,y){
     if(!frame||!pose)return null;

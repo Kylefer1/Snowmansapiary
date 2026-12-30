@@ -1,3 +1,4 @@
+import {recordLid} from './lid.js?v=1-13';
 import {adultDraw,samples,fitDrawer,beginTray,readTray} from './mites.js?v=1-13';
 import {contest,cleanTray,fitTray,loadTray,replaceTray,reserveNotice,recordDoor} from './robbery.js?v=1-13';
 import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-13';
@@ -139,9 +140,9 @@ function inspection(g,h,a){
   }
   if(a.spiderChoice&&h.spider){
     choice(a.spiderChoice,['leave','move','remove']);
-    h.spider=a.spiderChoice==='leave';
+    recordLid(g,h,a.spiderChoice);
     log(g,({leave:'Left the jumping spider under the lid.',move:'Moved the spider to the garden.',remove:'Removed the spider permanently.'})[a.spiderChoice],h,'wildlife');
-  }
+  }else if(a.opened!==false)recordLid(g,h);
   const note=frames?h.reading.text:'Lid check only';
   log(g,`${note}. ${duration} min, ${countLabel(frames,'frame lift')}. ${losses?countLabel(losses,'handling loss','handling losses')+'.':'No handling losses seen.'} ${h.stress>1.5?'Workers need time to settle.':'Calm close.'}`,h,'inspection');
   return stung?'A sting interrupted the visit. See your journal.':chilled?'Cold exposure caused brood loss. See your journal.':'Visit saved. '+note+'.';
@@ -386,7 +387,7 @@ export function manage(g,a){
   if(a.type==='split'){hours(g,3);makeTransfer(g,h);return 'Split established. Check the successor queen after the brood gap.'}
   if(a.type==='spider'){
     check(h.spider,'The spider has moved on.');choice(key,['leave','move','remove']);
-    if(key!=='leave')h.spider=false;
+    recordLid(g,h,key);
     const action=({leave:'Left the little hunter in place.',move:'Moved the spider to the garden.',remove:'Removed the spider permanently.'})[key];
     log(g,action,h,'wildlife');return action;
   }

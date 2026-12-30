@@ -8,6 +8,17 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  ksJump:["K-State • Kansas spiders","https://bookstore.ksre.ksu.edu/pubs/household-pests-of-kansas_MF3291.pdf#page=97","guide"],
+  moJump:["Missouri • Bold jumper","https://mdc.mo.gov/discover-nature/field-guide/bold-jumper","agency"],
+  boldFangs:["Penn State • Color patterns","https://extension.psu.edu/bold-jumper-spider","guide"],
+  silkHome:["UF/IFAS • A silk retreat","https://ask.ifas.ufl.edu/publication/in309","guide"],
+  salticidForm:["Tree of Life • External anatomy","https://tolweb.org/accessory/Jumping_Spider_External_Anatomy?acc_id=1952","guide"],
+  spiderPalps:["Australian Museum • Palps and legs","https://australian.museum/learn/species-identification/ask-an-expert/what-is-a-spiders/","guide"],
+  gaze:["Jakob et al. • Tracking a target","https://pubmed.ncbi.nlm.nih.gov/30253146/","study"],
+  spiderWalk:["Barth • Walking and sensing","https://link.springer.com/article/10.1007/s00359-020-01449-z","review"],
+  leapFeet:["Goetzke and Federle • Takeoff in two species","https://link.springer.com/article/10.1007/s00359-021-01466-6","study"],
+  regalLeap:["Exploratory jumps of one regal jumper","https://www.nature.com/articles/s41598-018-25227-9","study"],
+  silkBrake:["Chen et al. • Silk during a jump","https://pubmed.ncbi.nlm.nih.gov/23925983/","study"],
   ifasCount:["UF/IFAS • Measuring Varroa","https://ask.ifas.ufl.edu/publication/IN1257","guide"],
   lee:["Lee et al. • Varroa sampling plans","https://pubmed.ncbi.nlm.nih.gov/20857710/","study"],
   psMite:["Penn State • Integrated mite management","https://extension.psu.edu/methods-to-control-varroa-mites-an-integrated-pest-management-approach","guide"],
@@ -49,7 +60,7 @@ export const papers={
   minor:["Mississippi State • Other hive pests","https://extension.msstate.edu/sites/default/files/publications/publications/P3195_web.pdf","guide"],
   wsuJump:["Washington State • Jumping spiders","https://entomology.wsu.edu/outreach/bug-info/jumping-spider/","guide"],
   msJump:["Michigan State • Spider identification","https://www.canr.msu.edu/ipm/uploads/files/Natural_Enemies_PDFs/JumpingSpider.pdf","guide"],
-  taylor:["Taylor et al. • Prey observations in Phidippus","https://pmc.ncbi.nlm.nih.gov/articles/PMC8220260/","study"],
+  taylor:["Cook et al. • Mimicry and a prey observation","https://pmc.ncbi.nlm.nih.gov/articles/PMC8220260/","study"],
   oku:["Okuyama • Diets of two jumping spiders","https://www.jstage.jst.go.jp/article/aez/42/4/42_4_663/_article","study"],
   apiaryUS:["Utah State • Disturbance in the apiary","https://extension.usu.edu/beekeeping/research/thriving-hives-the-apiary-beekeeping-essentials","guide"],
   stingStudy:["Smoke and the sting reflex","https://pubmed.ncbi.nlm.nih.gov/30060211/","study"],
@@ -485,23 +496,34 @@ export const topics={
     ]
   },
   "spider": {
-    "tags": "jumping spider jumper predator prey bee fly hunting dragline salticidae araña saltarina depredador presa abeja mosca caza seda saltícidos",
+    "tags": "jumping spider jumper predator prey bee fly hunting dragline salticidae araña saltarina depredador presa abeja mosca caza seda saltícidos exuvia exuviae palps silk molting cast skin refugio muda seda palpos ojos",
     "refs": [
       "wsuJump",
       "msJump",
       "taylor",
-      "oku"
+      "oku",
+      "ksJump",
+      "moJump",
+      "boldFangs",
+      "silkHome",
+      "salticidForm",
+      "spiderPalps",
+      "gaze",
+      "spiderWalk",
+      "leapFeet",
+      "regalLeap",
+      "silkBrake"
     ],
     "adjacent": [
       "pests",
       "robbing",
       "water"
     ],
-    "signal": "A tiny hunter turns its two largest eyes toward you, pauses and jumps. What else lives under that lid?",
-    "read": "Jumping spiders belong to the family Salticidae. They track prey by sight and can use a silk safety line when they leap. They hunt without a prey-catching web. Field observations include honey bees among the prey of some species.",
-    "limit": "Diet varies with the spider, its size and available prey. An observation of one catch gives no reliable daily rate for a spider under a hive lid. A photo or a stylized model may be insufficient for species identification.",
-    "compare": "Read the yard history across a few weeks. Compare worker losses with fly catches. Try leaving or moving a resident in a test copy and see which opportunities disappear.",
-    "model": "This character represents the family. A catch removes at most one worker on a simulated day. Many days have no catches. Its chances of hunting, catching flies or moving away are fictional.",
+    "signal": "A hunter turns toward the camera. A week later the lid holds only a pale shell. What can the two visits tell you?",
+    "read": "Jumping spiders use vision to hunt. Their large front eyes resolve detail and other eyes help track movement. Silk can help stabilize a jump and form a retreat for rest or molting. They do not build a web to trap prey.",
+    "limit": "In a paper about mimicry, Cook and colleagues mention that Lisa Taylor observed some Phidippus eating honey bees in the field and laboratory. That observation establishes a possibility. The experiment did not measure a daily catch rate at hive lids.",
+    "compare": "Look for the short palps beside the mouth and count the four pairs of legs. Freeze the takeoff and find the silk in flight. Compare the last seven days with the full 30 days at the same stand.",
+    "model": "This family-level illustration borrows colors from bold jumpers. A day may log a fly, one lost worker or no catch. Shelter length, jump timing and any change in pest pressure are game choices. No real feeding rate or control claim follows.",
     "choices": [
       [
         "A fly",

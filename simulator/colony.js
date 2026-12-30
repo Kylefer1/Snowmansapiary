@@ -1,3 +1,4 @@
+import {quietDay,sheltered} from './lid.js?v=1-13';
 import {trayDay,clearTray,sealed} from './mites.js?v=1-13';
 import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-13';
 import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-13';
@@ -103,7 +104,7 @@ export function depart(g,h){
   return true;
 }
 export function spiderHunt(g,h,prey){
-  if(!h.spider||h.dead||h.lastHunt===g.day)return false;
+  if(!h.spider||h.dead||h.lastHunt===g.day||sheltered(h))return false;
   if(prey==='bee'&&workers(h)>0){lose(h,1);h.spiderBees++}
   else {prey='fly';h.spiderFlies++}
   h.lastHunt=g.day;h.prey.push([g.day,prey]);h.prey=h.prey.filter(([d])=>d>g.day-30);
@@ -130,7 +131,9 @@ function pests(g,h,w,risk,network){
   if(before<3&&h.mites>=3&&!h.sample&&profile(g).mentor)log(g,'Mae suggests scheduling a mite sample. Surface sightings can be misleading.',h,'care');
   if(h.viral>.7&&roll(g,h,102)<.038)log(g,'A worker has crumpled wings. Several causes are possible. Check the sampling history.',h,'care');
   const warm=w.temp>64;
-  const bug=h.spider?.78:1;
+  // Pure balance abstraction. A single jumper is not a pest treatment.
+  // Only a recently active hunter gets the short, stronger encounter effect.
+  const bug=!h.spider||sheltered(h)?1:h.lastHunt===g.day-1?.78:.99;
   h.beetles=clamp(h.beetles+(warm?(unguarded*.27+.024)*bug:-.05)-(1-unguarded)*.03,0,12);
   h.moth=clamp(h.moth+(warm&&unguarded>.32?unguarded*.17:-.06),0,12);
   if(h.beetles>6||h.moth>5){h.parts.frames.condition=Math.max(0,h.parts.frames.condition-.33);h.nectar=Math.max(0,h.nectar-3)}
@@ -144,6 +147,7 @@ function pests(g,h,w,risk,network){
   robberyDay(g,h,w,risk,unguarded,leak,network,lose);
   if(h.miteTray?.live)trayDay(g,h,management);
   if(!h.spider&&warm&&roll(g,h,45)<.005)h.spider=true;
+  if((h.spider||h.lid)&&quietDay(g,h,warm))return;
   if(h.spider){
     const hunt=roll(g,h,42);
     if(warm&&hunt<.095)spiderHunt(g,h,hunt<.003?'bee':'fly');

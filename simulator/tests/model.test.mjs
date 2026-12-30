@@ -1,3 +1,6 @@
+import {motion as jumpPose,legPose,floor as rimFloor,preyPose,moments,flight as exampleJump,rimEnd} from '../jump-motion.js';
+import {shelter,sheltered,quietDay,catchBook,sign as lidSign,recordLid} from '../lid.js';
+import {lidHistory,movement as rimControls} from '../lid-ui.js';
 import {samples,drawCount,adultMean,adultDraw,sealed,repeatLesson,trayReady,trayDay,beginTray,fitDrawer,perDay,trayIssues} from '../mites.js';
 import {trayLayout,sectionArt,sectionName} from '../tray-art.js';
 import {miteDesk,sameWindow} from '../mite-ui.js';
@@ -3146,6 +3149,178 @@ test('Matched yard trials separate sanitation, protected feeding and screen effe
   assert.ok(tray.contacts>0&&tray.travelers>0&&tray.honey>0);
   assert.ok(inside.leak<tray.leak&&inside.fights>0);
   assert.ok(all.loss<tray.loss&&all.left>tray.left&&all.honey<tray.honey);
+});
+test('Rim contacts hold through turns, rear feet release on launch and the landing closes the arc',()=>{
+  const previous=new Map(),length=(a,b)=>Math.hypot(...a.map((x,k)=>x-b[k]));
+  let contacts=0,worst=0,shifts=0;
+  for(let tick=0;tick<=Math.ceil(rimEnd*100);tick++){
+    const t=tick/100,m=jumpPose(t);
+    const airborne=t>exampleJump.start&&t<exampleJump.end;
+    let planted=0;
+    for(const side of [-1,1])for(let i=0;i<4;i++){
+      const {points,inContact}=legPose(m,i,side),key=side*10+i;
+      assert.equal(points.length,8);
+      for(let n=1;n<points.length;n++){
+        const d=length(points[n],points[n-1]);
+        assert.ok(d>.22&&d<4,JSON.stringify([t,i,side,n,d]));
+      }
+      const [x,y,z]=points.at(-1);
+      assert.ok(points.flat().every(Number.isFinite)&&y+m.y>=rimFloor);
+      const a=Math.cos(m.turn),b=Math.sin(m.turn),location=[m.x+x*a+z*b,y+m.y,z*a-x*b];
+      const prev=previous.get(key);
+      if(inContact){
+        assert.ok(Math.abs(location[1]-rimFloor-.065)<.001);
+        planted++;contacts++;
+        if(prev?.inContact)worst=Math.max(worst,length(location,prev.location));
+      }else if(prev?.inContact)shifts++;
+      previous.set(key,{inContact,location});
+    }
+    if(airborne)assert.equal(planted,0);else assert.ok(planted>=4,'Lost contact at '+t);
+  }
+  assert.ok(contacts>4100&&shifts>200&&worst<1e-10);
+  const {start,end,height,distance}=exampleJump,mid=jumpPose((start+end)*.5);
+  assert.ok(Math.abs(mid.y-height)<1e-8);
+  assert.ok(Math.abs(jumpPose(end).x-jumpPose(start).x-distance)<1e-8);
+  assert.equal(jumpPose(start).y+jumpPose(end).y,0);
+  console.log('Rim stride • contacts, step starts, maximum slide in mm',contacts,shifts,worst);
+});
+test('Rim playback covers a hunt, missed opportunity and retreat without touching the save or forcing movement',()=>{
+  const g=scenario('jumper',now),before=encode(g);
+  for(let pass=0;pass<3;pass++)for(const hunt of ['bee','fly','']){
+    for(const [i,[label,t,note]] of moments.entries()){
+      const m=jumpPose(t),p=preyPose(m,hunt);
+      assert.equal(p.caught,!!hunt&&t>=exampleJump.end);
+      if(!hunt&&t>5.9)assert.equal(p.visible,false);
+      if(hunt&&p.caught)assert.ok(Math.hypot(p.x-m.x,p.z)<10);
+      assert.deepEqual(jumpPose(t),m);assert.ok(label&&note);
+      const still=rimControls({focusPose:i,hunt,motion:false});
+      assert.ok(still.includes(note));assert.equal((still.match(/data-key="freeze/g)||[]).length,6);
+      assert.doesNotMatch(still,/data-key="holdRim"|data-key="replay"/);
+    }
+  }
+  assert.equal(encode(g),before);
+});
+test('Rim visitor rests, sheds and leaves a visible sign. A cast skin is separate from the hunter',()=>{
+  const g=scenario('jumper',now),h=hive(g);
+  assert.equal(h.spiderFlies,1);assert.equal(h.spiderBees,0);
+  assert.throws(()=>transition(g,{type:'developer',key:'event',value:'molt'}),/catch/);
+  dev(g,'date',g.day+1);dev(g,'event','molt');
+  assert.ok(sheltered(h));assert.equal(lidSign(h),'silk');
+  const before=workers(h);
+  assert.equal(spiderHunt(g,h,'bee'),false);assert.equal(workers(h),before);
+  visit(g,{frames:0,spiderChoice:'leave'});assert.equal(h.lid.visits[0].kind,'silk');
+  const fork=decode(encode(g),'developer');
+  for(let i=0;i<3;i++){
+    advance(g,1,false);assert.equal(h.lid.days,2-i);check(g);
+    assert.equal(h.spiderBees+h.spiderFlies,1);
+  }
+  advance(fork,3,false);assert.deepEqual(fork,g);
+  assert.equal(h.lid.cast,5);assert.equal(lidSign(h),'cast');
+  visit(g,{frames:0,spiderChoice:'move'});assert.equal(lidSign(h),'traces');
+  assert.equal(h.lid.visits[0].kind,'cast');assert.ok(!h.spider);
+  visit(g,{frames:0});assert.equal(h.lid.visits[0].kind,'traces');check(g);
+  for(let i=0;i<5;i++){
+    g.day++;quietDay(g,h,false);quietDay(g,h,false);assert.equal(h.lid.cast,4-i);
+  }
+  assert.equal(lidSign(h),'');assert.equal(h.spiderFlies,1);check(g);
+});
+test('Rim records separate seven and thirty days, conserve a worker and survive the loss of a resident',()=>{
+  const g=scenario('pests',now),h=hive(g),n=workers(h);
+  for(let i=0;i<38;i++){
+    assert.ok(spiderHunt(g,h,i%4===0?'bee':'fly'));
+    assert.equal(spiderHunt(g,h,'bee'),false);
+    recordLid(g,h,'leave');if(i!==37)g.day++;
+  }
+  assert.equal(n-workers(h),10);assert.equal(h.spiderBees,10);assert.equal(h.spiderFlies,28);
+  assert.equal(h.prey.length,30);
+  const b=catchBook(h,g.day);assert.equal(b.bees,8);assert.equal(b.recentBees,2);
+  assert.equal(b.flies,22);assert.equal(b.recentFlies,5);assert.equal(b.visits.length,8);
+  assert.equal(new Set(b.visits.map(x=>x.id)).size,8);assert.match(lidHistory(g,h),/Saved lid checks/);
+  act(g,'spider',{key:'remove'});assert.equal(lidSign(h),'');check(g);
+  assert.equal(catchBook(h,g.day+30).list.length,0);
+  assert.equal(catchBook(h,g.day-29).list.length,1);
+});
+test('Rim decisions change the right stand and do not create hunting losses, rewards or unearned sightings',()=>{
+  for(const decision of ['leave','move','remove']){
+    const g=scenario('jumper',now),h=hive(g);
+    const n=workers(h),money=g.cash;
+    visit(g,{opened:false,frames:0,smoke:1});
+    assert.equal(h.lid,undefined);
+    visit(g,{frames:0,spiderChoice:decision});
+    assert.equal(h.spider,decision==='leave');assert.equal(h.lid.visits[0].decision,decision);
+    assert.equal(g.cash,money);assert.equal(h.spiderBees,0);
+    assert.equal(workers(h)+h.lost,n);check(g);
+  }
+});
+test('Rim pin contains evidence from a saved visit only, including older entrance pins',()=>{
+  const g=scenario('jumper',now),h=hive(g);
+  assert.equal(readingRecord(g,'spider'),null);
+  visit(g,{frames:0,spiderChoice:'leave'});
+  pin(g,'spider');const first=copy(g.studyPins[0]);
+  assert.deepEqual(first.record.values,[0,1,0,1,0,1]);
+  assert.match(recordCard(g,'spider',first.record,'Saved'),/Active jumper/);
+  const old=copy(g);old.version=14;delete hive(old).lid;old.studyPins[0].record.values=[67,11,0,1];
+  const migrated=decode(JSON.stringify(old),'developer');
+  const legacy=migrated.studyPins[0].record;
+  assert.deepEqual(legacy.values,[67,11,0,1]);assert.match(recordCard(migrated,'spider',legacy,'Old'),/Older pin/);
+  assert.doesNotMatch(recordCard(migrated,'spider',legacy,'Old'),/Workers caught/);check(migrated);
+  g.day++;dev(g,'event','bee');assert.deepEqual(readingRecord(g,'spider').values,first.record.values);
+  visit(g,{frames:0,spiderChoice:'move'});
+  assert.deepEqual(readingRecord(g,'spider').values,[0,2,1,1,1,1]);
+  assert.deepEqual(g.studyPins[0],first);check(g);
+  dev(g,'date',3);assert.deepEqual(g.studyPins[0],first);assert.equal(readingRecord(g,'spider'),null);
+  assert.deepEqual(h.prey,[]);assert.equal(h.lastHunt,null);assert.equal(h.lid,undefined);check(g);
+});
+test('Rim guards reject duplicate prey, implausible records, future sightings and hidden data in saved pins',()=>{
+  const g=scenario('jumper',now),h=hive(g);
+  visit(g,{frames:0,spiderChoice:'leave'});pin(g,'spider');check(g);
+  assert.deepEqual(decode(encode(g),'developer'),g);
+  for(const change of [
+    c=>c.prey.push([...h.prey[0]]),c=>c.lastHunt++,c=>c.spiderFlies=0,c=>c.prey[0][1]='bird',
+    c=>c.lid.visits[0].id=c.id,c=>c.lid.visits[0].day++,c=>c.lid.visits[0].flies=2,
+    c=>c.lid.visits[0].recentFlies=6,c=>c.lid.visits[0].decision='sell',c=>c.lid.visits.push({...c.lid.visits[0]}),
+    c=>c.lid.visits[0].secret=1,c=>c.lid.visits[0].kind='traces',c=>c.lid.molt=true,
+    c=>c.lid.cast=8,c=>c.lid.days=5,c=>c.lid.day=g.day+1,c=>c.lid.quiet=true
+  ]){
+    const f=copy(g);change(hive(f));assert.throws(()=>decode(JSON.stringify(f)));
+  }
+  for(const invalid of [[3,1,0,0,0,0],[1,0,30,5,1,2],[1,1,5,5,5,5],[2,0,26,0,0,0],[2,0,1,1,1,2]]){
+    const f=copy(g);f.studyPins[0].record.values=invalid;assert.throws(()=>decode(JSON.stringify(f)));
+  }
+});
+test('Rim shelter, alternative prey and removal run on paired clones without a fixed catch schedule',()=>{
+  const sample=scenario('jumper',now),gaps={worker:0,fly:0,none:0,retreat:0,shed:0,away:0};
+  for(let i=0;i<160;i++){
+    const stay=copy(sample),moved=copy(sample);stay.seed=moved.seed=701+i;
+    for(const [g,key] of [[stay,'leave'],[moved,'move']])act(g,'spider',{key});
+    const h=hive(stay);let prior=h.spiderBees,flies=h.spiderFlies;
+    for(let day=1;day<=35;day++){
+      advance(stay,1,false);
+      const take=h.spiderBees-prior,fly=h.spiderFlies-flies;
+      assert.ok(take+fly===0||take+fly===1);
+      if(h.lid?.quiet)assert.equal(take+fly,0);
+      gaps[take?'worker':fly?'fly':'none']++;
+      if(h.lid?.quiet)gaps.retreat++;
+      if(h.lid?.cast===5)gaps.shed++;
+      prior+=take;flies+=fly;
+    }
+    advance(moved,35,false);
+    if(hive(moved).spider)gaps.away++;
+    assert.equal(new Set(h.prey.map(q=>q[0])).size,h.prey.length);check(stay);check(moved);
+  }
+  console.log('Rim cases • 160 paired stands over 35 days',JSON.stringify(gaps));
+  assert.ok(gaps.worker>0&&gaps.fly>gaps.worker&&gaps.none>gaps.fly*3);
+  assert.equal(gaps.worker+gaps.fly+gaps.none,5600);assert.ok(gaps.retreat&&gaps.shed&&gaps.away);
+});
+test('Rim timeline costs no time or bees when read, and has all six Spanish phase names and notes',()=>{
+  const source=readFileSync(new URL('../es-jumper.js',import.meta.url),'utf8');
+  const dict=JSON.parse(source.slice(source.indexOf('const extra=')+12,source.indexOf(';\n  for(const [k,v]')));
+  for(const [label,,note] of moments)assert.ok(dict[label]&&dict[note]);
+  const g=scenario('jumper',now);shelter(hive(g),false);const old=copy(g);
+  for(let i=0;i<50;i++){
+    lidHistory(g,hive(g),!!(i%2));jumpPose(i*.2);catchBook(hive(g),g.day);readingRecord(g,'spider');
+  }
+  assert.deepEqual(g,old);
 });
 test('The paired view uses retained dates and inspected faces without inferring events when a sheet is read late',()=>{
   const g=scenario('tray',now),h=hive(g);

@@ -1,3 +1,4 @@
+import {lidHistory} from './lid-ui.js?v=1-13';
 import {miteDesk,benchButton} from './mite-ui.js?v=1-13';
 import {doorDesk} from './door-ui.js?v=1-13';
 import {winterDesk} from './winter-ui.js?v=1-13';
@@ -192,7 +193,7 @@ function monitor(g,h,u){
     trendView(s,u.metric)+
     lessonLink('sensor')+fold('How to read the monitor',hint('An adult estimate includes workers and drones. The shaded band is an approximate range, with more uncertainty as the equipment ages. The figure can change even when little happens.')+
       hint('Traffic is a game index from 0 to 100. Cold or snow can quiet a healthy colony. Sudden crowding around the entrance can also mean fighting. Watch the entrance and compare weight, recent brood observations and weather.')))+
-    fold('Wildlife log',hint('Past 30 days • '+h.prey.filter(([d,k])=>d>g.day-30&&k==='bee').length+' bee catches and '+h.prey.filter(([d,k])=>d>g.day-30&&k==='fly').length+' fly catches. These are events in this yard, not real feeding rates.')+
+    fold('Wildlife log',lidHistory(g,h)+lessonLink('spider')+
     entries(h.notes.filter(x=>x.kind==='wildlife').slice(0,6)));
 }
 function overview(g){

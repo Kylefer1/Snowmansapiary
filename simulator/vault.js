@@ -1,3 +1,4 @@
+import {decisions,encounters} from './lid.js?v=1-13';
 import {samples} from './mites.js?v=1-13';
 import {guardable,accounting} from './robbery.js?v=1-13';
 import {verifyPins} from './study-notes.js?v=1-13';
@@ -50,7 +51,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -392,6 +393,31 @@ function checkSuccession(g,h,refs){
   const src=q.seed;obj(src);choice(src.family,['open',...Object.keys(QUEENS)]);integer(src.depth,1,999);
   scalar(src.behavior,.3,2);scalar(src.selection,0,1);scalar(src.output,.5,1.4);
 }
+function checkLid(h,unique,today){
+  list(h.prey,30);
+  let last=-1,bees=0,flies=0;
+  for(const row of h.prey){
+    list(row,2);integer(row[0],last+1,today);choice(row[1],['bee','fly']);last=row[0];
+    if(row[1]==='bee')bees++;else flies++;
+  }
+  valid((h.lastHunt??null)===(last<0?null:last)&&bees<=h.spiderBees&&flies<=h.spiderFlies,'Inconsistent prey record.');
+  if(!h.lid)return;
+  const v=h.lid;
+  enums(v,['days','molt','cast','visits','day','quiet']);
+  flags(v,['molt']);integer(v.days,0,3);integer(v.cast,0,5);
+  if(v.day!==undefined||v.quiet!==undefined){integer(v.day,0,today);flags(v,['quiet'])}
+  valid((!v.days||h.spider)&&(!v.molt||v.days>0));
+  list(v.visits,8);
+  let latest=today;
+  for(const item of v.visits){
+    enums(item,['id','day','kind','decision','bees','flies','recentBees','recentFlies']);unique(item);integer(item.day,0,latest);
+    choice(item.kind,encounters);choice(item.decision,['',...decisions]);
+    integer(item.bees,0,Math.min(30,h.spiderBees));integer(item.flies,0,Math.min(30-item.bees,h.spiderFlies));
+    integer(item.recentBees,0,Math.min(7,item.bees));integer(item.recentFlies,0,Math.min(7-item.recentBees,item.flies));
+    valid(item.bees+item.flies-item.recentBees-item.recentFlies<=23);
+    valid(item.kind!=='traces'||!item.decision);latest=item.day;
+  }
+}
 function checkDrawer(h,unique,today){
   const v=h.miteTray;if(v===undefined)return;
   enums(v,['notes','live']);list(v.notes,samples.view);
@@ -485,7 +511,6 @@ function checkHive(h,sites,plots,day){
   for(const k of ['males','harvested','weeds','wear','mites','stress','honey','nectar','feed','tilt','pollen','ants','damp','snow','rob','beetles','moth','viral','pending','lost','born','breakDays','hold','starved','queenAge','inspections','fecundity','temperament','fouling','spill','spiderBees','spiderFlies','cells','broodLost','exported','received','ripened','consumed'])scalar(h[k],k==='pending'?-36500:0,1e12);
   for(const k of ['spider','insulated','reduced','barrier','leak','quarantine'])valid(typeof h[k]==='boolean');
   integer(h.crop,0,h.honey);list(h.notes,60);for(const r of h.notes){text(r.text);integer(r.day)}
-  list(h.prey,50);for(const row of h.prey){list(row,2);integer(row[0]);choice(row[1],['bee','fly'])}
   enums(h.parts,PARTS);
   for(const k of ['board','body','frames','cover'])valid(Object.hasOwn(h.parts,k),'Missing structural hive part.');
   for(const [k,p] of Object.entries(h.parts)){valid(p.width===h.width&&validDepth(k,p.depth),'Incompatible hive parts.');scalar(p.condition,0,100);integer(p.age);partFields(p,k)}
@@ -696,7 +721,7 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
     if(h.sample?.id!==undefined)unique(h.sample);
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}

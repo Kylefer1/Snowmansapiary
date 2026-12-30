@@ -718,7 +718,10 @@ function updateInput(e){
   if(k==='jars')$('#packQuote').textContent=dollars(packCost(+a.size,a.key));
 }
 document.addEventListener('click',e=>{
-  const el=e.target.closest('button[data-action]');if(!el||el.closest('dialog'))return;
+  // Dialog controls can replace themselves during the click. The original
+  // propagation path still records where the player pressed the button.
+  const el=e.target.closest('button[data-action]');
+  if(!el||!el.isConnected||e.composedPath().some(node=>node.nodeName==='DIALOG'))return;
   clicked(el).catch(handleError);
 });
 bindLibrary({

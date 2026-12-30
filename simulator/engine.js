@@ -1,3 +1,4 @@
+import {shelter,uncover} from './lid.js?v=1-13';
 import {clearTray} from './mites.js?v=1-13';
 import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-13';
 import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-13';
@@ -318,6 +319,12 @@ export function scenario(key,now=Date.now()){
     h.reading=observe(g,h);h.inspections=1;h.history=[h.reading];
     log(g,'The worn drain unit may leak. Review the yield before choosing a method, or service it first.',h,'harvest');
   }
+  if(key==='jumper'){
+    g.day=84;g.weather='sun';g.weatherUntil=g.day+14;
+    h.spider=true;h.honey=527;h.mites=.31;
+    spiderHunt(g,h,'fly');
+    log(g,'A little hunter has caught a fly. Lift the lid and follow the movement along the rim.',h,'wildlife');
+  }
   if(key==='pests'){h.mites=6.5;h.beetles=6;h.moth=4;h.ants=3;h.spider=true}
   if(['shop','office','commercial','delivery','returns'].includes(key)){
     cash(g,1600000,'Developer scenario funds','developer');g.reputation=37;
@@ -389,7 +396,7 @@ function labAction(g,a){
           if(h.wild){h.wild.observed=[];h.wild.events=[]}
           if(h.cold)h.cold.notes=[];
           if(h.conflict)h.conflict.notes=[];
-          h.reading=null;h.sample=null;delete h.previousSamples;h.prey=[];h.lastHunt=null;h.visit=0;
+          h.reading=null;h.sample=null;delete h.previousSamples;h.prey=[];h.lastHunt=null;delete h.lid;h.visit=0;
         }
       }
       for(const part of g.spares)shift(part,'returnBy');
@@ -453,14 +460,17 @@ function labAction(g,a){
         case 'cup':case 'charged':
           check(h.queen==='laying','Choose a laying colony for this observation.');
           check(!h.royal,'This colony already has a developing replacement.');h.cells=n==='cup'?2:5;break;
-        case 'spider':h.spider=true;break;
-        case 'bee':case 'fly':h.spider=true;check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
+        case 'spider':h.spider=true;uncover(h);break;
+        case 'molt':case 'silk':
+          check(h.lastHunt!==g.day,'A catch is already on file for today. Step one day to start a retreat.');
+          shelter(h,n==='molt');break;
+        case 'bee':case 'fly':h.spider=true;uncover(h);check(spiderHunt(g,h,n),'Only one hunt can occur per simulated day.');break;
         case 'sting':g.stings++;g.confidence=41;g.restUntil=g.day+3;lose(h,1);break;
         case 'handling':h.stress=5;h.parts.frames.condition=53;break;
         case 'sensor':check(h.monitor,'Install a monitor first.');h.monitor.broken=true;break;
         case 'clear':
           clearContest(h);
-          h.cells=h.ants=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;h.review=null;
+          h.cells=h.ants=h.weeds=h.stress=h.viral=h.beetles=h.moth=h.snow=h.damp=0;h.mites=.15;h.quarantine=h.spider=false;uncover(h);if(h.lid)h.lid.cast=0;h.review=null;
           clearEntrance(h);
           if(h.cold){h.cold.debt=h.cold.scar=h.cold.stalled=h.cold.draw=h.cold.path=0}
           if(h.wild)visitorTrial(h,'clear');

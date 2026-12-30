@@ -6,6 +6,7 @@ import {index,modes,traffic} from './study-notes.js?v=1-13';
 
 const missing={
   sample:'No adult sample on this date. A practice count cannot fill the gap.',
+  lid:'No saved lid observation. Look under the cover during a visit and record the hive when you finish.',
   gate:'No entrance entry yet. Use Watch entrance and record a live observation.',
   visit:'No frame check on file here. Finish a visit to record what you found.',
   stores:'No estimate of stores here yet. Look back after an inspection.',
@@ -17,7 +18,7 @@ const number=n=>n.toLocaleString('en-US');
 export const rate=n=>Math.round(n/3*100)/100;
 const countRate=n=>`<span>${rate(n)}</span> <span>${n===3?'mite per 100 adults':'mites per 100 adults'}</span>`;
 export function recordCard(g,key,r,label){
-  const kind=index[key].kind;
+  const kind=key==='spider'&&r?.values.length===4?'gate':index[key].kind;
   if(!r)return `<section class="caseRecord"><h4>${label}</h4><p>${missing[kind]||'No record for this date.'}</p></section>`;
   const [a,b,c,d,e,f,z,traces,minutes,rough,chilled]=r.values;
   const lines=[],notes=[];
@@ -54,7 +55,14 @@ export function recordCard(g,key,r,label){
     }
     food(f,z);
   }else if(kind==='stores')food(a,b);
-  else if(kind==='gate'){
+  else if(kind==='lid'){
+    add('Under the cover',['Active jumper','Silk retreat','Jumper and cast skin','Cast skin only'][a]);
+    if(b)add('Decision',['','Left in place','Relocated','Removed'][b]);
+    add('Workers caught in 7 days',e);add('Flies caught in 7 days',f);
+    add('Workers caught in 30 days',c);add('Flies caught in 30 days',d);
+    item('Game records through this visit. The week is part of the month. These counts do not measure a natural feeding rate.');
+  }else if(kind==='gate'){
+    if(key==='spider')item('Older pin with an entrance observation. It contains no record of the lid.');
     add('Observed pattern',modes[d]);add('Traffic',traffic[c]);
     add('Outside air',a+'°F');add('Wind',b+' mph');
   }else if(kind==='sensor'){

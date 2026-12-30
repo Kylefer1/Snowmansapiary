@@ -57,9 +57,13 @@ export function studyParts(index,cases){
     return parts;
   }
   if(index===5)return [
-    ['Front eyes','The two large forward eyes face the prey as the spider watches.',.87,.9,4.5],
-    ['Palps','The short mouth appendages look like little mittens. They are separate from the eight walking legs.',1.45,-.63,4.1],
-    ['Walking legs','Four pairs of jointed legs support the spider on the hive rim.',4.69,.26,.1]
+    ['Front eyes','The two largest eyes resolve fine detail. Their lenses stay fixed while the retinas can move inside the head.',.93,.75,4.27],
+    ['Palps','The little mittens are pedipalps. They help sense and handle prey. They are separate from the eight legs.',1.31,-.87,4.3],
+    ['Walking legs','Count four pairs. In a jump, the third and fourth pairs can help push off. Their roles vary by species.',4.62,1.4,2.25],
+    ['Side eyes','There are eight eyes in all. The front lateral pair helps detect moving targets. The pin marks a smaller eye farther back.',2.21,1.52,.45],
+    ['Chelicerae','These paired mouthparts bear fangs. Some bold jumpers show a green sheen here. Color alone cannot identify the species.',.47,-.49,3.95],
+    ['Spinnerets','Silk leaves the spinnerets near the rear. A jumper can use it for a safety line or a shelter without weaving a prey trap.',.37,-.36,-5.03],
+    ['Abdomen','A narrow waist connects the abdomen to the front body. The pale markings on this model suggest one regional pattern.',0,1.8,-2.22]
   ];
   if(index===7)return [
     ['Eye','Large eyes occupy much of the fly’s head.',.66,.26,2.81],

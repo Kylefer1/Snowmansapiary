@@ -7,6 +7,9 @@ import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm as sourceMM} from '../hive-pests.js?v=health1';
 import {woodGrain,random} from '../hive-art.js';
+import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-13';
+import {jumper} from './jumper.js?v=1-13';
+import {motion,floor,preyPose} from './jump-motion.js?v=1-13';
 import {visitorFly} from './visitor-fly.js?v=1-13';
 import {beeTextures} from '../hive-textures.js?v=1';
 import {combStudy} from './comb-study.js?v=1-13';
@@ -37,63 +40,6 @@ function disposeTree(o){
   });
   for(const x of [...geometries,...materials,...maps])x.dispose();
 }
-// A family-level Salticidae study in millimeters. Local +Z faces the observer.
-function jumper(){
-  const root=new T.Group(),face=group(root),limbs=[],seed=random(145);
-  const cocoa=mat(0x553728),fur=mat(0x80563a),ink=mat(0x130e11,{roughness:.15}),
-    cream=mat(0xf4dbb0),palp=mat(0xc49e75),green=mat(0x369487,{metalness:.34,roughness:.25}),
-    white=new T.MeshBasicMaterial({color:0xfff7df});
-  const geo=new T.SphereGeometry(1,24,16),tube=new T.CylinderGeometry(.7,1,1,9),up=V(0,1,0);
-  function oval(parent,m,xyz,abc){const o=mesh(parent,geo,m,...xyz);o.scale.set(...abc);return o}
-  function limb(parent,a,b,r,m){
-    const v=V(...a),u=V(...b),o=mesh(parent,tube,m);
-    o.position.copy(v).lerp(u,.5);o.scale.set(r,u.distanceTo(v)+.1,r);
-    o.quaternion.setFromUnitVectors(up,u.sub(v).normalize());return o;
-  }
-  oval(root,fur,[0,.2,-2.4],[2.35,1.88,2.94]);oval(root,cream,[0,1.97,-2.5],[.88,.15,.62]);
-  face.position.set(0,.42,1.55);oval(face,cocoa,[0,0,0],[2.63,2.1,2.33]);
-  for(const side of [-1,1]){
-    // Four eyes per side. Catchlights sit just on the convex front surface.
-    for(const [x,y,z,r] of [[.87,.48,2.11,.8],[2,.48,1.43,.43],[2.48,.64,.24,.21],[2.16,1.03,-.82,.32]]){
-      oval(face,palp,[x*side,y,z],[1.16*r,1.16*r,r*.86]);oval(face,ink,[x*side,y,z+.12*r],[r,r,r]);
-      oval(face,white,[x*side-.25*r,y+.33*r,z+1.04*r],[r*.17,r*.15,r*.09]);
-    }
-    oval(face,green,[side*.48,-.91,2.11],[.42,.77,.42]);oval(face,cream,[side*1.45,-1.05,2.17],[.42,.52,.7]);
-    oval(face,palp,[side*.92,1.38,1.37],[.92,.22,.19]).rotation.z=-side*.14;
-    for(let i=0;i<4;i++){
-      const leg=group(root);leg.position.set(side*1.5,-.48,1.6-i*.98);
-      const a=side*(2.05+Math.sin(i)*.83),z=2.5-i*1.57;
-      const path=[[0,0,0],[side*.67,.16,z*.38],[a,1.12,z*.8],[a+side*.81,.72,z],[a+side*1.42,-.63,z*1.28],[a+side*1.78,-1.47,z*1.44],[a+side*2.14,-1.56,z*1.52]];
-      for(let j=1;j<path.length;j++){
-        limb(leg,path[j-1],path[j],(i===0?.43:.32)*(1-j*.103),j%2?cocoa:fur);
-        if(j===3||j===5)oval(leg,palp,path[j],[.23,.22,.24]);
-      }
-      limbs.push({leg,i,side});
-    }
-  }
-  function hairs(parent,center,radii,n){
-    const pts=[],rgb=[];
-    for(let i=0;i<n;i++){
-      const a=seed()*Math.PI*2,y=seed()*2-1,d=Math.sqrt(1-y*y),dir=V(Math.sin(a)*d,y,Math.cos(a)*d);
-      const p=dir.clone().multiply(V(...radii)).add(V(...center)),q=p.clone().addScaledVector(dir,.08+seed()*.19);
-      q.z-=.11;pts.push(...p.toArray(),...q.toArray());
-      const color=new T.Color(seed()<.3?0x483125:seed()<.88?0xba8a60:0xf4d19a);
-      rgb.push(...color.toArray(),...color.toArray());
-    }
-    const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pts,3));
-    geom.setAttribute('color',new T.Float32BufferAttribute(rgb,3));parent.add(new T.LineSegments(geom,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.72})));
-  }
-  hairs(face,[0,0,0],[2.63,2.1,2.33],3200);hairs(root,[0,.2,-2.4],[2.35,1.88,2.94],2900);
-  function animate(t,walking){
-    face.rotation.y=Math.sin(t*1.66)*.17;face.rotation.z=Math.sin(t*1.08)*.065;
-    for(const {leg,i,side} of limbs){
-      const cycle=t*12+i*Math.PI+side*1.57;
-      leg.rotation.y=walking?Math.sin(cycle)*.17:Math.cos(t*2+i)*.009;
-      leg.rotation.z=side*(walking?Math.max(0,Math.sin(cycle+1.3))*.15:0);
-    }
-  }
-  return {root,animate};
-}
 export function threeView(canvas,h,high){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:high,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,high?1.75:1.15));
@@ -103,7 +49,9 @@ export function threeView(canvas,h,high){
   key.position.set(-4,6,6);rim.position.set(5,2,-5);
   world.add(key,rim,new T.HemisphereLight(0xfff8e2,0xe5bb99,1.64));
   const pivot=group(world),stack=group(pivot),lid=group(stack),frame=group(pivot),face=group(frame),macro=group(pivot);
-  const wood=texture(woodGrain()),pine=mat(0xf5d591,{map:wood}),honey=mat(0xf9bc3b,{map:wood}),paint=mat(0xfffefa,{map:wood});
+  const wood=texture(woodGrain()),pine=mat(0xf5d591,{map:wood}),honey=mat(0xf9bc3b,{map:wood});
+  const grain=texture(boardGrain(high));grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping;
+  const paint=mat(0xfffefa,{map:grain}),strip=mat(0xfdda9d,{map:grain});
   const dark=mat(0x553113),trim=mat(0x779490,{metalness:.37,roughness:.43});
   const traffic=colony(13);stack.add(traffic.group);
   const bars=[],panels=[],thick=.18,ratio=mm/sourceMM;
@@ -114,7 +62,7 @@ export function threeView(canvas,h,high){
   const beeSeed=random(721+h.id);
   const walkers=Array.from({length:visible},(_,i)=>({bar:i%h.width,x:(beeSeed()-.5)*2.72,offset:beeSeed()*8}));
   const brass=mat(0x815837,{metalness:.44,roughness:.48}),fastener=new T.CylinderGeometry(.019,.019,.008,8);
-  const highlight=mat(0xf8b02c,{emissive:0x6c3303,emissiveIntensity:.16});
+  const highlight=mat(0xffbb41,{map:grain,emissive:0x6c3303,emissiveIntensity:.16});
   const pullFace=mesh(stack,new T.PlaneGeometry(W,1),mat(0xffffff));
   pullFace.visible=false;
   let preview=null;
@@ -126,14 +74,15 @@ export function threeView(canvas,h,high){
   cube(stack,dark,0,-1.18,0,4.34,.21,3.53);
   cube(stack,pine,0,-1.29,.22,4.5,.12,4.02);
   cube(stack,dark,0,-1.06,0,4.13,.29,3.24);
-  const boxes=[],rack=group(stack),green=mat(0x80bcae,{map:wood});
+  const boxes=[],rack=group(stack),green=mat(0x84c4b2,{map:grain});
   let top=-.92;
-  for(const [name,m] of [['body',paint],['expansion',green],['super',honey]]){
+  for(const [name,m] of [['body',paint],['expansion',green],['super',mat(0xffc455,{map:grain})]]){
     const height=profileMM[shapeKey(h,name)].box*mm;
     if(!h.parts[name])continue;
     const walls=group(stack),y=top+height/2;
     for(const side of [-1,1]){
-      cube(walls,m,0,y,side*1.65,4.21,height-.016,.13);cube(walls,m,side*2.04,y,0,.13,height-.016,3.2);
+      woodUV(cube(walls,m,0,y,side*1.65,4.21,height-.016,.13));
+      woodUV(cube(walls,m,side*2.04,y,0,.13,height-.016,3.2));
       cube(walls,dark,0,y+.12,side*1.719,1.16,.095,.025);
       cube(walls,pine,0,y+.178,side*1.739,1.21,.058,.08);
       const joints=Math.round(height/.215);
@@ -143,7 +92,7 @@ export function threeView(canvas,h,high){
   }
   for(let i=0;i<h.width;i++){
     const z=1.52-(i+.5)*3.04/h.width;
-    const bar=cube(rack,pine,0,.85,z,3.95,.115,2.85/h.width);
+    const bar=woodUV(cube(rack,strip,0,.85,z,3.95,.115,2.85/h.width),i*.34,.66+i*.31);
     bars.push(bar);panels.push(cube(rack,honey,0,.32,z,3.6,.94,.11));
     // The stamped numbers sit on the wood itself, including on a moving bar.
     const card=document.createElement('canvas');card.width=96;card.height=80;
@@ -227,7 +176,8 @@ export function threeView(canvas,h,high){
   const ridge=new T.TorusGeometry(.062,.007,5,12),roughWax=mat(0xae662c);
   for(let i=0;i<6;i++){const r=mesh(cup,ridge,roughWax,0,-.104+i*.03,0);r.rotation.x=1.58;r.rotation.z=i*.83}
   const workers=colony(crowdLimit);workers.detail(high);face.add(workers.group);
-  const macroBees=[],specimens=[],models=[],jump=jumper(),study=combStudy(macro);
+  const macroBees=[],specimens=[],models=[],study=combStudy(macro);
+  let jump=null,signs=null;
   let studyUnit=0,drone=null;
   // Representative head-to-tip lengths. Antennae and legs are outside it.
   const beeSettings={3:[0,.78,3.96,13],4:[1,.79,4.8,17],8:[2,.86,4.1,15]};
@@ -244,7 +194,9 @@ export function threeView(canvas,h,high){
   }),crowdLimit),shadePose=new T.Object3D();
   shadows.frustumCulled=false;
   shadows.renderOrder=-1;face.add(shadows);
-  let rimSeconds=0,lastRim=0,takeNumber=0;
+  const thread=new T.Line(new T.BufferGeometry().setFromPoints([V(),V()]),
+    new T.LineBasicMaterial({color:0xf4fffc,transparent:true,depthWrite:false}));
+  thread.frustumCulled=false;thread.visible=false;stack.add(thread);
   function getBee(n){
     if(macroBees[n])return macroBees[n];
     const body=high?largeBeeHD(n):largeBee(n);
@@ -296,11 +248,11 @@ export function threeView(canvas,h,high){
     }
   }
   function subjectChanged(s){
-    const k=[s.stage,s.frame,s.side,s.subject,s.spider,s.study].join(':');
+    const k=[s.stage,s.frame,s.side,s.subject,s.spider,s.trace,s.study].join(':');
     if(k===prev)return;prev=k;
     const specimen=s.subject;
     studyUnit=study.show(specimen,s.study,!!data?.cup?.full);
-    jump.root.removeFromParent();
+    jump?.root.removeFromParent();
     if(macroBee)macroBee.bee.removeFromParent();macroBee=null;
     for(let i=0;i<3;i++){
       const occurrence=s.stage==='frame'?data?.pests.find(p=>p.index===i):null;
@@ -314,10 +266,12 @@ export function threeView(canvas,h,high){
     }
     flyStudy.root.visible=specimen===7;
     if(specimen===7){flyStudy.root.scale.setScalar(.62);flyStudy.root.rotation.set(.63,-.5,0)}
-    if(specimen===5||s.spider&&s.stage==='open'){
+    if(specimen===5||(s.spider||s.trace==='traces')&&s.stage==='open'){
+      jump??=jumper(high);
       (specimen===5?macro:stack).add(jump.root);
+      jump.root.visible=specimen===5||s.trace!=='traces';
       jump.root.scale.setScalar(specimen===5?.225:mm);
-      jump.root.position.set(0,0,0);jump.root.rotation.set(.31,0,0);
+      jump.root.position.set(0,0,0);jump.root.rotation.set(.18,0,0);
     }
   }
   // Hold the panel and the camera separately. A pointer or a numbered
@@ -330,7 +284,7 @@ export function threeView(canvas,h,high){
       let q;
       if(isBee(index))q=macroBee.bee.localToWorld(V(...macroBee.pins[i]));
       else if(index<=2)q=models[index].stage.children[0].localToWorld(V(...a.slice(2)));
-      else if(index===5)q=jump.root.localToWorld(V(...a.slice(2)));
+      else if(index===5)q=jump.point(i);
       else if(index===7)q=flyStudy.root.localToWorld(V(...a.slice(2)));
       else q=study.point(a.slice(2),!!data?.cup?.full);
       return {q,i};
@@ -384,7 +338,7 @@ export function threeView(canvas,h,high){
     bars.forEach((bar,i)=>{
       const selected=i===s.frame-1;
       bar.visible=panels[i].visible=!(inTransit&&selected);
-      bar.material=selected?highlight:pine;
+      bar.material=selected?highlight:strip;
       bar.position.y=.85+(selected?pull:0);
       panels[i].position.y=bar.position.y-.065-depth/2;
       panels[i].scale.y=depth/.94;
@@ -406,7 +360,7 @@ export function threeView(canvas,h,high){
     const flip=s.motion?clamp((t-flipStart)*2.4):1;
     frame.rotation.y=(s.side?1:-1)*(flip<.5?flip:flip-1)*Math.PI;
     if(stack.visible){
-      const count=s.flight>0?Math.min(13,Math.round(4+9*s.flight)):0;
+      const count=!s.rim&&s.flight>0?Math.min(13,Math.round(4+9*s.flight)):0;
       for(let j=0;j<count;j++){
         const a=t*(.7+(j%3)*.23)+j*3.7,q=Math.max(0,Math.sin(a));
         const z=1.96+q*(.5+j%4*.23);
@@ -458,52 +412,55 @@ export function threeView(canvas,h,high){
     }
     if(inLab&&macroBee)macroBee.animate?.(t);
     if(s.subject===7)flyStudy.flap(t*6);
-    if(takeNumber!==s.replay){rimSeconds=0;takeNumber=s.replay}
-    if(!inLab&&s.rim)rimSeconds+=Math.min(.15,Math.max(0,t-lastRim));
-    lastRim=t;
     if(prey)prey.bee.visible=false;
-    groundShade.visible=visitor.root.visible=false;
-    if(jump.root.parent){
+    groundShade.visible=visitor.root.visible=thread.visible=false;
+    const sign=!inLab&&s.stage==='open'&&['silk','cast','traces'].includes(s.trace)?s.trace:'';
+    if(sign)signs??=lidSigns(stack,mm,high);
+    signs?.draw(sign,-1.37,exposed-.008-floor*mm,1.65);
+    if(jump?.root.parent){
       if(!inLab){
-        const phase=s.rim?Math.min(10,rimSeconds):(t-started)%12;
-        const walk=clamp((phase-1.2)/2.8),hop=clamp((phase-5.2)/.39),retreat=clamp((phase-7.4)/3);
-        const facing=phase<1.2?.22:1.53-3*clamp((phase-6.55)/.86);
-        const foot=exposed+.025;
-        const x=-1.48+walk*.76+hop*.39-retreat*1.15,z=1.643+Math.sin(phase*2)*.009;
-        const height=4*hop*(1-hop);
-        jump.root.position.set(x,foot+height*.16,z);
+        // On the box only, the idle animation loops out of the way.
+        // A magnified replay holds the ending and can be stepped by hand.
+        const covered=sign==='silk'||sign==='traces';
+        const phase=covered?.56:s.rim?s.rimTime:(t-started)%12;
+        const m=motion(phase),facing=m.turn,foot=exposed-.008-floor*mm;
+        const x0=-1.37,x=x0+m.x*mm,z=1.65;
+        jump.root.position.set(x,foot+m.y*mm,z);
         groundShade.position.set(x,exposed-.007,z);groundShade.visible=true;
-        groundShade.material.opacity=1-height*.9;
-        jump.root.rotation.set((hop>0&&hop<1?(hop-.5)*.78:0),facing,0);
-        jump.animate(phase,(walk>0&&walk<1)||(retreat>0&&retreat<1));
+        groundShade.material.opacity=sign==='traces'?.34:.89-m.rise*.74;
+        groundShade.scale.setScalar(.81+m.rise*.33);
+        jump.root.rotation.set(0,facing,0);jump.animate(phase,m);
+        if(m.arc>0&&phase<6.2){
+          const to=stack.worldToLocal(jump.silk()),line=thread.geometry.attributes.position;
+          line.setXYZ(0,x0+47.5*mm,exposed-.006,z);
+          line.setXYZ(1,to.x,to.y,to.z);line.needsUpdate=true;
+          thread.material.opacity=.81*(1-clamp((phase-5.77)/.43));
+          thread.visible=true;
+        }
         if(s.rim){
-          // Follow the rim rather than the height of the hop. The saved
-          // event alone determines whether one fly or worker was taken.
-          const escape=s.hunt?0:clamp((phase-5.15)/.75),caught=!!s.hunt&&hop>=.98;
-          const reach=s.hunt==='bee'?.125:.075;
-          const px=caught?x+Math.sin(facing)*reach:-.33+reach+.115*(1-clamp((phase-2)/1.2))+escape;
-          const py=foot+(s.hunt==='bee'?.023:caught?.008:0)+escape*.45,pz=caught?z+Math.cos(facing)*reach:1.65;
-          if(s.hunt==='bee'){
+          const target=preyPose(m,s.hunt),{caught}=target;
+          const px=x0+mm*target.x,py=foot+mm*target.y,pz=z+mm*target.z;
+          if(!covered&&s.hunt==='bee'){
             if(!prey){
               prey=high?largeBeeHD(0):largeBee(0);
               stack.add(prey.bee);prey.bee.scale.setScalar(13*mm/3.96);
             }
             prey.bee.visible=true;prey.bee.position.set(px,py,pz);
             prey.bee.rotation.set(caught?.28:0,caught?facing-Math.PI/2:0,caught?.16:0);
-            if(!caught)prey.animate?.(t);
+            if(!caught)prey.animate?.(phase);
             marks.push({pos:V(px,py,pz),base:stack,index:3});
-          }else if(escape<1){
+          }else if(!covered&&target.visible){
             visitor.root.visible=true;visitor.root.position.set(px,py,pz);visitor.root.scale.setScalar(mm);
-            visitor.root.rotation.y=caught?facing:-1.22;visitor.flap(caught?0:t*19);
+            visitor.root.rotation.y=caught?facing:-1.22;visitor.flap(caught?0:phase*19);
             marks.push({pos:V(),base:visitor.root,index:7});
           }
-          const aim=V(x+.09*Math.sin(facing),foot+.015,z);
+          const aim=covered?V(x,foot,z):V(x+mm*Math.sin(facing)*(7+9*(1-m.arc)),foot+mm*(3+m.y*.32),z);
           stack.updateWorldMatrix(true,false);
           aim.applyMatrix4(stack.matrixWorld).sub(pivot.position);
           pivot.position.x-=aim.x;pivot.position.y-=aim.y;
         }
         marks.push({pos:V(),base:jump.root,index:5});
-      }else jump.animate(t,false);
+      }else jump.animate(t);
     }
     if(inLab&&s.detail>=0){
       const target=markers(s)[s.detail]?.q;
@@ -546,7 +503,7 @@ export function threeView(canvas,h,high){
     return bar?bars.indexOf(bar)+1:null;
   }
   function dispose(){
-    if(!jump.root.parent)disposeTree(jump.root);
+    if(jump&&!jump.root.parent)disposeTree(jump.root);
     for(const model of macroBees)if(model?.bee&&!model.bee.parent)disposeTree(model.bee);
     disposeTree(world);renderer.dispose();renderer.forceContextLoss();
   }

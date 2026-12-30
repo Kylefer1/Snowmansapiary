@@ -1,0 +1,15 @@
+.rimStudy{margin:12px 0;padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+.rimStudy .kicker{margin-top:0}
+.rimSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px}
+.rimStudy button,.lensBody button{min-height:44px;overflow-wrap:anywhere}
+.rimStudy .actions{gap:5px}
+.rimStudy .actions button{flex:1 1 72px}
+.rimClue{font-size:.92rem;line-height:1.44}
+.lidCounts{border-collapse:collapse;table-layout:fixed;width:100%;margin:14px 0;font-size:.87rem}
+.lidCounts th,.lidCounts td{text-align:center;padding:8px 2px;border-block:1px solid var(--line);overflow-wrap:anywhere}
+.lidCounts th:first-child{text-align:start}
+.lidCounts td{font-size:1.08rem;font-variant-numeric:tabular-nums}
+.lidList{padding:0;margin:8px 0;list-style:none;max-height:18rem;overflow-y:auto}
+.lidList li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.9rem}
+.lidList li time{font-size:.84rem;font-weight:650}
+@media(max-width:360px){.rimStudy{padding:9px}.rimSteps{grid-template-columns:repeat(2,minmax(0,1fr))}.rimSteps button{padding:5px}}

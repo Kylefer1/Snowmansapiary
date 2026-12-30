@@ -1,6 +1,6 @@
 // The two renderers share one camera. Local units are illustrative mm.
 // A label can point to an affordance without increasing the animal's size.
-import {clamp} from './core.js?v=1-21';
+import {clamp} from './core.js?v=1-22';
 const point=(x,y,z)=>({x,y,z});
 export function pointAt(sign,data){
   switch(sign){

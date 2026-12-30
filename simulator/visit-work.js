@@ -1,6 +1,6 @@
 // Whole simulated minutes only. None of these quantities use elapsed
 // browser time. Relative protection and loss curves are fictional tuning.
-import {check,clamp} from './core.js?v=1-21';
+import {check,clamp} from './core.js?v=1-22';
 
 export const freshWork=()=>({open:0,covered:0,lifted:0,upperOpen:0,upperCovered:0,upperLifted:0,
   fitted:false,cleared:0,forced:0,moves:0});

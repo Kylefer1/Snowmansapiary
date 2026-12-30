@@ -1,6 +1,6 @@
 // The chart is read-only. Never use hidden cohort values for the plot or cursor.
-import {stamp,clamp} from './core.js?v=1-21';
-import {button,esc,hint,fold} from './ui.js?v=1-21';
+import {stamp,clamp} from './core.js?v=1-22';
+import {button,esc,hint,fold} from './ui.js?v=1-22';
 
 const metrics={
   adults:{name:'Adults',i:1,units:' bees',line:'Modeled range • shaded'},

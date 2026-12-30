@@ -1,8 +1,8 @@
 // Original layered landscape. Small workers share baked sprites. The
 // moving scout layer reuses a bounded number of paths at any colony size.
-import {noise,clamp} from './core.js?v=1-21';
-import {band} from './scouts.js?v=1-21';
-import {scoutData} from './swarm-ui.js?v=1-21';
+import {noise,clamp} from './core.js?v=1-22';
+import {band} from './scouts.js?v=1-22';
+import {scoutData} from './swarm-ui.js?v=1-22';
 const W=840,H=520,tau=2*Math.PI;
 const ends=[[615,98],[718,252],[604,400]];
 const rand=(i,j)=>noise(7121,i,j);

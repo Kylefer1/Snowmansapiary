@@ -1,8 +1,8 @@
 // Approximate flowering windows for the fictional county. A field is a
 // stand of plants across the foraging range, never a real mapped property.
 // Sources, region and uncertainty are described in SOURCES.md.
-import {BLOOMS,SITES} from './data.js?v=1-21';
-import {clamp,noise,date,sky,sum,site} from './core.js?v=1-21';
+import {BLOOMS,SITES} from './data.js?v=1-22';
+import {clamp,noise,date,sky,sum,site} from './core.js?v=1-22';
 
 // Coefficients for a county-level gameplay trial, including phenology
 // shoulders (days), not field estimates of honey or plant response.

@@ -1,18 +1,18 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {colony,largeBee} from '../hive-bees.js?v=touch1';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
-import {waxField} from './wax-field.js?v=1-7';
-import {crowdLimit,onComb} from './frame-motion.js?v=1-7';
-import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-7';
+import {waxField} from './wax-field.js?v=1-8';
+import {crowdLimit,onComb} from './frame-motion.js?v=1-8';
+import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-8';
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm as sourceMM} from '../hive-pests.js?v=health1';
 import {woodGrain,random} from '../hive-art.js';
-import {visitorFly} from './visitor-fly.js?v=1-7';
+import {visitorFly} from './visitor-fly.js?v=1-8';
 import {beeTextures} from '../hive-textures.js?v=1';
-import {combStudy} from './comb-study.js?v=1-7';
-import {isBee,studyParts} from './field-lens.js?v=1-7';
-import {species,cases} from './observations.js?v=1-7';
-import {clamp} from './core.js?v=1-7';
+import {combStudy} from './comb-study.js?v=1-8';
+import {isBee,studyParts} from './field-lens.js?v=1-8';
+import {species,cases} from './observations.js?v=1-8';
+import {clamp} from './core.js?v=1-8';
 
 const V=(...v)=>new T.Vector3(...v);
 function group(parent){const g=new T.Group();parent.add(g);return g}

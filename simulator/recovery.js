@@ -1,8 +1,8 @@
-import {startSearch} from './scouts.js?v=1-7';
-import {fileSample} from './crew-care.js?v=1-7';
-import {STANDS,PARTS,FEEDERS} from './data.js?v=1-7';
-import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-7';
-import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-7';
+import {startSearch} from './scouts.js?v=1-8';
+import {fileSample} from './crew-care.js?v=1-8';
+import {STANDS,PARTS,FEEDERS} from './data.js?v=1-8';
+import {check,clamp,date,hive,id,log,profile,roll,sum,cash,hours,sky} from './core.js?v=1-8';
+import {adults,workers,strength,brood,food,room,capacity,standLoad,queenReady,upperBrood} from './colony.js?v=1-8';
 
 // An optional neighborhood report, entirely inside the game. A visiting
 // cluster enters once, with its own cohort record and no donor in this yard.

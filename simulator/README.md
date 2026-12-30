@@ -12,6 +12,18 @@ A static, single-player browser game. Begin in a Kansas backyard, pay Mae for a 
 4. Weigh a surplus in **Honey house**. Preserve a reserve. Proof a label, buy sets, bottle and sell at a game Saturday market. Compare the stall receipt with the full cash ledger. Reinvest, specialize or stay small.
 5. Try **Workshop → Equipment shop** to set prices, order stock, assemble frames and arrange repeat purchases. Check cash after freight, rent, payroll and losses. The Business desk has land, staffing, credit, a fictional registry, an inbox and a private simulated storefront.
 
+### Compare a sample with a tray
+
+Open **Apiary → Health → Mite notebook → Sampling bench**. The drawer is optional. The bench includes a free illustrated sheet and a separate practice exercise. Neither counts as a visit.
+
+1. Pick a square on the paper to magnify it. Look for the flattened reddish ovals. Choose **Outline mites** and compare the marks with the sector total. The sheet reconstructs the recorded tally. A practice sheet is labeled separately.
+2. Fit a drawer, then choose 3 or 7 simulated days. Collection stops at the chosen day. Read the sheet when you have time. A late visit never changes the denominator. Compare past sheets and look at interference or management flags before drawing conclusions.
+3. Compare a dated **Sample • $3** with the earlier adult records. **Compare the same dates** uses the retained adult and brood checks from setup through closing day. A check made after closing stays in your history but does not move into the window even if you read the sheet late. The worker estimate and the fall per day answer different questions. The game still requires a fresh, eligible adult sample before a management action. A tray never satisfies that requirement.
+4. In **Free practice**, switch the hypothetical average and try **Draw 16 more**. Look for zeros at the lowest setting and variation between sets. **First set** reproduces the original. This example spends no money, samples no bees and advances no time.
+5. In **Developer Options**, load **Ants on the sampling tray**. Try three days with an active sheet, then reload the same starting point. Clear spills and tall grass before fitting the drawer. Compare the readings with the same adult sample on day three. A developer calendar jump cancels unfinished collection. Use ordinary day steps when comparing a period.
+
+Read [the studies and the assumptions](SOURCES.md#interpreting-two-mite-counts) for the different observation processes, limitations of field inference and the simple count model.
+
 ### Read the entrance
 
 Open **Apiary → Health → Food & conflict → Entrance notebook**. The first section describes the selected stand. The examples in **Flight study** let you compare the same board with three kinds of traffic. Switch examples without changing time or saving an observation. A one-hour outdoor check adds a dated record and a visit to another property can carry travel costs. Use **Watch entrance** to look more closely. Record a mite sample separately.
@@ -173,6 +185,7 @@ node simulator/tests/queen.cjs
 node simulator/tests/library.cjs
 node simulator/tests/winter.cjs
 node simulator/tests/robbing.cjs
+node simulator/tests/mites.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -200,6 +213,7 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `mites.js`, `mite-ui.js`, `tray-art.js`, `mites.css` | Cohort-sensitive readings, timed fall collection, schematic drawer, history and practice |
 | `robbery.js`, `door-ui.js`, `door-art.js`, `door.css` | Feeder accounts, neighboring encounters, entrance observations, loss records, two-site isolation and flight studies |
 | `winter.js`, `winter-ui.js`, `winter-art.js`, `winter.css` | Weather history, winter recruitment and wear, access to existing food, obstruction, outside checks and a separate practice hive |
 | `queens.js`, `queen-ui.js`, `queen-art.js`, `queen.css` | Replacement, mating opportunity, notebook comparisons, cutaways and observation reminders |

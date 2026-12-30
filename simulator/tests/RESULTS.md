@@ -1,5 +1,24 @@
 # Beekeeping Simulator verification
 
+## Beta 1.13 • December 30, 2026
+
+The served 1.12 preview matched 111 plain addresses and 103 pinned ones after line-ending normalization. Seven runs from Games verified the entrance notebook, earlier saves, appearance, opening career, translation, library and the other game links.
+
+The 1.13 candidate passed 181 Node 24 tests and 42 Chrome runs from 29 scripts. Syntax checks covered 132 scripts and modules. Simulated results below are tests of the code. They do not predict real infestation, intervention efficacy or losses. See [interpretation and model assumptions](../SOURCES.md#interpreting-two-mite-counts).
+
+| Trial | Observed result |
+| --- | --- |
+| Sampling bench | Desktop keyboard and emulated touch profiles opened Health through Games. Magnification, highlights and counts matched the actual SVG symbols. Practice, sectors and the twelve linked sources left the save untouched. Checked light and dark appearances and English and Spanish controls down to 320 CSS pixels. |
+| Ledger and time | Fitting the drawer and starting a sheet brought $79 to $70 and then $68.75. A reload preserved day one. Waiting an extra week after the three-day window did not change the count, denominator or record ID. The eventual reading used one hour. A separate $3 sample taken later appeared on the dates for the next sheet only. Returning to the first sheet restored its dates. |
+| Same colony, different interference | In the seeded developer case, three fallen mites with tracks and ten without tracks appeared over the same three game days. Both model branches gave six mites on 300 adults. The browser checked both sheets and preserved the campaign. The tray itself did not enable management. |
+| Hypothetical sample counts | For 8,192 draws at each of six assumed means, observed means were 0.761, 3.018, 4.520, 12.033, 54.071 and 164.111. At a mean of 0.75 per sample, 3,844 draws were zero. At a mean of 3, 411 draws were zero. The test checks scatter, zero frequency and reproducibility against the assumed Poisson model. |
+| Synthetic collection windows | Across 256 matched seven-day runs the total retained on sheets was 4,372 in the reference case, 1,780 with ants, 3,541 with heavy debris, 10,662 with a surge of emergence and 12,809 with management overlap. All 256 sheets in the last case warned about interpretation. These invented inputs isolate measurement effects and are unrelated to any real product. |
+| Data integrity | Exercised 0–392 visible mites, clipping, conservative rounding, overlapping dates, unknown keys, missed checks, capped brood on a lifted face, stored worker and drone cohorts, read-only inspection history, loss and clock changes. Comparing two equal observations initially exposed the extra ID consumed by a developer adjustment. The test now checks both IDs and the evidence separately. |
+| Commercial years | The two-year baseline sold 15,968 lb and finished with zero colonies. The run with sample and review routes sold 24,538 lb and kept 59 colonies. Both are synthetic stress tests. |
+| Performance | A separate Chrome profile installed and saved 1,001 hives in 478 ms. A 30-day advance, save and overview took 1069 ms. Performance depends on machine load. |
+
+Physical phones, assistive technology, Safari and Firefox remain unverified. Individual runs can use a prior dated build to verify migration without changing any existing browser profile.
+
 ## Beta 1.12 • December 30, 2026
 
 The served 1.11 preview matched 106 plain and 98 versioned runtime addresses after normalization of line endings. Seven Chrome runs through Games checked the notebook, opening career, earlier saves, appearance, language, field library and existing links.

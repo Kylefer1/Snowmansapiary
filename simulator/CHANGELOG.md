@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.13
+
+- Added an English and Spanish Sampling bench with an optional drawer, timed collection, outside reading, eight-sheet history and a nine-sector interactive magnifier. The drawer stops collecting at the chosen time and can wait until the next visit. A filed sheet lists retained samples and brood checks over the same dates.
+- Separated a count of fallen mites per day from the existing adult sample. Ant interference, debris, emerging brood and overlap with a management window can affect what reaches the sheet. A tray never authorizes management.
+- Changed new adult readings to a seeded count model with capped and emerging brood context. Both drone and worker cappings can affect the supervised option. All existing sample records retain their original values.
+- Added a practice sheet, repeatable sets of sixteen hypothetical draws, a seeded ant case and six new references. The Field library now links to 85 distinct sources. Save schema 14 accepts versions 1–13.
+
 ## December 30, 2026 • Beta 1.12
 
 - Added an Entrance notebook in English and Spanish. Compare eight outside observations, signs at neighboring stands and three illustrated examples. Optional pauses catch a new fight across sites in Season and Real time.

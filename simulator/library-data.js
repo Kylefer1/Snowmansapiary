@@ -72,7 +72,14 @@ export const papers={
   copyright:["U.S. Copyright Office • Names and art","https://www.copyright.gov/help/faq/faq-protect.html","agency"],
   usMark:["USPTO • Trademark process","https://www.uspto.gov/trademarks/basics/trademark-process","agency"],
   publication:["USPTO • Publication and opposition","https://www.uspto.gov/trademarks/basics/approval-publication","agency"],
-  scam:["USPTO • Recognizing scams","https://www.uspto.gov/trademarks/protect/recognizing-common-scams","agency"]
+  scam:["USPTO • Recognizing scams","https://www.uspto.gov/trademarks/protect/recognizing-common-scams","agency"],
+  autumnField:["Autumn pollen and brood timing","https://resjournals.onlinelibrary.wiley.com/doi/abs/10.1111/j.1365-2311.2007.00904.x","study"],
+  development:["Varroa during worker development","https://academic.oup.com/jee/article-abstract/97/3/741/2218003","study"],
+  onset:["Temperature and light in 24 winter colonies","https://pubmed.ncbi.nlm.nih.gov/29844964/","study"],
+  perBee:["Colony size and winter food use in England","https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1570-7458.1968.tb02048.x","study"],
+  north:["UF/IFAS • Upward movement and excluders","https://ask.ifas.ufl.edu/publication/IN1006","guide"],
+  coldFood:["Oregon State • Liquid food in cold weather","https://extension.oregonstate.edu/ask-extension/featured/temps-are-dropping-should-i-change-diet-my-bees","guide"],
+  sugar:["Minnesota Bee Lab • Food within reach","https://beelab.umn.edu/feeding-sugar-winter","guide"]
 };
 export const topics={
   "mites": {
@@ -326,7 +333,10 @@ export const topics={
       "winterStudy",
       "nurse",
       "psYear",
-      "psMite"
+      "psMite",
+      "autumnField",
+      "development",
+      "onset"
     ],
     "adjacent": [
       "mites",
@@ -336,8 +346,8 @@ export const topics={
     "signal": "Late in the year the hive still looks crowded. How many of those workers will be able to raise spring brood?",
     "read": "In a temperate climate, some workers live for months. They tend to have large fat bodies and abundant vitellogenin, a protein involved in nutrition and other functions. A field study linked Varroa pressure during their development with shorter life and poorer winter survival.",
     "limit": "Researchers compared nurse bees in two seasons. Season predicted their physiology better than brood area alone. The exact triggers are still under study. A small brood patch cannot tell you the lifespan of the workers around it.",
-    "compare": "Line up late-summer samples, later samples and the spring head count. What was happening while the long-lived workers were developing?",
-    "model": "The game groups long-lived workers into one cohort. Daylight and disease pressure influence the share joining it. Its survival is a game estimate. A mite count cannot measure an individual worker’s physiology.",
+    "compare": "Compare earlier samples with the latest one. A pollen experiment shifted the timing of brood decline. In a separate study with 24 colonies in chambers, warming helped trigger brood rearing. Exact timing varies outdoors.",
+    "model": "The game combines season, recent temperatures, open brood, pollen and stress during development. A warm spell may restart brood before forage recovers. The weights and survival costs are invented for play.",
     "choices": [
       [
         "Low throughout",
@@ -357,7 +367,8 @@ export const topics={
       "illinois",
       "msAir",
       "cover",
-      "cornell"
+      "cornell",
+      "perBee"
     ],
     "adjacent": [
       "stores",
@@ -368,7 +379,7 @@ export const topics={
     "read": "Bees consume food and release heat and water vapor. Water can condense on cold surfaces. Where it collects matters. Drops falling onto the cluster, a leaking lid and damp walls pose different problems.",
     "limit": "Some regional guides describe upper entrances. Other winter setups manage heat and moisture with a different cover and a lower opening. Insulation studies apply to specific designs and climates. Snow alone does not prove the hive is airtight.",
     "compare": "Check the exterior after a storm. Compare entrance access, cover fit, signs of damp and how long the cold lasts. Try two configurations in separate test copies.",
-    "model": "The game tracks obstruction, heat cost and accumulated damp. Its cover options summarize several construction choices. It does not calculate gas concentrations or the dew point inside a real box.",
+    "model": "Loose snow can interrupt flight. Ice and deep drifts can restrict air for longer. We track damp and heat cost, including a greater burden per worker in small clusters. No gas concentration or dew point is calculated.",
     "choices": [
       [
         "Lower route",
@@ -387,7 +398,10 @@ export const topics={
     "refs": [
       "pocket",
       "cornell",
-      "psYear"
+      "psYear",
+      "north",
+      "coldFood",
+      "sugar"
     ],
     "adjacent": [
       "winter",
@@ -397,8 +411,8 @@ export const topics={
     "signal": "A heavy hive goes quiet after a cold spell. Could the bees have run short of food?",
     "read": "A cluster consumes stores to generate heat. In severe cold the bees can exhaust food within reach while honey remains on other combs. The need for food can rise again as brood rearing resumes ahead of reliable forage.",
     "limit": "Silence can also reflect limited flight. Disease and small populations can contribute to losses. A weight reading includes wood, comb, bees, water and equipment. A regional winter target cannot guarantee survival.",
-    "compare": "Compare your last estimate of stores before harvest with the amount you left. Follow the trend through cold weather and the first weeks of new brood.",
-    "model": "The simulation estimates need from weather, brood and adults. A small cluster in a badly tilted box can miss food in bitter cold. That specific combination is a game rule. A slight drainage slope is a different situation.",
+    "compare": "Can the cluster move up with its queen? A queen excluder can let workers pass and strand her below. Regional advice also varies on when liquid feeding becomes impractical. Compare the setup and weather before interpreting hive weight.",
+    "model": "The game tracks a patch of reachable honey within the total. Cold, cluster size, comb arrangement and severe tilt change access. A warm spell permits a shift. Liquid food becomes harder to use in the cold. The temperatures in the exercise are fictional.",
     "choices": [
       [
         "Near the cluster",

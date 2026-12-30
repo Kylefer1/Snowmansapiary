@@ -1,3 +1,4 @@
+import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-10';
 import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-10';
 export {succession};
 import {startSearch,recordArrival} from './scouts.js?v=1-10';
@@ -66,10 +67,10 @@ export function lose(h,n){
   }
   return Math.round(n)-left;
 }
-export function eat(h,n){
-  const fromFeed=Math.min(h.feed,n);
+export function eat(h,n,feedLimit=n,honeyLimit=n){
+  const fromFeed=Math.min(h.feed,n,feedLimit);
   h.feed-=fromFeed;
-  const fromHoney=Math.min(h.honey,n-fromFeed);
+  const fromHoney=Math.min(h.honey,n-fromFeed,honeyLimit);
   h.honey-=fromHoney;h.crop=Math.min(h.crop,h.honey);h.consumed+=fromFeed+fromHoney;
   return n-fromFeed-fromHoney;
 }
@@ -87,7 +88,7 @@ export function depart(g,h){
   const migrant=take(h.adult,.39+roll(g,h,33)*.14);
   const provisions=Math.min(h.honey,Math.ceil(sum(migrant)/850));
   h.honey-=provisions;h.crop=Math.min(h.crop,h.honey);h.exported+=sum(migrant);h.cells=0;h.lastSwarm=g.day;
-  g.swarms.push({id:id(g),origin:h.id,site:h.site,adult:migrant,honey:provisions,queenAge:h.queenAge,
+  g.swarms.push({id:id(g),origin:h.id,site:h.site,adult:migrant,...(migrant[4]&&h.cold?{winterDebt:h.cold.debt}:{}),honey:provisions,queenAge:h.queenAge,
     fecundity:h.fecundity,temperament:h.temperament,line:h.line?{...h.line}:null,...queenFeatures(h),mites:h.mites,day:g.day,until:g.day+profile(g).grace,
     reachable:!h.quarantine&&roll(g,h,28)>.12,attempted:false});
   startSearch(g,g.swarms.at(-1));
@@ -179,13 +180,7 @@ function ground(g,h,w,land){
     p.age++;
     if(g.day%7===0)p.condition=Math.max(0,p.condition-.18-(h.stand==='ground'?.34:0)-(h.damp>1?.49:0));
   }
-  if(w.snow)h.snow+=1.5+roll(g,h,6)*3;
-  else if(w.temp>33)h.snow=Math.max(0,h.snow-(w.temp-32)*.39);
-  const blocked=h.snow>=3,clear=!blocked||h.vent==='upper';
-  const trapped=blocked&&h.vent==='standard';
-  const moisture=runoff+(trapped?.27:blocked&&!clear?.06:-.14)+((h.leak||fitIssues(h).exposed)&&w.wet?.17:0)+(w.temp<41&&w.humidity>62?.064:0);
-  h.damp=clamp(h.damp+moisture-(h.vent==='quilt'?.18:0),0,6);
-  if(blocked&&w.snow&&h.snow<7)log(g,'Snow is banked against the lower entrance. Check airflow and moisture from outside.',h,'winter');
+  const {blocked,trapped}=winterGround(g,h,w,runoff,h.leak||fitIssues(h).exposed);
   encounter(g,h,w,profile(g).risk,eat,lose);
   if(h.monitor&&h.monitor.battery>0){
     h.monitor.battery--;if(w.wet&&h.leak&&roll(g,h,77)<.08)h.monitor.broken=true;
@@ -231,27 +226,28 @@ function locateBrood(g,h){
 }
 function age(g,h,w,danger,risk){
   const young=h.eggs.pop(),males=h.drones.pop();
-  const autumn=w.j>218&&w.j<333&&w.light<13.65;
-  const winterShare=autumn?clamp((14-w.light)*.65+.12-h.viral*.09,0,.95):w.temp<43&&w.j<90?.3:0;
-  const winter=Math.round(young*winterShare);
+  const plan=seasonPlan(h,w);
+  const winter=Math.round(young*plan.share);
   h.born+=young+males;
   // Cohorts mature after mortality. Old foragers bear most flight costs.
-  const death=[.001,.002,.004,.033+w.flight*.027,.003+(w.light>12?.019:0)];
-  const flow=[.10,.11,.26,0,w.j<150&&w.j>40&&w.temp>48?.025:0];
+  const death=[.001,.002,.004,.033+w.flight*.027,.003+.019*clamp((w.light-11.9)*5)];
+  const flow=[.10,.11,.26,0,plan.returnToDuty];
   const moved=[];
   for(let i=0;i<5;i++){
     const a=h.adult[i];
-    const losses=Math.min(a,Math.round(a*(death[i]+danger*risk+h.viral*(i===4?.006:.0024))));
+    // The current disease burden and the history proxy overlap. Charge the
+    // larger cost to long-lived workers once. A low new sample cannot erase it.
+    const illness=i===4?Math.max(plan.wear,h.viral*.006):h.viral*.0024;
+    const losses=Math.min(a,Math.round(a*(death[i]+danger*risk+illness)));
     h.lost+=losses;h.adult[i]-=losses;
     moved[i]=Math.floor(h.adult[i]*flow[i]);h.adult[i]-=moved[i];
   }
   h.adult[0]+=young-winter;h.adult[1]+=moved[0]+moved[4];
-  h.adult[2]+=moved[1];h.adult[3]+=moved[2];h.adult[4]+=winter;
+  h.adult[2]+=moved[1];h.adult[3]+=moved[2];addLongWorkers(h,winter);
   const expelled=Math.ceil(h.males*(w.j>242||w.j<80?.18:.035));
   h.males+=males-expelled;h.lost+=expelled;
-  const warmth=clamp((w.temp-23)/27);
+  const {warmth,season}=plan;
   const nurses=h.adult[0]+h.adult[1]*.45+h.adult[4]*.65;
-  const season=clamp((w.light-9.9)/2.8)*(w.j>232?.34:1);
   const space=clamp((room(h)-brood(h)-h.honey*2)/5100);
   const provisions=clamp(food(h)/110)*clamp((h.pollen+4)/13);
   const lay=queenReady(h)?Math.round(Math.min(1550*h.fecundity*(1-(h.decline||0)*.78),160+nurses*.155)*warmth*season*space*provisions*clamp(1-h.viral*.09-h.stress*.06)):0;
@@ -293,15 +289,14 @@ export function liveDay(g,h,w,land,density,other,risk){
   h.honey+=ripe;if(h.parts.super&&!h.hold)h.crop=Math.min(Math.max(superRoom(h),h.crop),h.honey,h.crop+ripe);h.ripened+=ripe;h.nectar=Math.min(150,h.nectar-ripe);
   const cluster=clamp((12.4-w.light)/1.65);
   const maintenance=(n+h.males)*(.00031-.00022*cluster+.00014*heat);
-  const need=Math.max(1,Math.round(maintenance+brood(h)*.00035+chill*.8+exposure*12+cold*1.65));
-  const inaccessible=chill>.7&&n<5500&&h.tilt>3&&h.feed===0;
-  const short=inaccessible?need:eat(h,need);
+  const demand=Math.max(1,Math.round(maintenance+brood(h)*.00035+chill*.8+exposure*12+cold*1.65));
+  const {short,need,inaccessible}=drawFood(g,h,w,n,demand,eat);
   if(short>0){
-    if(h.starved===0)log(g,inaccessible?'Cold cluster cannot reach food across the tilted comb.':'Food ran short. Worker and brood losses are mounting.',h,'warning');
+    if(h.starved===0)log(g,inaccessible?'Food remains, but the cluster is drawing too little. Compare the cold spell, the position of honey and the feeder type.':'Food ran short. Worker and brood losses are mounting.',h,'warning');
     h.starved++;
   }else h.starved=Math.max(0,h.starved-1);
   if(food(h)>0&&food(h)<100&&food(h)+need>=100&&h.forage<need)log(g,'The box feels very light. Check stores before the next run of poor weather.',h,'warning');
-  const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+(trapped?.014:0)+heat*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
+  const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+heat*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
   age(g,h,w,danger,risk);
   if(workers(h)<420||h.starved>Math.ceil(8/risk)){
     return fail(g,h,h.starved?'Food became unavailable during a run of poor days.':h.viral>1?'Mite and virus pressure weakened successive cohorts.':h.damp>2?'Blocked airflow and wet comb weakened a small cluster.':h.queen!=='laying'?'Worker losses outlasted the brood supply.':'Too few workers remained to sustain the nest.');
@@ -328,7 +323,7 @@ export function telemetry(g,h,w=sky(g)){
   const low=Math.max(0,Math.floor(approx*(1-width)/100)*100),high=Math.ceil(approx*(1+width)/100)*100;
   // Relative entrance activity, not the adult population. A busy entrance
   // can indicate conflict. Blocked entrances and poor weather reduce normal flight.
-  const free=h.snow<3||h.vent==='upper';
+  const free=exitOpen(h);
   const flight=free?w.flight*clamp(1-h.stress*.19):0;
   const traffic=Math.round(100*clamp((h.adult[3]/14500+h.rob*.13)*flight));
   const mass=Math.round((food(h)+h.nectar)/16)+38+(h.parts.super?(h.parts.super.depth==='shallow'?11:17):0)+(h.parts.expansion?34:0);
@@ -344,7 +339,7 @@ export function telemetry(g,h,w=sky(g)){
 export function entrance(g,h,w){
   if(h.dead)return 'Quiet landing board. '+h.dead;
   const {mode}=watchReport(g,h,w);
-  const lines=[mode==='struggle'?'Fighting at the landing board. Bees probe cracks.':h.snow>=3?'Snow against the lower entrance.':mode==='fan'?'A beard of bees hangs in the heat.':mode==='quiet'?'Little flight in this weather.':h.adult[3]>6700?'A steady stream of returning workers.':h.adult[3]>2000?'Regular flights past the entrance.':'Only a few workers at the door.'];
+  const lines=[mode==='struggle'?'Fighting at the landing board. Bees probe cracks.':iced(h)?'A crust of ice closes the lower entrance.':h.snow>=3?'Snow against the lower entrance.':mode==='fan'?'A beard of bees hangs in the heat.':mode==='quiet'?'Little flight in this weather.':h.adult[3]>6700?'A steady stream of returning workers.':h.adult[3]>2000?'Regular flights past the entrance.':'Only a few workers at the door.'];
   if(h.quarantine)lines.push(h.review?'An inspector is reviewing the brood concern.':'Movement hold. Open Health for a brood review.');
   if(h.ants>1)lines.push('Ants on the stand.');
   if(h.wild?.wasps>=2&&w.flight>.07)lines.push('A yellow-and-black visitor keeps circling.');

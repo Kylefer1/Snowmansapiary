@@ -9,6 +9,7 @@ import {reviewCatch} from './scouts.js?v=1-10';
 import {mountSwarm} from './swarm-art.js?v=1-10';
 import {quoteBed} from './habitat.js?v=1-10';
 import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-10';
+import {coldWatch} from './winter.js?v=1-10';
 import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-10';
 import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-10';
 import {runAction} from './runner.js?v=1-10';
@@ -120,12 +121,20 @@ function shopAlert(){
   const n=claims(g).length;
   return n?`<div class="serviceAlert"><strong>${countLabel(n,'open claim')}</strong>${b('reviewShop','Review customer claims')}</div>`:'';
 }
+function coldNotice(){
+  if(!coldWatch(g)||u.page!=='yard'||u.section!=='home')return '';
+  const group=g.hives.filter(h=>!h.dead&&h.cold?.alert===g.day);
+  return `<div class="serviceAlert">
+    <strong><span>Winter warning</span> · ${group.length}</strong>
+    ${row(...group.slice(0,4).map(h=>b('coldStand',hiveName(h.name),h.id)),group.length>4?b('section','All stands','map'):'')}
+  </div>`;
+}
 function returnNote(){
   const r=g.returnNote;
   if(!r||u.page!=='yard'||u.section!=='home'||r.day!==g.day)return '';
   const sighting=g.swarms.find(x=>x.id>r.ref&&x.site===g.location)||g.swarms.find(x=>x.id>r.ref);
   const held=r.suggestion.startsWith('A swarm arrived. Vacation pause is on.');
-  const showAdvice=(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
+  const showAdvice=(!r.suggestion.startsWith('Winter warning.')||g.paused)&&(!held||g.paused&&sighting)&&(!r.suggestion.startsWith('Look for a reachable cluster')||g.swarms.length);
   return `<aside class="returnNote card" aria-label="While away">
     <p class="kicker">Welcome back • ${stamp(r.from)} to ${stamp(r.day)}</p>
     <p>${esc(r.summary)}</p>
@@ -178,7 +187,7 @@ function repaint(reset=false){
   animEnd?.();observer?.disconnect();animEnd=null;observer=null;
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
-  main.innerHTML=(g.started?timebar()+returnNote()+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
+  main.innerHTML=(g.started?timebar()+returnNote()+coldNotice()+shopAlert():'')+(intro?startView(g,u):pages[u.page](g,u));
   main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
@@ -253,7 +262,7 @@ async function action(a,backup=false){
       u.page='yard';u.section='home';
     }
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
-    if(a.type==='advance'&&(game.swarms.length||game.log[0]?.kind==='loss'))halt();
+    if(a.type==='advance'&&(coldWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
     if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home'}
     // Leave unfinished journal entries and market forms intact behind the reader.
     if(a.type==='pinReading'){
@@ -307,6 +316,21 @@ async function clicked(el){
   if(k!=='run')halt();
   if(g.settings.sound||g.settings.ambient)initAudio();
   if(k==='nav')return jump(key);
+  if(k==='coldStand'){
+    await action({type:'select',id:+key});
+    u.iceCase='above';u.iceDays=10;
+    return jump('yard','winterDesk');
+  }
+  if(k==='winterDesk'){
+    const h=hive(g);check(h&&!h.dead,'Select a living hive.');
+    u.iceCase='above';u.iceDays=10;
+    return jump('yard','winterDesk');
+  }
+  if(k==='iceCase'||k==='iceDays'){
+    if(k==='iceCase')u.iceCase=key;
+    else u.iceDays=key==='start'?0:key==='end'?14:clamp(+key,0,14);
+    repaint();return;
+  }
   if(k==='queenDesk'){
     u.qDay=16;u.qTopic='clock';u.qDonor=null;
     return jump('yard','queenDesk');
@@ -525,7 +549,10 @@ async function clicked(el){
     discard:['Discard bulk inventory?','Only the open tank is discarded. Other lots stay in place.'],
     mail:key==='pay'?['Pay an unverified demand?','This one-time charge uses game money. It may be fraudulent. Check the registry first.']:null,
     registry:key==='abandon'?['Abandon this filing?','Your application fee will not be refunded.']:null,
-    care:key==='expansion'?['Add a second deep for $36.50?','Extra space can help with congestion. A weak colony has more comb to protect. Allow two hours and a 34 lb increase in stand load.']:key==='queen'?['Introduce a new queen?','The current queen or developing successor is replaced for $42.']:null
+    care:key==='emptyFeed'?['Empty the feeder?','Remaining supplement is discarded for no refund. Floral honey stays in place.']:
+      key==='arrange'?['Arrange existing stores?','Allow two work hours plus travel. Opening the stack adds disturbance. The exercise is separate from this action.']:
+      key==='storeGrid'?['Store the queen excluder?','Allow one hour plus travel. The grid returns to Workshop. Brood and stores stay with the hive.']:
+      key==='expansion'?['Add a second deep for $36.50?','Extra space can help with congestion. A weak colony has more comb to protect. Allow two hours and a 34 lb increase in stand load.']:key==='queen'?['Introduce a new queen?','The current queen or developing successor is replaced for $42.']:null
   }[k];
   if(confirm&&!await confirmChoice(...confirm))return;
   const extra=['select','catch','fulfill'].includes(k)?{id:+key}:id?{id:+id}:{};

@@ -1,3 +1,6 @@
+import {winterState,winterSigns,winterGround,foodPath,drawFood,seasonPlan,exitOpen,clearEntrance,carryExposure,coldWatch} from '../winter.js';
+import {foodTrial,winterDesk,winterControls} from '../winter-ui.js';
+import {winterDrawing} from '../winter-art.js';
 import {readFileSync} from 'node:fs';
 import {sceneFor as caseDrawing} from '../library-art.js';
 import {recordCard,rate as perHundred} from '../library-compare.js';
@@ -2659,4 +2662,247 @@ test('Every field library topic and bibliographic caption has a Spanish translat
     for(const raw of [readingIndex[k].title,v.signal,v.read,v.limit,v.compare,v.model,...v.choices.flat(),...v.refs.map(r=>readingPapers[r][0])])
       assert.ok(Object.hasOwn(dict,raw)&&dict[raw].length>1&&dict[raw]!==raw,raw);
   }
+});
+test('Winter lesson holds demand and honey fixed while location, warmth or solid food change access',()=>{
+  const g=begin(),before=encode(g),art=new Set();
+  for(const [key,expected] of [['above',[598,0,42,0]],['side',[630,0,10,32]],['thaw',[606,0,34,8]],['solid',[630,0,42,0]]]){
+    const out=foodTrial(key,14);
+    assert.deepEqual([out.honey,out.feed,out.used,out.short],expected);
+    assert.equal(out.used,sum(out.daysFed));assert.equal(out.used+out.short,42);
+    const drawing=winterDrawing(key,14,out);art.add(drawing);
+    assert.doesNotMatch(drawing,/solidReserve|nearReserve/);
+    if(key==='solid'){
+      const start=winterDrawing(key,0,foodTrial(key,0));
+      assert.match(start,/solidReserve/);assert.match(start,/nearReserve/);
+      const late=winterDrawing(key,11,foodTrial(key,11));
+      assert.doesNotMatch(late,/solidReserve/);assert.match(late,/nearReserve/);
+    }
+    assert.doesNotMatch(drawing,/NaN|Infinity|undefined|<script|data:|javascript:/);
+    const ids=Array.from(drawing.matchAll(/ id="([^"]+)"/g),m=>m[1]);
+    assert.equal(ids.length,new Set(ids).size);
+    for(const [,id] of drawing.matchAll(/(?:href="#|url[(]#)([-a-z]+)/ig))assert.ok(ids.includes(id));
+    const lesson=winterDesk(g,hive(g),{iceCase:key,iceDays:14});
+    assert.match(lesson,/Ounces reached each day/);assert.doesNotMatch(lesson,/undefined|NaN|Earlier exposure|name="damage"|name="long"/);
+  }
+  assert.equal(art.size,4);assert.equal(encode(g),before);
+  for(const args of [['__proto__',10],['side',15],['above',1.5]])assert.throws(()=>foodTrial(...args));
+});
+test('Freeze across a gap leaves honey behind. A reachable supplement closes the shortfall without creating a crop',()=>{
+  const g=scenario('gap',now),solid=copy(g),liquid=copy(g),mild=copy(g),above=copy(g);
+  const initial=food(hive(g)),balance=g.cash;
+  act(solid,'feeder',{key:'solid'});act(solid,'feed',{qty:3});
+  assert.equal(solid.cash,balance-800-720);
+  act(liquid,'feeder',{key:'top'});
+  assert.throws(()=>transition(liquid,{type:'feed',qty:3}),/Cold window/);
+  hive(liquid).feed=48;
+  dev(above,'winterState',0,{long:5500,reserve:'above',door:'clear',damage:0,moisture:0});
+  advance(mild,3,false);dev(mild,'weather','sun',{days:1});advance(mild,1,false);
+  assert.equal(hive(mild).cold.path,0);dev(mild,'weather','freeze',{days:14});
+  for(const v of [g,solid,liquid,mild,above]){
+    advance(v,286-v.day,false);const h=hive(v);
+    assert.equal(h.harvested,0);assert.equal(h.crop,0);assert.equal(v.income,0);
+    assert.equal(food(h)+h.consumed,initial+([liquid,solid].includes(v)?48:0));
+    if(v===g||v===liquid){assert.match(h.dead,/Food/);assert.equal(h.honey,730)}
+    else assert.equal(h.dead,'');
+    check(v);
+  }
+  assert.equal(hive(solid).feed,8);assert.equal(hive(liquid).feed,48);
+  assert.equal(hive(above).honey,700);assert.equal(hive(solid).honey,740);
+});
+test('Changing feeders, a seasonal bundle and a split cannot convert a residual supply or sell syrup',()=>{
+  const g=scenario('spring',now),h=hive(g);dev(g,'cash',100000);
+  dev(g,'weather','sun',{days:1});act(g,'feeder',{key:'solid'});act(g,'feed',{qty:2});
+  const amounts=[h.honey,h.crop,h.feed,h.consumed,g.cash];
+  assert.throws(()=>transition(g,{type:'feeder',key:'top'}),/remaining supplement/);
+  assert.throws(()=>transition(g,{type:'care',key:'provision'}),/remaining supplement/);
+  assert.deepEqual([h.honey,h.crop,h.feed,h.consumed,g.cash],amounts);
+  care(g,'emptyFeed');assert.equal(h.feedRemoved,32);assert.equal(h.feed,0);
+  assert.equal(h.consumed,amounts[3]);assert.equal(g.cash,amounts[4]);
+  assert.throws(()=>transition(g,{type:'care',key:'emptyFeed'}),/already empty/);
+  act(g,'feeder',{key:'top'});act(g,'feed',{qty:3});
+  assert.throws(()=>transition(g,{type:'feeder',key:'solid'}),/remaining supplement/);
+  h.adult=adults(22300);h.adult[4]=3100;h.eggs.fill(280);h.honey=490;
+  h.cold=winterState(h,sky(g));h.cold.debt=270;h.cold.scar=114;
+  g.hours=10;g.gear.spare=1;
+  act(g,'split');const child=hive(g);
+  assert.equal(h.feed,48);assert.equal(child.feed,0);
+  assert.equal(child.honey+h.honey,490);assert.equal(child.cold.debt,270);
+  assert.equal(child.cold.scar,114);assert.equal(h.adult[4]+child.adult[4],3100);
+  check(g);
+});
+test('A winter check records visible signs and travel without inspecting or taking a sample',()=>{
+  const g=scenario('winter',now),h=hive(g),before=copy(h);
+  const old=g.hours;care(g,'inspectWinter');
+  const n=h.cold.notes[0];assert.equal(g.hours,old-1);assert.equal(n.door,'Snow');
+  assert.equal(n.flight,'Obstructed');assert.equal(n.day,g.day);
+  const initial=winterSigns(h,sky(g));h.mites=7;h.cold.debt=860;
+  assert.deepEqual(winterSigns(h,sky(g)),initial);
+  for(const k of ['mites','viral','debt','exposure','adult','feed','honey','brood','scar'])assert.ok(!Object.hasOwn(n,k));
+  for(const k of ['stress','reading','sample','inspections','lost','adult','eggs','consumed','crop'])assert.deepEqual(h[k],before[k]);
+  assert.throws(()=>transition(g,{type:'care',key:'inspectWinter'}),/already on file/);
+  for(let i=0;i<10;i++){advance(g,1,false);care(g,'inspectWinter')}
+  assert.equal(h.cold.notes.length,8);assert.equal(h.cold.notes.at(-1).day,g.day-7);check(g);
+  const route=scenario('commercial',now),target=hive(route),cashBefore=route.cash,workBefore=route.hours;
+  care(route,'inspectWinter');assert.ok(route.cash<cashBefore);assert.ok(route.hours<workBefore-1);
+  assert.equal(target.cold.notes.length,1);check(route);
+});
+test('Loose snow, a wet thaw, refreezing, icing, drying and a second exit produce distinct effects',()=>{
+  const g=scenario('winter',now),h=hive(g),cold=h.cold;
+  h.snow=7;h.damp=.9;
+  const weather=(temp,wet=false)=>({temp,wet,light:10,wind:7,flight:temp>50?.5:0,humidity:60,snow:false});
+  const air=temp=>winterGround(g,h,weather(temp),0,false);
+  assert.equal(air(26).trapped,0);assert.equal(cold.load,0);assert.ok(!exitOpen(h));
+  air(37);assert.ok(cold.slush>0);air(27);assert.ok(cold.ice>0);
+  for(let i=0;i<4;i++)air(20);
+  assert.ok(cold.load>=3);assert.ok(h.damp>1);
+  const covered=copy(h);covered.vent='quilt';
+  assert.equal(winterSigns(covered,weather(60)).flight,'Obstructed');
+  covered.vent='upper';assert.equal(winterSigns(covered,weather(60)).flight,'Possible');
+  assert.equal(winterSigns(covered,weather(60,true)).flight,'Weather limited');
+  const moisture=h.damp;care(g,'snow');assert.ok(exitOpen(h));assert.equal(cold.load,0);
+  assert.equal(h.damp,moisture);air(55);assert.ok(h.damp<moisture);check(g);
+});
+test('A warm day can rearrange available honey and recover a reusable excluder without moving bees or feed',()=>{
+  const g=scenario('spring',now),h=hive(g);
+  dev(g,'weather','sun',{days:5});care(g,'excluder');const first=copy(h.parts.excluder);
+  const base=[g.cash,h.honey,h.crop,h.feed,brood(h),strength(h)];
+  const at=g.hours;
+  care(g,'arrange');assert.equal(h.cold.path,210);
+  assert.throws(()=>transition(g,{type:'care',key:'arrange'}),/recent arrangement/);
+  care(g,'storeGrid');const p=g.spares.at(-1);
+  assert.equal(p.key,'excluder');assert.equal(p.condition,first.condition);assert.equal(p.width,h.width);
+  assert.equal(h.parts.excluder,undefined);assert.equal(g.hours,at-3);
+  assert.deepEqual([g.cash,h.honey,h.crop,h.feed,brood(h),strength(h)],base);
+  act(g,'part',{key:'install',id:p.id});assert.ok(h.parts.excluder);assert.equal(g.spares.length,0);
+  advance(g,1,false);dev(g,'weather','freeze',{days:4});
+  assert.throws(()=>transition(g,{type:'care',key:'storeGrid'}),/dry, mild/);
+  assert.throws(()=>transition(g,{type:'care',key:'arrange'}),/dry, mild/);
+  const w=sky(g);h.cold.path=0;h.cold.draw=90;
+  const plan=foodPath(h,w,12000);assert.ok(plan.grid);assert.ok(plan.near>30);
+  const old=h.honey;assert.equal(drawFood(g,h,w,12000,3,eat).short,0);
+  assert.equal(h.honey,old-4);assert.equal(h.cold.stalled,1);check(g);
+});
+test('Winter cohort timing follows several cues, past exposure follows workers and a current low count is insufficient',()=>{
+  const w={j:271,temp:66,light:11.8,pollen:1,flight:.8};
+  const h=hive(begin());h.adult=adults(14400);winterState(h,w);h.eggs.fill(870);
+  const variant=(fn)=>{const c=copy(h),t={...w};fn(c,t);return seasonPlan(c,t)};
+  const normal=variant(()=>{}),none=variant(c=>c.eggs.fill(0));
+  assert.ok(normal.share>0&&normal.share<none.share);
+  assert.ok(variant((c,t)=>t.pollen=0).share>normal.share);
+  assert.ok(variant(c=>c.cold.trend=420).share>normal.share);
+  assert.ok(variant((c,t)=>t.light=14).share<normal.share);
+  assert.ok(variant(c=>c.cold.scar=900).share<normal.share);
+  const old=scenario('legacy',now),fresh=copy(old);
+  const base={long:15000,reserve:'usual',door:'snow',damage:0,moisture:0};
+  dev(fresh,'winterState',0,base);
+  for(const g of [fresh,old]){care(g,'sample');check(g)}
+  assert.deepEqual(hive(fresh).sample,hive(old).sample);
+  assert.equal(hive(fresh).mites,hive(old).mites);
+  assert.deepEqual(winterSigns(hive(fresh),sky(fresh)),winterSigns(hive(old),sky(old)));
+  const a=workers(hive(fresh));
+  for(const g of [fresh,old]){
+    const h=hive(g),before=strength(h);
+    advance(g,64,false);assert.equal(strength(h)+h.lost,before+h.born);
+    check(g);
+  }
+  assert.ok(workers(hive(old))<workers(hive(fresh))&&workers(hive(fresh))<a);
+  assert.equal(hive(old).cold.debt,780);
+});
+test('A spring-like interruption can restart winter brood, increase demand and still stall in renewed cold',()=>{
+  const g=scenario('winter',now),h=hive(g);care(g,'quilt');
+  const control=copy(g);
+  dev(g,'weather','sun',{days:10});dev(control,'weather','freeze',{days:25});
+  advance(g,10,false);const patch=brood(h);
+  assert.ok(patch>500);assert.equal(h.cold.shut,0);
+  dev(g,'weather','freeze',{days:15});
+  const before=h.consumed;advance(g,10,false);
+  advance(control,10,false);const first=hive(control).consumed;
+  advance(control,10,false);assert.equal(brood(hive(control)),0);
+  assert.ok(h.consumed-before>hive(control).consumed-first);
+  assert.equal(h.eggs[0],0);assert.equal(h.forage,0);assert.equal(h.cold.shut,10);check(g);check(control);
+});
+test('Cohort pressure follows splits, returning swarms and combined winter groups without creating workers',()=>{
+  const g=scenario('spring',now),h=hive(g);
+  h.adult=adults(22000);h.adult[4]=6000;h.honey=690;
+  const base=strength(h),c=winterState(h,sky(g));c.debt=620;
+  const divided=copy(g);divided.gear.spare=1;divided.hours=10;
+  act(divided,'split');assert.equal(sum(divided.hives.map(strength)),base);
+  assert.equal(sum(divided.hives.map(j=>j.adult[4])),6000);
+  assert.ok(divided.hives.every(j=>j.cold.debt===620));check(divided);
+  dev(g,'event','swarm');assert.equal(g.swarms[0].winterDebt,620);
+  assert.equal(strength(h)+sum(g.swarms[0].adult),base);check(g);
+  g.gear.net=g.gear.spare=1;
+  const caught=decode(encode(g));catchAt(caught);
+  assert.equal(caught.swarms.length,0);assert.equal(caught.hives.length,2);
+  assert.equal(sum(caught.hives.map(strength)),base);
+  assert.equal(sum(caught.hives.map(j=>j.adult[4])),6000);
+  assert.ok(caught.hives.every(j=>j.cold.debt===620));check(caught);
+  const other=copy(h);other.adult[4]=6000;other.cold.debt=120;
+  const expected=Math.round((620*h.adult[4]+120*6000)/(h.adult[4]+6000));
+  carryExposure(g,h,other);assert.equal(h.cold.debt,expected);
+  const before=sum(h.adult);
+  dev(g,'winterState',0,{long:before,damage:180,reserve:'side',door:'ice',moisture:32});
+  assert.deepEqual(h.adult,[0,0,0,0,before]);assert.equal(h.cold.path,-210);
+  assert.equal(h.damp,3.2);assert.ok(!exitOpen(h));
+  dev(g,'winterState',0,{long:0,damage:0,reserve:'usual',door:'clear',moisture:0});
+  assert.equal(sum(h.adult),before);assert.equal(h.adult[4],0);assert.ok(exitOpen(h));check(g);
+});
+test('Winter warning respects the selected clock, freezes once, holds the extra elapsed time and survives reload',()=>{
+  for(const [key,n]of [['winter',8],['gap',4]]){
+    const g=scenario(key,now);g.mode='calendar';act(g,'pauseOnCold');
+    const today=now+31*DAY;
+    assert.match(syncClock(g,today),/care window/);assert.ok(g.paused);
+    assert.ok(coldWatch(g));assert.equal(g.day,268+n);assert.equal(g.clock,today);
+    assert.match(g.returnNote.suggestion,/Winter warning/);
+    const saved=decode(encode(g));assert.equal(syncClock(saved,today-7*DAY),'');assert.deepEqual(saved,g);
+    assert.equal(syncClock(saved,today+55*DAY),'');assert.equal(saved.day,g.day);
+    apply(saved,{type:'pause'},today+55*DAY);syncClock(saved,today+56*DAY);
+    assert.equal(saved.day,g.day+1);assert.ok(!saved.paused);check(saved);
+    const season=scenario(key,now);act(season,'pauseOnCold');
+    act(season,'advance',{days:28});assert.equal(season.day,g.day);assert.ok(!season.paused);
+    const uninterrupted=scenario(key,now);act(uninterrupted,'advance',{days:28});assert.ok(uninterrupted.day>season.day);
+    check(season);check(uninterrupted);
+  }
+});
+test('Winter schema accepts an earlier game and rejects forged observations, invalid wear and sample crossovers',()=>{
+  const g=begin();const old=copy(g);old.version=11;
+  assert.deepEqual(decode(JSON.stringify(old)),g);assert.equal(old.version,11);
+  const v=scenario('winter',now);care(v,'inspectWinter');advance(v,3,false);care(v,'inspectWinter');
+  for(const fn of [c=>c.debt=1400,c=>c.scar=-1,c=>c.draw=.5,c=>c.ice=12,c=>c.path=211,c=>c.load=1.51,
+    c=>c.notes[0].flight='Possible',c=>c.notes[0].day++,c=>c.notes[0].mites=1,c=>c.notes[1].id=c.notes[0].id,c=>c.heat=1000,c=>c.alert=v.day+1]){
+    const q=copy(v);fn(hive(q).cold);assert.throws(()=>decode(JSON.stringify(q)));
+  }
+  const k=encode(v);dev(v,'date',40);assert.deepEqual(hive(v).cold.notes,[]);check(v);
+  assert.equal(hive(decode(k)).cold.notes.length,2);
+  for(const bad of [{long:90000},{damage:-1},{moisture:70},{door:'free'},{reserve:'__proto__'}]){
+    assert.throws(()=>transition(v,{type:'developer',key:'winterState',long:0,damage:0,moisture:0,reserve:'usual',door:'clear',...bad}));
+  }
+  assert.throws(()=>transition(g,{type:'developer',key:'winterState'}),/Developer Options/);check(g);
+});
+test('Paired winter setups replay identical starting colonies on 120 weather seeds',()=>{
+  const totals={};
+  for(let i=1;i<=120;i++){
+    for(const key of ['deep','asIs','clear','quilt','upper','past','gap','solid']){
+      const gap=['solid','gap'].includes(key);
+      const g=scenario(gap?'gap':'winter',now),h=hive(g);g.seed=i;
+      if(key==='past'){care(g,'quilt');h.cold.debt=780}
+      if(key==='deep')dev(g,'weather','snow',{days:44});
+      if(key==='quilt'||key==='upper')care(g,key);
+      if(key==='solid'){act(g,'feeder',{key:'solid'});act(g,'feed',{qty:3})}
+      for(let j=0;j<(gap?18:95);j++){
+        advance(g,1,false);if(h.dead)break;
+        if(key==='clear'&&j%5===2&&(h.snow>=3||h.cold.ice))care(g,'snow');
+      }
+      if(i<4||i%20===0)check(g);
+      const v=totals[key]??={alive:0,spring:0,workers:0,foodUsed:0};
+      if(!h.dead)v.alive++;
+      if(h.wintered)v.spring++;
+      v.workers+=workers(h);v.foodUsed+=h.consumed;
+    }
+  }
+  const {clear,quilt,upper,past,deep,asIs,gap,solid}=totals;
+  for(const a of [clear,quilt,upper])assert.ok(a.alive>asIs.alive&&a.spring>100);
+  assert.ok(deep.alive<asIs.alive);assert.ok(upper.foodUsed>quilt.foodUsed);
+  assert.ok(past.workers<quilt.workers);assert.ok(solid.alive>gap.alive);
+  console.log('Paired winter runs •',JSON.stringify(totals));
 });

@@ -181,13 +181,13 @@ run(async({newPage,enter,screen,begin,click,base})=>{
           await center('.caseExample');await shot('example-'+k);
         }
       }
-      assert.equal(urls.size,65);
+      assert.equal(urls.size,72);
       assert.ok(requests.every(url=>url.startsWith(base+'/')));
       await center('.caseSources');await shot('references');
       if(mobile)await language('en');
       await close();
       assert.deepEqual(await record(p),earned);
-      console.log(kind,'• 20 topics, 40 illustrated examples, 65 distinct source links, responsive guide and no off-site requests passed.');
+      console.log(kind,'• 20 topics, 40 illustrated examples, 72 distinct source links, responsive guide and no off-site requests passed.');
     }catch(e){
       await screen(p,kind+'-failed-library');
       console.log((await book.innerText()).slice(0,340),await p.locator('#toast').textContent());throw e;

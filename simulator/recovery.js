@@ -1,3 +1,4 @@
+import {carryExposure,canChangeFeed} from './winter.js?v=1-10';
 import {startSearch} from './scouts.js?v=1-10';
 import {fileSample} from './crew-care.js?v=1-10';
 import {STANDS,PARTS,FEEDERS} from './data.js?v=1-10';
@@ -36,6 +37,7 @@ export function combineCheck(g,donor){
   if(donor.queen!=='absent'||donor.reading.eggs||workers(donor)>12500||workers(donor)>=workers(home))return 'Only a weaker colony confirmed queenless by the game can join this hive. A brood gap alone is inconclusive.';
   if(donor.drain)return 'Remove the smaller hive’s collection unit before consolidating.';
   if(upperBrood(donor))return 'The smaller hive still has brood on honey frames.';
+  if(donor.feed&&!canChangeFeed(donor,home.feeder))return 'Do not mix liquid and solid supplements. Empty one feeder first.';
   if(donor.feed&&(!home.feeder||donor.feed+home.feed>FEEDERS[home.feeder][2]))return 'There is too little feeder capacity for the additional supplement.';
   if(donor.honey+home.honey>capacity(home)-Math.ceil(brood(donor)/135)||donor.nectar+home.nectar>150||home.pollen+donor.pollen>146)return 'There is too little space for all the food. Add capacity or check back after stores change.';
   if(workers(home)+workers(donor)+.45*(brood(home)+brood(donor))>room(home)||standLoad(home)+food(donor)/16>STANDS[home.stand].limit)return 'The receiving boxes or stand cannot support both colonies.';
@@ -50,6 +52,7 @@ export function combine(g,donor){
   const mix=k=>(home[k]*baseline+donor[k]*incoming)/(incoming+baseline);
   home.temperament=mix('temperament');home.mites=mix('mites');
   for(const key of ['viral','beetles','moth'])home[key]=Math.max(home[key],donor[key]);
+  carryExposure(g,home,donor);
   for(const key of ['adult','eggs','drones'])donor[key].forEach((n,i)=>home[key][i]+=n);
   for(const key of ['honey','feed','pollen','nectar','males'])home[key]+=donor[key];
   home.received+=incoming;

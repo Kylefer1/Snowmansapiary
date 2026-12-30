@@ -1,3 +1,4 @@
+import {lowerBlocked,exitOpen} from './winter.js?v=1-10';
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
 // to the existing worker and food accounts, with no harvest credit.
@@ -119,7 +120,7 @@ export function watchReport(g,h,w=sky(g)){
   if(l)w=localSky(g,l,w);
   const hot=coolingLoad(h,w,imp);
   const beard=hot>.46+roll(g,h,625)*.25-clamp(sum(h.adult)/44000)*.14;
-  const v=h.wild,active=w.flight>.07&&w.temp>48&&(!h.snow||h.snow<3||h.vent==='upper');
+  const v=h.wild,active=w.flight>.07&&w.temp>48&&exitOpen(h);
   const firstFlight=h.adult[1]>320&&w.flight>.43&&roll(g,h,620)<.21;
   const normal=h.adult[3]>2400&&w.flow>.75&&w.flight>.53;
   const mode=!active?'quiet':h.rob?'struggle':beard?'fan':firstFlight?'circuit':normal?'rush':'worker';
@@ -130,7 +131,7 @@ export function watchReport(g,h,w=sky(g)){
   if(h.ants>=1&&w.temp>48)signs.push('ant');
   if(h.spill>.08||h.feed&&['open','entrance'].includes(h.feeder))signs.push('feed');
   if(h.leak||h.parts.cover.condition<30)signs.push('crack');
-  if(h.snow>=3)signs.push('frost');
+  if(lowerBlocked(h))signs.push('frost');
   if(active&&w.j>105&&w.j<272&&roll(g,null,621)<.23)signs.push('bird');
   const volume=active?Math.max(1,Math.round(w.flight*(h.adult[3]/510+1)*(1-hot*.36)+(h.rob?4:0))):0;
   // A broad visible band only. No virtual perfect count or mite reading.

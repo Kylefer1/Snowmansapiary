@@ -48,7 +48,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -389,6 +389,31 @@ function checkSuccession(g,h,refs){
   const src=q.seed;obj(src);choice(src.family,['open',...Object.keys(QUEENS)]);integer(src.depth,1,999);
   scalar(src.behavior,.3,2);scalar(src.selection,0,1);scalar(src.output,.5,1.4);
 }
+function checkWinter(h,unique,day){
+  if(h.feedRemoved!==undefined)integer(h.feedRemoved,0,1e12);
+  const c=h.cold;
+  if(c===undefined)return;
+  enums(c,['trend','scar','debt','load','ice','slush','draw','path','shut','stalled','notes','alert','heat']);
+  if(c.alert!==undefined)integer(c.alert,0,day);
+  if(c.heat!==undefined)integer(c.heat,0,999);
+  integer(c.trend,-800,1800);
+  for(const k of ['scar','debt'])integer(c[k],0,1000);
+  scalar(c.load,0,6);integer(c.load*4,0,24);
+  integer(c.ice,0,4);integer(c.slush,0,2);integer(c.draw,0,100000);
+  integer(c.path,-210,210);integer(c.shut,0,366);integer(c.stalled,0,366);
+  list(c.notes,8);let last=day+1;
+  for(const m of c.notes){
+    enums(m,['id','day','temp','wind','wet','insulated','vent','door','rim','heft','flight']);
+    unique(m);integer(m.day,0,last-1);last=m.day;
+    integer(m.temp,-80,180);integer(m.wind,0,140);
+    flags(m,['wet','insulated']);choice(m.vent,['standard','quilt','upper']);
+    choice(m.door,['Snow','Ice','Clear']);choice(m.rim,['Dry','Damp','Wet']);
+    choice(m.heft,['Very light','Light','Moderate','Heavy']);
+    choice(m.flight,['Possible','Obstructed','Weather limited']);
+    const shut=m.door!=='Clear'&&m.vent!=='upper';
+    valid(shut===(m.flight==='Obstructed')&&(m.flight!=='Possible'||!m.wet&&m.wind<22&&m.temp>=49),'Contradictory winter observation.');
+  }
+}
 function checkHive(h,sites,plots,day){
   obj(h);integer(h.id,1);text(h.name,50);text(h.dead);
   valid(sites.has(h.site),'Hive has no site.');integer(h.plot,0,SITES[h.site].cap-1);
@@ -616,15 +641,17 @@ export function validate(g,slot){
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);if(h.review)unique(h.review)}
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);checkSuccession(g,h,refs);checkWild(h,unique,g.day);checkWinter(h,unique,g.day);if(h.review)unique(h.review)}
   valid(!g.selected||g.hives.some(h=>h.id===g.selected&&h.site===g.location),'Missing selected hive.');
   if(g.pauseOnSwarm!==undefined)flags(g,['pauseOnSwarm']);
+  if(g.pauseOnCold!==undefined)flags(g,['pauseOnCold']);
   if(g.swarmWatch!==undefined)flags(g,['swarmWatch']);
   if(g.departed!==undefined)integer(g.departed);
   if(g.outsideDeparted!==undefined)integer(g.outsideDeparted,0,g.departed??0);
   if(g.visitorYear!==undefined)integer(g.visitorYear,2027,2128);
   for(const s of g.swarms){
     if(s.visitor!==undefined){flags(s,['visitor']);valid(s.visitor&&s.id===s.origin&&s.site==='yard','Invalid visiting cluster.')}
+    if(s.winterDebt!==undefined)integer(s.winterDebt,0,1000);
     unique(s);list(s.adult,5);valid(s.adult.length===5);for(const n of s.adult)integer(n);integer(s.honey);integer(s.until,-36524);choice(s.site,SITES);integer(s.origin,1,g.serial);integer(s.queenAge);integer(s.day);scalar(s.mites);scalar(s.temperament);scalar(s.fecundity);flags(s,['reachable','attempted'])}
   checkMoves(g,unique);
   let running=g.broughtForward,sales=0,expenses=0;

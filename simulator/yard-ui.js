@@ -1,3 +1,5 @@
+import {winterDesk} from './winter-ui.js?v=1-10';
+import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-10';
 import {lessonLink} from './reader.js?v=1-10';
 import {forageView,fieldButton} from './field-ui.js?v=1-10';
 import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-10';
@@ -87,6 +89,7 @@ function guidance(g,h){
   if(g.swarms.length&&!g.swarms.some(s=>s.site===g.location))return 'A cluster landed at '+SITES[g.swarms[0].site].name+'. Switch properties for a closer look.';
   if(g.swarms.length)return 'A cluster has landed nearby. Catching it takes a carrier, a spare hive and room on a stand. You can also let it go.';
   if(h.rob)return 'The fighting is different from normal orientation flights. Guard the entrance and remove exposed feed.';
+  if(iced(h))return 'Ice can close the lower entrance. Compare the rim and exit in the Winter notebook.';
   if(h.snow>2)return 'Check the lower entrance. Snow, moisture and a small winter cluster can combine to make trouble.';
   if(food(h)<100)return 'This box feels light. Check the feeder and the forecast before you take anything out.';
   if(sky(g).temp<50)return 'Start outside. A chilly opening can cost the brood warmth. Watch the entrance and check shelter and stores.';
@@ -122,9 +125,9 @@ function home(g,h){
   return `<div class="sectionHead"><h2>${hiveName(h.name)}</h2>${tag(h.width+' frames • '+(h.parts.expansion?'two deeps':'one deep')+(h.parts.super?' + super':''))}</div>
     <p>${esc(entrance(g,h,w))}</p>
     ${swarm}
-    ${list([['Heft',food(h)<125?'Very light':food(h)<490?'Light':food(h)<900?'Moderate':'Heavy'],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
+    ${list([['Heft',foodHeft(h)],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small>About ${countLabel(human.adult,'frame side')} covered • ${human.food} lb estimated food</small></div>`:''}
-    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),next)}
+    ${row(b('inspect',icon('eye')+' Inspect hive','','primary'),b('watch','Watch entrance'),b('queenDesk','Queen notebook'),w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
     ${guide?mentor(guidance(g,h)):''}
     ${g.restUntil>g.day?hint('A few confidence recovery days remain. Shop and paperwork stay open.',true)+b('mentor','Ask Mae to cover visits • $12.50'):''}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
@@ -138,7 +141,7 @@ function health(g,h){
     lessonLink('mites')+fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
   box('Food & conflict',list([['Supplement',weight(h.feed)],['Feeder',h.feeder?FEEDERS[h.feeder][0]:'None'],['Entrance',h.reduced?'Reduced':'Open'],['Spills',h.spill>.12?'Sticky':'Clear']])+
     (h.feeder?form('feed',number('qty','Pounds to add • capacity '+FEEDERS[h.feeder][2]/16+' lb',1,1,8),'Refill • '+(h.feeder==='solid'?'$2.40':'$1.28')+' / lb'):'')+
-    row(care('reduce','Guard entrance'),care('open','Open up'),care('trim','Clear spills'))+
+    row(care('reduce','Guard entrance'),care('open','Open up'),care('trim','Clear spills'),h.feed?care('emptyFeed','Empty feeder • 1 h','quiet'):'')+
     lessonLink('robbing')+fold('Feeder choices',Object.entries(FEEDERS).map(([k,[name,cost,cap,,details]])=>line(name,details+' '+cap/16+' lb capacity.',h.feeder===k?tag('Fitted'):b('feeder',dollars(cost),k))).join(''),!h.feeder&&food(h)<140))+
   fold('Room to grow',spaceOptions(h),!!(h.reading?.pressure||h.cells>=4))+
   fold('Queen & reproduction',hint('A split transfers workers, young brood and food to a compatible spare hive. The donor keeps her queen. The new colony must raise and mate a successor.')+
@@ -147,8 +150,8 @@ function health(g,h){
     hint('Replacement queens take time to settle. Existing workers keep their traits until new generations emerge. Variation and weather still matter.')+
     Object.entries(QUEENS).map(([k,[name,price,,,copy]])=>line(name,copy,b('requeen',dollars(price),k))).join(''))+
   recovery(g,h)+
-  fold('Winter preparation',hint('A clear entrance and moisture control matter together. An upper entrance is one possible design. A quilt offers another option. Watch food demand during long cold spells.')+
-    list([['Insulation',h.insulated?'Fitted':'None'],['Ventilation',h.vent],['Snow',h.snow>=3?'Banked':'Clear'],['Rim',h.damp>1?'Damp':'Dry']])+
+  fold('Winter preparation',row(b('winterDesk','Winter notebook','','primary'))+hint('A clear entrance and moisture control matter together. An upper entrance is one possible design. A quilt offers another option. Watch food demand during long cold spells.')+
+    list([['Insulation',h.insulated?'Fitted':'None'],['Ventilation',h.vent],['Lower entrance',iced(h)?'Ice':h.snow>=3?'Banked':'Clear'],['Rim',h.damp>2?'Wet':h.damp>.75?'Damp':'Dry']])+
     row(care('snow','Clear snow'),care('winter','Wrap • $17'),care('quilt','Quilt • $8.50'),care('upper','Upper exit • $5.50'))+
     lessonLink('condensation')+hint('Mae’s seasonal bundle includes leveling, ant barriers, insulation, a guard, a quilt, a top feeder and seam repair. Food is extra.')+care('provision','Season care package • $55'));
 }
@@ -193,7 +196,7 @@ function monitor(g,h,u){
 function overview(g){
   const install=nucPlan(g);
   const here=g.hives.filter(h=>h.site===g.location),p=SITES[g.location];
-  const alerts=here.filter(h=>h.dead||h.quarantine||h.rob||h.snow>=3||food(h)<120||h.damp>1||h.leak||visitorRisk(h));
+  const alerts=here.filter(h=>h.cold?.alert===g.day||h.dead||h.quarantine||h.rob||lowerBlocked(h)||food(h)<120||h.damp>1||h.leak||visitorRisk(h));
   return lead('Stand map',p.name,p.notes)+list([['Hives here',here.length+' / '+p.cap],['Living, all sites',active(g).length],['Needs a look',alerts.length],['Staff checks',g.staff.last]])+
     row(b('nuc','Install nuc • '+dollars(install.cost)),b('buy','Buy spare kit • $88','spare'),nav('office','Find land'))+
     (install.trip.cost?hint('Travel included'+' • '+dollars(install.trip.cost)+' • '+install.time+' h'):'')+
@@ -206,6 +209,7 @@ function overview(g){
 }
 export function apiary(g,u){
   const h=hive(g);
+  if(u.section==='winterDesk'&&h&&!h.dead)return winterDesk(g,h,u);
   if(u.section==='queenDesk'&&h&&!h.dead)return queenDesk(g,h,u);
   if(u.section==='scouts')return swarmDesk(g,u);
   if(u.section==='forage')return forageView(g,u);

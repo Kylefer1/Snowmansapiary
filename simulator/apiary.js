@@ -1,3 +1,4 @@
+import {winterState,canChangeFeed,recordWinter,clearEntrance,arrange,storeGrid} from './winter.js?v=1-10';
 import {follow,queenFeatures} from './queens.js?v=1-10';
 import {catchCluster,leaveCluster,checkArrival} from './scouts.js?v=1-10';
 import {localSky} from './flora.js?v=1-10';
@@ -40,15 +41,20 @@ function makeTransfer(g,h,swarm,width=10){
   const child=colony(g,{width:swarm?width:h.width,workers:0,brood:0,condition:82,mites:swarm?swarm.mites:h.mites,super:0},plot,'timber');
   child.pollen=child.nectar=child.honey=0;
   if(swarm){
+    if(swarm.winterDebt!==undefined)winterState(child,sky(g)).debt=swarm.winterDebt;
     child.adult=swarm.adult;child.honey=swarm.honey;child.queenAge=swarm.queenAge;
     child.temperament=swarm.temperament;child.fecundity=swarm.fecundity;child.line=swarm.line?{...swarm.line}:null;
     Object.assign(child,queenFeatures(swarm));child.pending=g.day+4;
     if(swarm.visitor){child.visitor=true;if(roll(g,null,858)<.11)child.queen='absent'}
     award(g,'rescue');
   }else{
-    check(!h.royal&&!h.quarantine&&queenReady(h)&&workers(h)>=15500&&sum(h.eggs.slice(0,4))>100&&brood(h)>4500&&food(h)>=300,'A split needs a laying queen, young brood, a strong workforce and adequate food.');
+    check(!h.royal&&!h.quarantine&&queenReady(h)&&workers(h)>=15500&&sum(h.eggs.slice(0,4))>100&&brood(h)>4500&&h.honey>=300,'A split needs a laying queen, young brood, a strong workforce and adequate honey. Feeder contents stay on the donor stand.');
     child.adult=take(h.adult,.37);child.eggs=takeWorkerBrood(h,.4);child.drones=take(h.drones,.35);
-    for(const k of ['males','honey','pollen','feed','nectar']){
+    if(h.cold){
+      const c=winterState(child,sky(g));
+      c.scar=h.cold.scar;c.debt=h.cold.debt;
+    }
+    for(const k of ['males','honey','pollen','nectar']){
       child[k]=Math.floor(h[k]*.36);h[k]-=child[k];
     }
     h.crop=Math.min(h.honey,h.crop);h.exported+=workers(child)+child.males;h.cells=0;
@@ -384,6 +390,7 @@ export function manage(g,a){
   }
   if(a.type==='feeder'){
     const f=FEEDERS[choice(key,FEEDERS)];check(h.feeder!==key,'That feeder is installed.');check(h.feed<=f[2],'This feeder cannot hold the remaining food. Wait until stores fit.');
+    check(canChangeFeed(h,key),'Use or empty the remaining supplement before changing between liquid and solid food.');
     hours(g,1);cash(g,-f[1],f[0],'asset');h.feeder=key;h.fouling=0;h.spill=0;
     log(g,f[0]+' installed. '+f[4],h,'care');return f[0]+' installed.';
   }
@@ -425,7 +432,17 @@ export function manage(g,a){
     reduce:['Reduce entrance and clear spills',0,1,()=>{h.reduced=true;h.spill=0;h.rob*=.4}],
     open:['Restore full entrance',0,1,()=>{h.reduced=false}],
     clean:['Clean trays and remove damaged comb',500,2,()=>{h.beetles*=.26;h.moth*=.22;h.fouling=h.spill=0}],
-    snow:['Clear lower entrance',0,1,()=>{h.snow=0;h.damp*=.83}],
+    snow:['Clear lower entrance',0,1,()=>clearEntrance(h)],
+    inspectWinter:['Logged an outside winter check',0,1,()=>recordWinter(g,h)],
+    arrange:['Positioned stores within the stack',0,2,()=>arrange(g,h)],
+    storeGrid:['Stored queen excluder in Workshop',0,1,()=>storeGrid(g,h)],
+    standard:['Restored standard cover and lower entrance',0,1,()=>{
+      check(h.vent!=='standard','The standard cover is already fitted.');h.vent='standard';
+    }],
+    emptyFeed:['Removed '+weight(h.feed)+' of supplemental food',0,1,()=>{
+      check(h.feed,'The feeder is already empty.');
+      h.feedRemoved=(h.feedRemoved||0)+h.feed;h.feed=0;
+    }],
     winter:['Fit insulation',1700,2,()=>{check(!h.insulated,'Already insulated.');h.insulated=true}],
     upper:['Add an upper entrance',550,1,()=>{check(h.vent!=='upper','Already installed.');h.vent='upper'}],
     quilt:['Fit a moisture quilt',850,1,()=>{check(h.vent!=='quilt','Already installed.');h.vent='quilt'}],
@@ -455,6 +472,7 @@ export function manage(g,a){
     provision:['Season care package',5500,3,()=>{
       check(!h.provisioned||g.day-h.provisioned>280,'Only one package per season.');
       check(!h.wild?.mouse,'Fresh nesting signs. Ask the wildlife helper for a check before fitting a guard.');
+      check(canChangeFeed(h,'top')&&h.feed<=FEEDERS.top[2],'Use or empty the remaining supplement before fitting the package feeder.');
       h.provisioned=g.day+1;h.barrier=true;h.insulated=true;h.parts.guard={width:h.width,condition:99,depth:'guard',age:0};
       h.vent='quilt';h.feeder='top';h.leak=false;h.weeds=h.spill=0;setLevel(h);
     }]

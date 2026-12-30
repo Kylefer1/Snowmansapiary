@@ -1,0 +1,52 @@
+.iceLead,.iceWeather,.iceDays,.iceScale,.iceSamples li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.iceLead,.iceSamples li{justify-content:space-between}
+.iceLead{margin:0 0 16px}
+.iceLead h2,.iceLead .actions,.iceDesk .card{margin:0}
+.iceLead h2{font-size:clamp(1.5rem,4vw,2.4rem)}
+.iceDesk .card h2{font-size:clamp(1.56rem,3vw,2rem)}
+.iceDesk{overflow-wrap:anywhere}
+.iceColumns,.iceActions,.iceSide{display:grid;align-items:start;gap:18px}
+.iceColumns{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.iceColumns>*,.iceActions>.card,.iceDesk .actions>*,.iceDesk input{min-width:0;max-width:100%}
+.iceSide{min-width:0}
+.iceDesk .iceWeather{font-size:.88rem;gap:7px 12px}
+.iceDesk .stats{grid-template-columns:repeat(2,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.iceDesk .stats dd{line-height:1.2}
+.iceEntry{border-top:1px solid var(--line);padding:14px 0 0}
+.iceEntry strong{display:block;margin-bottom:7px}
+.iceDesk .actions form{flex:1 1 155px}
+.iceSamples{list-style:none;padding:0;margin:14px 0;border-bottom:1px solid var(--line)}
+.iceSamples li{border-top:1px solid var(--line);padding:8px 0}
+.iceDesk button,.iceDesk select,.iceDesk input,.iceDesk summary{min-height:44px}
+.iceDesk .coldPlate{background:linear-gradient(168deg,color-mix(in srgb,var(--cream) 86%,#6fbdc5),var(--cream) 40%)}
+.iceDesk .iceModes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.iceDesk .iceModes button{font-size:.89rem;padding:7px 9px}
+.iceDesk .iceModes [aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:white}
+[data-theme=dark] .iceDesk .iceModes [aria-pressed=true]{background:#a2dfbd;color:#122e25;border-color:#a2dfbd}
+.coldPlate figure{margin:12px 0 15px}
+.frostDrawing{display:block;width:100%;height:auto;aspect-ratio:480 / 292;border-radius:14px}
+.coldPlate figcaption{font-size:.92rem;line-height:1.46;padding:10px 0 0}
+.iceDays>strong{flex:auto;text-align:center;font-variant-numeric:tabular-nums}
+.iceDays button{min-width:44px;padding:6px 8px}
+.iceDays button svg{pointer-events:none}
+.iceBars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin:14px 0 7px}
+.iceBars i{display:grid;place-items:center;font-size:.84rem;font-weight:750;font-style:normal;border-radius:5px;height:32px;position:relative;background:var(--soft);color:var(--ink)}
+.iceBars .fed{background:#326c54;color:#fff}
+.iceBars .short{background:#9a3e28;color:#fff}
+.iceBars .some{background:#edc46e;color:#462813}
+.iceBars .mild:after{position:absolute;bottom:-5px;width:100%;height:3px;border-radius:3px;background:var(--yellow);content:""}
+.iceScale{margin:0;font-size:.82rem;color:var(--muted);gap:4px}
+@media(max-width:900px){
+  .iceColumns{grid-template-columns:minmax(0,1fr)}
+  .iceSide{display:contents}
+  .iceDesk .iceModes,.iceDesk .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iceDesk .coldPlate{order:1}
+  .iceDesk .iceActions{order:2}
+  .iceDesk .iceGeneration{order:3}
+}
+@media(max-width:480px){
+  .iceLead{gap:5px}
+  .iceDays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .iceDays>strong,.iceDays .quiet{grid-column:span 2}
+  .iceBars{gap:2px}
+}

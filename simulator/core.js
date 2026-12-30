@@ -1,4 +1,4 @@
-import {EPOCH, DAY, MONTHS, WEEK, SEASONS, PROFILES, EVENTS, SITES} from './data.js?v=1-15';
+import {EPOCH, DAY, MONTHS, WEEK, SEASONS, PROFILES, EVENTS, SITES} from './data.js?v=1-16';
 
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 export const sum=a=>a.reduce((p,c)=>p+c,0);
@@ -30,10 +30,10 @@ export function amount(n,min,max){
 }
 export function choice(v,list){check(Array.isArray(list)?list.includes(v):typeof v==='string'&&Object.hasOwn(list,v),'Choose an available option.');return v}
 export function label(s,limit=32){s=String(s??'').trim().replace(/\s+/g,' ');check(s.length>0&&s.length<=limit&&!/[<>\u0000-\u001f]/u.test(s),'Use a short fictional name or note without angle brackets.');return s}
-import {noise} from './noise.js?v=1-15';
+import {noise} from './noise.js?v=1-16';
 export {noise};
-export {sky} from './atmosphere.js?v=1-15';
-export {forecast} from './outlook.js?v=1-15';
+export {sky} from './atmosphere.js?v=1-16';
+export {forecast} from './outlook.js?v=1-16';
 export const roll=(g,h,k)=>noise(g.seed,g.day,(h?.id||0)*811+k);
 export function log(g,text,h=null,kind='field'){
   const row={id:id(g),day:g.day,kind,text,hive:h?.id||0};

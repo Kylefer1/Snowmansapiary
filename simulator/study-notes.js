@@ -1,7 +1,7 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
-import {check,choice,amount,hive,sky} from './core.js?v=1-15';
+import {check,choice,amount,hive,sky} from './core.js?v=1-16';
 
 export const shelves={
   brood:'Brood & queens',
@@ -33,7 +33,7 @@ export const index={
   brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"},
   weather:{group:'season',kind:'weather',title:"Does a wet forecast rule out flight?"}
 };
-import {decisions,encounters} from './lid.js?v=1-15';
+import {decisions,encounters} from './lid.js?v=1-16';
 const recordBounds={
   lid:[[0,3],[0,3],[0,30],[0,30],[0,7],[0,7]],
   sample:[[0,300],[0,1],[0,1]],

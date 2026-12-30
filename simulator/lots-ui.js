@@ -1,7 +1,7 @@
-import {rackCount,rackLimit,storedOz,keepPlan,sortOptions,rackTypes,passingScore} from './lots.js?v=1-15';
-import {SITES} from './data.js?v=1-15';
-import {stamp,dollars,check,weight,countLabel} from './core.js?v=1-15';
-import {button as b,row,tag,line,fold,form,select,list,hint} from './ui.js?v=1-15';
+import {rackCount,rackLimit,storedOz,keepPlan,sortOptions,rackTypes,passingScore} from './lots.js?v=1-16';
+import {SITES} from './data.js?v=1-16';
+import {stamp,dollars,check,weight,countLabel} from './core.js?v=1-16';
+import {button as b,row,tag,line,fold,form,select,list,hint} from './ui.js?v=1-16';
 
 const origin=t=>t?(t.legacy?'Earlier crop':'')+(t.legacy&&t.sites.length?' · ':'')+
   t.sites.map(k=>SITES[k].name).join(' · ')+(t.loads?' · '+countLabel(t.loads,'run')+' · '+stamp(t.last,true):''):'Earlier crop';

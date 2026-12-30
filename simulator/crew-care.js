@@ -1,9 +1,9 @@
 // Shared eligibility checks. The route planner works from samples and recent
 // observations, without sorting by the private mite or virus indices.
-import {TREATMENTS} from './data.js?v=1-15';
-import {choice,amount,sum,sky,id} from './core.js?v=1-15';
-import {sealed} from './mites.js?v=1-15';
-import {queenReady} from './colony.js?v=1-15';
+import {TREATMENTS} from './data.js?v=1-16';
+import {choice,amount,sum,sky,id} from './core.js?v=1-16';
+import {sealed} from './mites.js?v=1-16';
+import {queenReady} from './colony.js?v=1-16';
 
 export function managementGate(g,h,key,w=sky(g)){
   choice(key,TREATMENTS);

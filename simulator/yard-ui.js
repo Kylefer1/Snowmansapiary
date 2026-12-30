@@ -1,3 +1,4 @@
+import {lessonLink} from './reader.js?v=1-9';
 import {forageView,fieldButton} from './field-ui.js?v=1-9';
 import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-9';
 import {localSky} from './flora.js?v=1-9';
@@ -134,11 +135,11 @@ function health(g,h){
   return lead('Health & stores','Read the signs')+hint('One visible mite cannot establish the burden. A simulated adult sample gives a noisy estimate. No real-world treatment instructions.')+
   (h.quarantine?box('Brood review',hint('Irregular brood can have several causes. This fictional movement hold also stops bee sales, parts transfers and harvest. Mite treatments cannot clear it.',true)+(h.review?hint('Inspector reply expected '+stamp(h.review.due)+'.'):care('review','Request inspection • 1 h','primary'))):'')+
   box('Mite notebook',`<p>${sampleText(h)}</p>${sample?tag((sample.day===g.day?'Today':countLabel(g.day-sample.day,'day')+' old')+(sample.used?' • used':'')):''}${h.course?hint('Management in progress • '+countLabel(h.course.days,'day')+' left.'):''}${row(care('sample','Sample • $3','primary'),care('clean','Clean up • $5'))}`+
-    fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
+    lessonLink('mites')+fold('Management choices',Object.entries(TREATMENTS).map(([k,[t,price,d,desc]])=>line(t,d+' game days • '+desc,b('treat',dollars(price),k))).join('')+hint('Use current labels and qualified local guidance outside this simulation. A fresh sample is required after any intervention.'),!!sample))+
   box('Food & conflict',list([['Supplement',weight(h.feed)],['Feeder',h.feeder?FEEDERS[h.feeder][0]:'None'],['Entrance',h.reduced?'Reduced':'Open'],['Spills',h.spill>.12?'Sticky':'Clear']])+
     (h.feeder?form('feed',number('qty','Pounds to add • capacity '+FEEDERS[h.feeder][2]/16+' lb',1,1,8),'Refill • '+(h.feeder==='solid'?'$2.40':'$1.28')+' / lb'):'')+
     row(care('reduce','Guard entrance'),care('open','Open up'),care('trim','Clear spills'))+
-    fold('Feeder choices',Object.entries(FEEDERS).map(([k,[name,cost,cap,,details]])=>line(name,details+' '+cap/16+' lb capacity.',h.feeder===k?tag('Fitted'):b('feeder',dollars(cost),k))).join(''),!h.feeder&&food(h)<140))+
+    lessonLink('robbing')+fold('Feeder choices',Object.entries(FEEDERS).map(([k,[name,cost,cap,,details]])=>line(name,details+' '+cap/16+' lb capacity.',h.feeder===k?tag('Fitted'):b('feeder',dollars(cost),k))).join(''),!h.feeder&&food(h)<140))+
   fold('Room to grow',spaceOptions(h),!!(h.reading?.pressure||h.cells>=4))+
   fold('Queen & reproduction',hint('A split transfers workers, young brood and food to a compatible spare hive. The donor keeps her queen. The new colony must raise and mate a successor.')+
     row(b('split','Make a split'),b('queenDesk','Queen notebook'))+
@@ -149,7 +150,7 @@ function health(g,h){
   fold('Winter preparation',hint('A clear entrance and moisture control matter together. An upper entrance is one possible design. A quilt offers another option. Watch food demand during long cold spells.')+
     list([['Insulation',h.insulated?'Fitted':'None'],['Ventilation',h.vent],['Snow',h.snow>=3?'Banked':'Clear'],['Rim',h.damp>1?'Damp':'Dry']])+
     row(care('snow','Clear snow'),care('winter','Wrap • $17'),care('quilt','Quilt • $8.50'),care('upper','Upper exit • $5.50'))+
-    hint('Mae’s seasonal bundle includes leveling, ant barriers, insulation, a guard, a quilt, a top feeder and seam repair. Food is extra.')+care('provision','Season care package • $55'));
+    lessonLink('condensation')+hint('Mae’s seasonal bundle includes leveling, ant barriers, insulation, a guard, a quilt, a top feeder and seam repair. Food is extra.')+care('provision','Season care package • $55'));
 }
 function spaceOptions(h){
   return hint('An extra deep gives the brood nest room to expand. It adds 34 lb of woodware, takes more bees to defend and cannot guarantee a swarm stays home. A super holds saleable floral surplus.')+
@@ -184,7 +185,7 @@ function monitor(g,h,u){
     hint('Brood at last central check • '+(lastBrood?'about '+lastBrood.brood+' frame equivalents, '+stamp(lastBrood.day):'unobserved')+'.')+
     line('Battery • '+s.battery+'%',offline?'New readings resume after service.':'The estimated range widens as the battery runs down.',care('service','Service • $9.50'))+
     trendView(s,u.metric)+
-    fold('How to read the monitor',hint('An adult estimate includes workers and drones. The shaded band is an approximate range, with more uncertainty as the equipment ages. The figure can change even when little happens.')+
+    lessonLink('sensor')+fold('How to read the monitor',hint('An adult estimate includes workers and drones. The shaded band is an approximate range, with more uncertainty as the equipment ages. The figure can change even when little happens.')+
       hint('Traffic is a game index from 0 to 100. Cold or snow can quiet a healthy colony. Sudden crowding around the entrance can also mean fighting. Watch the entrance and compare weight, recent brood observations and weather.')))+
     fold('Wildlife log',hint('Past 30 days • '+h.prey.filter(([d,k])=>d>g.day-30&&k==='bee').length+' bee catches and '+h.prey.filter(([d,k])=>d>g.day-30&&k==='fly').length+' fly catches. These are events in this yard, not real feeding rates.')+
     entries(h.notes.filter(x=>x.kind==='wildlife').slice(0,6)));

@@ -1,3 +1,4 @@
+import {lessonLink,libraryShelf} from './reader.js?v=1-9';
 import {swarmBook} from './swarm-ui.js?v=1-9';
 import {traceBook} from './gate-ui.js?v=1-9';
 import {counterBoard,warrantyBooks} from './shop-ui.js?v=1-9';
@@ -88,7 +89,7 @@ function packaging(g,u){
 export function honeyHouse(g,u){
   const h=hive(g);
   const lots=box('Bottling bench',list([['Open tank',weight(g.bulk)],['Buyer score',g.bulk?g.quality+' / 100':'—'],['Wax',g.wax+' oz'],['Sealed stock',countLabel(allJars(g),'jar')]])+
-    lotTools(g)+
+    lessonLink('honey')+lotTools(g)+
     (g.packs.length?g.packs.map(p=>form('bottle',hidden('id',p.id)+qty(Math.min(p.qty,Math.max(1,Math.floor(g.bulk/p.size))),p.qty,playerCopy(p.name)+' • '+p.qty+' × '+p.size+' oz available'),'Bottle lot '+p.id)).join(''):hint('Buy a complete packaging set for every jar you want to fill.'))+
     (g.quality<53?b('discard','Discard failed bulk lot','','danger'):'')+
     (g.batches.length?fold('Sealed lots',g.batches.map(o=>line('Lot '+o.id+' • '+playerCopy(o.name),o.qty+' × '+o.size+' oz • '+esc(o.art)+' • '+dollars(o.unit)+' each'+(o.source?' • '+o.quality+' / 100 · #'+o.source:''),fold('View label',jar(o.name,o.art,o.ink,o.size,o.motif)))).join(''),true)+nav('market','Go to market '+icon('arrow'),'primary'):''));
@@ -109,8 +110,8 @@ export function marketView(g,u){
     fold('Delegate Saturday sales',hint('Calendar players can use a shared seller for $4. A paid helper reserves four hours to cover your stall in either mode.')+
       (g.autoMarket?b('delegateMarket','Stop recurring cover'):form('delegateMarket',fields(select('size','Net weight',sizeNames,16),price()),'Arrange cover'))));
   const r=g.receipt;
-  const receipts=box('Market notebook',r?`<p class="kicker">${stamp(r.day,true)}</p>`+
-    list([['Sold',r.sales+' / '+countLabel(r.stock,'jar')],['Gross',dollars(r.price*r.sales)],['Stall, trip & cover',dollars(r.fee)],['Jars & extraction sold',dollars(r.cost)],['Market margin',dollars(r.margin)],['Left that day',r.stock-r.sales]])+hint('Margin allocates extraction and packaging to sold units. The cash ledger includes purchases for every jar, including leftovers.'):hint('Your first receipt will appear after attending the market.')+nav('honey','Prepare your crop'))+
+  const receipts=box('Market notebook',lessonLink('stall')+(r?`<p class="kicker">${stamp(r.day,true)}</p>`+
+    list([['Sold',r.sales+' / '+countLabel(r.stock,'jar')],['Gross',dollars(r.price*r.sales)],['Stall, trip & cover',dollars(r.fee)],['Jars & extraction sold',dollars(r.cost)],['Market margin',dollars(r.margin)],['Left that day',r.stock-r.sales]])+hint('Margin allocates extraction and packaging to sold units. The cash ledger includes purchases for every jar, including leftovers.'):hint('Your first receipt will appear after attending the market.')+nav('honey','Prepare your crop')))+
     box('Repeat business',list([['Reputation',g.reputation+' / 100'],['Loyalty',g.loyal]])+
       form('direct',select('size','Farm gate',sizeNames,u.size),'Serve today’s visitors')+
       row(b('wax','Sell wax • $15 / lb'),b('pollinate','Grower route • '+dollars(route.cost)),b('bees','Sell queenless starter'),b('sellQueen','Sell laying queen'))+
@@ -193,6 +194,7 @@ export function office(g,u){
   const k=u.section;
   return page('Accounts & operations','Business desk','All businesses, properties, documents, customers and payments are fictional.',
     tabs({home:'Ledger',sites:'Land & team',crew:'Crew desk',register:'Registry',mail:'Inbox ('+g.mail.filter(m=>!m.result).length+')',web:'Website'},k)+
+    (k==='register'?lessonLink('brand'):k==='home'?lessonLink('debt'):'')+
     (k==='sites'?properties(g):k==='crew'?crewDesk(g,jump(g)):k==='register'?register(g):k==='mail'?inbox(g):k==='web'?web(g):accounts(g)));
 }
 function notebook(h){
@@ -251,5 +253,5 @@ export function journal(g,u){
     (g.archive.length?fold('Archived colonies',g.archive.map(r=>fold(hiveName(r.name)+' • '+stamp(r.day),hint(esc(r.reason))+entries(r.notes))).join('')):''));
   const timeline='<div>'+swarmBook(g)+box('Yard & business',entries(g.log.slice(0,50))+fold('Earlier entries',entries(g.log.slice(50))))+'</div>';
   const milestones=box('Milestones • '+achievements.length+' / '+Object.keys(EVENTS).length,meter(achievements.length,Object.keys(EVENTS).length)+Object.entries(EVENTS).map(([k,v])=>line(v,Object.hasOwn(g.milestones,k)?stamp(g.milestones[k],true):'Not yet',Object.hasOwn(g.milestones,k)?icon('check'):'')).join(''));
-  return page(g.lab?'Developer copy':'Campaign records','Journal','Compare past visits, check cause and effect, and keep your own field notes.',cols(field,timeline,milestones));
+  return page(g.lab?'Developer copy':'Campaign records','Journal','Compare past visits, check cause and effect, and keep your own field notes.',libraryShelf(g)+cols(field,timeline,milestones));
 }

@@ -1,3 +1,4 @@
+import {lessonLink} from './reader.js?v=1-9';
 import {fieldControls} from './gate-lens.js?v=1-9';
 import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-9';
 import {lessons} from './gate-traffic.js?v=1-9';
@@ -115,5 +116,5 @@ export function setObservation(parent,report,selected,h){
     b('outside',same?'Saved in journal':'Record observation','record','primary',same?'disabled':'');
   parent.innerHTML=`<div class="gateIntro">${tag(report.example?'Practice view':'Current entrance',report.example?'warn':'')}${result}</div>
     <div class="gateSigns">${report.signs.map((k,i)=>signButton(k,k===selected,i)).join('')}</div>
-    <article class="reading">${selected==='bird'?birdCard:''}<h3>${esc(title)}</h3><p>${esc(copy)}</p></article>${fieldControls(report,selected)}`;
+    <article class="reading">${selected==='bird'?birdCard:''}<h3>${esc(title)}</h3><p>${esc(copy)}</p>${lessonLink(selected==='fan'?'water':selected==='spider'?'spider':'robbing')}</article>${fieldControls(report,selected)}`;
 }

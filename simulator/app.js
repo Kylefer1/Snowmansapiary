@@ -1,3 +1,4 @@
+import {bindLibrary,libraryShelf,lessonLink} from './reader.js?v=1-9';
 import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-9';
 import {storageQuestion} from './lots-ui.js?v=1-9';
 import {moveHours,moveCost} from './ground.js?v=1-9';
@@ -185,7 +186,7 @@ function repaint(reset=false){
   }else window.scrollTo({top:0,behavior:'instant'});
   if($('.navTabs'))$('.navTabs').scrollLeft=scroll;
   if($('.tabs'))$('.tabs').scrollLeft=subScroll;
-  foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><span>Beta ${esc($('meta[name=simulator-build]').content)}</span><a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
+  foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><span>Beta ${esc($('meta[name=simulator-build]').content)}</span>${lessonLink('mites','Field library')}<a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
   mountLandscape();ambience();
 }
 function clearReceipt(){
@@ -254,6 +255,11 @@ async function action(a,backup=false){
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
     if(a.type==='advance'&&(game.swarms.length||game.log[0]?.kind==='loss'))halt();
     if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home'}
+    // Leave unfinished journal entries and market forms intact behind the reader.
+    if(a.type==='pinReading'){
+      const shelf=$('#readingShelf');if(shelf)shelf.outerHTML=libraryShelf(g);
+      return true;
+    }
     repaint(a.type==='newCareer');if(!automatic||a.type!=='advance')tell(result);return true;
   }finally{locked=false}
 }
@@ -440,7 +446,7 @@ async function clicked(el){
     if(automatic){halt();repaint();return}
     check(!g.paused&&g.mode==='season','Resume Season mode first.');
     automatic=setInterval(async()=>{
-      if(locked||document.hidden||dialog.open||$('#inspect').open){halt();repaint();return}
+      if(locked||document.hidden||dialog.open||$('#inspect').open||$('#library').open){halt();repaint();return}
       try{
         const day=g.day;
         await action({type:'advance',days:1});
@@ -643,6 +649,25 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('button[data-action]');if(!el||el.closest('dialog'))return;
   clicked(el).catch(handleError);
 });
+bindLibrary({
+  game:()=>g,
+  available:()=>!loading&&!locked&&!dialog.open,
+  writable:()=>!!(g.started&&!g.retired&&!locked&&!blocked&&!$('#inspect').open),
+  inspecting:()=>$('#inspect').open,
+  enter:()=>{
+    clearReceipt();
+    if(automatic){
+      halt();
+      const run=$('button[data-action="run"]');
+      if(run)run.innerHTML=icon('play')+' Run';
+    }
+  },
+  leave:tick,
+  pin:async a=>{
+    try{return await action(a)}
+    catch(e){handleError(e);throw e}
+  }
+});
 bindStudio(main);
 main.addEventListener('submit',e=>{e.preventDefault();if(!locked)submitted(e.target).catch(handleError)});
 main.addEventListener('input',updateInput);
@@ -668,7 +693,7 @@ main.addEventListener('change',e=>{
 });
 $('#import').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';uploaded(f).catch(handleError)});
 async function tick(){
-  if(locked||loading||document.hidden||dialog.open||$('#inspect').open||blocked||g.mode!=='calendar'||g.paused||!g.started||Date.now()-g.clock<DAY)return;
+  if(locked||loading||document.hidden||dialog.open||$('#inspect').open||$('#library').open||blocked||g.mode!=='calendar'||g.paused||!g.started||Date.now()-g.clock<DAY)return;
   locked=true;try{await catchUp();repaint()}catch(e){handleError(e)}finally{locked=false}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&automatic){halt();repaint()}else tick();ambience()});

@@ -1,0 +1,205 @@
+// Original field sketches for paired teaching cases. All numbers in these
+// drawings are illustrative. A case is never generated from a hidden hive.
+import {example} from './queen-art.js?v=1-9';
+const colors=['#f0b24b','#fbdda1','#825024','#f9f2d8','#416e5a','#163f3a','#6ac6af','#192922'];
+const [amber,glow,wood,cream,sage,pine,mint,ink]=colors;
+const n=(length,fn)=>Array.from({length},(_,i)=>fn(i)).join('');
+const fmt=x=>typeof x==='number'?Math.round(x*10)/10:x;
+const P=(d,fill,edge='none',w=1)=>`<path d="${d}" fill="${fill}" stroke="${edge}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+const L=(d,edge=cream,w=2)=>P(d,'none',edge,w);
+const E=(x,y,rx,ry,c,a=0)=>`<ellipse cx="${fmt(x)}" cy="${fmt(y)}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="${c}" transform="rotate(${a} ${fmt(x)} ${fmt(y)})"/>`;
+const B=(x,y,w,h,c,r=4)=>`<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" rx="${r}" fill="${c}"/>`;
+const group=(x,y,shape,scale=1,angle=0)=>`<g transform="translate(${fmt(x)} ${fmt(y)}) rotate(${fmt(angle)}) scale(${scale})">${shape}</g>`;
+const use=(id,x,y,size=1,a=0)=>group(x,y,`<use href="#book-${id}"/>`,size,a);
+const symbol=(id,shape)=>`<g id="book-${id}">${shape}</g>`;
+const silk='#dfeee3';
+function insect(fly=false){
+  const half=flip=>group(0,0,
+    L('M12 -2L25 -10L41 -8 M2 -4L3 -21L15 -32 M-1 -8L-22 -25L-40 -23M27 -3L40 -13L52 -8',ink,2.4)+
+    (fly?'':E(-25,-22,24,8,'#cbf6ef9c',29))+
+    P('M5 -4C-8 -27 -32 -48 -47 -35Q-53 -13 0 -2Z','#d8eee8c9','#fffde6',1.2)+
+    L('M0 -5L-20 -18L-40 -32 M-20 -18L-37 -20M-24 -21L-23 -31L-9 -21L-15 -14','#685e4999',1.2),
+    flip?'1 -1':1);
+  const abdomen=fly?E(-20,0,22,14,'#3a706e')+L('M-21 -10Q-27 0 -21 10',ink,3):
+    P('M-5 -12Q-25 -27 -56 -1Q-26 26 -5 12Z','url(#book-wax-color)',ink,1.5)+
+    L('M-18 -14Q-26 -1 -18 14M-31 -12Q-38 0 -31 12M-43 -7Q-48 0 -43 7',ink,5.3);
+  return abdomen+half(false)+half(true)+E(2,0,16,15,fly?pine:'url(#book-fur)')+
+    n(24,i=>L('M'+(-8+i%8*3)+' '+(-9+Math.floor(i/8)*7)+'l-2 3','#fae3a26b',1.3))+
+    E(24,0,12,13,ink)+n(2,i=>E(24,(i?1:-1)*8,9,fly?8:5,fly?'#8c4835':'#101d1e')+E(26,(i?1:-1)*8,3.5,1.8,'#cedad093'));
+}
+const comb=mode=>n(9,j=>n(18,i=>{
+  const x=i*26+(j%2)*13,y=j*22;
+  const t=(i*43+j*29+3*i*j)%49;
+  const near=(x-205)**2+2.4*(y-93)**2<29000;
+  let id=t%8===0?'pale':'wax';
+  if(mode==='brood')id=!near?'pale':Math.hypot(x-210,y-87)<58?'open':'wax';
+  if(mode==='spots')id=t>24||!near?'open':'wax';
+  if(mode==='wet'||mode==='empty')id=t>31?'wax':'open';
+  if(mode==='drawn')id='open';
+  if(mode==='blank')id='base';
+  if(mode==='far'||mode==='near')id=x>(mode==='near'?192:340)?'pale':'open';
+  const item=use(id,x,y);
+  if(mode==='brood'&&near&&id==='open'&&t<15)return item+group(x,y,L('M-6 1Q-5 -6 4 -5Q10 6 -1 6',cream,5));
+  return item;
+}));
+function defs(){
+  const grad=(name,colors)=>`<radialGradient id="book-${name}" cx=".36" cy=".29" r=".85">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</radialGradient>`;
+  const cell=(id,fill,stroke)=>symbol(id,P('M0 -14.8L12.9 -7.4V7.4L0 14.8L-12.9 7.4V-7.4Z',fill,stroke,1.65)+
+    L('M-10 -4L0 -10L8 -6','#fff6c64a',1.8));
+  return '<defs>'+grad('wax-color',[glow,'#deb253','#a36328'])+grad('fur',['#ffd478','#b67630','#472712'])+
+    grad('air',['#4f7962','#285249','#122f2c'])+grad('body',['#696853','#3d3c2e','#192724'])+
+    grad('drop',['#fffdeb','#9cecf8','#4189a2'])+grad('mite-color',['#e7885b','#a93e27','#662315'])+
+    symbol('bee',insect())+symbol('fly',insect(true))+
+    cell('pale','#f9e2ab','#c9954c')+cell('wax','url(#book-wax-color)','#bb7734')+cell('open','#4b2b17','#d7923c')+
+    cell('base','#e7ac4a','#f5cf77')+symbol('jar',jar())+
+    symbol('drip',P('M0 -15C-4 -6 -10 -1 -9 5A9 9 0 1 0 9 5C10 -1 3 -6 0 -15','url(#book-drop)'))+
+    symbol('mite',n(8,i=>group(0,0,L('M2 0Q8 3 16 -1','#612417',1.3),1,25+i*43))+E(0,0,14,9,'url(#book-mite-color)')+E(-3,-4,5,2,'#ffd7a794')+L('M-11 4Q1 9 11 2','#662315'))+
+    '</defs>';
+}
+function cluster(x,y,size=1){
+  return group(x,y,E(0,0,58,46,'#513217')+n(92,i=>{
+    const t=i*2.4,r=Math.sqrt(i)*6.3,dx=r*Math.sin(t),dy=.76*r*Math.cos(t);
+    return E(dx,dy,6.4,4.4,i%5===1?'#d28738':i%2?'#a3652a':'#644423',i*41%180)+
+      E(dx+1,dy-1,1.7,1.9,i%7?ink:amber);
+  })+n(6,i=>use('bee',-39+i*13,i%2?11:-17,.21,i*163)),size);
+}
+function jar(){
+  return B(-20,-23,40,54,'#cbd6c7',10)+B(-17,-18,34,46,'url(#book-wax-color)',8)+B(-18,-29,36,11,ink)+B(-16,-27,32,2,wood)+
+    B(-18,-6,36,19,cream,2)+P('M-6 4L0 -2L6 4L0 10Z',sage)+L('M-13 -13v31','#fffbea7d',2);
+}
+function studies(key,b){
+  if(key==='mites'){
+    if(!b)return comb('empty')+use('bee',230,92,2.05,-9)+use('mite',217,86,.91,-18);
+    return L('M78 30H362M78 162H362','#9cc6a1',1.2)+
+      n(3,i=>group(100+i*119,65,n(100,j=>E(j%10*7-30,Math.floor(j/10)*7-20,2.4,2.4,'#f0e6be'))+
+        use('mite',-15,69,.75,-5)+use('mite',15,69,.75,12)));
+  }
+  if(key==='brood')return comb(b?'spots':'brood')+use('bee',b?93:267,106,1.16,b?56:-28)+use('bee',345,161,.9,203);
+  if(key==='gap'){
+    if(b)return comb('drawn')+n(32,i=>E(104+(i%8)*26+(Math.floor(i/8)%2)*13,44+Math.floor(i/8)*22,1.8,6,cream,i%3*14));
+    return n(5,i=>group(i*12,26+i*32,L('M-50 1Q120 -20 222 2T414 -1Q447 -19 406 -21','#98d8db7a',3)))+
+      use('bee',216,85,1.36,-9)+B(0,159,440,34,wood)+B(112,151,230,18,ink);
+  }
+  if(key==='space')return comb(b?'drawn':'blank')+B(0,0,440,21,wood)+B(0,173,440,19,wood)+B(0,16,440,4,amber)+
+    B(10,20,13,155,'#a26931')+B(417,20,13,155,'#a26931')+use('bee',185,100,1.6,-21);
+  if(key==='stores')return comb(b?'far':'near')+cluster(128,108,1.24);
+  if(key==='pests'){
+    const silkLines=n(8,i=>group(i*5,28+i*10,L('M-40 50Q84 -39 206 24T430 7',silk,2),1,i%3*6-4));
+    const grub=group(220,90,n(12,i=>{
+      const x=i*14-77,y=16*Math.cos(i*.42);
+      return E(x,y,14,18-i*.19,b?'#fbefbd':'#e2d5ad',i*7)+
+        (b?n(2,j=>L('M'+(x+j*8)+' '+fmt(y-7)+'l-4 -10',wood,2)):'')+
+        (!b&&[2,4,5,6,7].includes(i)?E(x,y+15,4.6,5.1,'#ceb890'):'')+
+        (i>7&&i<11?L('M'+x+' '+fmt(y+9)+'l-6 11 4 4',ink,3):'');
+    })+E(85,5,11,12,wood),1.35,-5);
+    return comb('wet')+(b?n(13,i=>use('drip',23+i*34,122+31*Math.sin(i*28),1.3)) : silkLines)+grub;
+  }
+  return '';
+}
+function flowers(b){
+  const bloom=(x,y,r)=>{
+    const stem=L(`M${x} ${y}q-15 33 12 160`,b?'#927337':'#a4c878',5);
+    const head=group(x,y,n(14,i=>group(0,0,E(0,-24,9,18,i%2?'#edaf40':'#fadc68'),1,i*360/14))+
+      E(0,0,20,20,wood)+n(49,i=>E(Math.cos(i*2.4)*Math.sqrt(i)*2.5,Math.sin(i*2.4)*Math.sqrt(i)*2.5,1.6,1.6,i%3?ink:amber)),r,b?23:-10);
+    return stem+head;
+  };
+  const ground=P('M-10 132Q122 109 221 144T470 111V200H0Z',b?'#b99556':'#59936a');
+  return ground+(b?E(342,52,34,34,glow)+n(4,i=>group(i*125,158,L('M-7 38l28 -17 33 -3 -6 -16',wood,3))) :
+    n(47,i=>group((i*113)%461,(i*37)%160,L('M4 -6l-11 28','#b9e4e4a3',2))))+
+    bloom(34,95,.88)+bloom(281,112,.78)+bloom(131,b?133:77,1.34)+
+    (b?use('bee',247,46,.71,-20):use('drip',163,105,.83,9));
+}
+function spider(b){
+  const leg=flip=>group(0,0,
+    [
+      'M13 14Q30 30 47 35L66 29L85 38L96 41',
+      'M2 17Q17 41 27 49L43 55L51 66L64 68',
+      'M-10 20Q-14 32 -16 52L-7 61L-11 73L-5 77',
+      'M-19 18Q-31 34 -48 42L-66 42L-84 54L-96 54'
+    ].map((curve,i)=>L(curve,'#161e19',i?8:10)+L(curve,'#645946',i?5:6)+L(curve,'#ac956f',1.35)).join(''),flip?'1 -1':1);
+  const glint=x=>E(x,0,11,11,'#091819')+E(x-2,-3,4,4,'#fbffeb')+E(x+5,3,1.7,1.6,'#83cab7');
+  const fur=n(35,i=>group(0,0,L('M-4 -27l3 -8','#e5dda3a6',1.25),1,i*10.2));
+  const body=E(-44,0,38,28,'url(#book-body)')+L('M-64 -15L-56 0L-64 16','#ecd6a4',7)+
+    E(-42,0,9,6,'#eae1ba')+leg(true)+leg(false)+E(0,0,35,32,'url(#book-body)')+fur+
+    n(2,i=>group(27,i?-23:23,E(-25,0,3,3,'#111917')+E(-15,3,2.7,2.7,'#081d1c')+E(-5,0,6,6,'#101613')+E(-6,1,2,2,cream)+E(19,i?6:-6,11,6,'#c8c395',i?35:-35)))+
+    group(28,0,glint(-11)+glint(11),1,90);
+  return B(0,0,440,192,'#ad7841')+n(19,i=>group(0,i*11,L('M-5 3Q84 -6 197 2T440 1',i%2?'#eab57077':'#73441e88',2)))+
+    E(132,108,87,57,'#52321472')+group(139,94,body,.98,4)+use(b?'bee':'fly',335,106,b?1.16:.81,19);
+}
+function exterior(key,b){
+  const box=B(57,9,321,112,'#e8bc68')+B(62,17,310,91,'#f3d89a')+
+    L('M71 29H365M71 85H365','#fff1cc')+B(108,91,224,23,'#142222')+
+    B(37,115,360,20,'#a46632')+B(37,115,360,6,glow)+B(57,135,321,17,wood,2);
+  if(key==='robbing'){
+    const pairs=x=>use('bee',x,99,.54,-7)+use('bee',x+38,110,.55,199);
+    const loops=n(3,i=>group(58+i*121,0,L('M150 103C-27 198 -25 57 44 49Q78 42 68 93','#ecf8ee',2)+use('bee',39,51,.5,-15)));
+    return box+(b?pairs(121)+pairs(203)+pairs(273)+use('bee',362,55,.6,36)+
+      L('M378 22l-7 9 9 12 -6 11 5 17',ink,2.5)+n(17,i=>B(88+i*14,124+Math.sin(i*3)*4,6,4,glow,1)):loops);
+  }
+  if(key==='water'){
+    if(!b)return box+cluster(209,133,.97)+n(4,i=>use('bee',107+i*70,74,.52,-81+i*11))+
+      n(4,i=>group(84+i*70,47,L('M16 -31q-9 6 0 14t0 16M25 -24q-9 7 0 15',pine,2)));
+    return L('M-20 46Q146 96 260 16L480 21','#724325',27)+L('M90 59Q142 73 280 19','#ce8b43',7)+
+      cluster(211,94,1.18)+cluster(221,139,.56)+use('bee',82,139,.49,-71)+use('bee',374,104,.47,9);
+  }
+  if(key==='swarm'){
+    return L('M61 5L48 185M130 5L120 185M23 42L166 42M27 140H162',wood,10)+cluster(98,97,.89)+
+      n(3,i=>group(279,33+i*63,
+        L(`M-142 ${61-i*63}Q-66 ${i===1?-8:i===2?1:-28} 51 0`,b&&i===1?glow:'#96c591',b&&i===1?6:2)+
+        L('M86 -27Q54 8 80 31','#bc915f',43)+E(71,0,13,21,ink)+
+        n(b?(i===1?6:1):2,j=>use('bee',42-j*25,(j%2?7:-6)+(1-i)*j*6,.31,i*19))));
+  }
+  if(key==='condensation'){
+    const entry=E(204,111,23,17,ink)+L('M200 109Q225 102 242 118T298 102',mint,3);
+    const cover=group(220,16,B(-187,-12,374,19,sage)+B(-192,-3,385,12,silk),1,b?-3:0);
+    const snow=P(b?'M0 68Q59 56 150 103T351 69L440 81V200H0Z':'M0 109Q88 111 171 159T354 147L440 127V200H0Z','#d8e9e2');
+    return box+entry+cover+snow+(b?n(8,i=>use('drip',96+i*36,39+i%3*12,.76)):'')+
+      n(36,i=>E((i*67)%439,(i*83)%190,2.6,2.6,'#fcfefa'));
+  }
+  if(key==='handling'){
+    return B(46,36,348,142,'#ce9458')+n(9,i=>B(59+i*36,42,30,126,'#865124')+B(62+i*36,44,24,122,glow))+
+      n(b?4:1,i=>group(69+i*79,0,B(0,18,72,125,wood)+B(-4,14,80,9,amber)+n(6,j=>use('wax',35,34+j*19,.66))+
+        use('bee',28,94,.43,73),1,i*2))+(b?'':B(157,29,248,146,'#b2d0bf')+
+        n(22,i=>L('M'+(166+i*11)+' 38v128','#8ab4a4')))+
+      n(b?8:1,i=>use('bee',38+i*53,139+Math.sin(2*i)*24,.41,i*103));
+  }
+}
+function chart(key,b){
+  const axes=L('M41 18V153H401','#a1c7ad',2)+n(3,i=>group(41,43+35*i,L('M0 0h354','#c7e9d630',1)));
+  if(key==='winter'||key==='sensor'){
+    const xStep=i=>51+i*53;
+    const ys=key==='winter'?(b?[53,42,39,71,96,119,123]:[129,123,126,122,127,125,123]):(b?[121,107,70,63]:[72,60,50,41,119,113,109]);
+    const plot=ys.map((y,i)=>(i?'L':'M')+xStep(i)+' '+y).join(' ');
+    return axes+P(plot+'V152H51Z','#f8c64f29')+L(plot,glow,3.8)+
+      ys.map((y,i)=>E(xStep(i),y,6,6,amber)+E(xStep(i)-1,y-1,2,2,cream)).join('')+
+      (key==='winter'?use('mite',386,35,.84,16):b?B(289,67,58,33,silk)+B(293,71,50,25,pine)+B(348,78,7,12,silk)+B(297,75,7,17,'#f2926c'):
+        L('M229 45v65m-9 -10 9 10 10 -10',cream,3)+B(282,19,69,42,glow)+B(290,36,53,5,wood));
+  }
+  if(key==='debt'){
+    return axes+n(2,i=>{
+      const y=(b?[109,90]:[120,100])[i];
+      return B(113+i*127,152-y,75,y,i?amber:mint,3)+
+        `<text x="${151+i*127}" y="${177}" text-anchor="middle" font-size="19" font-weight="650" fill="${cream}">${y*10}</text>`;
+    });
+  }
+  if(key==='honey')return b?comb('empty')+B(142,8,155,188,'#234739d9',22)+
+    `<text x="220" y="145" fill="${glow}" text-anchor="middle" font-size="147" font-family="Georgia">?</text>`:
+    B(16,141,408,14,wood)+n(6,i=>use('jar',54+i*66,97,1.38));
+  if(key==='stall')return B(20,144,400,19,wood)+B(36,35,13,128,wood)+B(390,35,13,128,wood)+
+    n(9,i=>B(15+i*45,2,46,42,i%2?cream:'#cb6440',8))+n(10,i=>group(80+i%5*70,67+Math.floor(i/5)*53,
+      b&&i>1?B(-18,-15,36,38,'#99aa992b')+L('M-12 0h24','#b0c4a7'):use('jar',0,0,.82)));
+  if(key==='brand')return B(100,19,145,162,glow,9)+B(83,13,145,165,cream,9)+
+    n(6,i=>B(99,38+i*20,91+(i*21)%33,6,sage,2))+
+    B(197,56,182,112,'#da9855')+P('M197 56L285 128L379 56Z',glow)+
+    E(286,121,32,32,b?'#984130':'#226651')+
+    (b?L('M286 102v22m0 11v2',cream,7):L('M268 122l13 11 23 -26',cream,6));
+}
+export function sceneFor(key,choice){
+  const b=!!choice;
+  // The queen desk can be visible behind a dialog. Isolate every SVG paint ID.
+  if(key==='queen')return example(b?3:0).replaceAll('q-','book-nest-').replace('class="queenPlate"','class="caseIllustration"');
+  const content=studies(key,b)||(key==='dearth'?flowers(b):key==='spider'?spider(b):exterior(key,b)||chart(key,b));
+  if(!content)throw Error('Missing case illustration.');
+  return `<svg class="caseIllustration" viewBox="0 0 440 192" aria-hidden="true" focusable="false">
+    ${defs()}${B(0,0,440,192,'url(#book-air)',0)}${content}</svg>`;
+}

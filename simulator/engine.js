@@ -1,3 +1,4 @@
+import {writeReading} from './study-notes.js?v=1-9';
 import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-9';
 import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-9';
 import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-9';
@@ -169,6 +170,7 @@ function execute(g,a,now){
   }
   if(a.type==='start'||a.type==='bargain')return manage(g,a);
   check(g.started,'Choose your first hive.');
+  if(a.type==='pinReading')return writeReading(g,a);
   if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
   if(a.type==='habitat')return changeBed(g,a.key);
   if(a.type==='storage')return storeAction(g,a);

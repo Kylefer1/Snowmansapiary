@@ -1,3 +1,8 @@
+import {readFileSync} from 'node:fs';
+import {sceneFor as caseDrawing} from '../library-art.js';
+import {recordCard,rate as perHundred} from '../library-compare.js';
+import {index as readingIndex,reference as readingRecord} from '../study-notes.js';
+import {topics as lessonsByKey,papers as readingPapers,scopes as readingScopes} from '../library-data.js';
 import {searchOf,reviewCatch,stageOf} from '../scouts.js';
 import {field,fieldReport,localSky} from '../flora.js';
 import {landscapeDay,quoteBed} from '../habitat.js';
@@ -192,7 +197,7 @@ test('Real time is once-only, bounded, independent of difficulty and vacation-sa
 test('Import validation, early beta migration and save isolation',()=>{
   const g=begin(),valid=encode(g),old=JSON.parse(valid);old.version=1;delete old.archive;delete old.settings;delete old.broughtForward;
   assert.deepEqual(decode(JSON.stringify(old)),g);assert.throws(()=>decode('invalid'));
-  for(const change of [x=>x.cash++,x=>x.ledger[0].cents++,x=>x.hives[0].adult.pop(),x=>x.version=17,x=>x.hives.push({...x.hives[0]}),x=>x.name='<img onerror>',x=>x.name={a:1},x=>x.bulk=300,x=>x.infinite=true]){
+  for(const change of [x=>x.cash++,x=>x.ledger[0].cents++,x=>x.hives[0].adult.pop(),x=>x.version=VERSION+10,x=>x.hives.push({...x.hives[0]}),x=>x.name='<img onerror>',x=>x.name={a:1},x=>x.bulk=300,x=>x.infinite=true]){
     const broken=JSON.parse(valid);change(broken);assert.throws(()=>decode(JSON.stringify(broken)));
   }
   assert.throws(()=>decode(encode(sandbox(g,now)),'campaign-1'));assert.throws(()=>dev(g,'infinite'));
@@ -2529,4 +2534,129 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
   assert.equal(isCupFace(h,5,0,'super'),false);
   delete h.royal;h.queen='absent';h.queenDue=0;h.queenAge=0;h.cells=0;
   assert.equal(queenDesk(g,h,{qDay:8}),player);
+});
+const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
+test('Field library connects every case with named evidence and another valid question',()=>{
+  const links=new Set(),used=new Set();
+  assert.equal(Object.keys(readingIndex).length,20);
+  assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
+  for(const [k,v] of Object.entries(lessonsByKey)){
+    assert.ok(v.refs.length>=2);
+    assert.equal(v.choices.length,2);
+    for(const line of [v.signal,v.read,v.limit,v.compare,v.model,...v.choices.flat()])assert.ok(typeof line==='string'&&line.length>2);
+    for(const next of v.adjacent)assert.ok(k!==next&&Object.hasOwn(readingIndex,next));
+    for(const code of v.refs){
+      const [name,url,type]=readingPapers[code];
+      const target=new URL(url);
+      assert.equal(target.protocol,'https:');assert.equal(target.username+target.password,'');
+      assert.ok(name&&Object.hasOwn(readingScopes,type));
+      links.add(target.href);used.add(code);
+    }
+  }
+  assert.equal(used.size,Object.keys(readingPapers).length);
+  assert.equal(links.size,used.size);assert.ok(links.size>=65);
+});
+test('Field library pins use no work, cash, IDs or randomness in any seeded scenario',()=>{
+  for(const key of Object.keys(DEV_SEEDS)){
+    const g=scenario(key,now),untouched=copy(g);
+    let i=0;
+    for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
+    assert.equal(g.studyPins.length,20);check(g);
+    const restored=decode(encode(g),'developer');
+    advance(restored,28,true);advance(untouched,28,true);
+    check(restored);
+    for(const name of Object.keys(readingIndex))act(restored,'pinReading',{key:name,remove:true});
+    assert.deepEqual(restored,untouched);
+  }
+});
+test('Field library uses dated observations only, leaving a practice mite count distinct from a real sample',()=>{
+  const g=begin(),h=hive(g);
+  assert.throws(()=>pin(fresh({},now),'queen'),/first hive/);
+  for(const key of ['queen','mites','spider','stores','sensor','gap'])assert.equal(readingRecord(g,key),null);
+  pin(g,'queen');assert.equal(g.studyPins[0].record,null);
+  outside(g,'record');care(g,'sample');visit(g);
+  const w=h.wild.observed[0],r=h.reading;
+  assert.deepEqual(readingRecord(g,'water').values.slice(0,2),[w.temp,w.wind]);
+  assert.deepEqual(readingRecord(g,'stores').values,[r.food,r.adult]);
+  const record=readingRecord(g,'queen');assert.equal(record.values[8],r.handling.minutes);
+  assert.equal(record.values[1],Number(r.eggs));assert.equal(g.studyPins[0].record,null);
+  const priorCount=h.sample.count;
+  pin(g,'mites',1,300);const saved=copy(g.studyPins[0]);
+  assert.equal(saved.count,300);assert.equal(saved.record.values[0],priorCount);assert.equal(saved.record.stand,h.id);
+  assert.equal(saved.record.when,0);assert.throws(()=>pin(g,'mites'),/earlier pin/);
+  const before=readingRecord(g,'mites');h.mites=10;h.viral=2;h.decline=.5;
+  assert.deepEqual(readingRecord(g,'mites'),before);assert.deepEqual(readingRecord(g,'queen'),record);
+  advance(g,8,false);care(g,'sample');assert.equal(readingRecord(g,'mites').when,8);
+  assert.deepEqual(g.studyPins[0],saved);check(g);
+  act(g,'pinReading',{key:'mites',remove:true});
+  assert.throws(()=>act(g,'pinReading',{key:'mites',remove:true}),/no longer/);
+  assert.deepEqual(g.studyPins.map(p=>p.key),['queen']);
+});
+test('Field library dates persist across clock jumps and missing instruments cannot supply a new estimate',()=>{
+  const g=sandbox(begin()),h=hive(g);dev(g,'unlock');
+  assert.equal(readingRecord(g,'sensor').values[3],0);
+  dev(g,'date',190);pin(g,'sensor');const prev=copy(g.studyPins[0]);
+  dev(g,'event','sensor');assert.equal(readingRecord(g,'sensor').values[3],1);
+  dev(g,'date',7);assert.equal(readingRecord(g,'sensor'),null);
+  assert.deepEqual(g.studyPins[0],prev);check(g);
+  dev(g,'date',191);assert.equal(readingRecord(g,'sensor').values[3],1);
+  care(g,'service');assert.equal(readingRecord(g,'sensor').values[3],0);check(g);
+  const campaign=begin(),old=copy(campaign);old.version=10;
+  assert.deepEqual(decode(JSON.stringify(old)),campaign);assert.equal(old.version,10);
+});
+test('Field library separates stock and sales at market, and carries only fixed bounded observations',()=>{
+  const g=begin();sale(g);const r=g.receipt;
+  const q=readingRecord(g,'stall');assert.deepEqual(q.values,[g.bulk,10-r.sales,r.sales]);
+  assert.deepEqual(readingRecord(g,'debt').values,[g.cash,g.income,g.expenses,0]);
+  assert.deepEqual(readingRecord(g,'brand').values,[0,0,0]);
+  const save=encode(g);
+  for(const a of [{key:'__proto__'},{key:'constructor'},{key:'mites',example:0,count:301},{key:'mites',example:1,count:-1},{key:'pests',example:2},{key:'pests',example:null}]){
+    assert.throws(()=>transition(g,{type:'pinReading',...a}));assert.equal(encode(g),save);
+  }
+  pin(g,'stall');pin(g,'mites');pin(g,'space');check(g);
+  for(const alter of [
+    a=>a.push(copy(a[0])),a=>a[0].key='freeText',a=>a[0].example=4,a=>a[0].day++,
+    a=>a[1].count=301,a=>a[2].record.values.pop(),a=>a[2].record.stand=1,
+    a=>a[0].record.values[7]=4,a=>a[0].record.values[8]=1,a=>a[0].record.when=999,
+    a=>a[0].record.values[4]=1.1,a=>a[0].record.notes='text',a=>a[0].count=0
+  ]){
+    const c=copy(g);alter(c.studyPins);assert.throws(()=>decode(JSON.stringify(c)),/library/);
+  }
+  assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
+});
+test('Field library artwork paints each of the forty examples with distinct, local definition IDs',()=>{
+  const all=new Set();
+  for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
+    const art=caseDrawing(key,choice);
+    assert.doesNotMatch(art,/undefined|Infinity|NaN|[#"]q-|<script|(?:https?|data):/i);
+    const ids=Array.from(art.matchAll(/ id="([^"]+)"/g),m=>m[1]);
+    assert.equal(ids.length,new Set(ids).size);
+    for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
+    all.add(art);
+  }
+  assert.equal(all.size,40);
+  assert.throws(()=>caseDrawing('unknown',0));
+});
+test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
+  const g=begin(),render=key=>recordCard(g,key,readingRecord(g,key),'Last saved');
+  for(let i=0;i<=300;i++)assert.ok(Math.abs(perHundred(i)-i/3)<.005);
+  assert.equal(perHundred(6),2);assert.equal(perHundred(1),.33);
+  assert.match(render('mites'),/No adult sample/);
+  assert.match(render('brood'),/No frame check/);
+  visit(g);outside(g,'record');care(g,'sample');
+  assert.match(render('handling'),/Visit time/);
+  assert.match(render('robbing'),/Observed pattern/);
+  const lab=sandbox(g);dev(lab,'unlock');dev(lab,'event','sensor');
+  assert.match(recordCard(lab,'sensor',readingRecord(lab,'sensor'),'Survey'),/Historical reading/);
+  for(const [key] of Object.entries(readingIndex))assert.doesNotMatch(render(key),/undefined|NaN|Infinity|<script/i);
+  const sample=readingRecord(g,'mites');sample.values[0]=0;
+  assert.match(recordCard(g,'mites',sample,'Snapshot'),/Zero counted/);
+});
+test('Every field library topic and bibliographic caption has a Spanish translation in the release',()=>{
+  const source=readFileSync(new URL('../es-library.js',import.meta.url),'utf8');
+  const dict=JSON.parse(source.slice(source.indexOf('const extra=')+12,source.indexOf(';\n  for(const [k,v]')));
+  for(const [k,v] of Object.entries(lessonsByKey)){
+    for(const raw of [readingIndex[k].title,v.signal,v.read,v.limit,v.compare,v.model,...v.choices.flat(),...v.refs.map(r=>readingPapers[r][0])])
+      assert.ok(Object.hasOwn(dict,raw)&&dict[raw].length>1&&dict[raw]!==raw,raw);
+  }
 });

@@ -1,3 +1,4 @@
+import {lessonLink} from './reader.js?v=1-9';
 import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-9';
 import {clamp,hive,sky} from './core.js?v=1-9';
 import {entrance,smokeState} from './colony.js?v=1-9';
@@ -78,7 +79,8 @@ export async function inspect(g,commit,buzz){
       if(index===6)html+=hint(frame.cup.full?(frame.cup.kind==='Replacement cell'?'A cell among brood can follow sudden queen loss or quiet replacement. Position alone does not settle the reason.':'Developing cells along a crowded lower edge can suggest swarm preparation. Other causes are possible.'):'An empty cup on its own does not predict a swarm.');
       html+=`<p>${esc(card.body)}</p>`;
     }
-    return html;
+    const lessons=['mites','pests','pests','handling','queen','spider','queen','spider','gap','brood','brood','brood','dearth','honey','space'];
+    return html+lessonLink(lessons[index]||'brood');
   }
   function focusPart(index){
     if(s.subject===null||!studyParts(s.subject,cases)[index])return;
@@ -431,7 +433,7 @@ export async function inspect(g,commit,buzz){
   bind();refresh();
   function draw(ms){
     request=requestAnimationFrame(draw);
-    if(document.hidden||(!dirty&&(!s.motion||ms-last<1000/26)))return;
+    if(document.hidden||document.getElementById('library')?.open||(!dirty&&(!s.motion||ms-last<1000/26)))return;
     dirty=false;last=ms;
     try{
       const out=scene.draw(s,s.motion?ms*.001:0);marks=out.marks;

@@ -1,7 +1,7 @@
 // Units are cents, ounces, people-hours, simulated days and degrees F.
 // All prices, risk indices and thresholds are balancing assumptions unless
 // otherwise identified in SOURCES.md. No treatment represents a dosage.
-export const VERSION = 10;
+export const VERSION = 11;
 export const DAY = 86400000;
 export const EPOCH = Date.UTC(2027, 3, 1);
 export const PROFILES = {

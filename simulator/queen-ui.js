@@ -1,3 +1,4 @@
+import {lessonLink} from './reader.js?v=1-9';
 // A teaching plate, a notebook of past visits, and a decision. Keep all
 // hidden clocks and pollen, age or mating scores in Developer Options.
 import {PEG,QUEENS} from './data.js?v=1-9';
@@ -59,7 +60,7 @@ function plate(u){
   const tabs=row(pick('clock','Brood calendar',!c),...cases.map(t=>pick(t.key,t.title,t===c)));
   const art=c?`<figure>${example(index)}<figcaption><h4>${c.title}</h4>${c.caption}</figcaption></figure>
     <p class="qLesson">${c.check}</p>${hint('These are teaching examples. Position and appearance suggest possibilities. They cannot identify the reason for a cell on their own.')}`:clockPlate(u);
-  return box('',tabs+`<div id="qPlate">${art}</div>`+`<a class="qSource" href="field-guide.html#queens" target="_blank" rel="noopener">How we know • Sources and uncertainty</a>`,'qStudy');
+  return box('',tabs+`<div id="qPlate">${art}</div>`+lessonLink('queen')+`<a class="qSource" href="field-guide.html#queens" target="_blank" rel="noopener">How we know • Sources and uncertainty</a>`,'qStudy');
 }
 function chooseReadings(g,h){
   const latest=h.reading;

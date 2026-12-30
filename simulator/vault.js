@@ -1,3 +1,4 @@
+import {verifyPins} from './study-notes.js?v=1-9';
 import {outcomes} from './scouts.js?v=1-9';
 import {districts,plotType,plots as habitatTypes} from './flora.js?v=1-9';
 import {outsideModes,visitorNames} from './gate-ecology.js?v=1-9';
@@ -47,7 +48,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -574,7 +575,7 @@ export function validate(g,slot){
   text(g.name,32);text(g.registered,32);text(g.search,32);choice(g.difficulty,PROFILES);choice(g.mode,['season','calendar']);choice(g.weather,WEATHER);
   choice(g.ink,colors);choice(g.art,styles);choice(g.settings.quality,['auto','low','high','flat']);
   const checkStamp=o=>{if(o.motif!==undefined||o.art==='Custom')valid(validStamp(o.motif),'Invalid custom stamp.')};
-  checkStamp(g);
+  checkStamp(g);verifyPins(g);
   if(g.inkPrints!==undefined||g.sheetStock!==undefined||g.gear.inkjet){integer(g.inkPrints,0,200);integer(g.sheetStock)}
   if(g.settings.speed!==undefined)choice(g.settings.speed,['slow','regular','fast']);
   for(const k of ['sound','ambient','motion','mentor'])valid(typeof g.settings[k]==='boolean','Invalid preference.');

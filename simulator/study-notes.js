@@ -1,0 +1,137 @@
+// Field notebook pins. A pin has one stable key per topic and uses no
+// simulation RNG or transaction ID. It captures only visible observations.
+// No hive name, player notes, search terms or hidden biology are stored.
+import {check,choice,amount,hive,sky} from './core.js?v=1-9';
+
+export const shelves={
+  brood:'Brood & queens',
+  door:'At the entrance',
+  season:'Through the year',
+  health:'Health & monitoring',
+  business:'Honey & business'
+};
+export const index={
+  mites:{group:'health',kind:'sample',title:"What does a mite count mean?"},
+  brood:{group:'brood',kind:'visit',title:"A patch of empty cells"},
+  queen:{group:'brood',kind:'visit',title:"Two queens in one hive?"},
+  gap:{group:'brood',kind:'visit',title:"When will new eggs appear?"},
+  swarm:{group:'door',kind:'gate',title:"Where will the swarm go?"},
+  robbing:{group:'door',kind:'gate',title:"Busy entrance or a raid?"},
+  dearth:{group:'season',kind:'weather',title:"Flowers with little nectar"},
+  water:{group:'door',kind:'gate',title:"A beard of bees in the heat"},
+  winter:{group:'season',kind:'sample',title:"The workers that see spring"},
+  condensation:{group:'season',kind:'weather',title:"Snow, air and a wet cover"},
+  stores:{group:'season',kind:'stores',title:"Food the cluster can reach"},
+  pests:{group:'health',kind:'visit',title:"Who damaged the comb?"},
+  spider:{group:'door',kind:'gate',title:"Under the lid with a jumper"},
+  handling:{group:'health',kind:'visit',title:"Reading a disturbed colony"},
+  sensor:{group:'health',kind:'sensor',title:"Can a scale count bees?"},
+  space:{group:'brood',kind:'visit',title:"Space the bees can use"},
+  honey:{group:'business',kind:'honey',title:"Which stores can I sell?"},
+  stall:{group:'business',kind:'honey',title:"What did the stall earn?"},
+  debt:{group:'business',kind:'money',title:"Cash today, bills tomorrow"},
+  brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"}
+};
+const recordBounds={
+  sample:[[0,300],[0,1],[0,1]],
+  visit:[[0,1],[0,1],[0,3],[0,1],[0,1],[0,1000000],[0,1000000],[0,3],[0,80],[0,1],[0,1]],
+  stores:[[0,1000000],[0,1000000]],
+  gate:[[-40,140],[0,90],[0,3],[0,5]],
+  sensor:[[0,10000000],[0,10000000],[0,10000000],[0,1],[0,1000000],[-1,100]],
+  weather:[[-40,140],[0,90],[0,100],[0,240]],
+  honey:[[0,1e13],[0,1e13],[0,1e13]],
+  money:[[0,1e13],[0,1e13],[0,1e13],[0,1e13]],
+  brand:[[0,1],[0,1],[0,1]]
+};
+export const traffic=['Still','Light','Steady','Busy'];
+export const modes=['Quiet entrance','Heat & bearding','Fighting at the door','Nectar traffic','Orientation flights','Returning worker'];
+const modesById=['quiet','fan','struggle','rush','circuit','worker'];
+const bit=v=>v?1:0;
+
+export function reference(g,key){
+  const {kind}=index[choice(key,index)];
+  if(!g?.started)return null;
+  const h=hive(g),today=g.day;
+  const record=(values,when=today,stand=0)=>({day:today,when,stand,values});
+  const observed=(x,values)=>x&&x.day>=0&&x.day<=today?record(values,x.day,h.id):null;
+  switch(kind){
+    case 'sample':{
+      const r=h?.sample;
+      return r?observed(r,[r.count,bit(r.used),bit(r.inProgress)]):null;
+    }
+    case 'visit':case 'stores':{
+      const r=h?.reading;
+      if(!r)return null;
+      // The journal supplies observable traces. Neither the infestation
+      // counters nor a keeper's free-text notes belong in a snapshot.
+      const traces=bit(r.text.includes('silken tunnels'))+2*bit(r.text.includes('dark beetles by the rim'));
+      return observed(r,kind==='stores'?[r.food,r.adult]:
+        [bit(r.central),bit(r.central&&r.eggs),r.cell||0,bit(r.central&&r.uneven),bit(r.transferred),r.food,r.adult,
+         traces,r.handling?.minutes||0,bit(r.handling?.rough),bit(r.handling?.work?.chilled)]);
+    }
+    case 'gate':{
+      const r=h?.wild?.observed[0];
+      return r?observed(r,[r.temp,r.wind,traffic.indexOf(r.traffic),modesById.indexOf(r.mode)]):null;
+    }
+    case 'sensor':{
+      const s=h?.monitor,r=s?.readout;
+      if(!r||r.low<0||r.low>r.approx||r.high<r.approx||r.mass<0)return null;
+      return observed(r,[r.approx,r.low,r.high,bit(h.dead||s.broken||!s.battery||s.preJump||r.day!==today),r.mass,r.traffic??-1]);
+    }
+    case 'weather':{
+      const w=sky(g);
+      return record([w.temp,w.wind,w.humidity,Math.round(w.light*10)]);
+    }
+    case 'honey':return record([g.bulk,g.batches.reduce((n,x)=>n+x.qty,0),g.marketSales]);
+    case 'money':return record([g.cash,g.income,g.expenses,g.loan?.balance||0]);
+    case 'brand':return record([bit(g.registered),bit(g.mark),bit(g.mark?.stage==='registered')]);
+  }
+}
+export function writeReading(g,a){
+  const key=choice(a.key,index),pins=g.studyPins||[];
+  const prev=pins.findIndex(p=>p.key===key);
+  check(g.started&&!g.retired,'A pin needs an active career.');
+  if(a.remove===true){
+    check(prev>=0,'This reading is no longer pinned.');
+    pins.splice(prev,1);if(!pins.length)delete g.studyPins;
+    return 'Pin removed. Your journal entries are unchanged.';
+  }
+  check(prev<0,'Remove the earlier pin before saving a new example.');
+  check(Number.isInteger(a.example)&&(key!=='mites'||Number.isInteger(a.count)),'Choose a valid example.');
+  const example=amount(a.example,0,1);
+  const pin={key,example,day:g.day,record:reference(g,key)};
+  if(key==='mites')pin.count=amount(a.count,0,300);
+  pins.unshift(pin);g.studyPins=pins;
+  return 'Example pinned in Journal.';
+}
+export function verifyPins(g){
+  if(g.studyPins===undefined)return;
+  const ok=x=>check(x,'Invalid field library record.');
+  const int=(x,low,high)=>ok(Number.isSafeInteger(x)&&x>=low&&x<=high);
+  const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  ok(Array.isArray(g.studyPins)&&g.studyPins.length>0&&g.studyPins.length<=Object.keys(index).length&&g.started);
+  const seen=new Set();
+  for(const p of g.studyPins){
+    ok(plain(p)&&typeof p.key==='string'&&Object.hasOwn(index,p.key)&&!seen.has(p.key));
+    seen.add(p.key);int(p.example,0,1);int(p.day,0,g.lab?36524:g.day);
+    const counter=p.key==='mites';
+    ok(Object.keys(p).length===(counter?5:4));
+    if(counter)int(p.count,0,300);
+    const r=p.record;if(r===null)continue;
+    ok(plain(r)&&Object.keys(r).length===4&&r.day===p.day);
+    int(r.when,0,r.day);int(r.stand,0,g.serial);
+    const {kind}=index[p.key],perHive=['sample','visit','gate','sensor','stores'].includes(kind);
+    ok(perHive===!!r.stand);
+    const limits=recordBounds[kind];
+    ok(Array.isArray(r.values)&&r.values.length===limits.length);
+    limits.forEach(([lo,hi],i)=>int(r.values[i],lo,hi));
+    const [a,b,c,d,e]=r.values;
+    if(kind==='sensor')ok(b<=a&&a<=c&&(r.when===r.day||d));
+    if(kind==='visit'){
+      ok((a||!(b||c||d||e))&&(!e||b));
+      const [minutes,rough,chilled]=r.values.slice(8);
+      ok(minutes>=2||!(minutes||rough||chilled));
+    }
+    if(kind==='brand')ok(!c||b);
+  }
+}

@@ -1,3 +1,4 @@
+import {lessonLink} from './reader.js?v=1-9';
 import {SITES,MONTHS} from './data.js?v=1-9';
 import {stamp,site,sky,clamp,dollars,sum} from './core.js?v=1-9';
 import {box,fold,icon,list,button as b,row,hint,tag,line,esc} from './ui.js?v=1-9';
@@ -110,7 +111,7 @@ export function forageView(g,u){
   const pick=r.sources.find(q=>q.key===u.patch)||r.sources.find(q=>q.key===r.dominant)||r.sources[0];
   const title=`<div class="sectionHead watchHead"><div><p class="kicker">${SITES[l.key].name}</p><h2>Forage map</h2></div>${b('fieldReturn',icon('back')+' Back to yard')}</div>`;
   return `<div class="yardGrid forageDesk"><div class="fieldLeft">
-    ${box('',title+fieldImage(g,w,r,pick.key)+selectedPlant(pick),'fieldHero')}
+    ${box('',title+fieldImage(g,w,r,pick.key)+selectedPlant(pick)+lessonLink('dearth'),'fieldHero')}
     ${graph(r,pick.key)}
     ${history(g,f)}
     </div><div class="fieldRight">${today(g,l,f,r,w)}${neighbor(g,l,f)}${beds(g,l,f)}</div></div>`;

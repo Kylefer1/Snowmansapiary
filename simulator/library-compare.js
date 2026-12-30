@@ -1,0 +1,93 @@
+// Render fixed observations only. A pin remains a historical snapshot even
+// after the viewer switches hives, sells a business or moves a test clock.
+import {esc,hiveName} from './ui.js?v=1-9';
+import {dollars,stamp} from './core.js?v=1-9';
+import {index,modes,traffic} from './study-notes.js?v=1-9';
+
+const missing={
+  sample:'No adult sample on this date. A practice count cannot fill the gap.',
+  gate:'No entrance entry yet. Use Watch entrance and record a live observation.',
+  visit:'No frame check on file here. Finish a visit to record what you found.',
+  stores:'No estimate of stores here yet. Look back after an inspection.',
+  sensor:'No dated estimate available here. Check the monitor and its last reading.'
+};
+const value=(label,data)=>`<div><dt>${label}</dt><dd>${data}</dd></div>`;
+const cup=['No conspicuous cell','Empty cups','Developing cells near the edge','A cell among brood'];
+const number=n=>n.toLocaleString('en-US');
+export const rate=n=>Math.round(n/3*100)/100;
+const countRate=n=>`<span>${rate(n)}</span> <span>${n===3?'mite per 100 adults':'mites per 100 adults'}</span>`;
+export function recordCard(g,key,r,label){
+  const kind=index[key].kind;
+  if(!r)return `<section class="caseRecord"><h4>${label}</h4><p>${missing[kind]||'No record for this date.'}</p></section>`;
+  const [a,b,c,d,e,f,z,traces,minutes,rough,chilled]=r.values;
+  const lines=[],notes=[];
+  const add=(term,v)=>lines.push(value(term,v));
+  const item=s=>notes.push(s);
+  const food=(lbs,sides)=>{
+    add('Estimated stores',lbs+' lb');add('Frame sides covered',sides);
+  };
+  const name=r.stand?g.hives.find(x=>x.id===r.stand):null;
+  if(r.stand)add('Colony record',(name?hiveName(name.name):'<span>Past stand</span>')+' · #'+r.stand);
+  add('Observation date',stamp(r.when,true));
+  if(r.when>g.day)item('This pin was made before a test clock moved back.');
+  if(kind==='sample'){
+    add('Adult sample',a+' <span>'+(a===1?'mite found on 300 adults':'mites found on 300 adults')+'</span>');
+    add('Sample rate',countRate(a));
+    if(b)item('This sample has already informed a management choice.');
+    if(c)item('Recorded during a management window.');
+    if(!a)item('Zero counted leaves uncertainty about mites elsewhere.');
+  }else if(kind==='visit'){
+    add('Brood area',a?'Central check':'Outside comb only');
+    if(a){
+      add('Egg evidence',b?'Eggs seen':'No eggs seen');
+      add('Queen structures',cup[c]);
+      if(e)item('Eggs may have arrived on a donor frame.');
+      if(d)item('The check recorded gaps among capped brood.');
+    }
+    if(traces&1)item('Silken tunnels were recorded.');
+    if(traces&2)item('Dark beetles were recorded near the rim.');
+    if(key==='pests'&&!traces)item('Neither trace was recorded here. A missed pest remains possible.');
+    if(minutes){
+      add('Visit time',minutes+' min');
+      if(rough)item('Rough handling recorded.');
+      if(chilled)item('Chilling recorded.');
+    }
+    food(f,z);
+  }else if(kind==='stores')food(a,b);
+  else if(kind==='gate'){
+    add('Observed pattern',modes[d]);add('Traffic',traffic[c]);
+    add('Outside air',a+'°F');add('Wind',b+' mph');
+  }else if(kind==='sensor'){
+    add('Estimated adults',number(a));add('Illustrative range',number(b)+'–'+number(c));
+    add('Scale reading',e+' lb');if(f>=0)add('Traffic index',f+' / 100');
+    if(d||r.when!==g.day)item('Historical reading. Check the date, battery and instrument.');
+  }else if(kind==='weather'){
+    add('Outside air',a+'°F');add('Wind',b+' mph');add('Humidity',c+'%');add('Daylight',d/10+' h');
+  }else if(kind==='honey'){
+    add('Extracted stock',number(a)+' oz');add('Jars on hand',number(b));add('Market jars sold to date',number(c));
+  }else if(kind==='money'){
+    add('Available cash',dollars(a));add('Sales to date',dollars(b));add('Expenses to date',dollars(c));add('Principal owed',dollars(d));
+  }else if(kind==='brand'){
+    add('Business filing',a?'On file':'No filing');
+    add('Trademark record',c?'Registered':b?'Application on file':'No filing');
+  }
+  return `<section class="caseRecord"><h4>${label}</h4><dl>${lines.join('')}</dl>${notes.map(s=>'<p>'+esc(s)+'</p>').join('')}</section>`;
+}
+
+export function practiceCount(n){
+  return `<div><strong>${n}</strong> <span>${n===1?'mite counted':'mites counted'}</span></div>
+    <div class="mitenumber"><strong>${rate(n)}</strong> <span>${n===3?'mite per 100 adults':'mites per 100 adults'}</span></div>`;
+}
+export function countLesson(n,record){
+  const picks=[0,1,6,9].map(i=>`<button data-counter="${i}" type="button">${i}</button>`).join('');
+  return `<section class="tryCount" aria-labelledby="countTitle">
+    <h3 id="countTitle">Try a 300-bee sample</h3>
+    <p>Divide the mite count by 300 and multiply by 100. The example below counts mites. Several can ride on one bee.</p>
+    <div id="mathCount" aria-live="polite" aria-atomic="true">${practiceCount(n)}</div>
+    <label for="miteCount">Practice mite count</label>
+    <input type="range" id="miteCount" min="0" max="300" step="1" value="${n}">
+    <div class="countPicks">${picks}${record?`<button data-counter="${record.values[0]}" type="button">Use recorded count</button>`:''}</div>
+    <small>This exercise stops at 300 mites. That limit belongs to the slider. It is not a biological maximum.</small>
+    <small>Zero counted can still miss mites. This exercise never takes bees, records a sample or recommends a treatment.</small>
+  </section>`;
+}

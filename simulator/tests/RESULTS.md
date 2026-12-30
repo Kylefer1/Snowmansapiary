@@ -1,5 +1,22 @@
 # Beekeeping Simulator verification
 
+## Beta 1.9 • December 30, 2026
+
+The 1.8 preview matched its Git content at all 87 plain and 79 versioned addresses after line-ending normalization. Seven Chrome passes there covered Games, scout decisions, appearance, chained upgrades, a first season, language and recovery.
+
+The 1.9 candidate passed 137 Node 24 tests and 34 Chrome runs from 25 scripts. Timing and branch frequencies here describe the simulated test cases only. They are unsuitable for predicting live-colony outcomes.
+
+| Trial | Observed result |
+| --- | --- |
+| Mother and daughter | Seed 443 had fresh eggs, gaps and a cell on deep frame 5, side A. That cell did not appear on side B. After 14 days a second visit found a queen on 5A and another on 6B. The notebook recorded sightings with a caution about movement. A review set for 14 days survived the early visit and cleared on the second. Worker eggs from the successor appeared on day 64. |
+| Matched weather | From seed 314 on day 56, two weeks of forced wind left no laying queen on day 70. Replacing the weather with sun gave a laying queen on that day. In a separate 120-seed supersedure set, 79 had unbroken worker laying and a daughter laying by the last check, 36 had an interruption and a laying daughter and 5 lacked a confirmed successor. With sustained wind from the same starts, 82 retained an older queen and 38 ended without a queen. Of 120 aging setups that began without a candidate, 87 started a quiet change within 40 days. |
+| Exchange | Seed 738 started a two-stand trial with $73. Cancel retained the save. Confirm posted $6.25 once, leaving $66.75 and 7 hours. Exactly 1,843 future workers left the donor. The recipient gained 1,842 worker brood and one candidate. No adults, equipment or food changed hands. The next frame carried an egg caveat. Reload and another 22 days produced a laying record on day 76. Of 120 scenario seeds, 117 had a daughter laying by day 26. |
+| Reading | Day marks, keyboard arrows, end stops, 44 px controls and all four example combs passed on desktop and touch profiles. A 320 px Spanish stress test fit without lateral page overflow. The article opened at the right anchor in a separate tab and contained 12 named reading links. Reading, language changes and study examples left the campaign unchanged. No external pages opened in those tests. |
+| Integrity | The tests rejected reused log references, impossible age and flight combinations, invented transfer counts and a wrong ledger reference. A developer jump changed no brood ages. Replacing a mother with a developing daughter kept one candidate. Earlier timers did not deduct brood twice. Confirmed breeder purchase cost $42 and two hours on the home lot. |
+| Scale | Chrome installed and saved 1,001 hives in 411 ms. A 30-day run, save and overview took 734 ms in that run. Timings depend on device and load. Campaign and developer histories from 1.0 through 1.8 were replayed. |
+
+The existing browser test for a newly departed swarm expected a generic replacement among brood. It now separately verifies a lower-edge developing cell for a swarm and a mid-comb replacement for a quiet change. Both scenarios passed. An early magnifier caption described a lower-edge swarm cell over a mid-comb replacement. The corrected comparison uses the inspected structure. The first reference art kept a newly sealed larva curled. The revised cutaways show elongation and eye pigmentation. The simulation still simplifies queen competition, flight duration, development time, disease screening and transfer compatibility. Physical phones, Firefox, Safari and older graphics hardware remain untested.
+
 ## Beta 1.8 • December 30, 2026
 
 The 1.7 laptop preview matched its Git content at 82 plain and 74 versioned addresses after normalizing Windows line endings. The Games entry, map, appearance, chained upgrades, first season, language and buyers passed at that address.

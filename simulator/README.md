@@ -48,6 +48,14 @@ Select a name or tap a specimen. In 3D, choose a body part to center it under a 
 
 The simulation uses minutes for handling actions and **Study +5 min**. Time spent turning a model, reading field notes or using magnification does not cost the colony. Finish the visit to save. Expand **Observed frames** in the journal to compare the evidence on each side and box. Reopening a face within the same visit merges its observations.
 
+### Read the queen notebook
+
+Choose **Apiary → Queen notebook**. The calendar is an illustration. Try day 8 and day 9, then 16, 21 and 24. Drag or use the arrow keys, the day buttons or the small step controls. Choose an empty cup, swarm preparation, emergency rearing or supersedure. The cutaways do not reveal the contents of a cell on your frame. **How we know** opens the relevant sources and a comparison of timing estimates.
+
+Compare the last central observation with a different day. A spotted queen could be unmated. A gap in laying could be temporary. After a brood exchange, eggs may have come from the donor. A review can go on the game calendar for 7, 14, 24 or 28 days later. An earlier visit leaves the reminder in place. Opening the notebook costs no game time. It cannot perform an inspection or send a notification.
+
+If the receiving colony has no recent egg evidence, **Exchange a frame of brood** can trade some of a stronger neighbor’s young brood for open comb. Both need compatible equipment, enough resources, recent central observations and simulated samples. The game models a simplified screening process. It cannot establish safety in a real yard. The donor gives up future workers, both colonies are disturbed and a new queen may fail. Introducing a purchased queen instead ends an existing succession. Check travel costs before confirming.
+
 ### A second hive
 
 In **Apiary → All stands** on the home lot, you can turn on **Neighborhood swarm reports**. A visiting cluster may pass through in spring. Your own swarms are tracked separately. A simulated catch needs room, time, a carrier and an empty kit. A queen can be missing or the cluster can leave again. There is no obligation to catch one.
@@ -101,6 +109,10 @@ Choose **Copy to Developer Options** or a seeded scenario. A persistent banner i
 
 - **The scouts decide** starts with a cluster at a garden trellis and clear weather. Advance one day at a time. Compare a solo attempt, help and letting the group leave. **Beyond reach** offers observation only. Try **Swarm in the yard** and compare two attempts on the second day after departure.
 
+- **Mother and daughter** starts with a declining queen and a developing successor. See frame 5, face A. Try another visit after two game weeks, including frame 6, face B. Check the hidden **Queen state** panel in the test copy.
+- **Windy mating window** starts after emergence. Compare two weeks of wind with a fresh run and two weeks of sun. **A borrowed frame** has two recently sampled colonies. Compare a $6.25 exchange with a purchased queen or waiting.
+- **Test an aging queen** can set a laying queen’s age and an illustrative stress index. **Start supersedure** and **Queen loss** are separate. When a daughter is developing, removing her mother does not create a second candidate.
+
 ## Run locally
 
 Serve the **repository root** over HTTP so the same-origin hive modules and game page are both present. A local server is only a development convenience.
@@ -127,6 +139,7 @@ node simulator/tests/stands.cjs
 node simulator/tests/gate.cjs
 node simulator/tests/field.cjs
 node simulator/tests/swarm.cjs
+node simulator/tests/queen.cjs
 node simulator/tests/study.cjs
 node simulator/tests/landmarks.cjs
 node simulator/tests/viewport.cjs
@@ -154,10 +167,11 @@ Each browser script starts a loopback server by default, uses fresh headless con
 | --- | --- |
 | `data.js`, `core.js` | Tables, units, campaign profiles, deterministic event streams, weather, dates, IDs and cash |
 | `engine.js`, `colony.js`, `apiary.js`, `recovery.js` | Transaction boundaries, time, daily colony cohorts, inspection consequences, gear, sites and transfers |
+| `queens.js`, `queen-ui.js`, `queen-art.js`, `queen.css` | Replacement, mating opportunity, notebook comparisons, cutaways and observation reminders |
 | `scouts.js`, `swarm-ui.js`, `swarm-art.js`, `swarm.css` | Recruitment, catch decisions, outcomes, original landscape, route controls and review |
 | `ground.js`, `woodware.js`, `extraction.js` | Plot preparation and weather, component fit and growth, processing yields and seal wear |
 | `crew-care.js`, `operations.js`, `lots.js`, `buyers.js` | Management eligibility and history, staff hours, lot and invoice accounting and order schedules |
-| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js`, `es-swarm.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
+| `es-workshop.js`, `es-care.js`, `es-orders.js`, `es-lens.js`, `es-service.js`, `es-gate.js`, `es-flora.js`, `es-swarm.js`, `es-queen.js` | Simulator-specific additions to the site’s local Spanish text and formatting rules. Load between the site dictionary and language switch |
 | `counter-service.js`, `shop-ui.js` | Trade quality, stocking rules, credits, receipts, customer claims and transfers |
 | `honey.js`, `business.js` | Product inventory, sales, employment, routes, orders, credit, paperwork and ownership |
 | `vault.js`, `runner.js`, `simulation-worker.js` | Validated local snapshots, conflict protection and aggregate calculations away from the UI |

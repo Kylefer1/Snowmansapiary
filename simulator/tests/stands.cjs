@@ -80,11 +80,17 @@ run(async({newPage,screen,enter,click,begin})=>{
       await tab('journal');await p.getByText('Brood chilled',{exact:true}).first().scrollIntoViewIfNeeded();
       await shotJournal();
       const swarm=await source('swarm');assert.equal(swarm.hives[0].queen,'raising');
+      assert.equal(swarm.hives[0].royal.kind,'swarm');
+      await open();await act('tool');await act('lift');await act('cup');
+      await p.locator('#viewTitle').filter({hasText:'Developing queen cell'}).waitFor();
+      await shot('post-swarm');const after=await finish();
+      assert.equal(after.swarms.length,1);
+      assert.equal(after.hives[0].reading.records[0].cup,2);
+      const change=await source('change');assert.equal(change.hives[0].royal.mother,true);
       await open();await act('tool');await act('lift');await act('cup');
       await p.locator('#viewTitle').filter({hasText:'Replacement cell'}).waitFor();
-      await shot('replacement');const after=await finish();
-      assert.equal(after.swarms.length,1);
-      assert.equal(after.hives[0].reading.records[0].cup,3);
+      await shot('replacement');const replaced=await finish();
+      assert.equal(replaced.hives[0].reading.records[0].cup,3);
       await click(p,'campaign');await p.locator('#yard').waitFor();assert.deepEqual(await record(p),campaign);
       console.log(kind+' • selected super on 3D rest, covered idle bars, brushed, identified three queen structures, recorded cold exposure and preserved campaign.');
     }catch(e){await screen(p,'failed-stands-'+kind);throw e}finally{await p.context().close()}

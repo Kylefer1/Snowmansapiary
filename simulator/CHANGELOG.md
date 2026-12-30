@@ -1,5 +1,13 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.9
+
+- Added the **Queen notebook** with original cutaways, a 29-position brood calendar, four cell comparisons, dated inspection evidence and optional in-game review reminders. Linked the teaching material to extension guides and studies with differing timing estimates.
+- Added quiet replacement, aging and interrupted or overlapping laying. A developing queen can fail before laying. Mating depends on season and weather. New stock tendencies reach the workforce gradually.
+- Added a screened, simulated exchange of brood between compatible colonies. Donated eggs are identified as uncertain evidence. The purchase dialog for a mated queen now shows labor and site travel.
+- Added three seeded examples, two event controls, a queen condition editor and a test-only view of candidate development. Both languages and themes are supported. Schema 10 honors unfinished queen timers from earlier saves.
+- Corrected two misleading cues. Queen structures now appear on selected faces and the magnified caption follows the selected structure. Under a cap the reference art shows a lengthening prepupa and progressive eye pigmentation.
+
 ## December 30, 2026 • Beta 1.8
 
 - Added a selectable cluster in the yard. Watch workers visit three possible homes, compare recruitment, follow a weather delay and review an earlier move. Mobile, keyboard, reduced motion and both languages are supported.

@@ -1,5 +1,12 @@
 # Changelog
 
+## December 30, 2026 • Beta 1.19
+
+- Added a local worker model with articulated middle legs, a recessed basket, fringe, pollen combs, rake and joint. Six poses and a slowed replay show the difference between collecting and unloading pollen. The illustrated view follows the same sequence.
+- Replaced the alternating orange returns at the entrance with a repeatable observation. Separate clear arrivals from obstructed ones. Check the journal and compare dates with a pinned field lesson.
+- Added a three-observation developer case, a bilingual question with two examples and nine references, and a narrower scale bar alongside long graphics captions.
+- Schema 20 preserves older entrance entries without reconstructing missing loads. Replay never credits additional pollen. The changes are confined to the standalone game.
+
 ## December 30, 2026 • Beta 1.18
 
 - Added a keeper’s bench with individual glove choices, visible wear, repair and resale effects, and three optional practice lessons. The original starting offers include a basic set of protective clothing at their existing price.

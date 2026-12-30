@@ -1,5 +1,19 @@
 # Beekeeping Simulator verification
 
+## Beta 1.19 • December 30, 2026
+
+The 1.18 build on the laptop matched 147 plain and 139 tagged URLs. Chrome entered via Games to test the keeper's equipment, appearance, language, starter season, old saves and the library on that origin.
+
+The 1.19 candidate passed 252 Node tests, 54 Chrome runs from 35 scripts and checks of 146 tagged URLs. Syntax checks covered 171 scripts and modules. [The reference notes](../SOURCES.md#following-pollen-home) explain how the worker carries pollen, dislodges it, and leaves it for other workers.
+
+- A simulated rainy observation showed one visible load in four approaches. Three days later, none of the nine clear views showed a load, with three obstructed. The following watch showed eight loads in eleven clear views, with one obstructed. The notebook kept the earlier result when pinning before saving the latest day. Neither replaying nor saving the group put any food in the hive.
+- Across 300 matched sets of twelve simulated approaches, the high-demand case with good flying conditions showed 2,100 visible loads. Changing only the reserve, brood, field supply or flight opportunity gave 1,515, 822, 611 or 1,501. Counts are for regression testing the game. No rate or plant identification follows from these trials.
+- The movement check sampled 5,801 positions and considered all six walls, including the ones cut away for visibility. It tested where the feet brace and whether the modeled load can clear the lip. The projected plate in the display model is about 1.86 mm². The enlarged surface grain, movement timing and pellet shape are illustrative.
+- Desktop, touch and a forced no-WebGL run compared all six views, manual movement, playback, the disabled-motion option and return to the frame. An early run found a translated status that pushed the ruler into the drawing at a narrow width. The drawing now responds to the caption height. The corrected run checked both languages, the clock, a direct comparison of the fallback canvas before and after the lesson, reload and return to the unmodified campaign. The library has 24 questions, 48 examples and 147 distinct URLs.
+- The 1,001-hive fixture in Chrome took 473 ms to create and save. A 30-day advance, save and overview took 1081 ms. Device load affects both results.
+
+The landing board repeats a small illustrated group. It does not estimate daily intake. Real phones, assistive hardware, Safari and Firefox remain unverified.
+
 ## Beta 1.18 • December 30, 2026
 
 The previous laptop build, 1.17, matched 141 plain and 133 tagged assets. Chrome opened Games on that local origin and exercised both orientations of the worker comparison, appearance, older saves, the starter season, the library and language controls.

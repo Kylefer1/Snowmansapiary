@@ -1,8 +1,8 @@
 /* Queen of the Meadow: deterministic simulation, independent of the browser. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory();
-  else root.MeadowEngine=factory();
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require("./queen-mutations"));
+  else root.MeadowEngine=factory(root.MeadowMutations);
+})(typeof globalThis!=='undefined'?globalThis:this,function(M){
 'use strict';
 const WORLD=2600,TAU=Math.PI*2,MAX_ENEMIES=210,MAX_FLOOD=650,MAX_SHOTS=360,MAX_DROPS=320,MAX_ZONES=65,MAX_SWARM=80,WEAPON_LIMIT=5;
 const WEAPONS={
@@ -49,6 +49,7 @@ const STAGES={
   4:{id:4,name:'Ashfall March',waves:40,duration:1200,description:'Nightmare swarms. Forty waves, massed beetles and carriers, and packs of hornet bosses. Built for permanent upgrades. Double beeswax and a 180-beeswax clear bonus.',color:'#a39164',horde:true,enemyCap:360,packSize:4,spawnFactor:1.5,healthFactor:2.2,speedFactor:1.1,damageFactor:1.2,unlockOffset:6,surgeEvery:90},
   5:{id:5,name:'The Last Apiary',waves:45,duration:1350,description:'The final endurance test. Forty-five waves of overwhelming swarms, frequent surges and multiple bosses. Bring your permanent upgrades. Triple beeswax and a 300-beeswax clear bonus.',color:'#c57b75',horde:true,enemyCap:480,packSize:6,spawnFactor:1.8,healthFactor:3,speedFactor:1.18,damageFactor:1.45,unlockOffset:10,surgeEvery:65}
 };
+if(M){Object.assign(ENEMIES,M.enemies);Object.assign(STAGES,M.stages);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dist2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 const finite=(v,f=0)=>Number.isFinite(v)?v:f;
@@ -84,6 +85,9 @@ class Game{
     this.permanent=permanent;this.specialCharge=0;this.specialCooldown=0;this.specialTime=0;this.specialHealing=0;this._spearTimer=0;this._resilienceCooldown=0;this._royalTimer=0;
     const hpBonus=Math.max(0,Math.min(5,Number(permanent.health)||0))*20;this.queen.max+=hpBonus;this.queen.hp+=hpBonus;
     if(this.character==='queen')this.weapons.guard=Math.max(this.weapons.guard,Math.min(5,2+(Number(permanent.guard)||0)));
+    this.hornets=!!(M&&this.character==='queen'&&permanent.hornets);
+    this.shellTime=0;this.pulseTime=0;this.tamed=0;
+    if(this.stageInfo.mutation)M.start(this);
     this._arenaHealthLimit=this.queen.max+(this.stage===5?40:60);
     this.dashCooldown=0;this.input={x:0,y:0,aimX:0,aimY:0};this.endless=false;this.campaignComplete=false;this._nextId=1;this._spawn=.3;this._pity=0;this._bossWaves=new Set();this._timers={guard:0,pollen:1.2,propolis:1,wing:this.character==='snowman'?0:1,lance:.2,disc:.8,bolt:.5,tempest:0,cataclysm:.5,nova:1};this._resumeState='playing';this._dashTime=0;this._dashX=0;this._dashY=-1;
   }
@@ -149,11 +153,14 @@ class Game{
     if(this.stage===3)this._arenaSupport(dt);
     if(spawning&&(this.stage!==3||this.endless)){
       this._spawn-=dt;
-      if(this._spawn<=0){const tier=this.endlessTier(),packs=this.stageInfo.horde?Math.min(10,this.stageInfo.packSize+Math.floor(this.wave/10))+Math.min(5,Math.floor(tier/8)):1+Math.min(7,Math.floor(tier/4));for(let i=0;i<packs;i++)this._spawnWavePack();this._spawn=this.spawnInterval();}
+      if(this._spawn<=0){const tier=this.endlessTier(),packs=(this.stageInfo.horde||this.mutant)?Math.min(10,this.stageInfo.packSize+Math.floor(this.wave/10))+Math.min(5,Math.floor(tier/8)):1+Math.min(7,Math.floor(tier/4));for(let i=0;i<packs;i++)this._spawnWavePack();this._spawn=this.spawnInterval();}
     }
+    this.shellTime=Math.max(0,this.shellTime-dt);
+    this.pulseTime=Math.max(0,this.pulseTime-dt);
     this._special(dt);
     this._weapons(dt);
     this._swarm(dt);
+    if(this.mutant)M.tick(this,dt);
     this._enemies(dt);
     this._projectiles(dt);
     this._areas(dt);
@@ -171,10 +178,11 @@ class Game{
   spawnInterval(){return Math.max(.055,Math.max(.16,.87-this.wave*.025)/(this.stageInfo.spawnFactor||(this.stage===2?1.2:1))/(1+this.endlessTier()*.045)/(this.pressureTime>0?2.2:1)/(this.surgeTime>0?1.55:1));}
   enemyLimit(){return this.stageInfo.enemyCap||MAX_ENEMIES;}
   challengeDamage(){return (this.stageInfo.damageFactor||1)*this.endlessDamage();}
-  limitedRecovery(){return this.stage===3||!!this.stageInfo.horde;}
+  limitedRecovery(){return this.stage===3||!!this.stageInfo.horde||!!this.mutant;}
   hordeBossCount(wave){return (this.stage===5?3:2)+Math.floor(wave/15);}
   arenaBossCount(wave){return Math.min(10,4+Math.floor((wave-1)/3)+(this.endless?Math.floor(Math.max(0,wave-this.stageInfo.waves)/5):0));}
   _scheduleBosses(){
+    if(this.mutant)return M.schedule(this);
     if(this.stageInfo.horde){
       let living=this.enemies.filter(e=>e.boss&&e.hp>0).length;
       for(let wave=5;wave<=this.wave&&living<8;wave+=5){let count=this._hordeBossCounts.get(wave)||0;const needed=this.hordeBossCount(wave);while(count<needed&&living<8){const boss=this._spawnEnemy('hornet',{boss:true,final:!this.endless&&wave===this.stageInfo.waves});if(!boss)return;boss.hordeBoss=true;boss.hp*=1.5;boss.max=boss.hp;count++;living++;this._hordeBossCounts.set(wave,count);}if(count===needed)this._bossWaves.add(wave);}return;
@@ -193,6 +201,7 @@ class Game{
     const count=Math.min(4,1+Math.floor(this.wave/7),72-living),pool=['wasp','spitter','beetle','varroa'];for(let i=0;i<count;i++)this._spawnEnemy(pool[(this.wave+i+Math.floor(this.time/2.5))%pool.length]);
   }
   _bossScheduleComplete(){
+    if(this.mutant)return !!this.mutant.finalId&&this.mutant.phase===3&&this.mutant.cleared===this.mutant.sent;
     if(this.stageInfo.horde){for(let wave=5;wave<=this.stageInfo.waves;wave+=5)if((this._hordeBossCounts.get(wave)||0)<this.hordeBossCount(wave))return false;return true;}
     if(this.stage===3){for(let wave=1;wave<=this.stageInfo.waves;wave++)if((this._arenaBossCounts.get(wave)||0)<this.arenaBossCount(wave))return false;return true;}
     for(let wave=5;wave<=this.stageInfo.waves;wave+=5)if(!this._bossWaves.has(wave))return false;return true;
@@ -204,7 +213,7 @@ class Game{
     const ingredients=new Set(Object.entries(FUSIONS).filter(([id])=>this.fused[id]).flatMap(([,def])=>def.pair));
     return [...Object.keys(WEAPONS).filter(id=>!WEAPONS[id].utility&&this.weapons[id]>0&&!ingredients.has(id)),...Object.keys(FUSIONS).filter(id=>this.fusionActive(id)),...Object.keys(ULTIMATES).filter(id=>this.ultimates[id])];
   }
-  readyUltimates(){return this.stage===3?Object.keys(ULTIMATES).filter(id=>!this.ultimates[id]&&ULTIMATES[id].pair.every(f=>this.fusionActive(f))):[];}
+  readyUltimates(){return (this.stage===3||this.mutant)?Object.keys(ULTIMATES).filter(id=>!this.ultimates[id]&&ULTIMATES[id].pair.every(f=>this.fusionActive(f))):[];}
   _challenge(dt,spawning){
     this.surgeTime=Math.max(0,this.surgeTime-dt);
     if(this.surgeWarning>0){this.surgeWarning=Math.max(0,this.surgeWarning-dt);if(!this.surgeWarning&&spawning){this.surgeTime=15;this._event('hordesurge',this.queen.x,this.queen.y,{phase:'active'});}}
@@ -240,7 +249,7 @@ class Game{
   _targets(){return this.hives.length?this.enemies.concat(this.hives):this.enemies;}
   _nearest(point,range=Infinity,exclude){
     // Guards protect the queen before spending a volley on an abandoned hive.
-    for(const pool of [this.enemies,this.hives]){let target=null,best=range*range;for(const e of pool){if(e.hp<=0||(exclude&&exclude.has(e.id)))continue;const d=dist2(point,e);if(d<best){best=d;target=e;}}if(target)return target;}return null;
+    for(const pool of [this.enemies,this.hives]){let target=null,best=range*range;for(const e of pool){if(e.hp<=0||(exclude&&exclude.has(e.id))||(e.mutant&&M.warded(this,e)))continue;const d=dist2(point,e);if(d<best){best=d;target=e;}}if(target)return target;}return null;
   }
   _spawnHive(){
     if(this.hives.length>=2)return null;const q=this.queen,distance=this._range(300,400);
@@ -256,6 +265,7 @@ class Game{
   }
   _spawnWavePack(){
     if(this.enemies.length>=this.enemyLimit()-(this.stageInfo.horde?8:0))return;
+    if(this.mutant)return M.wavePack(this);
     const unlock=this.wave+(this.stageInfo.unlockOffset||(this.stage===2?4:0)),pool=['mite','moth'];
     if(unlock>=2)pool.push('gnat','varroa');if(unlock>=3)pool.push('beetle');if(unlock>=4)pool.push('wasp');if(unlock>=6)pool.push('spitter');if(unlock>=8)pool.push('splitter');
     const type=pool[Math.floor(this._random()*pool.length)],first=this._spawnEnemy(type);
@@ -263,7 +273,7 @@ class Game{
     if(this.wave>12&&this._random()<.18)this._spawnEnemy('mite');
   }
   _spawnEnemy(type,opts={}){
-    if(this.enemies.length>=(opts.outbreak?MAX_FLOOD:this.enemyLimit()-(this.stageInfo.horde&&!opts.boss?8:0)))return null;
+    if(this.enemies.length>=(opts.outbreak?MAX_FLOOD:this.enemyLimit()-((this.stageInfo.horde||this.mutant)&&!opts.boss?8:0)))return null;
     const def=ENEMIES[type];if(!def)return null;
     const a=this._range(0,TAU),radius=this._range(600,760),q=this.queen;
     let x=finite(opts.x,clamp(q.x+Math.cos(a)*radius,25,WORLD-25)),y=finite(opts.y,clamp(q.y+Math.sin(a)*radius,25,WORLD-25));
@@ -271,24 +281,36 @@ class Game{
     if(opts.x===undefined&&Math.hypot(x-q.x,y-q.y)<370){x=clamp(q.x-Math.cos(a)*650,25,WORLD-25);y=clamp(q.y-Math.sin(a)*650,25,WORLD-25);}
     const tier=this.wave-1,hpTier=this.endless?Math.min(tier,this.stageInfo.waves-1):tier,stageFactor=this.stageInfo.healthFactor||(this.stage===3?1.95:this.stage===2?1.55:1),hp=def.hp*(1+hpTier*.12+hpTier*hpTier*.006)*stageFactor*(1+this.endlessTier()*.005)*(opts.final||opts.boss&&this.endlessTier()>0?1.5:1);
     const e={id:this._nextId++,type,name:def.name,x,y,px:x,py:y,hp,max:hp,speed:def.speed*Math.min(1.62,1+tier*.025)*(this.stageInfo.speedFactor||(this.stage===2?1.06:1)),r:def.r,boss:!!opts.boss,final:!!opts.final,armor:def.armor||0,hit:0,angle:Math.atan2(q.y-y,q.x-x),phase:this._range(0,TAU),timer:type==='hornet'?2:this._range(1.4,2.7),mode:'approach',chargeX:0,chargeY:0,color:def.color,behavior:def.behavior};
-    e.armorMax=type==='beetle'?hp*.65:0;e.armorHp=e.armorMax;e.gustClock=type==='hornet'?7+(e.id%4):0;e.gustWarning=0;e.frozen=0;
+    e.armorMax=type==='weevil'?hp:type==='beetle'?hp*.65:0;e.armorHp=e.armorMax;e.gustClock=type==='hornet'?7+(e.id%4):0;e.gustWarning=0;e.frozen=0;
     this.enemies.push(e);return e;
   }
   _damage(e,amount,armorPower=1){
     if(e.type==='wildHive'){this._damageHive(e,amount);return;}
     if(e.hp<=0||!Number.isFinite(amount)||amount<=0)return;
+    if(e.mutant&&M.warded(this,e))return;
     if(e.markTime>0)amount*=1.2;const before=e.hp;let remaining=amount;
-    if(e.armorHp>0){const absorbed=Math.min(e.armorHp,remaining*armorPower);e.armorHp-=absorbed;remaining=Math.max(0,remaining-absorbed/armorPower);if(e.armorHp<=0)this._event('armorbreak',e.x,e.y,{radius:e.r+20,color:'#c5e5ed'});}
+    if(e.armorHp>0){
+      const absorbed=Math.min(e.armorHp,remaining*armorPower);e.armorHp-=absorbed;
+      remaining=Math.max(0,remaining-absorbed/armorPower);
+      if(e.armorHp<=0){
+        this._event('armorbreak',e.x,e.y,{radius:e.r+20,color:'#c5e5ed'});
+        if(e.type==='weevil'&&!e.frozen&&!e.stunned)for(let i=0;i<4;i++)this._enemyShot(e,e.phase+i*TAU/4);
+      }
+    }
+    if(e.final&&e.mutant)remaining=M.limitHit(this,e,remaining);
     e.hp-=remaining;e.hit=.1;
     if(this.character==='queen'&&this.specialTime>0&&this._royalDamage){const heal=Math.min(Math.max(0,before-Math.max(0,e.hp))*.01,Math.max(0,18-this.specialHealing));this.specialHealing+=heal;this.queen.hp=Math.min(this.queen.max,this.queen.hp+heal);}
     if(amount>=5)this._event('hit',e.x,e.y,{enemyType:e.type,color:e.color,radius:e.r});
-    if(e.hp>0)return;
+    const tame=this.hornets&&e.type==='hornet'&&e.hp<=e.max*.15;
+    if(e.hp>0&&!tame)return;
     if(this.character==='snowman'&&e.frozen>0&&this.specialTime>0){const heal=Math.min(2,Math.max(0,24-this.specialHealing));this.specialHealing+=heal;this.queen.hp=Math.min(this.queen.max,this.queen.hp+heal);}
     e.hp=0;if(e.arenaBoss)this.arenaBossKills++;if(e.hordeBoss)this.challengeBossKills++;this.kills++;this._pity++;this._recentKills.push(this.time);
-    this._event('kill',e.x,e.y,{enemyType:e.type,boss:e.boss,color:e.color,radius:e.r,angle:e.angle,tiny:!!e.outbreak});
+    if(e.mutant)M.slain(this,e);
+    if(tame)M.convert(this,e);
+    else this._event('kill',e.x,e.y,{enemyType:e.type,boss:e.boss,color:e.color,radius:e.r,angle:e.angle,tiny:!!e.outbreak});
     this._drop('xp',e.x,e.y,ENEMIES[e.type].xp+(e.boss?Math.floor(this.wave/3):0));
-    if(e.boss||(this.stage!==3&&(this._pity>=180||this._random()<.003))){this._drop('chest',e.x+15,e.y+5,1,{bossChest:this.stage===3&&e.boss});this._pity=0;}
-    else if(this._random()<.065)this._drop('health',e.x-8,e.y+10,10);
+    if(e.boss||(this.stage!==3&&(this._pity>=180||this._random()<.003))){this._drop('chest',e.x+15,e.y+5,1,{bossChest:(this.stage===3||!!this.mutant)&&e.boss});this._pity=0;}
+    else if(this._random()<(this.mutant ? .012 : .065))this._drop('health',e.x-8,e.y+10,10);
     if(e.type==='splitter')for(let i=0;i<3;i++)this._spawnEnemy('broodling',{x:clamp(e.x+this._range(-20,20),20,WORLD-20),y:clamp(e.y+this._range(-20,20),20,WORLD-20)});
   }
   _drop(type,x,y,value,extra={}){
@@ -309,6 +331,7 @@ class Game{
   _shotAt(target,damage,royal=false,spread=0){
     const q=this.queen,aim=Math.hypot(this.input.aimX,this.input.aimY)>.18;
     let a=aim?Math.atan2(this.input.aimY,this.input.aimX):Math.atan2(target.y-q.y,target.x-q.x);a+=spread;
+    if(this.hornets)return M.hornet(this,q,target,damage*this.guardDamageMultiplier(),a,royal?4:1,aim);
     this._addShot({type:royal?'royal':'guard',x:q.x,y:q.y,vx:Math.cos(a)*235,vy:Math.sin(a)*235,life:5,flightPhase:this._range(0,TAU),baseAngle:a,flightAge:0,damage:damage*this.guardDamageMultiplier(),pierce:royal?4:1,targetId:target.id,homing:!aim,angle:a,color:royal?'#ffe29d':'#f2c76b'});
   }
   _launchSwarm(count,x,y){
@@ -323,7 +346,7 @@ class Game{
     this._event('power',this.queen.x,this.queen.y,{originX:this._swarmOrigin.x,originY:this._swarmOrigin.y,color:'#baf4da',radius:45});
   }
   _swarm(dt){
-    if(!this.swarmBees.length)return;const living=new Map(this.enemies.filter(e=>e.hp>0&&this._visibleToSwarm(e)).map(e=>[e.id,e]));
+    if(!this.swarmBees.length)return;const living=new Map(this.enemies.filter(e=>e.hp>0&&this._visibleToSwarm(e)&&!(e.mutant&&M.warded(this,e))).map(e=>[e.id,e]));
     for(const bee of this.swarmBees){
       bee.px=bee.x;bee.py=bee.y;bee.life-=dt;if(this.superWeaponTime<=0&&!(bee.royalCall&&this.specialTime>0))bee.life=Math.min(bee.life,1);if(bee.life<=0||bee.stingSpent)continue;
       if(bee.delay>0){bee.delay=Math.max(0,bee.delay-dt);continue;}
@@ -359,12 +382,12 @@ class Game{
     if((w.lance||f.storm)&&this._timers.lance<=0){const target=this._nearest(q,950);if(target){const a=this._aimAngle(target);this._addShot({type:'lance',x:q.x,y:q.y,vx:Math.cos(a)*680,vy:Math.sin(a)*680,angle:a,life:1.7,damage:f.storm?95:26+w.lance*14,pierce:f.storm?8:1+w.lance,r:4,chain:f.storm?4:0,color:f.storm?'#b5eff4':'#e8bc62'});this._timers.lance=f.storm?1.25:Math.max(1.45,2.4-w.lance*.14);}}
     if(w.disc&&this._timers.disc<=0){const target=this._nearest(q,700);if(target){const a=this._aimAngle(target);this._addShot({type:'disc',x:q.x,y:q.y,vx:Math.cos(a)*310,vy:Math.sin(a)*310,angle:a,life:3,age:0,returning:false,damage:15+w.disc*12,pierce:9999,r:12,color:'#e3bd6e'});this._timers.disc=Math.max(1.9,3.8-w.disc*.25);}}
     if(w.bolt&&!f.storm&&this._timers.bolt<=0){const target=this._nearest(q,500);if(target){this._chainLightning(q,target,1+w.bolt,15+w.bolt*11);this._timers.bolt=Math.max(1.7,3.4-w.bolt*.22);}}
-    if(w.orbit||f.shield){const count=f.shield?9:w.orbit+1,r=f.shield?104:64;for(let i=0;i<count;i++){const a=this.time*2.5+i*TAU/count,p={x:q.x+Math.cos(a)*r,y:q.y+Math.sin(a)*r};for(const e of this._targets()){if(e.hp>0&&dist2(e,p)<(e.r+13)**2){this._damage(e,(f.shield?115:20+w.orbit*10)*dt);if(f.shield&&e.type!=='wildHive'){const d=Math.hypot(e.x-q.x,e.y-q.y)||1;e.x+=(e.x-q.x)/d*95*dt*(e.arenaBoss?.2:1);e.y+=(e.y-q.y)/d*95*dt*(e.arenaBoss?.2:1);}}}}}
+    if(w.orbit||f.shield){const count=f.shield?9:w.orbit+1,r=f.shield?104:64;for(let i=0;i<count;i++){const a=this.time*2.5+i*TAU/count,p={x:q.x+Math.cos(a)*r,y:q.y+Math.sin(a)*r};for(const e of this._targets()){if(e.hp>0&&dist2(e,p)<(e.r+13)**2){this._damage(e,(f.shield?115:20+w.orbit*10)*dt);if(f.shield&&e.type!=='wildHive'){const d=Math.hypot(e.x-q.x,e.y-q.y)||1;e.x+=(e.x-q.x)/d*95*dt*((e.arenaBoss||e.mutant) ? .2 : 1);e.y+=(e.y-q.y)/d*95*dt*((e.arenaBoss||e.mutant) ? .2 : 1);}}}}}
     this._ultimateWeapons(dt);
   }
   _ultimateWeapons(dt){
     const q=this.queen;
-    if(this.ultimates.tempest){q.hp=Math.min(q.max,q.hp+3.3*dt*(this.limitedRecovery()?.3:1));if(this._timers.tempest<=0){const target=this._nearest(q,1100);if(target){const angle=this._aimAngle(target);for(let i=-3;i<=3;i++){const a=angle+i*.14;this._addShot({type:'tempest',x:q.x,y:q.y,vx:Math.cos(a)*640,vy:Math.sin(a)*640,angle:a,life:2.5,damage:175*this.guardDamageMultiplier(),pierce:6,chain:4,homing:true,targetId:target.id,r:7,color:'#b9edff'});}this._timers.tempest=1.1;}}}
+    if(this.ultimates.tempest){q.hp=Math.min(q.max,q.hp+3.3*dt*(this.limitedRecovery()?.3:1));if(this._timers.tempest<=0){const target=this._nearest(q,1100);if(target){const angle=this._aimAngle(target);for(let i=-3;i<=3;i++){const a=angle+i*.14;this._addShot({type:'tempest',loyal:this.hornets,x:q.x,y:q.y,vx:Math.cos(a)*640,vy:Math.sin(a)*640,angle:a,life:2.5,damage:175*this.guardDamageMultiplier()*(this.hornets?3:1),pierce:this.hornets?9:6,chain:4,homing:true,targetId:target.id,r:7,color:'#b9edff'});}this._timers.tempest=1.1;}}}
     if(this.ultimates.cataclysm){
       if(this._timers.cataclysm<=0){const target=this._nearest(q,950);if(target){const x=target.x,y=target.y;for(const e of [...this._targets()])if(e.hp>0&&dist2(e,{x,y})<(170+e.r)**2)this._damage(e,220);this._zone(x,y,170,4,80,'cataclysm',.36);this._event('burst',x,y,{radius:170,color:'#dfb2fa'});if(this.character==='snowman')this._snowballs(target,5);this._timers.cataclysm=1.6;}}
       if(this._timers.nova<=0){for(const e of [...this._targets()])if(e.hp>0&&dist2(e,q)<(240+e.r)**2)this._damage(e,245);this._event('burst',q.x,q.y,{radius:240,color:'#dfb2fa'});this._timers.nova=3.3;}
@@ -372,7 +395,7 @@ class Game{
     }
   }
   _aimAngle(target){return Math.hypot(this.input.aimX,this.input.aimY)>.18?Math.atan2(this.input.aimY,this.input.aimX):Math.atan2(target.y-this.queen.y,target.x-this.queen.x);}
-  _snowballs(target,rank){const q=this.queen,angle=this._aimAngle(target),count=3+Math.floor(rank/2),tier=clamp(this.permanent.explosive||0,0,4),scale=[1,1.25,1.65,2.3,3.8][tier],blast=[0,35,55,85,155][tier];q.throwAngle=angle;q.throwTime=.42;for(let i=0;i<count;i++){const a=angle+(i-(count-1)/2)*.16;this._addShot({type:'snowball',x:q.x,y:q.y,vx:Math.cos(a)*400,vy:Math.sin(a)*400,angle:a,life:2.2,damage:(18+rank*12)*scale,pierce:1,r:7,knockback:35+rank*5,blast,tier,armorPower:tier>=2?2:1,color:'#dceef3'});}this._event('throw',q.x,q.y,{angle});}
+  _snowballs(target,rank){const q=this.queen,angle=this._aimAngle(target),count=3+Math.floor(rank/2),tier=clamp(this.permanent.explosive||0,0,4),scale=[1,1.25,1.65,2.3,3.8][tier],blast=[0,35,55,85,155][tier];q.throwAngle=angle;q.throwTime=.42;if(this.permanent.hail)M.hail(this,angle);for(let i=0;i<count;i++){const a=angle+(i-(count-1)/2)*.16;this._addShot({type:'snowball',x:q.x,y:q.y,vx:Math.cos(a)*400,vy:Math.sin(a)*400,angle:a,life:2.2,damage:(18+rank*12)*scale,pierce:1,r:7,knockback:35+rank*5,blast,tier,armorPower:tier>=2?2:1,color:'#dceef3'});}this._event('throw',q.x,q.y,{angle});}
   _special(dt){
     const q=this.queen;this._resilienceCooldown=Math.max(0,this._resilienceCooldown-dt);if(this.permanent.reserves&&q.hp<q.max*.3&&this._resilienceCooldown<=0){q.inv=Math.max(q.inv,this.permanent.reserves*2);this._resilienceCooldown=45;this._event('royalcall',q.x,q.y,{radius:95,color:'#f0d78c'});}this.specialCooldown=Math.max(0,this.specialCooldown-dt);this.specialTime=Math.max(0,this.specialTime-dt);
     const moving=Math.hypot(this.input.x,this.input.y)>.08||Math.hypot(q.vx,q.vy)>22;
@@ -384,6 +407,7 @@ class Game{
       this.specialCharge=0;this.specialCooldown=this.character==='snowman'?42:35;this.specialTime=this.character==='snowman'?10:8;this.specialHealing=0;
       if(this.character==='snowman'){for(const e of this.enemies)if(e.hp>0&&this._visibleToSwarm(e)){e.frozen=e.boss?1.5:10;e.blizzardMarked=true;}this._event('blizzard',q.x,q.y,{radius:340,color:'#bcecff'});}
       else{this._royalTimer=0;this._event('royalcall',q.x,q.y,{radius:180,color:'#f0d78c'});}
+      if(this.permanent.pulse)M.pulse(this);
     }
     if(this.character==='queen'&&this.specialTime>0){
       this._royalTimer-=dt;if(this._royalTimer<=0){const before=this.swarmBees.length;this._launchSwarm(10,q.x,q.y);for(const b of this.swarmBees.slice(before)){b.royalCall=true;b.collector=b.id%3===0;}this._royalTimer=1.2;}
@@ -401,22 +425,26 @@ class Game{
     const q=this.queen;
     for(const e of [...this.enemies]){
       if(e.hp<=0)continue;e.px=e.x;e.py=e.y;e.hit=Math.max(0,e.hit-dt);e.markTime=Math.max(0,(e.markTime||0)-dt);
-      if(e.frozen>0){e.frozen=Math.max(0,e.frozen-dt);continue;}e.timer-=dt;
-      if(e.boss){e.gustClock-=dt;if(e.gustWarning>0){e.gustWarning-=dt;if(e.gustWarning<=0){const dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy)||1,dot=(dx/d)*e.gustX+(dy/d)*e.gustY;if(d<650&&dot>Math.cos(.8)){q.vx+=e.gustX*300;q.vy+=e.gustY*300;q.x=clamp(q.x+e.gustX*70,22,WORLD-22);q.y=clamp(q.y+e.gustY*70,22,WORLD-22);this.specialCharge=Math.max(0,this.specialCharge-.25);}this._event('gust',e.x,e.y,{angle:Math.atan2(e.gustY,e.gustX),radius:260,color:'#d9ebc0'});e.gustClock=11+(e.id%4);}}else if(e.gustClock<=0&&dist2(e,q)<650**2){const d=Math.hypot(q.x-e.x,q.y-e.y)||1;e.gustX=(q.x-e.x)/d;e.gustY=(q.y-e.y)/d;e.gustWarning=1.4;this._event('gustwarning',e.x,e.y,{angle:Math.atan2(e.gustY,e.gustX)});}}
+      if(e.stunned>0||e.frozen>0){
+        e.stunned=Math.max(0,(e.stunned||0)-dt);e.frozen=Math.max(0,e.frozen-dt);continue;
+      }
+      e.timer-=dt;
+      if(e.boss&&!e.mutant){e.gustClock-=dt;if(e.gustWarning>0){e.gustWarning-=dt;if(e.gustWarning<=0){const dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy)||1,dot=(dx/d)*e.gustX+(dy/d)*e.gustY;if(d<650&&dot>Math.cos(.8)){q.vx+=e.gustX*300;q.vy+=e.gustY*300;q.x=clamp(q.x+e.gustX*70,22,WORLD-22);q.y=clamp(q.y+e.gustY*70,22,WORLD-22);this.specialCharge=Math.max(0,this.specialCharge-.25);}this._event('gust',e.x,e.y,{angle:Math.atan2(e.gustY,e.gustX),radius:260,color:'#d9ebc0'});e.gustClock=11+(e.id%4);}}else if(e.gustClock<=0&&dist2(e,q)<650**2){const d=Math.hypot(q.x-e.x,q.y-e.y)||1;e.gustX=(q.x-e.x)/d;e.gustY=(q.y-e.y)/d;e.gustWarning=1.4;this._event('gustwarning',e.x,e.y,{angle:Math.atan2(e.gustY,e.gustX)});}}
       let dx=q.x-e.x,dy=q.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,speed=e.speed;if(e.gustWarning>0)speed*=.1;if(e.blizzardMarked&&e.boss&&this.specialTime>0)speed*=.65;
-      e.angle=Math.atan2(dy,dx);if(this.pressureTime>0&&!e.outbreak)speed*=1.3;if(e.arenaBoss||this.stageInfo.horde){let slow=1;for(const z of this.zones)if(z.slow&&dist2(e,z)<(z.r+e.r*.4)**2)slow=Math.min(slow,z.slowFactor);speed*=Math.max(e.arenaBoss?.72:e.hordeBoss?.65:.32,slow);}else for(const z of this.zones)if(z.slow&&dist2(e,z)<(z.r+e.r*.4)**2)speed*=z.slowFactor;
+      e.angle=Math.atan2(dy,dx);if(this.pressureTime>0&&!e.outbreak)speed*=1.3;if(e.arenaBoss||this.stageInfo.horde||this.mutant){let slow=1;for(const z of this.zones)if(z.slow&&dist2(e,z)<(z.r+e.r*.4)**2)slow=Math.min(slow,z.slowFactor);speed*=Math.max((e.arenaBoss||e.mutant) ? .72 : e.hordeBoss ? .65 : .32,slow);}else for(const z of this.zones)if(z.slow&&dist2(e,z)<(z.r+e.r*.4)**2)speed*=z.slowFactor;
       if(e.behavior==='weave'){const weave=Math.sin(this.time*3.2+e.phase)*.85;dx=ux-uy*weave;dy=uy+ux*weave;}
       else if(e.behavior==='swarm'){const flank=Math.sin(this.time*1.8+e.phase)*.65;dx=ux-uy*flank;dy=uy+ux*flank;}
       else if(e.behavior==='skitter'){const jitter=Math.sin(this.time*9+e.phase)*.35;dx=ux-uy*jitter;dy=uy+ux*jitter;}
       else if(e.behavior==='scuttle'){const jitter=Math.sin(this.time*12+e.phase)*.55;dx=ux-uy*jitter;dy=uy+ux*jitter;speed*=.8+Math.max(0,Math.sin(this.time*4+e.phase))*.5;}
       else if(e.behavior==='outbreak'){e.floodLife-=dt;if(e.floodLife<=0){e.hp=0;continue;}dx=ux-uy*Math.sin(e.phase+this.time*4)*.14;dy=uy+ux*Math.sin(e.phase+this.time*4)*.14;}
       else if(e.behavior==='ranged'){
-        if(e.timer<=0&&d<650){const a=Math.atan2(uy,ux);if(e.arenaBoss)for(let i=-3;i<=3;i++)this._enemyShot(e,a+i*.18);else this._enemyShot(e,a);e.timer=e.arenaBoss?Math.max(1.1,1.7-Math.min(this.wave,20)*.025):Math.max(.9,2.7-this.wave*.025);}
+        if(e.timer<=0&&d<650){const a=Math.atan2(uy,ux);if(e.type==='eclipse'){const fan=e.final?4:2;for(let i=-fan;i<=fan;i++)this._enemyShot(e,a+i*.24);}
+        else if(e.arenaBoss)for(let i=-3;i<=3;i++)this._enemyShot(e,a+i*.18);else this._enemyShot(e,a);e.timer=e.mutant?(e.final?1.8:2.9):e.arenaBoss?Math.max(1.1,1.7-Math.min(this.wave,20)*.025):Math.max(.9,2.7-this.wave*.025);}
         if(d<250){dx=-ux;dy=-uy;}else if(d<340){dx=-uy*.5;dy=ux*.5;}else{dx=ux;dy=uy;}
       }else if(e.behavior==='charge'||e.behavior==='boss'){
         if(e.mode==='telegraph'){speed=0;dx=dy=0;if(e.timer<=0){e.mode='charge';e.timer=e.boss?.65:.48;}}
         else if(e.mode==='charge'){dx=e.chargeX;dy=e.chargeY;speed=e.arenaBoss?420:e.boss?340:375;if(e.timer<=0){e.mode='approach';e.timer=e.arenaBoss?1.65:e.boss?2.4:2.1;}}
-        else{dx=ux;dy=uy;if(e.timer<=0&&d<700){e.mode='telegraph';e.timer=e.boss?.85:.65;e.chargeX=ux;e.chargeY=uy;if(e.boss){for(let i=-2;i<=2;i++)this._enemyShot(e,e.angle+i*.22);if(this.enemies.length<190)for(let i=0;i<(e.bossRole===2?6:3);i++)this._spawnEnemy('gnat',{x:e.x+this._range(-30,30),y:e.y+this._range(-30,30)});}}}
+        else{dx=ux;dy=uy;if(e.timer<=0&&d<700){e.mode='telegraph';e.timer=e.boss?.85:.65;e.chargeX=ux;e.chargeY=uy;if(e.boss&&!e.mutant){for(let i=-2;i<=2;i++)this._enemyShot(e,e.angle+i*.22);if(this.enemies.length<190)for(let i=0;i<(e.bossRole===2?6:3);i++)this._spawnEnemy('gnat',{x:e.x+this._range(-30,30),y:e.y+this._range(-30,30)});}}}
       }else{dx=ux;dy=uy;}
       const norm=Math.hypot(dx,dy)||1;e.x=clamp(e.x+dx/norm*speed*dt,8,WORLD-8);e.y=clamp(e.y+dy/norm*speed*dt,8,WORLD-8);
       if(q.inv<=0&&segmentDistance2(q.x,q.y,e.px,e.py,e.x,e.y)<(e.r+13)**2){
@@ -433,6 +461,7 @@ class Game{
   _hurtPlayer(amount,source){
     const q=this.queen;
     if(q.inv>0||q.hp<=0)return 0;
+    if(this.permanent.shell&&this.shellTime<=0&&amount>0){M.block(this);return 0;}
     const damage=Math.min(q.hp,amount);
     q.hp-=damage;
     q.inv=.64;
@@ -440,21 +469,21 @@ class Game{
     return damage;
   }
   _enemyShot(e,a){
-    const speed=e.arenaBoss?250:205;
+    const speed=e.mutant?235:e.arenaBoss?250:205;
     this._addShot({type:'acid',faction:'enemy',x:e.x,y:e.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,angle:a,life:4.2,damage:(e.arenaBoss?38:e.boss?14:9)*this.challengeDamage(),pierce:1,r:6,color:'#d4ff39'});
   }
   _projectiles(dt){
     for(const s of this.shots){
       if(s.life<=0)continue;s.flightPhase=s.flightPhase??s.id*.73;s.baseAngle=s.baseAngle??Math.atan2(s.vy,s.vx);s.px=s.x;s.py=s.y;s.life-=dt;
       if(s.type==='disc'){s.age+=dt;if(!s.returning&&s.age>=.65){s.returning=true;s.hit.clear();}if(s.returning){const dx=this.queen.x-s.x,dy=this.queen.y-s.y,n=Math.hypot(dx,dy)||1;if(n<20){s.life=0;continue;}const ease=1-Math.exp(-13*dt);s.vx+=(dx/n*440-s.vx)*ease;s.vy+=(dy/n*440-s.vy)*ease;}else{const a=Math.atan2(s.vy,s.vx)+dt*.8;s.vx=Math.cos(a)*310;s.vy=Math.sin(a)*310;}s.angle=Math.atan2(s.vy,s.vx);}
-      if(s.type==='guard'||s.type==='royal'){
-        s.flightAge=(s.flightAge||0)+dt;let target=this._targets().find(e=>e.id===s.targetId&&e.hp>0&&!s.hit.has(e.id));
+      if(s.type==='guard'||s.type==='royal'||s.type==='loyal'){
+        s.flightAge=(s.flightAge||0)+dt;let target=this._targets().find(e=>e.id===s.targetId&&e.hp>0&&!s.hit.has(e.id)&&!(e.mutant&&M.warded(this,e)));
         if(s.homing&&!target){target=this._nearest(s,1000,s.hit);s.targetId=target?.id;}
         const base=s.homing&&target?Math.atan2(target.y-s.y,target.x-s.x):s.baseAngle;
         const distance=target?Math.hypot(target.x-s.x,target.y-s.y):400;
         const a=base+Math.sin(s.flightAge*5+s.flightPhase)*Math.min(.6,distance/160);
-        const speed=235,ease=1-Math.exp(-8*dt);s.vx+=(Math.cos(a)*speed-s.vx)*ease;s.vy+=(Math.sin(a)*speed-s.vy)*ease;s.angle=Math.atan2(s.vy,s.vx);
-      }else if(s.homing){let target=this._targets().find(e=>e.id===s.targetId&&e.hp>0&&!s.hit.has(e.id));if(!target){target=this._nearest(s,850,s.hit);if(target)s.targetId=target.id;}if(target){const a=Math.atan2(target.y-s.y,target.x-s.x),speed=Math.hypot(s.vx,s.vy)||520;s.vx=Math.cos(a)*speed;s.vy=Math.sin(a)*speed;s.angle=a;}}
+        const speed=s.type==='loyal'?445:235,ease=1-Math.exp(-(s.type==='loyal'?18:8)*dt);s.vx+=(Math.cos(a)*speed-s.vx)*ease;s.vy+=(Math.sin(a)*speed-s.vy)*ease;s.angle=Math.atan2(s.vy,s.vx);
+      }else if(s.homing){let target=this._targets().find(e=>e.id===s.targetId&&e.hp>0&&!s.hit.has(e.id)&&!(e.mutant&&M.warded(this,e)));if(!target){target=this._nearest(s,850,s.hit);if(target)s.targetId=target.id;}if(target){const a=Math.atan2(target.y-s.y,target.x-s.x),speed=Math.hypot(s.vx,s.vy)||520;s.vx=Math.cos(a)*speed;s.vy=Math.sin(a)*speed;s.angle=a;}}
       s.x+=s.vx*dt;s.y+=s.vy*dt;
       if(s.faction==='enemy'){
         const q=this.queen;
@@ -468,8 +497,8 @@ class Game{
         }
         continue;
       }
-      const hits=this._targets().filter(e=>e.hp>0&&!s.hit.has(e.id)&&segmentDistance2(e.x,e.y,s.px,s.py,s.x,s.y)<(e.r+s.r)**2).sort((a,b)=>dist2(a,{x:s.px,y:s.py})-dist2(b,{x:s.px,y:s.py}));
-      for(const e of hits){if(e.hp<=0)continue;s.hit.add(e.id);if(s.blast){this._burst(e.x,e.y,s.blast,s.damage,s.sticky,s.armorPower||1);s.life=0;break;}this._damage(e,s.damage,s.armorPower||1);if(s.chain){const next=this._nearest(e,210,s.hit);if(next){const chained=this._chainLightning(e,next,s.chain,s.damage*.55,s.hit);for(const id of chained)s.hit.add(id);}}if(s.knockback&&e.type!=='wildHive'&&e.hp>0){e.x=clamp(e.x+Math.cos(s.angle)*s.knockback*(e.arenaBoss?.2:1),10,WORLD-10);e.y=clamp(e.y+Math.sin(s.angle)*s.knockback*(e.arenaBoss?.2:1),10,WORLD-10);}if(s.type==='snowball')this._event('snowhit',e.x,e.y,{color:'#dceef3'});if(--s.pierce<=0){s.life=0;break;}}
+      const hits=this._targets().filter(e=>e.hp>0&&!s.hit.has(e.id)&&!(e.mutant&&M.warded(this,e))&&segmentDistance2(e.x,e.y,s.px,s.py,s.x,s.y)<(e.r+s.r)**2).sort((a,b)=>dist2(a,{x:s.px,y:s.py})-dist2(b,{x:s.px,y:s.py}));
+      for(const e of hits){if(e.hp<=0)continue;s.hit.add(e.id);if(s.blast){this._burst(e.x,e.y,s.blast,s.damage,s.sticky,s.armorPower||1);s.life=0;break;}this._damage(e,s.damage,s.armorPower||1);if(s.chain){const next=this._nearest(e,210,s.hit);if(next){const chained=this._chainLightning(e,next,s.chain,s.damage*.55,s.hit);for(const id of chained)s.hit.add(id);}}if(s.knockback&&e.type!=='wildHive'&&e.hp>0){e.x=clamp(e.x+Math.cos(s.angle)*s.knockback*((e.arenaBoss||e.mutant) ? .2 : 1),10,WORLD-10);e.y=clamp(e.y+Math.sin(s.angle)*s.knockback*((e.arenaBoss||e.mutant) ? .2 : 1),10,WORLD-10);}if(s.type==='snowball')this._event('snowhit',e.x,e.y,{color:'#dceef3'});if(--s.pierce<=0){s.life=0;break;}}
       if(s.life<=0&&s.blast&&!s.hit.size)this._burst(s.x,s.y,s.blast,s.damage,s.sticky,s.armorPower||1);
     }
   }
@@ -537,7 +566,7 @@ class Game{
   }
   claimReward(){
     if(this.state!=='chest'||!this.pendingReward)return false;const reward=this.pendingReward;
-    if(reward.ultimate){if(!this.readyUltimates().includes(reward.id))return false;this.ultimates[reward.id]=true;this.queen.hp=Math.min(this.queen.max,this.queen.hp+(this.stage===3?30:60));this._event('ultimate',this.queen.x,this.queen.y,{name:reward.name,color:reward.color});}
+    if(reward.ultimate){if(!this.readyUltimates().includes(reward.id))return false;this.ultimates[reward.id]=true;this.queen.hp=Math.min(this.queen.max,this.queen.hp+(this.stage===3||this.mutant?30:60));this._event('ultimate',this.queen.x,this.queen.y,{name:reward.name,color:reward.color});}
     else if(reward.fusion){if(!this.readyFusions().includes(reward.id))return false;this.fused[reward.id]=true;this.queen.hp=Math.min(this.queen.max,this.queen.hp+30);this._event('fusion',this.queen.x,this.queen.y,{id:reward.id,name:reward.name,color:reward.color});}
     else if(reward.id==='cache'){this.queen.max+=this.limitedRecovery()?0:15;this.queen.hp=Math.min(this.queen.max,this.queen.hp+(this.limitedRecovery()?6:50));if(this.autoRecovery)this._event('autoRecovery',this.queen.x,this.queen.y,{reward:'cache',source:'chest'});}
     else{if(!this._applyWeapon(reward.id))return false;this.queen.hp=Math.min(this.queen.max,this.queen.hp+(this.limitedRecovery()?14:20));}

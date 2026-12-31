@@ -120,7 +120,9 @@ function paintHive(c){
  }
  plank(-36,-150,176,18,'#faf2cf','#857e6d');
  plank(-41,-156,186,9,'#fffbde','#b9bcb1');
- c.fillStyle='#583316';c.textAlign='center';c.font='bold 15px Georgia';c.fillText('Snowman’s',52,-32);
+ c.fillStyle='#48290f';c.textAlign='center';c.font='bold 15px Georgia';
+ c.fillText('Snowman’s',52,-38);
+ c.fillText('Apiary',52,-21);
  for(let i=0;i<18;i++){
   const x=-21+r()*148;
   stroke(c,x,54,x-18+r()*34,46-r()*16,'#6b873e',3.6);
@@ -167,7 +169,7 @@ function prepare(){
    wheat:tile(402,214,wheat),
    grass:tile(704,574,grass),flowers:tile(450,160,wildflowers),
    trees:Array.from({length:3},()=>tile(256,240,c=>treetop(c,r))),
-   hive:tile(316,260,paintHive),branch:tile(594,244,cottonwood),river:tile(624,1900,creek),
+   hive:tile(632,520,c=>{c.scale(2,2);paintHive(c);}),branch:tile(594,244,cottonwood),river:tile(624,1900,creek),
    halo:tile(160,160,c=>{c.fillStyle=gradient(c,80,80,79,'#ffe46775','#ecac1f00');c.fillRect(0,0,160,160);}),
    marker:tile(60,60,c=>{
      c.translate(30,30);

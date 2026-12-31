@@ -1,7 +1,7 @@
 // Food for nursing is separate from the energy pools in colony.js.
 // No factor below is a measured conversion, feeding interval or ration.
 // The index and comparative weights belong only to this game. See SOURCES.
-import {sum,clamp,check,amount,log,id,cash,hours} from './core.js?v=1-23-3';
+import {sum,clamp,check,amount,log,id,cash,hours} from './core.js?v=1-23-4';
 
 export const dietRules=Object.freeze({
   shelf:146,opening:44,packCost:750,portions:4,units:100,

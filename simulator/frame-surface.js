@@ -1,7 +1,7 @@
 // Working area inside the timber, in illustrative mm. Box depths follow
 // the three profiles in SOURCES.md. These drawings are not cutting plans.
 import {combArt,sheet} from '../hive-art.js';
-import {clamp} from './core.js?v=1-23-3';
+import {clamp} from './core.js?v=1-23-4';
 
 export const profileMM={
   deep:{height:202,box:244},

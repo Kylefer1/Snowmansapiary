@@ -26,8 +26,8 @@ run(async({newPage,enter,begin,screen})=>{
      await p.locator('#yard').waitFor();await screen(p,(mobile?'touch':'desktop')+'-yard-quick');
      // Paint a rear-row hive using an isolated canvas and a copied campaign.
      const result=await p.evaluate(async g=>{
-       const {paintYard}=await import('./yard.js?v=1-23-3');
-       const {sky}=await import('./core.js?v=1-23-3');
+       const {paintYard}=await import('./yard.js?v=1-23-4');
+       const {sky}=await import('./core.js?v=1-23-4');
        g.hives[0].plot=5;g.hives[0].parts.super={depth:'medium'};g.hives[0].parts.expansion={};
        g.settings.motion=true;
        for(let day=0;day<365;day++){g.day=day;const w=sky(g);if(w.temp>40&&w.temp<93&&!w.wet&&w.name!=='Gusts')break;}

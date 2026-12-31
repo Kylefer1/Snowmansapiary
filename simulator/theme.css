@@ -384,3 +384,95 @@ body.gameActive .sceneViewport #toast{position:absolute;top:52px;left:50%;right:
  .gameScreen .screenCoach .tutorialActions{grid-column:2/-1}
  .gameScreen .yardQuick button{min-height:40px}
 }
+
+/* A real stall scene driven by sealed inventory, price input and saved receipts. */
+.gameShell.marketShell{grid-template-columns:minmax(0,65%) minmax(290px,1fr)}
+.marketScene .sceneViewport{background:#b17d49;position:relative}
+.marketBackdrop{position:absolute;inset:0;background-image:url('inspection-art/market-stall.webp');background-size:cover;background-position:center bottom}
+.marketBackdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0006,transparent 28%,transparent 75%,#1b110f47)}
+.stallSign,.stallDay,.stallReceipt{position:absolute;padding:8px 12px;border:1px solid #c99741;background:#15110de8;color:#ffebae;border-radius:12px;box-shadow:0 5px 20px #160d0770;z-index:2}
+.stallSign{left:10px;top:10px;max-width:58%}
+.stallSign strong,.stallDay strong{display:block;font:700 clamp(.95rem,1.6vw,1.4rem)/1.14 var(--serif);color:#ffcf36;overflow-wrap:anywhere}
+.stallSign small,.stallDay small{color:#fff1cd;font-size:.73rem;line-height:1.3}
+.stallDay{right:10px;top:10px;text-align:right;max-width:42%}
+.stallDay.marketOpen{border-color:#ffdf64;background:#241b0ded}
+.stallDay.marketClosed strong{color:#ffe6a8}
+.stallReceipt{right:12px;top:76px;min-width:180px;max-width:54%;padding:10px 14px}
+.stallReceipt>span{display:block;text-transform:uppercase;letter-spacing:.1em;font-size:.68rem;font-weight:800}
+.stallReceipt>strong{display:block;font:750 clamp(1.3rem,2.8vw,2.25rem)/1.16 var(--serif);color:#ffcf38;margin:4px 0}
+.stallReceipt>div{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.78rem}
+.stallReceipt b{color:#fff6d8}
+.stallReceipt.newReceipt{animation:receiptArrives .65s ease-out}
+@keyframes receiptArrives{from{opacity:0;transform:translateY(-15px) scale(.95)}to{opacity:1;transform:none}}
+#marketDisplay{position:absolute;inset:auto 3% 8%;z-index:2}
+.stallInventory{display:grid;gap:7px;justify-items:center;pointer-events:none}
+.stallInventoryLabel{display:flex;align-items:baseline;gap:10px;padding:6px 12px;background:#15110dec;color:#ffdf79;border:1px solid #e9b540;border-radius:10px;box-shadow:0 4px 14px #30190866}
+.stallInventoryLabel strong{font-size:1.08rem;color:#ffda58}.stallInventoryLabel small{font-size:.74rem;color:#ffedc0}
+.stallJars{display:flex;align-items:flex-end;justify-content:center;gap:clamp(2px,.7vw,10px);width:100%;max-width:720px;min-height:75px}
+.marketJar{min-width:0;flex:0 1 clamp(32px,9vw,83px);filter:drop-shadow(1px 6px 4px #2c140a80)}
+.marketJar .jar{width:100%;max-width:83px;min-height:0;height:clamp(66px,12vw,110px);padding:18% 0 10%;border-width:2px;border-radius:13px 13px 9px 9px;margin:0;display:flex;align-items:center;justify-content:center}
+.marketJar .jar .lid{width:90%;height:16%;left:5%;top:-7%;border-radius:5px;border-width:1px}
+.marketJar .jar .paper{width:100%;padding:3px 1px;line-height:1.05;color:var(--ink);overflow:hidden}
+.marketJar .jar .paper svg{width:17px;height:17px;max-width:50%}
+.marketJar .jar .paper strong{font-size:clamp(.28rem,.75vw,.62rem);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px}
+.marketJar .jar .paper span{font-size:clamp(.25rem,.56vw,.48rem);margin:2px 0;color:inherit}
+.marketJar .jar .paper small{display:none}
+.moreJars{background:#221a10;color:#ffdc6e;border:1px solid #d5a846;padding:7px;font-size:.8rem;border-radius:8px;align-self:center}
+.stallEmpty{padding:15px 20px;background:#2a1b0de8;color:#fff0c5;border:1px solid #ddb955;border-radius:12px;font-weight:700}
+.soldTrail{position:absolute;inset:auto 25% 23%;height:70px;z-index:3;pointer-events:none;display:flex;justify-content:center;gap:5px}
+.soldTrail span{width:28px;height:34px;border-radius:4px;background:linear-gradient(90deg,#b86714,#ffd55c,#b96a13);border:2px solid #f9dc70;box-shadow:0 2px 6px #0007;opacity:0;animation:jarSold .82s ease-in-out both;animation-delay:calc(var(--i)*.12s)}
+@keyframes jarSold{0%{opacity:0;transform:translateY(24px) scale(.8)}20%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-90px) scale(.5)}}
+.marketDock{flex:none;position:relative;background:#14110c;color:#ffdf7b;border-top:1px solid #9b782d;padding:6px 9px;display:grid;gap:5px}
+.marketReady{font-size:.82rem;line-height:1.2;color:#ffe0a4;font-weight:650;padding:2px 4px}
+.marketReady.available{color:#ffdd5a}
+.marketDock .stallForm{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:end}
+.marketDock .stallForm .fields{grid-column:1;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end}
+.marketDock .stallForm label{font-size:.78rem;color:#ffefc0}
+.marketDock .stallForm input,.marketDock .stallForm select{margin-top:3px;min-height:44px;font-size:.9rem;padding:5px 7px}
+.marketDock .stallForm .hint{grid-row:2;grid-column:1/-1;font-size:.75rem;line-height:1.3;color:#ffedbc;background:transparent}
+.marketDock .stallForm button[type=submit]{grid-column:2;grid-row:1;min-height:44px;padding:8px 12px}
+.marketTools{display:flex;gap:5px;flex-wrap:wrap}
+.marketTools button{flex:1 1 auto;min-height:42px;padding:5px 9px;font-size:.78rem}
+.marketTools button.wide{width:auto;margin:0}
+.marketScene .sceneViewport #toast{top:76px}
+@media(max-width:820px){
+ .gameShell.marketShell{grid-template-columns:minmax(0,1fr)}
+ .marketScene .stallSign,.marketScene .stallDay{top:5px;padding:5px 8px;border-radius:8px}
+ .marketScene .stallSign{left:5px}.marketScene .stallDay{right:5px}
+ .stallSign strong,.stallDay strong{font-size:.9rem}.stallSign small,.stallDay small{font-size:.62rem}
+ .stallReceipt{top:49px;right:5px;max-width:62%;min-width:0;padding:6px 8px;border-radius:8px}
+ .stallReceipt>span{font-size:.55rem}.stallReceipt>strong{font-size:1.15rem;margin:1px 0}
+ .stallReceipt>div{font-size:.63rem;gap:4px 7px}
+ #marketDisplay{inset:auto 2% 5%}
+ .stallInventoryLabel{font-size:.73rem;padding:4px 7px;gap:6px}
+ .stallInventoryLabel strong{font-size:.85rem}.stallInventoryLabel small{font-size:.62rem}
+ .stallJars{gap:3px;min-height:47px}
+ .marketJar{flex-basis:clamp(27px,10vw,43px)}
+ .marketJar .jar{height:clamp(45px,15vw,65px);border-radius:8px}
+ .marketJar .jar .paper svg{width:12px;height:12px}
+ .marketJar .jar .paper strong{font-size:.32rem}
+ .marketJar .jar .paper span{font-size:.28rem}
+ .moreJars{padding:3px;font-size:.61rem}
+ .stallEmpty{padding:7px 11px;font-size:.73rem}
+ .marketDock{padding:4px 5px;gap:4px}
+ .marketReady{font-size:.7rem;padding:2px 2px}
+ .marketDock .stallForm label{font-size:.68rem}
+ .marketDock .stallForm input,.marketDock .stallForm select{min-height:40px;font-size:.83rem;padding:4px}
+ .marketDock .stallForm .hint{font-size:.64rem;line-height:1.18}
+ .marketDock .stallForm button[type=submit]{font-size:.75rem;padding:5px 6px;min-height:40px}
+ .marketTools button{font-size:.71rem;min-height:38px;padding:4px 5px}
+ .marketScene .sceneViewport #toast{top:49px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ .gameShell.marketShell{grid-template-columns:minmax(0,65%) minmax(170px,1fr)}
+ .marketDock{padding:3px 5px;gap:3px}.marketReady{font-size:.62rem}
+ .marketDock .stallForm input,.marketDock .stallForm select,.marketDock .stallForm button[type=submit]{min-height:34px;padding:3px 5px}
+ .marketDock .stallForm .hint{display:none}.marketDock .stallForm label{font-size:.65rem}.marketTools button{min-height:34px;font-size:.68rem;padding:3px}
+ .marketScene .stallSign,.marketScene .stallDay{padding:3px 6px;top:4px}.marketScene .stallSign strong,.marketScene .stallDay strong{font-size:.8rem}.stallSign small,.stallDay small{display:none}
+ .marketScene .stallInventoryLabel{padding:3px 6px}.stallInventoryLabel strong{font-size:.72rem}.stallInventoryLabel small{font-size:.58rem}
+ .marketScene .stallJars{min-height:25px}.marketJar .jar{height:38px;padding:5px 0}.marketJar .jar .paper svg{display:none}
+ .marketScene .stallReceipt{top:32px;padding:3px 5px}.marketScene .stallReceipt>strong{font-size:.85rem}
+}
+@media(prefers-reduced-motion:reduce){.soldTrail{display:none}}
+
+.marketDock .stallForm .hint[hidden]{display:none}

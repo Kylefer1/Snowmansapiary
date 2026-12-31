@@ -1,12 +1,12 @@
-import {entranceSample,sameSample} from './pollen-watch.js?v=1-23-3';
-import {coolingLoad,summerSigns,matchingSummer} from './summer.js?v=1-23-3';
-import {lowerBlocked,exitOpen} from './winter.js?v=1-23-3';
+import {entranceSample,sameSample} from './pollen-watch.js?v=1-23-4';
+import {coolingLoad,summerSigns,matchingSummer} from './summer.js?v=1-23-4';
+import {lowerBlocked,exitOpen} from './winter.js?v=1-23-4';
 // Wildlife and landing-board traces are illustrative. One tick per simulated
 // day, never one per animation pass. A trace records losses already charged
 // to the existing worker and food accounts, with no harvest credit.
-import {localSky} from './flora.js?v=1-23-3';
-import {FEEDERS} from './data.js?v=1-23-3';
-import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-23-3';
+import {localSky} from './flora.js?v=1-23-4';
+import {FEEDERS} from './data.js?v=1-23-4';
+import {choice,check,clamp,roll,id,sum,sky,cash,log,hours} from './core.js?v=1-23-4';
 
 export const visitorNames={
   worker:'Returning worker',circuit:'Orientation flights',rush:'Nectar traffic',

@@ -1,7 +1,7 @@
-import {stamp} from './core.js?v=1-23-3';
-import {catchBook} from './lid.js?v=1-23-3';
-import {moments} from './jump-motion.js?v=1-23-3';
-import {button,row,hint,fold,tag} from './ui.js?v=1-23-3';
+import {stamp} from './core.js?v=1-23-4';
+import {catchBook} from './lid.js?v=1-23-4';
+import {moments} from './jump-motion.js?v=1-23-4';
+import {button,row,hint,fold,tag} from './ui.js?v=1-23-4';
 
 const act=(k,label,style='',attrs='')=>button('view',label,k,style,attrs);
 const signs={jumper:'Active jumper',silk:'Silk retreat',cast:'Jumper and cast skin',traces:'Cast skin only'};

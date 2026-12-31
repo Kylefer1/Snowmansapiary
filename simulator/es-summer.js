@@ -3,6 +3,23 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "Market preview": "Vista del mercado",
+    "Market open": "Mercado abierto",
+    "Market complete": "Mercado terminado",
+    "Saturday receipt": "Recibo del sábado",
+    "Next Saturday": "Próximo sábado",
+    "Saturday · 9 am–1 pm": "Sábado · 9 a. m.–1 p. m.",
+    "No sealed jars of this size": "No hay frascos sellados de este tamaño",
+    "Prepare honey": "Preparar miel",
+    "Apiary": "Apiario",
+    "Farmers market playfield": "Puesto interactivo del mercado",
+    "The market opens on Saturday.": "El mercado abre el sábado.",
+    "This Saturday’s market is complete.": "El mercado de este sábado ha terminado.",
+    "Bottle honey in this size before taking a stall.": "Envasa miel de este tamaño antes de ocupar un puesto.",
+    "Renew your simulated market permit in the work desk.": "Renueva el permiso simulado del mercado en la mesa de trabajo.",
+    "Allow four work hours for the stall.": "Reserva cuatro horas de trabajo para el puesto.",
+    "Choose a price from $1 to $75 per jar.": "Elige un precio de $1 a $75 por frasco.",
+
     "WORK DESK": "MESA DE TRABAJO",
     "ENTRANCE NOTES": "NOTAS DE PIQUERA",
     "Scroll here for details": "Desliza para ver detalles",
@@ -187,6 +204,11 @@
   for(const [k,v] of Object.entries(extra))if(!Object.hasOwn(locale.copy,k))locale.copy[k]=v;
   locale.rules.unshift((s,t)=>{
     let m;
+    if((m=s.match(/^Opens in (\d+) days$/)))return 'Abre en '+m[1]+' días';
+    if((m=s.match(/^(\d+) of (\d+) sold$/)))return m[1]+' de '+m[2]+' vendidos';
+    if((m=s.match(/^(\d+) sealed jars in stock$/)))return m[1]+' frascos sellados en existencias';
+    if((m=s.match(/^Earn (\$[\d.,]+) more to cover the stall fee\.$/)))return 'Gana '+m[1]+' más para pagar el puesto.';
+    if((m=s.match(/^Ready • 4 work hours • (\$[\d.,]+) stall cost, even if no jars sell\.$/)))return 'Listo • 4 horas • costo del puesto '+m[1]+', aunque no vendas.';
     if((m=s.match(/^(.+?) · (#\d+)$/))&&t(m[1])!==m[1])return t(m[1])+' · '+m[2];
     if((m=s.match(/^(.+?) • (× \d+ • )?(\$[\d.,]+ • \d+ h)( • Travel included)?$/)))
       return t(m[1])+' • '+(m[2]||'')+m[3]+(m[4]?' • Viaje incluido':'');

@@ -1,9 +1,9 @@
 // The walkthrough is device-local guidance only, never a game action or a source of money.
-import {button,tag,esc,nav,sub} from './ui.js?v=1-23-3';
-import {sky,hive,dollars} from './core.js?v=1-23-3';
-import {nucPlan} from './apiary.js?v=1-23-3';
-import {woodCredit} from './loss-record.js?v=1-23-3';
-import {recommended} from './colony.js?v=1-23-3';
+import {button,tag,esc,nav,sub} from './ui.js?v=1-23-4';
+import {sky,hive,dollars,forecast,weight} from './core.js?v=1-23-4';
+import {nucPlan} from './apiary.js?v=1-23-4';
+import {woodCredit} from './loss-record.js?v=1-23-4';
+import {recommended} from './colony.js?v=1-23-4';
 const total=9,db='snowmans-apiary.tutorial.v1';
 const progress=(g,u)=>{
   const key=db+'.'+u.slot;
@@ -62,10 +62,12 @@ export function tutorial(g,u){
    return '<aside class="tutorialCard" aria-label="Tutorial"><div class="tutorialTop"><strong>'+(es?'Tutorial · Primer apiario':'Tutorial · First apiary')+'</strong>'+button('tutorial','×','hide','quiet','aria-label="Hide tutorial"')+'</div><p>'+esc(steps[u.intro||0])+'</p><button type="button" data-action="tutorial" data-key="show" class="quiet">Show me where</button></aside>';
  }
  const h=hive(g),live=h&&!h.dead,step=t.step,[title,details,caption]=labels[es?'es':'en'][step],w=sky(g);
- const action=step===0?(live?button('watch',caption,'','primary'):''):step===1?(live&&w.temp>=55?button('inspect',caption,'','primary'):live?button('watch',es?'Observar hasta que haga calor':'Watch until a warmer day','','primary'):''):
+ const mild=step===1&&w.temp<55&&g.mode==='season'&&!g.paused?forecast(g).slice(1).find(d=>d.temp>=55&&d.wet<50&&d.gust<32):null;
+ const wait=step===1&&w.temp<55&&g.mode==='season'&&!g.paused?button('advance',mild?((es?'Previsión templada +':'Mild forecast +')+(mild.day-g.day)+(es?' d':'d')):(es?'Mañana':'Check tomorrow'),mild?mild.day-g.day:1,'primary'):'';
+ const action=step===0?(live?button('watch',caption,'','primary'):''):step===1?(live&&w.temp>=55?button('inspect',caption,'','primary'):live?(wait||button('watch',es?'Observar hasta que haga calor':'Watch until a warmer day','','primary')):''):
    step===2?(live?button('tutorial',caption,'health','primary'):''):step===3?nav('yard',caption,'primary'):step===4||step===5?nav('honey',caption,'primary'):step===6?nav('market',caption,'primary'):button('tutorial',caption,step===7?'register':'web','primary');
  const done=lessonDone(g,u,t);
- const short=step===4&&!done&&h&&h.reading&&g.day-h.reading.day<=21&&recommended(h)<16?(es?'No hay excedente seguro. Avanza una semana y revisa la colonia.':'No safe surplus yet. Advance one week, then check the colony again.'):step===4&&!done&&h&&(!h.reading||g.day-h.reading.day>21)?(es?'Inspecciona la colmena de nuevo.':'Check the frames again before weighing the crop.'):step===7&&!g.mark&&g.cash<35000?((es?'Faltan ':'Earn another ')+dollars(35000-g.cash)+(es?' para solicitar.': ' before filing. Return to the market or workshop to earn it.')):step===7&&g.hours<2?(es?'Necesitas 2 horas de trabajo.':'You need 2 work hours. Advance a day when ready.'):'';
+ const short=step===1&&!done&&w.temp<55?(es?'Espera un día templado; el pronóstico no garantiza el clima.':'Wait for mild weather; forecasts are uncertain and care alerts can stop time.'):step===4&&!done&&h&&h.reading&&g.day-h.reading.day<=21&&recommended(h)<16?(es?'Sin excedente seguro · '+weight(h.honey)+' de miel floral. Avanza una semana.':'No safe surplus • '+weight(h.honey)+' floral honey. Advance a week and recheck.'):step===4&&!done&&h&&(!h.reading||g.day-h.reading.day>21)?(es?'Inspecciona la colmena de nuevo.':'Check the frames again before weighing the crop.'):step===7&&!g.mark&&g.cash<35000?((es?'Faltan ':'Earn another ')+dollars(35000-g.cash)+(es?' para solicitar.': ' before filing. Return to the market or workshop to earn it.')):step===7&&g.hours<2?(es?'Necesitas 2 horas de trabajo.':'You need 2 work hours. Advance a day when ready.'):'';
  const status=done?(es?'✓ Actividad completada. Continúa.':'✓ Activity completed. Continue to the next lesson.'):(es?'Haz la actividad indicada para desbloquear la siguiente lección.':'Complete the highlighted activity to unlock the next lesson.');
  return '<aside class="tutorialCard" aria-label="Tutorial"><div class="tutorialTop"><strong>'+(es?'Tutorial':'Tutorial')+' · '+(step+1)+' / '+total+'</strong><progress max="'+total+'" value="'+(step+1)+'" aria-label="Tutorial lesson"></progress>'+button('tutorial','×','hide','quiet','aria-label="Hide tutorial"')+'</div><h3>'+esc(title)+'</h3><p>'+esc(details)+'</p><small class="coachStatus '+(short?'specific':'')+'">'+esc(status+' '+short)+'</small><div class="tutorialActions">'+action+button('tutorial',es?'Mostrar botón':'Show me where','show','quiet')+(step>0?button('tutorial',es?'Anterior':'Back','back','quiet'):'')+button('tutorial',step===total-1?(es?'Cerrar tutorial':'Finish tutorial'):(es?'Siguiente lección':'Next lesson'),step===total-1?'finish':'next',done?'primary':'quiet',done?'':'disabled')+'</div></aside>';
 }
@@ -103,12 +105,12 @@ export function highlightTutorial(g,u,scroll=false){
   else if(!g.started)selectors=u.intro===0?['form[data-form=intro] button[type=submit]']:u.intro===1?['[data-action=toPlot]']:['form[data-form=purchase] button[type=submit]'];
   else switch(t.step){
    case 0:selectors=['[data-action=gateTo][data-key=home]','.yardQuick [data-action=watch]','.tutorialCard [data-action=watch]'];break;
-   case 1:selectors=sky(g).temp<55?['.timeActions [data-action=advance][data-key="1"]','.yardQuick [data-action=watch]']:['.yardQuick [data-action=inspect]','.tutorialCard [data-action=inspect]'];break;
+   case 1:selectors=sky(g).temp<55?['.tutorialCard [data-action=advance]','.timeActions [data-action=advance][data-key="1"]','.yardQuick [data-action=watch]']:['.yardQuick [data-action=inspect]','.tutorialCard [data-action=inspect]'];break;
    case 2:selectors=u.section==='health'&&u.page==='yard'?['.workspace [data-action=care][data-key=sample]','.tutorialCard [data-key=next]']:['.yardQuick [data-key=health]','.tutorialCard [data-key=health]'];break;
    case 3:selectors=['.timeActions [data-action=advance][data-key="1"]','.tutorialCard [data-key=yard]','.tutorialCard [data-key=next]'];break;
    case 4:{const h=hive(g);selectors=u.page==='honey'?(!h?.reading||g.day-h.reading.day>21?['.gameDesk [data-action=inspect]','.yardQuick [data-action=inspect]']:recommended(h)<16?['.timeActions [data-action=advance][data-key="7"]','.timeActions [data-action=advance][data-key="1"]']:['form[data-form=harvest] button[type=submit]','.yardQuick [data-action=inspect]']):['header [data-key=honey]','.tutorialCard [data-key=honey]'];break;}
    case 5:selectors=u.page==='honey'?(!g.proof?['form[data-form=brand] button[type=submit]']:!g.packs.length?['form[data-form=jars] button[type=submit]']:['form[data-form=bottle] button[type=submit]']):['header [data-key=honey]','.tutorialCard [data-key=honey]'];break;
-   case 6:selectors=u.page==='market'?['[data-action=advance][data-key]:not(.timeActions *)','form[data-form=market] button[type=submit]','.tutorialCard [data-key=next]']:['header [data-key=market]','.tutorialCard [data-key=market]'];break;
+   case 6:selectors=u.page==='market'?['[data-action=advance][data-key]:not(.timeActions *)','form[data-form=market] button[type=submit]','.marketTools [data-key=honey]','.marketTools [data-key=permit]','.tutorialCard [data-key=next]']:['header [data-key=market]','.tutorialCard [data-key=market]'];break;
    case 7:selectors=u.page==='office'&&u.section==='register'?(g.mark?['.tutorialCard [data-key=next]']:g.search!==g.name?['[data-action=registry][data-key=search]']:g.cash>=35000&&g.hours>=2&&g.proof&&g.marketSales?['form[data-form=registry] button[type=submit]']:g.cash<35000?['header [data-key=market]','header [data-key=yard]']:g.hours<2?['.timeActions [data-action=advance][data-key="1"]']:['header [data-key=honey]']):['.tutorialCard [data-key=register]'];break;
    case 8:selectors=u.page==='office'&&u.section==='web'?['form[data-form=web] button[type=submit]','[data-action=web][data-key=page]','[data-action=web][data-key=photo]','[data-action=web][data-key=shop]','.tutorialCard [data-key=finish]']:['.tutorialCard [data-key=web]'];break;
   }

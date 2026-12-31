@@ -1,6 +1,6 @@
 // Original inline cutaway for the teaching yards. Daylight, direction
 // arrows and warming colors serve as a key, never a real thermal image.
-import {clamp} from './core.js?v=1-23-3';
+import {clamp} from './core.js?v=1-23-4';
 const loop=(count,draw)=>Array.from({length:count},(_,i)=>draw(i)).join('');
 const f=x=>Math.round(10*x)/10;
 const mix=(a,b,k)=>{

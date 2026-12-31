@@ -1,7 +1,7 @@
 // Original teaching plate. Draw the comb and workers in millimetres,
 // building a small atlas only on demand. No images or font downloads.
-import {noise} from './core.js?v=1-23-3';
-import {layout} from './survey-plates.js?v=1-23-3';
+import {noise} from './core.js?v=1-23-4';
+import {layout} from './survey-plates.js?v=1-23-4';
 const tau=Math.PI*2;
 const palette=[
   ['#231912','#854c19','#edac44','#b7782d','#ffe39f'],

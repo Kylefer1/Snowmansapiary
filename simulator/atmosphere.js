@@ -1,8 +1,8 @@
 // Fictional district weather. Each station represents a point, never a whole state.
 // The monthly station observations and the game's response functions have
 // different roles. See SOURCES.md for units, thresholds and scope.
-import {BLOOMS,DAY,EPOCH} from './data.js?v=1-23-3';
-import {noise} from './noise.js?v=1-23-3';
+import {BLOOMS,DAY,EPOCH} from './data.js?v=1-23-4';
+import {noise} from './noise.js?v=1-23-4';
 
 // NOAA NCEI USW00003928 (Wichita, Kansas), 1991–2020.
 // [mean daily high, low, average °F, water equivalent inches, days with

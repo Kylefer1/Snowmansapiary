@@ -2,7 +2,7 @@
 'use strict';
 (()=>{
 const $=s=>document.querySelector(s),canvas=$('#arena'),overlay=$('#overlay'),dialog=$('#dialog');
-if(!window.MeadowProgression||!window.MeadowEngine||!window.MeadowControls||!window.MeadowRenderer){dialog.textContent='The game could not finish loading. Refresh the page to try again.';return;}
+if(!window.MeadowMutations||!window.MeadowProgression||!window.MeadowEngine||!window.MeadowControls||!window.MeadowRenderer){dialog.textContent='The game could not finish loading. Refresh the page to try again.';return;}
 const progression=new MeadowProgression.Store((()=>{try{return localStorage}catch{return null}})());
 const {UPGRADES}=MeadowProgression;
 const {Game,WEAPONS,FUSIONS,ULTIMATES,ENEMIES,STAGES,CHARACTERS,weaponInfo,fusionInfo,WEAPON_LIMIT}=MeadowEngine;
@@ -11,7 +11,7 @@ const heroes=new Image();heroes.src='queen-art/defenders-weapons.webp';
 const mites=new Image();mites.src='queen-art/varroa-accurate.webp';
 const renderer=new MeadowRenderer.Renderer(canvas,atlas,props,heroes,mites),audio=window.MeadowAudio?new MeadowAudio.Audio():null;
 const music=window.MeadowMusic?MeadowMusic.mount(document,audio):null;
-let selectedCharacter='queen',menuScreen='characters',gameSpeed=1,game=null,last=0,accumulator=0,lastHud=0,viewKey='',reel=null,reelGeneration=0,toastTimer,assetsReady=false,loadoutKey='',saved={unlocked:1,best:{},autoRecovery:false};
+let selectedCharacter='queen',menuScreen='characters',gameSpeed=1,game=null,last=0,accumulator=0,lastHud=0,viewKey='',reel=null,reelGeneration=0,toastTimer,assetsReady=false,loadoutKey='',saved=progression.campaign;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;$('#gentle').checked=reduced;$('#sound').checked=true;
 let soundStarting=null,soundRevision=0,soundFailureShown=false;
 function ensureSound(){
@@ -20,11 +20,10 @@ function ensureSound(){
 }
 function unlockSound(event){if(event.target?.closest?.('#sound'))return;ensureSound();}
 document.addEventListener('pointerdown',unlockSound,{capture:true,passive:true});document.addEventListener('click',unlockSound,{capture:true});document.addEventListener('keydown',event=>{if(!event.repeat&&['Enter',' '].includes(event.key))unlockSound(event)},{capture:true});
-try{const data=JSON.parse(localStorage.getItem('snowmans-queen-v2')||'null');if(data&&typeof data==='object'){saved.unlocked=Object.hasOwn(STAGES,data.unlocked)?Number(data.unlocked):1;saved.autoRecovery=data.autoRecovery===true;saved.best=data.best&&typeof data.best==='object'?data.best:{}}}catch{}
-function save(){try{localStorage.setItem('snowmans-queen-v2',JSON.stringify(saved));return true}catch{return false}}
+function save(){return progression.saveCampaign()}
 function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
 function notify(text,duration=4000){$('#toast').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',duration)}
-function beginDialog(kicker,title,description){dialog.replaceChildren();dialog.append(element('p',kicker,'kicker'),element('h1',title));dialog.querySelector('h1').id='dialogTitle';if(description)dialog.append(element('p',description,'menuIntro'));overlay.hidden=false;controls.setEnabled(false);document.body.classList.add('modal');reelGeneration++;reel=null;return dialog}
+function beginDialog(kicker,title,description){dialog.classList.remove('mutationDialog');dialog.replaceChildren();dialog.append(element('p',kicker,'kicker'),element('h1',title));dialog.querySelector('h1').id='dialogTitle';if(description)dialog.append(element('p',description,'menuIntro'));overlay.hidden=false;controls.setEnabled(false);document.body.classList.add('modal');reelGeneration++;reel=null;return dialog}
 function action(name,fn,primary=false){const b=element('button',name,primary?'primary':'');b.type='button';b.onclick=fn;return b}
 function actions(...buttons){const row=element('div',undefined,'dialogActions');row.append(...buttons);dialog.append(row)}
 function weaponDef(id){return weaponInfo(id,game?.character||selectedCharacter)}
@@ -55,6 +54,12 @@ function defenderArt(id,label){
  return art;
 }
 function guideImage(kind,label){
+ if(M?.art[kind]!==undefined){
+   const index=M.art[kind],icon=element('span',undefined,'manualArt mutantIcon');
+   icon.style.backgroundPosition=(index%3*50)+'% '+(Math.floor(index/3)*100)+'%';
+   icon.setAttribute('role','img');icon.setAttribute('aria-label',label);
+   return icon;
+ }
  if(['firecracker','heavy','dynamite','overkill','snowshot'].includes(kind)){const img=element('img',undefined,'manualArt upgradeImage');img.src='queen-art/'+kind+'.webp';img.alt=label;return img;}
  if(ULTIMATES[kind]){const pair=ULTIMATES[kind].pair,art=guideImage(pair[0],label),second=guideImage(pair[1],'');art.classList.add('ultimateArt');second.setAttribute('role','presentation');second.setAttribute('aria-hidden','true');art.append(second);return art;}
  const el=element('span',undefined,'manualArt');el.setAttribute('role','img');el.setAttribute('aria-label',label);
@@ -214,10 +219,138 @@ function pauseFlight(){
  }));
  focusDialog();
 }
+// Mutation arenas have their own screen. The five-stage campaign remains the route payout key.
+const M=window.MeadowMutations;
+let mutationOrigin='characters',mutationTab='arenas';
+function mutationEntry(){
+ if(!M)return;
+ const card=action('',()=>mutationsMenu(menuScreen));card.disabled=!assetsReady;
+ card.className='mutationEntry';
+ const words=element('span');
+ words.append(element('small','ENDGAME  ·  AFTER THE BLOOM'),element('strong','Mutation arenas'),element('span',progression.highest<6?'Clear The Last Apiary to enter':saved.best[8]?.cleared?'All three arenas cleared':STAGES[progression.highest].name));
+ const portrait=guideImage('loyal','');portrait.setAttribute('aria-hidden','true');
+ card.append(portrait,words,element('b','→'));
+ dialog.append(card);
+}
+function mutationToolbar(tab){
+ const top=element('div',undefined,'mutationTools');
+ const back=action('← Back',()=>mutationOrigin==='stages'?stageSelect():characterSelect());
+ top.append(back,element('strong',`BEESWAX · ${progression.data.beeswax}`,'mutWallet'));
+ const nav=element('div',undefined,'mutationNav');
+ for(const [key,label] of [['arenas','Arenas'],['genes','Mutations']]){
+    const b=action(label,()=>mutationsMenu(mutationOrigin,key));
+    b.setAttribute('aria-pressed',String(key===tab));nav.append(b);
+ }
+ top.append(nav);dialog.append(top);
+}
+function mutationsMenu(origin='characters',tab='arenas',message=''){
+ if(!M)return;
+ if(game)progression.credit(game);
+ game=null;menuScreen='mutations';mutationOrigin=origin;mutationTab=tab;viewKey='mutations';
+ controls.setEnabled(false);document.body.className='menu';mapButton.hidden=true;
+ $('#runHud').hidden=true;$('#pause').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
+ beginDialog('Queen of the Meadow 2.1','After the Bloom');
+ document.body.className='menu';dialog.classList.add('mutationDialog');
+ mutationToolbar(tab);
+ if(message){const msg=element('p',message,'mutationMessage');msg.setAttribute('role','status');dialog.append(msg);}
+ if(tab==='arenas')arenaCards();else mutationStore();
+ focusDialog();
+}
+function arenaCards(){
+ dialog.append(element('p','Survive the waves. Break both shields by hunting the gold-marked wardens. Defeat the last boss and clear the field.','mutationLead'));
+ if(progression.highest===5&&saved.best[5]?.wave===45)dialog.append(element('p','This older record shows wave 45 without a clear. Win The Last Apiary again to open the first arena.','mutationMessage'));
+ const grid=element('div',undefined,'realmGrid');
+ for(const [key,def] of Object.entries(M.stages)){
+   const id=Number(key),open=progression.canEnter(id),cleared=saved.best[id]?.cleared;
+   const card=element('article',undefined,'realmCard realm'+id+(open?'':' locked'));
+   card.style.setProperty('--tint',def.color);
+   const scene=element('div',undefined,'realmImage');
+   const icon=guideImage(def.boss,M.enemies[def.boss].name);
+   scene.append(icon,element('span',cleared?'CLEARED':open?'OPEN':'LOCKED','realmState'),element('b','0'+id));
+   const info=element('div',undefined,'realmInfo');
+   info.append(element('h2',def.name),element('strong',M.enemies[def.boss].name),element('p',def.description));
+   const facts=element('dl',undefined,'realmFacts');
+   for(const [name,value] of [['Waves',def.waves],['Base wax',def.baseWax+'×'],['Per mutant boss','+'+def.bossWax],['Clear bonus','+'+def.clearWax]]){
+     facts.append(element('dt',name),element('dd',String(value)));
+   }
+   info.append(facts);
+   const b=action(open?(cleared?'Replay arena':'Enter arena'):`LOCKED · Beat ${STAGES[id-1].name} to unlock`,()=>{if(open&&assetsReady)start(id)},open);
+   b.disabled=!open||!assetsReady;
+   info.append(b);card.append(scene,info);grid.append(card);
+ }
+ dialog.append(grid);
+ const pick=element('div',undefined,'mutationPlayer');
+ pick.append(element('span',`Playing as ${CHARACTERS[selectedCharacter].name}`),action('Change character',characterSelect));
+ dialog.append(pick,element('p','Start with a rank-five main weapon, rank-three fusion partner and rank-two Nectar Reach. Boss chests can forge super weapons. You keep all earned wax after a loss.','safetyNote'));
+}
+function mutationStore(){
+ const choose=element('div',undefined,'mutationPlayer');
+ for(const [key,d] of Object.entries(CHARACTERS)){
+   const b=action(d.name,()=>{selectedCharacter=key;renderer.previewCharacter=key;mutationsMenu(mutationOrigin,'genes')});
+   b.setAttribute('aria-pressed',String(key===selectedCharacter));choose.append(b);
+ }
+ dialog.append(choose,element('p','Permanent in every campaign stage and mutation arena. No weapon slot needed. Shared traits work for both defenders.','mutationLead'));
+ const grid=element('div',undefined,'genesGrid');
+ for(const [id,d] of Object.entries(M.mutations)){
+   if(d.character&&d.character!==selectedCharacter)continue;
+   const bought=progression.active(id,selectedCharacter),open=progression.canEnter(d.stage);
+   const card=element('article',undefined,'geneCard'+(bought?' owned':''));
+   const copy=element('div',undefined,'geneText'),price=element('div',undefined,'genePrice');
+   copy.append(element('small',d.character?CHARACTERS[d.character].name:'Both defenders'),element('h2',d.name),element('p',d.description));
+   const buy=action(bought?'Active':!open?'Locked':progression.data.beeswax<d.cost?'Save more wax':'Unlock mutation',()=>confirmMutation(id),true);
+   buy.disabled=bought||!open||progression.data.beeswax<d.cost;
+   price.append(element('strong',d.cost+' beeswax'),buy);
+   if(!bought){
+     const need=element('small',open?'Available':`LOCKED · Beat ${STAGES[d.stage-1].name} to unlock`);
+     if(open&&progression.data.beeswax<d.cost)need.textContent=(d.cost-progression.data.beeswax)+' more beeswax';
+     price.append(need);
+   }
+   card.append(guideImage(d.art,d.name),copy,price);grid.append(card);
+ }
+ dialog.append(grid);
+}
+function confirmMutation(id){
+ const d=M.mutations[id];
+ beginDialog('Permanent mutation',d.name,d.description);
+ const selected=selectedCharacter;
+ dialog.append(guideImage(d.art,d.name),element('p',d.character?CHARACTERS[d.character].name:'Both defenders','menuIntro'),
+   element('p',`BEESWAX · ${progression.data.beeswax} → ${progression.data.beeswax-d.cost}`,'waxBalance'));
+ actions(action('Cancel',()=>mutationsMenu(mutationOrigin,'genes')),action('Buy for '+d.cost+' beeswax',()=>{
+    const ok=progression.mutate(id,selected);
+    if(ok)audio?.cue('fusion');
+    mutationsMenu(mutationOrigin,'genes',ok?'Mutation active. It will carry into your next run.':'Purchase could not be saved. No beeswax spent.');
+ },true));focusDialog();
+}
+function mutationStatus(g){
+ const m=g.mutant,last=m.finalId&&g.enemies.find(e=>e.id===m.finalId),bar=$('#mutationMeter');
+ if(last){
+   bar.hidden=false;bar.style.setProperty('--tint',last.color);
+   const pct=Math.ceil(100*last.hp/last.max);
+   $('#mutantName').textContent=last.name;
+   $('#mutantLife').textContent=pct+'%';
+   $('#mutationMeter .mutantBar').setAttribute('aria-valuenow',String(pct));
+   $('#mutationMeter i').style.width=pct+'%';
+ }else bar.hidden=true;
+ if(m.casts.length)return [...new Set(m.casts.map(c=>M.attacks[c.type]))].join(' · ');
+ if(last&&M.warded(g,last))return 'Break the shield · Defeat the gold wardens';
+ if(last)return 'Shield down · Attack the boss';
+ if(m.finalId&&!g.endless)return 'Finish the remaining enemies';
+ return g.stageInfo.name+' · '+m.cleared+' mutant bosses defeated';
+}
+function mutationEvent(e){
+ if(e.type==='ascend'){notify(e.name+' · '+'Final battle');audio?.cue('boss');}
+ else if(e.type==='ward'){notify('Break the shield · Defeat the gold wardens');audio?.cue('boss',.7);}
+ else if(e.type==='exposed'){notify('Shield down · Attack the boss');audio?.cue('armorbreak');}
+ else if(e.type==='pheromone'){notify('Pheromone Pulse · Swarm stunned',1800);audio?.cue('fusion',.65);}
+ else if(e.type==='tamed'){notify('A Crown Hornet joined your guard',1600);audio?.cue('reward',.5);}
+ else if(e.type==='shellbreak'){notify('Amber shield absorbed the hit',1400);audio?.cue('armorbreak');}
+}
+
 function characterSelect(){
  if(game)progression.credit(game);restoreArena();game=null;menuScreen='characters';viewKey='characters';loadoutKey='';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
  beginDialog('Queen of the Meadow 2','Choose your defender','Each character has different permanent upgrades. Choose one, spend your beeswax, then continue to the stages.');document.body.classList.remove('modal');
  flightEntry();
+ mutationEntry();
  const cards=element('div',undefined,'characterCards');for(const [id,hero] of Object.entries(CHARACTERS)){const b=element('button',undefined,'characterCard '+id);b.type='button';b.disabled=!assetsReady;const art=defenderArt(id,hero.name);b.append(art,element('strong',hero.name),element('span',hero.description),element('small',id==='queen'?'UNIQUE UPGRADES · Guard training, Royal Sting, command, resilience':'UNIQUE UPGRADES · Explosive snowballs, Snow Shot'));b.setAttribute('aria-pressed',String(selectedCharacter===id));if(selectedCharacter===id)b.classList.add('selectedCharacter');b.onclick=()=>{selectedCharacter=id;renderer.previewCharacter=id;characterSelect();showCharacterUpgrades()};cards.append(b);}dialog.append(cards);
  dialog.append(element('p','Guard Bees aim for nearby enemies. The Snowman throws spreading snowball volleys that shove enemies back. Both can learn the new Stinger Lance, Wax Disc and Honey Bolt.','menuHelp'));if(!assetsReady)dialog.append(element('p','Loading defender artwork…','assetStatus'));
  const hint=element('p',`${CHARACTERS[selectedCharacter].name} selected. Scroll down to choose character-specific upgrades before starting. Shared upgrades work for both defenders.`,'upgradeHint');hint.id='selectedUpgradeHint';dialog.append(hint);
@@ -244,9 +377,10 @@ function stageSelect(){
  restoreArena();
  menuScreen='stages';game=null;loadoutKey='';viewKey='menu';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;audio?.update(null);$('#eventAlert').textContent='';
  beginDialog('Snowman’s Apiary presents','Queen of the Meadow 2','Keep moving. Gather nectar, grow your swarm and fight through the meadow. Every 30 seconds brings a stronger wave.');document.body.classList.remove('modal');
+ mutationEntry();
  flightEntry();
  const cards=element('div',undefined,'stageCards');
- for(const id of Object.keys(STAGES).map(Number)){const stage=STAGES[id],locked=id>saved.unlocked,b=element('button',undefined,`stageCard ${id===5?'lastApiary':id===4?'ashfall':id===3?'crownfall':id===2?'dusk':''}`);b.type='button';b.disabled=locked;b.append(element('span',`STAGE 0${id}`,'stageNum'),element('strong',stage.name),element('small',stage.description),element('span',locked?`LOCKED · Beat ${STAGES[id-1].name} to unlock`:`${stage.waves} waves · ${Math.round(stage.duration/60*10)/10} minutes + final clear`,'stageStatus'));b.onclick=()=>start(id);cards.append(b)}
+ for(let id=1;id<=MeadowProgression.STANDARD;id++){const stage=STAGES[id],locked=!progression.canEnter(id),b=element('button',undefined,`stageCard ${id===5?'lastApiary':id===4?'ashfall':id===3?'crownfall':id===2?'dusk':''}`);b.type='button';b.disabled=locked;b.append(element('span',`STAGE 0${id}`,'stageNum'),element('strong',stage.name),element('small',stage.description),element('span',locked?`LOCKED · Beat ${STAGES[id-1].name} to unlock`:`${stage.waves} waves · ${Math.round(stage.duration/60*10)/10} minutes + final clear`,'stageStatus'));b.onclick=()=>start(id);cards.append(b)}
  dialog.append(element('p',`Playing as ${CHARACTERS[selectedCharacter].name}`,'selectedHero'),element('p',`${WEAPON_LIMIT} weapon slots. Fusing two weapons frees one slot. Nectar Reach and permanent character perks stay separate.`,'loadoutHelp'),cards);
  const best=saved.best[1];if(best)dialog.append(element('p',`Best meadow run: wave ${Math.min(STAGES[1].waves,best.wave||1)} · ${best.kills||0} enemies defeated`,'bestRun'));
  dialog.append(element('p','Mouse follows your pointer. WASD or arrows also move. Attacks aim automatically; on touchscreens, use the left stick or touch the playfield and drag to move. The right stick aims. Stand still with enemies nearby to fill your special meter. Royal Call summons helpers; Blizzard freezes foes. Movement drains unfinished charge.','menuHelp'),element('p','Upgrade both matching abilities to rank five, then find a chest for a fusion. Explore for abandoned hives: break them for healing honeycomb, a temporary royal swarm, or an XP Sweep that draws in all nectar already on the map. Pinch or use the mouse wheel to zoom. Tap Map to see the full arena and tap again to return to your previous zoom. Set game speed from 1× to 4× at the top. Beat Thistle Dusk to unlock Crownfall Arena. That extreme boss stage starts with all four fusions; boss chests combine them into two super weapons. Crownfall awards double base beeswax, three per arena boss and a 100-beeswax clear bonus. Clear it to unlock Ashfall March, then face The Last Apiary. These nightmare stages start with your character weapon, not free fusions. They bring much larger swarms, boss packs and announced surges. Permanent upgrades are strongly recommended; passive healing and repeatable maximum-health growth are limited. Ordinary enemy chests are rarer in the first two stages; bosses always drop one. Endless steadily increases groups and spawn rate, with only 0.5% more health and 0.25% more damage per wave beyond the normal stage limit. Stage unlocks and best runs are saved in this browser.','safetyNote'));
@@ -254,7 +388,9 @@ function stageSelect(){
  if(!assetsReady){const p=element('p','Loading insect artwork…','assetStatus');dialog.append(p);for(const b of cards.children)b.disabled=true}
  focusDialog();
 }
-function start(stage,character=selectedCharacter){selectedCharacter=CHARACTERS[character]?character:'queen';renderer.previewCharacter=selectedCharacter;game=new Game({stage,character:selectedCharacter,autoRecovery:saved.autoRecovery,permanent:progression.build(selectedCharacter)}).start();progression.begin(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));$('.healthMeter')?.setAttribute('aria-label',CHARACTERS[selectedCharacter].name+' health');renderer.reset();accumulator=0;last=performance.now();viewKey='';loadoutKey='';$('#runHud').hidden=false;document.body.className='';controls.reset();syncView();hud();canvas.focus({preventScroll:true});notify(stage===3?'Defeat bosses and collect their purple caches to forge super weapons.':'Collect nectar and earn beeswax. Hold still to charge your special, then keep moving!');audio?.cue('wave')}
+function start(stage,character=selectedCharacter){
+ if(!assetsReady||!progression.canEnter(stage)||!STAGES[stage])return;
+ selectedCharacter=CHARACTERS[character]?character:'queen';renderer.previewCharacter=selectedCharacter;game=new Game({stage,character:selectedCharacter,autoRecovery:saved.autoRecovery,permanent:progression.build(selectedCharacter)}).start();progression.begin(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));$('.healthMeter')?.setAttribute('aria-label',CHARACTERS[selectedCharacter].name+' health');renderer.reset();accumulator=0;last=performance.now();viewKey='';loadoutKey='';$('#runHud').hidden=false;document.body.className='';controls.reset();syncView();hud();canvas.focus({preventScroll:true});notify(game.mutant?game.stageInfo.description:stage===3?'Defeat bosses and collect their purple caches to forge super weapons.':'Collect nectar and earn beeswax. Hold still to charge your special, then keep moving!');audio?.cue('wave')}
 function pause(){if(!game)return;if(game.state==='playing')game.pause();else if(game.state==='paused')game.resume();syncView()}
 const mapButton=$('#mapView');
 let fullMap=false,previousZoom=1;
@@ -322,7 +458,7 @@ function levelDialog(){
 
 function chestDialog(){
  const reward=game.pendingReward;if(!reward)return;
- beginDialog(reward.ultimate?'Crownfall boss treasure':reward.fusion?'A rare discovery':'Meadow treasure',reward.ultimate?'Forge a super weapon':'Open the cache',reward.ultimate?'Two fusions become one super weapon. Combat is paused while you open this chest.':reward.fusion?'Two rank-five weapons become one stronger weapon, freeing one slot.':'A little help for the next wave. Your game is paused while you open this.');if(reward.id==='cache')autoRecoveryOption();const rewardArt=reward.ultimate||reward.fusion?fusionRecipe(reward.id,!!reward.ultimate):null;if(rewardArt){rewardArt.hidden=true;dialog.append(rewardArt);}
+ beginDialog(reward.ultimate?(game.mutant?'Mutation treasure':'Crownfall boss treasure'):reward.fusion?'A rare discovery':'Meadow treasure',reward.ultimate?'Forge a super weapon':'Open the cache',reward.ultimate?'Two fusions become one super weapon. Combat is paused while you open this chest.':reward.fusion?'Two rank-five weapons become one stronger weapon, freeing one slot.':'A little help for the next wave. Your game is paused while you open this.');if(reward.id==='cache')autoRecoveryOption();const rewardArt=reward.ultimate||reward.fusion?fusionRecipe(reward.id,!!reward.ultimate):null;if(rewardArt){rewardArt.hidden=true;dialog.append(rewardArt);}
  const reelBox=element('div',undefined,'rewardReel'),marker=element('span','▼','reelMarker'),label=element('div','?','reelLabel');reelBox.append(marker,label);dialog.append(reelBox);
  const details=element('p','Opening…','rewardDetail');details.setAttribute('aria-live','polite');dialog.append(details);
  const collect=action('Opening…',()=>{if(!game.claimReward())return;audio?.cue(reward.fusion||reward.ultimate?'fusion':'reward');viewKey='';reel=null;syncView();if(game.state==='playing')canvas.focus({preventScroll:true})},true);collect.disabled=true;const skip=action('Skip animation',finishReel);actions(collect,skip);
@@ -334,13 +470,15 @@ function chestDialog(){
 }
 function animateReel(now){if(!reel||reel.done)return;const progress=Math.min(1,(now-reel.start)/reel.duration),ease=1-(1-progress)**3,index=Math.min(reel.sequence.length-1,Math.floor(ease*reel.sequence.length));if(index!==reel.index){reel.index=index;reel.label.textContent=reel.sequence[index];if(!$('#gentle').checked&&reel.label.animate)reel.label.animate([{transform:'translateY(-37px)',opacity:.3},{transform:'translateY(0)',opacity:1}],{duration:100+progress*180,easing:'ease-out'});if(index%4===0)audio?.cue('hit',.2)}if(progress>=1)finishReel()}
 function finishReel(){if(!reel||reel.done)return;reel.done=true;if(reel.art){reel.art.hidden=false;reel.art.classList.add('fusionReveal');reel.art.querySelector('.recipeStatus').textContent='READY TO FORGE · Two weapons become one. One slot will be freed.';}reel.label.textContent=reel.reward.name;reel.box.classList.add('landed');reel.details.textContent=reel.reward.description;reel.details.classList.toggle('rewardRare',!!(reel.reward.fusion||reel.reward.ultimate));reel.collect.textContent=reel.reward.ultimate?'Forge super weapon':reel.reward.fusion?'Awaken fusion':'Collect reward';reel.collect.disabled=false;reel.skip.hidden=true;audio?.cue(reel.reward.fusion||reel.reward.ultimate?'fusion':'reward')}
-function record(){progression.credit(game);const old=saved.best[game.stage];if(!old||game.wave>old.wave||(game.wave===old.wave&&game.kills>old.kills))saved.best[game.stage]={wave:game.wave,kills:game.kills};if(game.state==='won')saved.unlocked=Math.max(saved.unlocked,Math.min(Object.keys(STAGES).length,game.stage+1));return save()}
+function record(){progression.credit(game);MeadowProgression.recordCampaign(saved,game);return save()}
 function endDialog(won){
  const persisted=record();beginDialog(won?'The meadow is yours':'The run is over',won?'Queen of the Meadow':game.character==='snowman'?'One cool defender':'A queen worth remembering',`${CHARACTERS[game.character].name} · Stage ${game.stage} · Wave ${game.wave}${game.endless?'':' / '+game.stageInfo.waves} · ${formatTime(game.time)} · ${game.kills} enemies defeated.`);audio?.cue(won?'victory':'defeat');
  dialog.append(element('p',`Beeswax earned this run: ${MeadowProgression.earned(game)} · Available: ${progression.data.beeswax}`,'waxBalance'));
  if(!progression.persisted)dialog.append(element('p','This browser could not save your beeswax. Progress lasts for this visit.','safetyNote'));
  if(won&&STAGES[game.stage+1])dialog.append(element('p',STAGES[game.stage+1].name+(persisted?' is unlocked. It will stay unlocked in this browser.':' is unlocked for this visit. This browser could not save the unlock.')));
- const b=[action('Characters & upgrades',characterSelect,true),action('Choose a stage',stageSelect),action('Try this stage again',()=>start(game.stage))];if(won&&STAGES[game.stage+1])b.unshift(action('Play '+STAGES[game.stage+1].name,()=>start(game.stage+1),true));if(won)b.push(action('Continue into Endless',()=>{game.continueEndless();viewKey='';syncView();canvas.focus({preventScroll:true})}));actions(...b);focusDialog();
+ if(game.mutant)dialog.append(element('p',game.mutant.cleared+' mutant bosses defeated','selectedHero'));
+ if(won&&game.stage===8)dialog.append(element('p','All three arenas cleared','mutationMessage'));
+ const b=[action('Characters & upgrades',characterSelect,true),action('Choose a stage',stageSelect),action('Try this stage again',()=>start(game.stage))];if(M&&(game.mutant||game.stage===5&&won))b.unshift(action('Mutation arenas',()=>mutationsMenu('stages')));if(won&&STAGES[game.stage+1])b.unshift(action('Play '+STAGES[game.stage+1].name,()=>start(game.stage+1),true));if(won)b.push(action('Continue into Endless',()=>{game.continueEndless();viewKey='';syncView();canvas.focus({preventScroll:true})}));actions(...b);focusDialog();
 }
 function syncView(){
  if(!game)return;const key=[game.state,game.level,game.pendingReward?.id||''].join('|');if(key===viewKey)return;viewKey=key;const playing=game.state==='playing';mapButton.hidden=!playing||!!game.bonus;$('#pause').disabled=!['playing','paused'].includes(game.state);$('#pause').textContent=game.state==='paused'?'Resume':'Pause';controls.setEnabled(playing);document.body.classList.toggle('modal',!playing);document.body.classList.remove('menu');
@@ -352,9 +490,17 @@ function syncView(){
  if(game.state==='levelup')levelDialog();else if(game.state==='chest')chestDialog();else if(game.state==='paused'){beginDialog('Paused','Take a breather','Your run is safe here.');autoRecoveryOption();actions(action('Resume',()=>{game.resume();syncView();canvas.focus({preventScroll:true})},true),action('Weapons & enemies',fieldGuide),action('End run',()=>{beginDialog('Leave this run?','Return to stages','Your current build will be lost. Your saved stage unlocks will stay.');actions(action('Keep playing',()=>{viewKey='';syncView()}),action('End run',()=>{progression.credit(game);characterSelect();}))}));focusDialog()}else if(game.state==='won')endDialog(true);else if(game.state==='lost')endDialog(false);
 }
 function formatTime(t){return `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`}
-function hud(){if(game)progression.credit(game);const alert=$('#eventAlert');if(!game){alert.textContent='';return;}if(game.bonus){flightHud();return;}alert.textContent=game.outbreakState==='warning'?'MILLER MOTH OUTBREAK INCOMING · Keep moving':game.outbreakState==='flood'?'MILLER MOTH OUTBREAK · Clear a path':game.pressureTime>0?'MEADOW SURGE · Faster enemies for a short burst':game.surgeWarning>0?'SWARM SURGE INCOMING · Find an escape route':game.surgeTime>0?'SWARM SURGE · Hold your ground or break through':game.stageInfo.horde?`${game.stageInfo.name.toUpperCase()} · ${game.enemies.filter(e=>e.hp>0).length} ENEMIES`:game.stage===3?`CROWNFALL · ${game.enemies.filter(e=>e.boss&&e.hp>0).length} BOSSES HUNTING YOU`:'';alert.className=game.outbreakState==='warning'||game.surgeWarning>0?'warning':'';const q=game.queen,ratio=Math.max(0,Math.min(100,game.xp/game.need*100));$('#healthText').textContent=`♥ ${Math.ceil(q.hp)} / ${q.max}`;$('#healthFill').style.width=`${Math.max(0,q.hp/q.max*100)}%`;$('#waveText').textContent=`${game.endless?'ENDLESS ':''}WAVE ${game.wave}${game.endless?'':' / '+game.stageInfo.waves}`;$('#timeText').textContent=formatTime(game.time);$('#levelText').textContent=`LV ${game.level}`;$('#xp').style.width=`${ratio}%`;$('#xpMeter').setAttribute('aria-valuenow',String(Math.round(ratio)));$('#xpText').textContent=`${game.xp} / ${game.need}`;const fraction=q.hp/q.max;$('.healthMeter').classList.toggle('lowHealth',fraction<=.35);$('.healthMeter').classList.toggle('criticalHealth',fraction<=.18);$('#healthText').classList.toggle('criticalText',fraction<=.18);$('#healthText').setAttribute('aria-label',(fraction<=.18?'Critical health. ':fraction<=.35?'Low health. ':'')+Math.ceil(q.hp)+' of '+q.max);
+function hud(){
+ if(game)progression.credit(game);
+ if(!game?.mutant)$('#mutationMeter').hidden=true;
+ const alert=$('#eventAlert');if(!game){alert.textContent='';return;}if(game.bonus){flightHud();return;}const message=game.mutant?mutationStatus(game):game.outbreakState==='warning'?'MILLER MOTH OUTBREAK INCOMING · Keep moving':game.outbreakState==='flood'?'MILLER MOTH OUTBREAK · Clear a path':game.pressureTime>0?'MEADOW SURGE · Faster enemies for a short burst':game.surgeWarning>0?'SWARM SURGE INCOMING · Find an escape route':game.surgeTime>0?'SWARM SURGE · Hold your ground or break through':game.stageInfo.horde?`${game.stageInfo.name.toUpperCase()} · ${game.enemies.filter(e=>e.hp>0).length} ENEMIES`:game.stage===3?`CROWNFALL · ${game.enemies.filter(e=>e.boss&&e.hp>0).length} BOSSES HUNTING YOU`:'';if(alert.dataset.message!==message||alert.textContent===''){alert.textContent=message;alert.dataset.message=message;}
+ alert.className=game.mutant?.casts.length||game.outbreakState==='warning'||game.surgeWarning>0?'warning':'';const q=game.queen,ratio=Math.max(0,Math.min(100,game.xp/game.need*100));$('#healthText').textContent=`♥ ${Math.ceil(q.hp)} / ${q.max}`;$('#healthFill').style.width=`${Math.max(0,q.hp/q.max*100)}%`;$('#waveText').textContent=`${game.endless?'ENDLESS ':''}WAVE ${game.wave}${game.endless?'':' / '+game.stageInfo.waves}`;$('#timeText').textContent=formatTime(game.time);$('#levelText').textContent=`LV ${game.level}`;$('#xp').style.width=`${ratio}%`;$('#xpMeter').setAttribute('aria-valuenow',String(Math.round(ratio)));$('#xpText').textContent=`${game.xp} / ${game.need}`;const fraction=q.hp/q.max;$('.healthMeter').classList.toggle('lowHealth',fraction<=.35);$('.healthMeter').classList.toggle('criticalHealth',fraction<=.18);$('#healthText').classList.toggle('criticalText',fraction<=.18);$('#healthText').setAttribute('aria-label',(fraction<=.18?'Critical health. ':fraction<=.35?'Low health. ':'')+Math.ceil(q.hp)+' of '+q.max);
  const special=game.character==='snowman'?'BLIZZARD':'ROYAL CALL';$('#specialLabel').textContent=special;$('#specialFill').style.width=`${game.specialCharge*100}%`;$('#specialMeter').setAttribute('aria-valuenow',String(Math.round(game.specialCharge*100)));$('#specialText').textContent=game.specialTime>0?special+' ACTIVE':game.specialCooldown>0?'Recharging '+Math.ceil(game.specialCooldown)+'s':'Hold still to charge '+Math.round(game.specialCharge*100)+'%';$('#waxRun').textContent='Beeswax '+progression.data.beeswax;
- const key=JSON.stringify([game.weapons,game.fused,game.ultimates,Math.ceil(game.superWeaponTime||0),game.autoRecovery]);if(key!==loadoutKey){loadoutKey=key;const row=$('#loadout');row.replaceChildren();row.append(element('span',`WEAPONS ${game.weaponLoadout().length}/${WEAPON_LIMIT}`,'abilityTag slotsTag'));if(game.autoRecovery)row.append(element('span','AUTO RECOVERY','abilityTag'));for(const id of game.readyFusions()){const chip=element('span','FUSION READY · '+fusionDef(id).name+' · find a chest','abilityTag fusionReadyTag');chip.title=FUSIONS[id].pair.map(key=>weaponDef(key).name+' 5/5').join(' + ');row.append(chip)}for(const [id,rank] of Object.entries(game.weapons)){if(!rank||Object.entries(FUSIONS).some(([f,d])=>game.fused[f]&&d.pair.includes(id)))continue;row.append(element('span',`${weaponDef(id).name} ${rank}/5`,'abilityTag'))}for(const id of Object.keys(FUSIONS))if(game.fusionActive(id))row.append(element('span',`${fusionDef(id).name} ✦`,'abilityTag fused'));for(const [id,owned] of Object.entries(game.ultimates))if(owned)row.append(element('span',ULTIMATES[id].name+' ◆','abilityTag ultimateTag'));if(game.superWeaponTime>0)row.append(element('span',`ROYAL SWARM · ${Math.ceil(game.superWeaponTime)}s`,'abilityTag fused'))}}
+ const key=JSON.stringify([game.weapons,game.fused,game.ultimates,Math.ceil(game.superWeaponTime||0),game.autoRecovery,Math.ceil(game.shellTime),Math.ceil(game.pulseTime),game.tamed]);if(key!==loadoutKey){loadoutKey=key;const row=$('#loadout');row.replaceChildren();row.append(element('span',`WEAPONS ${game.weaponLoadout().length}/${WEAPON_LIMIT}`,'abilityTag slotsTag'));if(game.hornets)row.append(element('span','Hornet Allegiance','abilityTag allied'));
+ if(game.permanent.hail)row.append(element('span','Glacier Heart','abilityTag allied'));
+ if(game.pulseTime>0)row.append(element('span','Pheromone Pulse · '+Math.ceil(game.pulseTime)+'s','abilityTag allied'));
+ if(game.permanent.shell)row.append(element('span',game.shellTime?'Amber Carapace · '+Math.ceil(game.shellTime)+'s':'Amber Carapace','abilityTag allied'));
+ if(game.autoRecovery)row.append(element('span','AUTO RECOVERY','abilityTag'));for(const id of game.readyFusions()){const chip=element('span','FUSION READY · '+fusionDef(id).name+' · find a chest','abilityTag fusionReadyTag');chip.title=FUSIONS[id].pair.map(key=>weaponDef(key).name+' 5/5').join(' + ');row.append(chip)}for(const [id,rank] of Object.entries(game.weapons)){if(!rank||Object.entries(FUSIONS).some(([f,d])=>game.fused[f]&&d.pair.includes(id)))continue;row.append(element('span',`${weaponDef(id).name} ${rank}/5`,'abilityTag'))}for(const id of Object.keys(FUSIONS))if(game.fusionActive(id))row.append(element('span',`${fusionDef(id).name} ✦`,'abilityTag fused'));for(const [id,owned] of Object.entries(game.ultimates))if(owned)row.append(element('span',ULTIMATES[id].name+' ◆','abilityTag ultimateTag'));if(game.superWeaponTime>0)row.append(element('span',`ROYAL SWARM · ${Math.ceil(game.superWeaponTime)}s`,'abilityTag fused'))}}
 function events(){for(const event of game.drainEvents()){
  if(game.bonus){
    if(event.player)renderer.emit(event,true);
@@ -365,7 +511,12 @@ function events(){for(const event of game.drainEvents()){
    continue;
  }
  renderer.emit(event,$('#gentle').checked);
- if(event.type==='wave'){notify(game.stageInfo.horde&&event.wave%5===0?`Wave ${event.wave}: a pack of ${game.hordeBossCount(event.wave)} Crown Hornets is coming.`:game.stage===3?`Boss wave ${event.wave}: stay clear of overlapping charges.`:event.wave%5===0?`Wave ${event.wave}: a Crown Hornet is hunting you.`:`Wave ${event.wave}`);audio?.cue(game.stage===3||event.wave%5===0?'boss':'wave')}
+ mutationEvent(event);
+ if(event.type==='wave'&&game.mutant){
+   if(event.wave!==1)notify('Wave '+event.wave+' · '+game.stageInfo.name,2000);
+   audio?.cue(event.wave%2===0?'boss':'wave',.7);
+ }
+ else if(event.type==='wave'){notify(game.stageInfo.horde&&event.wave%5===0?`Wave ${event.wave}: a pack of ${game.hordeBossCount(event.wave)} Crown Hornets is coming.`:game.stage===3?`Boss wave ${event.wave}: stay clear of overlapping charges.`:event.wave%5===0?`Wave ${event.wave}: a Crown Hornet is hunting you.`:`Wave ${event.wave}`);audio?.cue(game.stage===3||event.wave%5===0?'boss':'wave')}
  else if(event.type==='fusion'||event.type==='ultimate'){const def=event.type==='fusion'?FUSIONS[event.id]:Object.values(ULTIMATES).find(d=>d.name===event.name),names=def?.pair.map(id=>event.type==='fusion'?weaponDef(id).name:fusionDef(id).name).join(' + ');notify(`${names} → ${event.name}. FUSION FORGED!`,6500);audio?.cue('fusion');renderer.emit({...event,type:'burst',radius:210},$('#gentle').checked)}
  else if(event.type==='hordesurge'){notify(event.phase==='warning'?'Swarm surge in four seconds. Find an escape route!':'The swarm is surging!',5000);audio?.cue(event.phase==='warning'?'boss':'wave')}
  else if(event.type==='power'){notify('Royal Swarm! Bees are bursting from the hive.');audio?.cue('fusion');renderer.emit({...event,type:'swarmEmerge'},$('#gentle').checked)}
@@ -393,7 +544,7 @@ function frame(now){const dt=Math.min(.1,Math.max(0,(now-last)/1000||0));last=no
  }else renderer.render(game,alpha,dt,gentle);
  animateReel(now);audio?.update(game);if(now-lastHud>100){hud();lastHud=now}requestAnimationFrame(frame)}
 let atlasReady=atlas.complete&&!!atlas.naturalWidth,heroesReady=heroes.complete&&!!heroes.naturalWidth,mitesReady=mites.complete&&!!mites.naturalWidth;
-function artworkLoaded(){assetsReady=atlasReady&&heroesReady&&mitesReady;if(!game){if(['migration','scenic','wagon'].includes(menuScreen))flightBriefing(flightOrigin,menuScreen);else if(menuScreen==='characters')characterSelect();else stageSelect();}}
+function artworkLoaded(){assetsReady=atlasReady&&heroesReady&&mitesReady;if(!game){if(menuScreen==='mutations')mutationsMenu(mutationOrigin,mutationTab);else if(['migration','scenic','wagon'].includes(menuScreen))flightBriefing(flightOrigin,menuScreen);else if(menuScreen==='characters')characterSelect();else stageSelect();}}
 mites.onload=()=>{mitesReady=true;artworkLoaded()};mites.onerror=()=>{mitesReady=true;artworkLoaded();notify('The mite artwork could not load. Refresh to try again.')};
 atlas.onload=()=>{atlasReady=true;artworkLoaded()};heroes.onload=()=>{heroesReady=true;artworkLoaded()};
 atlas.onerror=()=>{atlasReady=true;artworkLoaded();notify('Some insect artwork could not load. Refresh to try again.')};heroes.onerror=()=>{heroesReady=true;artworkLoaded();notify('The defender artwork could not load. Refresh to try again.')};

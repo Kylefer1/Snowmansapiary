@@ -1,0 +1,128 @@
+/* After the Bloom | Queen of the Meadow 2.1 */
+.mutantIcon{
+  display:block;flex:none;background-color:transparent;border:0;
+  background-image:url('queen-art/mutation-atlas.webp');background-repeat:no-repeat;background-size:300% 200%;
+}
+.mutationEntry{
+  display:flex;align-items:center;gap:14px;isolation:isolate;position:relative;overflow:hidden;
+  text-align:left;width:100%;margin:14px 0 18px;padding:9px 20px 9px 13px;
+  border-color:#b18b54;color:#ffe59f;background:linear-gradient(115deg,#362139,#291d31 58%,#4a2a28);
+}
+.mutationEntry:before{
+  content:'';position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(95deg,#29172ddd 0%,#281829ec 37%,#1b172670 80%,#17111999),
+    url('queen-art/mutation-realms.webp') right 17% / 300% auto no-repeat;
+}
+.mutationEntry:hover,.mutationEntry:focus-visible{border-color:#ffdda1;background:#674836}
+.mutationEntry .mutantIcon{width:76px;height:76px;transform:rotate(27deg) scale(1.2);filter:drop-shadow(0 4px 5px #0e081a)}
+.mutationEntry b{margin-left:auto;font-size:24px}
+.mutationEntry strong{display:block;color:#ffe2a1;font:26px/1.15 Georgia,serif;margin:3px 0}
+.mutationEntry small,.geneText small,.realmState{font-size:10px;letter-spacing:1.5px;font-weight:780;text-transform:uppercase;color:#e8c4df}
+.mutationEntry span span{display:block;color:#eadede;font-size:12px}
+#dialog.mutationDialog{
+  background:radial-gradient(ellipse at 20% 0%,#492746 0,transparent 48%),linear-gradient(140deg,#201a2c,#0e191c 90%);
+  border-color:#a47b6488;color:#fff0d7;overscroll-behavior:contain;scroll-padding-block:90px 18px;
+}
+.mutationDialog .kicker{color:#e8bda4}
+.mutationDialog h1{margin:4px 0 10px}
+.mutationTools,.mutationPlayer,.mutationNav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mutationTools{
+  position:sticky;top:-32px;z-index:4;padding:10px 2px;margin:0 -2px;
+  background:#211d2df7;border-block:1px solid #d6b08344
+}
+.mutationTools .mutWallet{color:#ffdb7f;font-variant-numeric:tabular-nums;font-size:14px;padding-inline:6px}
+.mutationNav{margin-left:auto}
+.mutationTools button,.mutationPlayer button{
+  background-color:#ffffff09;color:#e5dce9;min-height:44px;border-color:#ddc1a33b;font-size:14px;padding:8px 15px;
+}
+.mutationPlayer{margin:15px 0;justify-content:center}
+.mutationTools button:hover,.mutationPlayer button:hover{border-color:#ffdb88}
+.mutationTools [aria-pressed=true],.mutationPlayer [aria-pressed=true]{background-color:#f6d393;color:#24162b;font-weight:720}
+.mutationLead{font-size:14px;line-height:1.5;color:#e7dddc;margin:14px 0 18px;max-width:none}
+.mutationMessage{background:#452c3b;color:#ffdf93;padding:12px 16px;border:1px solid #9c715c;font-size:14px;max-width:none}
+.realmGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.realmCard{
+  display:flex;flex-direction:column;overflow:hidden;border-radius:7px;min-width:0;
+  background:#121b20;border:1px solid color-mix(in srgb,var(--tint) 45%,#15151b);
+}
+.realmImage{
+  isolation:isolate;position:relative;min-height:160px;aspect-ratio:1.24;display:grid;align-items:end;justify-items:center;
+  background-image:linear-gradient(0deg,#121b20,#13141b18 64%,#0b070d33),url('queen-art/mutation-realms.webp');
+  background-size:cover,300% auto;background-position:center,0% 9%;background-repeat:no-repeat;
+}
+.realm7 .realmImage{background-position:center,50% 40%}
+.realm8 .realmImage{background-position:center,100% 10%}
+.realmImage .mutantIcon{
+  width:65%;height:auto;aspect-ratio:1;margin-bottom:-4%;
+  filter:drop-shadow(1px 8px 9px #030509d9);transform:rotate(-8deg);
+}
+.realm7 .mutantIcon{transform:rotate(9deg) scale(.93)}
+.realmState,.realmImage b{position:absolute;top:11px;left:11px;color:var(--tint);background:#11131de6;padding:4px 8px;border-radius:4px}
+.realmImage b{left:auto;right:11px;letter-spacing:1px;font-size:11px;color:#fff1dc}
+.realmInfo{padding:0 14px 15px;display:flex;flex:1;flex-direction:column}
+.realmInfo h2,.geneText h2{margin:7px 0;color:#faeacb;font:24px/1.14 Georgia,serif;overflow-wrap:anywhere}
+.realmInfo strong{color:var(--tint);font-size:12px;font-weight:650}
+.realmInfo p,.geneText p{line-height:1.5;font-size:13px;color:#dedddd;margin:10px 0 14px;overflow-wrap:anywhere}
+.realmFacts{display:grid;grid-template-columns:1fr auto;gap:4px;margin:auto 0 14px;padding:10px 0;border-block:1px solid #a599833b;font-size:12px;color:#b9c9c5}
+.realmFacts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:#ffdf90}
+.realmInfo button,.genePrice button{width:100%;font-size:13px;line-height:1.35;min-height:46px}
+.realmCard.locked .realmImage{filter:saturate(.66)}
+.realmInfo button:disabled,.genePrice button:disabled{opacity:1;background:#2b3039;color:#c7c5ca;border-color:#494555;font-weight:550}
+.genesGrid{display:grid;gap:10px}
+.geneCard{
+  background:linear-gradient(120deg,#3a2740,#18242a);padding:18px 20px 18px 8px;
+  border:1px solid #d8ae8477;border-radius:7px;display:grid;grid-template-columns:106px minmax(0,1fr) minmax(122px,23%);gap:16px;align-items:center
+}
+.geneCard.owned{border-color:#65c3ac77;background:linear-gradient(120deg,#213837,#131f29)}
+.geneCard.owned button:disabled{color:#a1ffe6;background:#14342d;border-color:#387567}
+.geneCard .manualArt{width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 5px 9px #090916)}
+.geneText p{margin-bottom:0}.genePrice{display:grid;gap:8px;text-align:center}
+.genePrice strong{color:#ffda89;font-size:15px;line-height:1.2}
+.genePrice small{color:#dad1c9;font-size:12px}
+.abilityTag.allied{color:#a5f7e9;border-color:#6edfc999;background:#0a2727ee}
+#mutationMeter:not([hidden]){display:flex;align-items:center;gap:8px;position:relative;max-width:530px;margin:5px auto 0;padding:4px 8px 7px;background:#120d18e8;color:var(--tint);font-weight:700;font-size:12px}
+#mutantLife{margin-left:auto;font-variant-numeric:tabular-nums}
+.mutantBar{display:block;position:absolute;inset:auto 0 0;height:5px;background:#513740}
+.mutantBar i{display:block;height:100%;background:var(--tint)}
+.mutantBar:after{content:'';position:absolute;inset:0;background:linear-gradient(to right,transparent 33%,#170f22 33% 33.7%,transparent 33.7% 66.3%,#170f22 66.3% 67%,transparent 67%)}
+body.modal :is(#mutationMeter,#eventAlert){display:none!important}
+@media(max-width:760px){
+ .realmGrid{grid-template-columns:1fr}
+ .realmCard{display:grid;grid-template-columns:minmax(96px,35%) minmax(0,1fr)}
+ .realmImage{height:100%;aspect-ratio:auto;background-size:cover,300% 100%;align-items:center}
+ .realmImage .mutantIcon{width:100%;margin:0;transform:scale(1.11)}
+ .realmImage b{top:auto;bottom:10px;left:10px;right:auto}
+ .realmInfo{padding:12px}
+ .realmInfo h2,.geneText h2{font-size:21px}
+ .realmInfo p,.geneText p{font-size:12px}
+ .realmFacts{font-size:11px;gap:2px}
+ .geneCard{grid-template-columns:82px 1fr;gap:12px;padding:14px 14px 14px 7px}
+ .genePrice{grid-column:1/-1;grid-template-columns:1fr 1fr;align-items:center}
+ .genePrice small{grid-column:1/-1}
+ .mutationTools{top:-22px}
+}
+@media(max-width:600px){
+ .mutationEntry{padding:10px 12px;gap:10px}
+ .mutationEntry strong{font-size:21px}
+ .mutationEntry .mutantIcon{width:50px;height:50px}
+ .mutationEntry :is(small,span span){font-size:10px;letter-spacing:.32px}
+ #dialog.mutationDialog{padding:18px 13px;scroll-padding-top:112px}
+ .mutationTools{top:-18px;justify-content:space-between;gap:5px;padding:6px 2px}
+ .mutationNav{flex:1 0 100%;flex-wrap:nowrap}
+ .mutationNav button{flex:1}
+ .mutationTools button,.mutationPlayer button{min-height:40px;padding:6px 8px;font-size:12px}
+ .mutationTools .mutWallet{font-size:13px}
+ .mutationLead{font-size:12px}
+ .realmState{font-size:9px;letter-spacing:.45px;left:6px}
+ .realmInfo button,.genePrice button{font-size:12px;padding:8px}
+ .geneCard{grid-template-columns:62px 1fr;gap:8px}
+ .genePrice strong{font-size:13px}
+ #mutationMeter:not([hidden]){font-size:10px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .mutationTools{top:-20px;padding:4px}
+ .mutationTools button{min-height:37px;font-size:12px}
+ body:not(.modal) #mutationMeter:not([hidden]){padding:0 6px 5px;font-size:10px}
+ .gameHud:has(#mutationMeter:not([hidden])) #loadout{display:none}
+}
+@media(max-height:380px){.mutationTools{position:static}}

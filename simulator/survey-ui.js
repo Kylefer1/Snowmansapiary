@@ -1,9 +1,9 @@
-import {stamp,check,amount,hive,clamp,sum} from './core.js?v=1-23-1';
-import {button as b,number,tag,form,hint,row,box,fold,lead,line,list,esc,hiveName} from './ui.js?v=1-23-1';
-import {lessonLink} from './reader.js?v=1-23-1';
-import {surveyLedger,panels,maxGuess,tiles,errorStats,comparisons,sketchArea} from './worker-survey.js?v=1-23-1';
-import {exerciseFace,exercises,trialNames,pairedSheets,layout} from './survey-plates.js?v=1-23-1';
-import {paintSurvey} from './survey-paint.js?v=1-23-1';
+import {stamp,check,amount,hive,clamp,sum} from './core.js?v=1-23-2';
+import {button as b,number,tag,form,hint,row,box,fold,lead,line,list,esc,hiveName} from './ui.js?v=1-23-2';
+import {lessonLink} from './reader.js?v=1-23-2';
+import {surveyLedger,panels,maxGuess,tiles,errorStats,comparisons,sketchArea} from './worker-survey.js?v=1-23-2';
+import {exerciseFace,exercises,trialNames,pairedSheets,layout} from './survey-plates.js?v=1-23-2';
+import {paintSurvey} from './survey-paint.js?v=1-23-2';
 
 const press=(key,title,on,kind='')=>b('sheetControl',title,key,kind+(on?' active':''),typeof on==='boolean'?'aria-pressed="'+on+'"':'');
 const areaLine=f=>sketchArea(f.depth).toFixed(1)+' cm²';

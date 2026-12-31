@@ -17,6 +17,8 @@ run(async({newPage,enter,begin,screen})=>{
    assert.equal(await action('open').isDisabled(),initial.g.fuel>0);
    assert.equal(await action('smoke').isVisible(),true);
    assert.equal(await p.locator('#inspect .stage').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 0)');
+   assert.match(await p.locator('#inspect .stage').evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/inspection-backyard.webp/);
+   assert.equal(await p.locator('#inspect .stage').evaluate(e=>getComputedStyle(e,'::before').pointerEvents),'none');
    await screen(p,label+'-keeper-closed');
    if(initial.g.fuel>0)await action('smoke').click();
    assert.equal(await action('open').isEnabled(),true);

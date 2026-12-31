@@ -1,6 +1,6 @@
 // Original equipment drawings. Timeline axes are a game index and
 // simulated minutes. The apparatus is decorative, with no working parts.
-import {bellows} from './bellows.js?v=1-23-1';
+import {bellows} from './bellows.js?v=1-23-2';
 const pile=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const pt=n=>+(n.toFixed(2));
 const path=(d,fill,edge='none',wide=1)=>`<path d="${d}" fill="${fill||'none'}" stroke="${edge}" stroke-width="${wide}" stroke-linecap="round" stroke-linejoin="round"/>`;

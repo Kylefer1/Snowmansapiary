@@ -1,11 +1,11 @@
 // Field notebook pins. A pin has one stable key per topic and uses no
 // simulation RNG or transaction ID. It captures only visible observations.
 // No hive name, player notes, search terms or hidden biology are stored.
-import {outstanding,openBills,dueIn} from './supplier-bills.js?v=1-23-1';
-import {receivable} from './buyers.js?v=1-23-1';
-import {observedGrids} from './face-log.js?v=1-23-1';
-import {inventory} from './pollen-watch.js?v=1-23-1';
-import {check,choice,amount,hive,sky} from './core.js?v=1-23-1';
+import {outstanding,openBills,dueIn} from './supplier-bills.js?v=1-23-2';
+import {receivable} from './buyers.js?v=1-23-2';
+import {observedGrids} from './face-log.js?v=1-23-2';
+import {inventory} from './pollen-watch.js?v=1-23-2';
+import {check,choice,amount,hive,sky} from './core.js?v=1-23-2';
 
 export const shelves={
   brood:'Brood & queens',
@@ -44,7 +44,7 @@ export const index={
   brand:{group:'business',kind:'brand',title:"Artwork, marks and notices"},
   weather:{group:'season',kind:'weather',title:"Does a wet forecast rule out flight?"}
 };
-import {decisions,encounters} from './lid.js?v=1-23-1';
+import {decisions,encounters} from './lid.js?v=1-23-2';
 const recordBounds={
   outcome:[[0,4],[0,6],[0,6],[0,6],[0,1]],
   grid:[[1,10],[0,1],[0,1],...Array(7).fill([0,144])],

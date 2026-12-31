@@ -1,7 +1,7 @@
 // The two teaching yards are deliberately held steady. They use the same
 // hardware, water and heat equations as play. No campaign state enters.
-import {choice,amount} from './core.js?v=1-23-1';
-import {yardWater,thermalDay,summerDay} from './summer.js?v=1-23-1';
+import {choice,amount} from './core.js?v=1-23-2';
+import {yardWater,thermalDay,summerDay} from './summer.js?v=1-23-2';
 
 export const phases=['First light','Afternoon','Dusk','Night'];
 export const contrasts={

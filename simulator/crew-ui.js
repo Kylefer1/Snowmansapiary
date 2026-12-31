@@ -1,8 +1,8 @@
-import {SITES,TREATMENTS} from './data.js?v=1-23-1';
-import {stamp,dollars,countLabel} from './core.js?v=1-23-1';
-import {sampleState,tally,groups} from './crew-care.js?v=1-23-1';
-import {plan,routeCapacity,routeNames,travel} from './operations.js?v=1-23-1';
-import {button as b,esc,hiveName,line,sub,box,fold,select,number,fields,list,hint} from './ui.js?v=1-23-1';
+import {SITES,TREATMENTS} from './data.js?v=1-23-2';
+import {stamp,dollars,countLabel} from './core.js?v=1-23-2';
+import {sampleState,tally,groups} from './crew-care.js?v=1-23-2';
+import {plan,routeCapacity,routeNames,travel} from './operations.js?v=1-23-2';
+import {button as b,esc,hiveName,line,sub,box,fold,select,number,fields,list,hint} from './ui.js?v=1-23-2';
 
 const stopCount=n=>countLabel(n,'visit');
 const cost=q=>stopCount(q.stops.length)+' • '+countLabel(q.hrs,'crew hour')+' • '+dollars(q.fee)+' including travel.';

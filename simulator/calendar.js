@@ -1,9 +1,9 @@
-import {openBills,balanceOf,dueDay,policy,revised} from './supplier-bills.js?v=1-23-1';
-import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-23-1';
-import {buyers} from './buyers.js?v=1-23-1';
-import {DAY,EPOCH,MONTHS,WEEK,BLOOMS,SITES} from './data.js?v=1-23-1';
-import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-23-1';
-import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-23-1';
+import {openBills,balanceOf,dueDay,policy,revised} from './supplier-bills.js?v=1-23-2';
+import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-23-2';
+import {buyers} from './buyers.js?v=1-23-2';
+import {DAY,EPOCH,MONTHS,WEEK,BLOOMS,SITES} from './data.js?v=1-23-2';
+import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-23-2';
+import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-23-2';
 
 // Derived appointments only. Opening a calendar never enqueues or pays anything.
 export function monthPlan(g,offset=0){

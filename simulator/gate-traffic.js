@@ -1,9 +1,9 @@
 // Camera-facing area of the landing board in illustrative millimeters.
 // All movement follows an independent animation clock. No visitor here
 // charges a loss, advances a day or writes a real sensor reading.
-import {visibleLoad} from './pollen-watch.js?v=1-23-1';
-import {clamp,noise} from './core.js?v=1-23-1';
-import {protectedRush} from './gate-ecology.js?v=1-23-1';
+import {visibleLoad} from './pollen-watch.js?v=1-23-2';
+import {clamp,noise} from './core.js?v=1-23-2';
+import {protectedRush} from './gate-ecology.js?v=1-23-2';
 const pi=Math.PI,loop=pi*2,fract=x=>x-Math.floor(x);
 const lot=(i,k)=>noise(361,i,k);
 const side=i=>i%2?1:-1;

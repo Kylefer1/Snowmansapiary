@@ -1,25 +1,27 @@
-import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23-1';
-import {bellows} from './bellows.js?v=1-23-1';
-import {gearUp,guardSign} from './keeper.js?v=1-23-1';
-import {localSky} from './flora.js?v=1-23-1';
-import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23-1';
-import {sign} from './lid.js?v=1-23-1';
-import {moments,rimEnd} from './jump-motion.js?v=1-23-1';
-import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23-1';
-import {lessonLink} from './reader.js?v=1-23-1';
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23-1';
-import {clamp,hive} from './core.js?v=1-23-1';
-import {entrance} from './colony.js?v=1-23-1';
-import {frameGrip} from './lift-control.js?v=1-23-1';
-import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23-1';
-import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23-1';
-import {recordFace} from './face-log.js?v=1-23-1';
-import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23-1';
+import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23-2';
+import {highlightInspection} from './tutorial.js?v=1-23-2';
+import {bellows} from './bellows.js?v=1-23-2';
+import {gearUp,guardSign} from './keeper.js?v=1-23-2';
+import {localSky} from './flora.js?v=1-23-2';
+import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23-2';
+import {sign} from './lid.js?v=1-23-2';
+import {moments,rimEnd} from './jump-motion.js?v=1-23-2';
+import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23-2';
+import {lessonLink} from './reader.js?v=1-23-2';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23-2';
+import {clamp,hive} from './core.js?v=1-23-2';
+import {entrance} from './colony.js?v=1-23-2';
+import {frameGrip} from './lift-control.js?v=1-23-2';
+import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23-2';
+import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23-2';
+import {recordFace} from './face-log.js?v=1-23-2';
+import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23-2';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
 const description=['Start by calming the entrance with the smoker, then lift the cover gently.','Set the lid aside, loosen the top bars, then lift one frame.','Tap a bee or cell. Use the pointer to turn the frame, pinch to zoom, or use the buttons.'];
-export async function inspect(g,commit,buzz){
+export function inspectionArt(site,snow,depth=0){return snow||depth>=3?'winter':site==='orchard'?'orchard':site==='yard'?'backyard':'prairie'}
+export async function inspect(g,commit,buzz,guide=false){
   const h=hive(g),w=localSky(g,g.sites.find(l=>l.key===h.site)),kit=gearUp(g);
   const puffs=[];let unsealed=-1;
   const budget=kit.oneHour?43:78;
@@ -128,6 +130,8 @@ export async function inspect(g,commit,buzz){
     const hud=$('.inspectionHud'),delay=effect.restart?2:1,needSmoke=smoke===0&&g.fuel>0;
     hud.hidden=lab;stage.classList.toggle('hasHud',!lab);
     stage.classList.toggle('keeperView',!lab&&s.stage!=='frame'&&!s.table&&!s.rim);
+    stage.classList.toggle('frameView',!lab&&s.stage==='frame');
+    stage.classList.toggle('specimenView',lab);
     const smoker=act('smoke',(effect.restart?'Refresh smoker':'Smoker')+' • '+smoke+'/3',!index&&needSmoke?'primary':'',smoke>=Math.min(3,g.fuel)||minutes+delay>budget?'disabled':'');
     hud.innerHTML=lab?'':smoker+(!index?act('open','Lift lid gently',needSmoke?'':'primary',needSmoke?'disabled':''):
       index===1?(s.rim?act('watch','Back to hive','primary'):!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary')):
@@ -196,6 +200,7 @@ export async function inspect(g,commit,buzz){
     }
     $('#viewTools').innerHTML=(recordFailed?act('discardVisit','Leave unsaved visit','danger'):'')+html;
     $('#viewNote').textContent=message;
+    if(guide)highlightInspection(s.stage,tool,s.subject,s.side,guide,faces.size>=2);
     dirty=true;
   }
   function reset(){
@@ -470,6 +475,7 @@ export async function inspect(g,commit,buzz){
   // The scene loads lazily. Leave End visit and the immediate illustrated
   // alternative usable, without displaying a lid control that drops clicks.
   const stage=$('.stage'),orbit=$('.orbit');
+  stage.dataset.yardArt=inspectionArt(h.site,w.snow,h.snow);
   stage.setAttribute('aria-busy','true');orbit.hidden=true;canvas.tabIndex=-1;
   $('#viewNote').textContent=message;
   let timeout;
@@ -484,7 +490,7 @@ export async function inspect(g,commit,buzz){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-23-1'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-23-2'),skip]);
       if(closing)return;
       scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&navigator.hardwareConcurrency>=4&&(innerWidth>720||(navigator.deviceMemory||0)>=4))):illustrated(canvas);
     }

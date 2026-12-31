@@ -1,10 +1,10 @@
-import {GEAR,SITES} from './data.js?v=1-23-1';
-import {hive,choice,amount,clamp,dollars,stamp} from './core.js?v=1-23-1';
-import {row,line,box,lead,tag,fold,button as b,esc,hiveName,list,hint,nav} from './ui.js?v=1-23-1';
-import {lessonLink} from './reader.js?v=1-23-1';
-import {nucPlan} from './apiary.js?v=1-23-1';
-import {conditions,observed,woodCredit} from './loss-record.js?v=1-23-1';
-import {examples,paths,measures,replay,length} from './loss-trial.js?v=1-23-1';
+import {GEAR,SITES} from './data.js?v=1-23-2';
+import {hive,choice,amount,clamp,dollars,stamp} from './core.js?v=1-23-2';
+import {row,line,box,lead,tag,fold,button as b,esc,hiveName,list,hint,nav} from './ui.js?v=1-23-2';
+import {lessonLink} from './reader.js?v=1-23-2';
+import {nucPlan} from './apiary.js?v=1-23-2';
+import {conditions,observed,woodCredit} from './loss-record.js?v=1-23-2';
+import {examples,paths,measures,replay,length} from './loss-trial.js?v=1-23-2';
 
 const titles={dead:'Colony lost',left:'Swarm moved on',removed:'Official removal',joined:'Colonies joined',test:'Developer test loss'};
 const topics={notes:'Field records',model:'Model history',plan:'Recovery budget',trial:'Compare decisions'};

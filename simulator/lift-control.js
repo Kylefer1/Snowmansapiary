@@ -1,4 +1,4 @@
-import {clamp} from './core.js?v=1-23-1';
+import {clamp} from './core.js?v=1-23-2';
 
 // Optional pointer equivalent to the gentle lift button. Input distance alone
 // controls travel. Slow drags, taps and keyboard activation have the same cost.

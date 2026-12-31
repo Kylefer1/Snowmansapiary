@@ -1,0 +1,320 @@
+/* One safe play surface. The inspector and individual sheets own their scrolling. */
+html.simApp{height:100%;overflow:hidden;overscroll-behavior:none;scroll-padding:0;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--edge:#96702b;--hud:#100f0c;--honey:#ffcf49;--hudText:#fff2cc}
+html.simApp body{position:fixed;inset:var(--viewY,0px) 0 auto;width:100%;display:flex;flex-flow:column nowrap;min-height:0;height:var(--viewH,100vh);height:var(--viewH,100dvh);overflow:clip;overscroll-behavior:none;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.simApp #head{flex:none;border-bottom:1px solid var(--edge);background:var(--hud);color:var(--hudText);z-index:20}
+.simApp #main{width:100%;max-width:none;padding:8px;min-height:0;flex:1;overflow:clip}
+.simApp #alerts{flex:none;max-height:16%;overflow:auto;overscroll-behavior:contain}
+.simApp body #foot{display:none}
+.simApp #main.auxPane{overflow:auto;overscroll-behavior:contain;padding:10px max(9px,4vw)}
+.simApp .intro{height:100%;align-items:stretch;grid-template-columns:minmax(0,1.32fr) minmax(400px,1fr);grid-template-rows:minmax(0,1fr);border-radius:16px;gap:0}
+.simApp .intro .landscape.preview{min-height:0;height:100%;aspect-ratio:auto;border-radius:0}
+.simApp .startPane,.simApp .gameDesk,.simApp .visitPanel{overflow:auto;overscroll-behavior:contain;min-height:0;overflow-wrap:anywhere;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.simApp .startPane{align-self:stretch;padding:clamp(12px,2vw,26px)}
+.simApp .startPane .tutorialCard{display:flex;flex-flow:row wrap;align-items:center;gap:5px 10px;padding:8px 10px;margin:0 0 12px}
+.simApp .startPane .tutorialTop{display:contents}
+.simApp .startPane .tutorialTop button{order:1;margin-left:auto}
+.simApp .startPane .tutorialCard p{order:2;flex-basis:100%;margin:0;font-size:.9rem}
+.simApp .startPane .tutorialCard button{padding:5px 8px;min-height:38px;font-size:.8rem}
+.simApp .hudStatus,.simApp .shortNav,.simApp .hudButton,.simApp .hudTray>.trayCaption{display:none}
+.simApp .hudControls{display:flex;gap:4px}
+.simApp .fullControl span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.simApp #head .fullControl{padding:5px;width:44px;min-height:42px}
+.simApp .mast{min-height:52px;gap:7px;width:calc(100% - 18px);padding-block:4px}
+.simApp .mast .headLinks{gap:5px}.simApp .mast .headLink{padding:6px 10px;min-height:42px;font-size:.84rem}
+.simApp .mast .logo small{display:none}.simApp .mast .logo img{width:32px}.simApp .mast .logo strong{font-size:1.17rem}
+.simApp .bar{width:calc(100% - 18px)}
+.simApp .navTabs button{min-height:44px;padding:8px 12px}
+
+.simApp .gameScreen .yardQuick{grid-template-columns:repeat(7,minmax(0,1fr))}
+.simApp .hudMore{display:contents}
+.simApp .lessonHelp{display:flex;align-items:center;gap:6px;grid-row:3;grid-column:1 / -1}
+.simApp .lessonHelp p{margin:0;max-height:72px;overflow:auto;font-size:.8rem;line-height:1.35;color:#f3e5bd;flex:1}
+.simApp .lessonHelp button{min-height:36px;font-size:.78rem;padding:6px;white-space:nowrap}
+.simApp .lessonHelp .coachStatus:not(.specific){display:none}
+.simApp .lessonHelp .coachStatus.specific{font-size:.76rem;max-width:40%;color:#ffd459}
+.simApp .gameScreen .screenCoach .tutorialActions{grid-row:1 / 3;max-width:480px}
+.simApp .gameScreen .screenCoach .tutorialTop{grid-column:1}
+.simApp .gameScreen .screenCoach.recoveryCard .tutorialActions{grid-row:2 / 4}
+.simApp .gameShell{overflow:clip}
+.simApp .gameShell .gameDesk{display:block;scroll-padding:54px 0 8px}
+.simApp .gameDesk .deskLabel{letter-spacing:.03em;font-size:.85rem;min-height:44px;gap:6px;z-index:6}
+.simApp .deskLabel .deskName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.simApp .deskLabel .backYard,.simApp .deskLabel .noticeButton{padding:5px 8px;min-height:38px;flex:none}
+.simApp .deskLabel .noticeButton{border-color:#eda453;color:var(--ink);gap:4px;font-size:.85rem}
+.simApp .gameDesk :is(.tabs,.fields,.line,.actions){min-width:0}
+.simApp .gameDesk .tabs{display:flex;flex-flow:row wrap;gap:4px}
+.simApp .gameDesk .tabs button{min-height:44px;flex:1 0 auto;max-width:100%;white-space:normal;padding:5px 8px;line-height:1.16}
+.simApp .compactPage>.kicker,.simApp .compactPage>h2+p,.simApp .compactPage>h2{position:absolute;inset:auto;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;margin:0;padding:0}
+.simApp .gameDesk .page>.tabs{margin-bottom:8px}
+.simApp .gameDesk .card{padding:clamp(10px,1vw,18px)}
+.simApp .gameDesk h3{font-size:1.22rem}
+.simApp .gameDesk .frameDesk{grid-template-columns:1fr}
+.simApp .gameDesk :is(input,select,textarea){max-width:100%;min-width:0}
+.simApp .gameDesk details>summary{min-height:40px;align-content:center}
+.simApp .gameDesk details[open][data-slot]{border-color:var(--edge);background:var(--soft);padding:8px}
+.simApp .specialScene .sceneViewport{display:grid;place-items:center;background:#171510;container-type:size}
+.simApp .specialScene #scoutStage{width:min(100cqw,161cqh);max-height:100%;margin:0}
+.simApp .specialScene .workerTimber{width:min(100cqw,185cqh);margin:0;position:relative}
+.simApp .specialScene #workerPlate{position:static;display:block;width:100%;height:auto}
+.simApp .gameScreen .sceneViewport{container-type:size}
+.simApp .houseScene .sceneViewport{background:#5b381e url('inspection-art/honey-house.webp') 49% 62%/cover no-repeat}
+.simApp .benchScene .sceneViewport{background:#5b381e url('inspection-art/workshop.webp') center 63%/cover no-repeat}
+.simApp .stationTop{display:flex;justify-content:space-between;color:#ffedbb;position:absolute;inset:8px 9px auto;gap:5px;pointer-events:none}
+.simApp .stationTop>strong,.simApp .stationTop>span{background:#0d0b09e8;color:#fff2c1;padding:7px 10px;border:1px solid #e0ac51a8;border-radius:10px;line-height:1.2;max-width:54%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
+.simApp .benchPins,.simApp .housePins{position:absolute;inset:auto 7% 8%;display:flex;gap:8px;justify-content:space-between}
+.simApp :is(.benchPins,.housePins) button.scenePin{min-height:46px;background:#141107ed;color:#ffde76;box-shadow:0 4px 14px #1b0b0966;border:1px solid #f5ba55;padding:8px 12px}
+.simApp .houseInventory{position:absolute;bottom:10%;left:24%;right:24%;display:flex;align-items:flex-end;justify-content:center;gap:1%}
+.simApp .houseInventory .marketJar{flex-basis:min(10cqw,16cqh)}
+.simApp .houseInventory .marketJar .jar{height:min(14cqw,21cqh);padding:12% 0 8%}
+.simApp .honeyStream{position:absolute;top:62%;height:28%;left:68%;background:linear-gradient(90deg,#bc600c,#ffce50,#ffd98a,#c66c13);border-radius:12px;width:1%;transform-origin:top;animation:pour 1s both}
+@media(prefers-reduced-motion:no-preference){
+ .simApp .bottled .marketJar{animation:stock .45s calc(.06s * var(--jar)) both}
+ @keyframes stock{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes pour{0%,100%{transform:scaleY(0)}22%,81%{transform:scaleY(1)}}
+}
+@media(prefers-reduced-motion:reduce){.simApp .honeyStream{display:none}}
+.simApp .stationRail,.simApp .houseStations{background:#12100b;flex:none}
+.simApp .stationRail .tabs,.simApp .houseStations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:5px}
+.simApp :is(.stationRail .tabs,.houseStations) button{min-width:0;padding:6px 4px;white-space:normal;font-size:.85rem;min-height:46px;line-height:1.1;gap:5px;color:#ffe4a4;border:1px solid #947338;background:#211b12}
+.simApp :is(.stationRail .tabs,.houseStations) button.active{background:#ffcd3f;color:#130d02}
+.simApp .stationQuick.yardQuick{display:none}
+.simApp .rackStand{position:absolute;inset:auto 8% 8%;height:54%;min-height:96px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.simApp .boxSwitch{display:flex;gap:5px;align-items:center}
+.simApp .boxSwitch strong{color:#fff6d4;background:#25190fdf;font-size:.8rem;padding:4px 10px;border-radius:8px}
+.simApp .boxSwitch button{padding:4px 6px;min-height:42px;line-height:1;font-size:.8rem}
+.simApp .woodenRack{display:grid;grid-template-columns:repeat(var(--bars),1fr);flex:1;min-height:0;width:min(100%,630px);border:6px ridge #c69051;background:#3e210f;border-radius:5px;box-shadow:0 5px #5a3115,0 15px 18px #2d13056e}
+.simApp .woodenRack button.frameBar{display:flex;flex-direction:column;justify-content:space-around;align-items:center;color:#391d09;gap:1px;font-weight:700;padding:2px;min-height:0;border:1px solid #854c24;border-radius:2px;background:repeating-linear-gradient(86deg,#96632226 0px,transparent 3px 6px),linear-gradient(90deg,#ca8b49,#fee0a2 17%,#edb769 90%,#9a5427);box-shadow:inset 0 2px #fff3bf,0 0 0 1px #32180b}
+.simApp .frameBar i{font-style:normal;font-size:.9rem;line-height:1}
+.simApp .frameBar.rough i,.simApp .frameBar.marked i{background:#831f16;color:white;width:1.25em;border-radius:6px;padding:2px}
+.simApp .woodenRack button.frameBar:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 3px #ffe420;transform:translateY(-4px)}
+@container (max-width:510px){
+ .simApp .rackStand{inset:auto 3% 5%;height:66%;min-height:min(138px,100cqh)}
+ .simApp .woodenRack{grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr}
+ .simApp .frameBar{flex-direction:row!important;font-size:.82rem}
+ .simApp .stationTop>span,.simApp .stationTop>strong{font-size:.74rem}
+}
+@container (max-height:175px){
+ .simApp .rackStand{inset:auto 3% 3%;height:95%;min-height:0}
+ .simApp .sceneViewport:has(.rackStand) .stationTop{display:none}
+ .simApp .houseInventory{bottom:32%}
+ .simApp .houseInventory .marketJar{flex-basis:min(9cqw,20cqh)}
+}
+@media(max-width:940px),(max-height:600px){
+ .simApp{--topBar:52px;--bottomBar:56px;--lang-edge:calc(var(--sr) + 5px);--lang-top:calc(var(--st) + 5px);--lang-space:78px}
+ .simApp #apiaryLanguage{min-width:0;width:70px;height:42px;min-height:42px;font-size:.76rem;top:calc(var(--st) + 5px);right:calc(var(--sr) + 5px);padding:4px;gap:2px;border-radius:10px}
+ .simApp #apiaryLanguage svg{display:none}
+ .simApp #head{height:var(--topBar);padding:0}
+ .simApp body.labActive #head{height:calc(var(--topBar) + 30px)}
+ .simApp #head .labBar{height:30px;padding:0 5px;white-space:nowrap;overflow:auto;font-size:.72rem;display:flex;align-items:center;justify-content:center;gap:4px}
+ .simApp #head .labBar button{font-size:.72rem;flex:none;padding:2px}
+ .simApp body #head .mast{height:var(--topBar);width:100%;min-height:0;display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;gap:4px;padding:4px 79px 4px 5px}
+ .simApp .mast>.logo,.simApp .mast>.beta{display:none}
+ .simApp .hudStatus{display:flex;align-items:center;flex:1;gap:5px;min-width:0}
+ .simApp .hudStatus>strong{font:600 1.06rem/1.02 var(--serif);color:var(--hudText)}
+ .simApp .hudStatus .beta{font-size:.59rem;padding:4px}
+ .simApp .hudStatus .currentName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84rem;font-weight:670;color:#ffe99e;max-width:155px}
+ .simApp body #head .cashStrip{order:0;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.1;margin:0 auto 0 0;padding:0;width:auto}
+ .simApp body #head .cashStrip strong{color:#ffdf73;font-size:.94rem;font-variant-numeric:tabular-nums}
+ .simApp #head .cashStrip span{font-size:.72rem;color:#fff3c8}
+ .simApp #head .cashStrip>*{gap:3px}
+ .simApp #head .cashStrip .ico{width:15px;height:15px}
+ .simApp #head .hudControls{flex:none;display:flex;gap:4px}
+ .simApp #head .hudButton,.simApp #head .hudDay,.simApp #head .fullControl,.simApp .gameScreen .hudButton,.simApp .hudTray .hudClose{display:inline-flex;flex:none;min-height:44px;max-width:100%;min-width:42px;gap:4px;line-height:1.04;padding:5px;border-radius:10px;font-size:.8rem}
+ .simApp #head .hudDay{padding-inline:8px}
+ .simApp #head .dateButton{max-width:96px;white-space:normal;font-size:.76rem;flex:0 1 auto}
+ .simApp .hudDate{min-width:45px}
+ .simApp .hudDate .ico{display:none}
+ .simApp #head .bar{position:fixed;inset:auto var(--sr) var(--sb) var(--sl);display:block;height:var(--bottomBar);width:auto;background:var(--hud);border-color:var(--edge);border-top:1px solid var(--edge);box-shadow:0 -3px 14px #04020136}
+ .simApp #head .bar .navTabs{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:0;height:100%;background:none;width:100%;margin:0;overflow:visible}
+ .simApp #head .bar .navTabs button{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:3px 0;white-space:normal;line-height:1;font-size:clamp(.64rem,2.9vw,.81rem);border:0;border-top:3px solid transparent;border-radius:0;background:transparent;color:var(--hudText);letter-spacing:0}
+ .simApp #head .bar .navTabs button.on{background:linear-gradient(#564014,#241b0f);color:#ffda65;border-color:var(--honey)}
+ .simApp #head .bar .navTabs .ico{display:block;width:21px;height:21px}
+ .simApp .navTabs .wideNav{display:none}.simApp .navTabs .shortNav,.simApp .preGame .navTabs .wideNav{display:block}.simApp .preGame .navTabs .shortNav{display:none}
+ .simApp #head.hasNavigation~#main{margin-bottom:var(--bottomBar)}
+ .simApp body #main{padding:4px}
+ .simApp .intro{grid-template-columns:1fr;grid-template-rows:minmax(0,30%) minmax(0,1fr);gap:0;border-radius:12px}
+ .simApp .intro .sceneTitle{top:8%;left:5%}.simApp .intro .sceneTitle h1{font-size:clamp(1.9rem,5.7dvh,3.4rem)}
+ .simApp .intro .sceneTitle small,.simApp .intro .preview .sceneLabel,.simApp .intro .preview .previewNote{display:none}
+ .simApp .intro .startPane .introTop{font-size:.8rem}
+ .simApp .intro .startPane h2{font-size:1.65rem;margin:6px 0}
+ .simApp .intro .startPane>p:not(.kicker){margin:6px 0 10px;font-size:.95rem}
+ .simApp .startPane form{gap:10px}.simApp .startPane .tutorialCard .tutorialTop strong{font-size:.7rem}
+ .simApp .startPane .tutorialCard{gap:2px 6px;padding:4px 7px}
+ .simApp body input:not([type=checkbox],[type=radio]),.simApp body select,.simApp body textarea{font-size:16px;min-height:44px}
+ .simApp body .gameShell:is(.marketShell,.businessShell,.gateShell,.yardGrid){
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,55fr) minmax(0,45fr);gap:4px;
+ }
+ .simApp body .gameShell.marketShell{grid-template-rows:minmax(0,69fr) minmax(0,31fr)}
+ .simApp body .gameShell.deskCollapsed:is(.marketShell,.businessShell,.gateShell,.yardGrid){grid-template-rows:minmax(0,1fr) 46px}
+ .simApp body .gameShell .gameDesk{border-radius:12px;padding:0 7px 6px;overflow-x:hidden}
+ .simApp .gameShell .gameDesk .deskLabel{padding:2px;min-height:44px;gap:6px}
+ .simApp .deskLabel .deskName{margin-right:auto}
+ .simApp .gameShell .gameDesk .deskLabel button{display:inline-flex;min-height:40px;padding:5px 9px;white-space:nowrap;font-size:.8rem;line-height:1.1;gap:3px}
+ .simApp .gameShell.deskCollapsed .gameDesk>:not(.deskLabel){display:none}
+ .simApp .gameShell.deskCollapsed .gameDesk{overflow:clip;padding-block:0}
+ .simApp .gameDesk .split,.simApp .gameDesk .columns{grid-template-columns:minmax(0,1fr)}
+ .simApp .gameDesk .card,.simApp .gameDesk .workspace{padding:10px;margin:5px 0}
+ .simApp .gameDesk .line .actions{min-width:min(92px,42%);flex-shrink:0;flex-wrap:wrap}
+ .simApp .gameDesk .line .actions button{max-width:100%;padding-inline:6px;line-height:1.18}
+ .simApp .gameDesk .line button,.simApp .gameDesk summary,.simApp .gameDesk button[type=submit]{min-height:44px}
+ .simApp .gameShell .gameScreen.landscape{border-radius:11px}
+ .simApp body .gameScreen .yardQuick:not(.stationQuick){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;position:static}
+ .simApp body .gameScreen .yardQuick:not(:has(.hudMore)):not(.stationQuick){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .simApp body .gameScreen .yardQuick>button,.simApp body .gameScreen .yardQuick .hudMore button,.simApp .gameScreen .gateCamera button{min-height:44px;min-width:0;font-size:.77rem;line-height:1.12;white-space:normal;padding:4px 3px;max-width:none}
+ .simApp body .gameScreen .yardQuick .hudMore button{padding-inline:9px;font-size:.86rem}
+ .simApp .gameScreen .yardQuick>button .ico{display:none}
+ .simApp .gameScreen .yardQuick .moreButton .ico{display:inline-block}
+ .simApp .gameScreen .yardRecentScene{display:none}
+ .simApp .gameScreen .yardRecentMobile{display:block;position:absolute;left:4px;bottom:4px;max-height:46px;max-width:45%;pointer-events:none}
+ .simApp .gameScreen .yardRecentMobile p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .simApp .gameScreen .sceneViewport .yardIdentity{max-width:50%;overflow:hidden}
+ .simApp .gameScreen :is(.sceneLabel,.skyLabel,.previewNote){font-size:.7rem;line-height:1.1;padding:5px 7px}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard){display:grid;position:static;grid-template-columns:auto minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:1px 6px;padding:0 5px 5px;border-left:3px solid var(--honey)}
+ .simApp .gameScreen .screenCoach .tutorialTop{display:contents}
+ .simApp .gameScreen .screenCoach .tutorialTop strong{grid-column:1;grid-row:1;font-size:.67rem}
+ .simApp .gameScreen .screenCoach .tutorialTop progress{display:none}
+ .simApp .gameScreen .screenCoach h3{grid-column:2;grid-row:1;margin:0;font-size:1rem;line-height:1.04}
+ .simApp .gameScreen .screenCoach .lessonButton{grid-column:3;grid-row:1;min-width:42px;border:none;background:transparent;position:relative}
+ .simApp .gameScreen .screenCoach.needHint .lessonButton::after{content:"";display:block;position:absolute;top:4px;right:4px;width:9px;height:9px;background:#ffac4e;border-radius:50%}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) .tutorialActions{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:none;justify-content:stretch;margin:0}
+ .simApp .gameScreen .screenCoach .tutorialActions button{font-size:.76rem;min-height:44px;line-height:1.07;white-space:normal;padding:4px}
+ .simApp .gameScreen .screenCoach.recoveryCard{max-height:46%;overflow:auto;display:flex;flex-wrap:wrap;gap:4px}
+ .simApp .gameScreen .screenCoach.recoveryCard .tutorialActions{display:flex;flex-wrap:wrap}
+ .simApp .gameScreen .screenCoach.recoveryCard .tutorialActions button{flex:1 1 75px}
+ .simApp .gameScreen .houseStations,.simApp .stationRail .tabs{gap:3px;padding:4px}
+ .simApp .gameScreen :is(.houseStations,.stationRail .tabs) button{font-size:.75rem;padding:4px 2px;min-height:44px}
+ .simApp .gameScreen .houseStations b{display:none}
+ .simApp body #head .hudTray,.simApp body .gameScreen .hudTray{display:none}
+ .simApp body #head .hudTray.raised,.simApp body .gameScreen .hudTray.raised{
+   display:flex;position:fixed;z-index:24;inset:calc(var(--st) + var(--topBar) + 3px) calc(var(--sr) + 5px) auto auto;
+   max-height:calc(var(--viewH,100dvh) - var(--st) - var(--sb) - var(--topBar) - var(--bottomBar) - 10px);
+   width:min(364px,calc(100% - var(--sr) - var(--sl) - 10px));min-width:0;margin:0;flex-flow:column nowrap;
+   justify-content:flex-start;align-items:stretch;gap:7px;overflow:auto;overscroll-behavior:contain;padding:0 10px 12px;background:#15120c;
+   color:#ffefc9;border:1px solid #c49945;border-radius:14px;box-shadow:0 10px 50px #0009;letter-spacing:normal;text-align:left
+ }
+ .simApp body .gameScreen .hudTray.raised{inset:auto 4px 4px auto;position:absolute;max-height:calc(100% - 8px);width:min(350px,100% - 8px);z-index:11}
+ .simApp #head .hudTray.raised>.headLink,.simApp #head .hudTray.raised .modeToggle{min-height:44px;flex:0 0 auto;font-size:.95rem;min-width:0;padding:9px;display:flex;justify-content:flex-start;border:1px solid #9a773d;color:#ffe5a8}
+ .simApp .hudTray .modeToggle i{clip-path:none;position:static;width:auto;height:auto}
+ .simApp .hudTray.raised>.trayCaption{display:flex;align-items:center;justify-content:space-between;gap:4px;position:sticky;top:0;background:#15120c;color:#ffe29b;z-index:5;min-height:50px;font-size:1rem;line-height:1.1}
+ .simApp .hudTray.raised button{min-height:44px;color:#ffdf8d;background:#221c10;border:1px solid #856629;flex:none}
+ .simApp .hudTray.raised .actions,.simApp .hudTray.raised .timeActions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .simApp .hudTray.raised .timeActions .actions,.simApp .hudTray.raised .timeActions>.quiet{grid-column:1/-1}
+ .simApp .hudTray.raised .timeActions>button{grid-column:1/-1}
+ .simApp .hudTray.raised .when,.simApp .hudTray.raised .when small{color:#ffedbf}
+ .simApp .gameScreen .lessonHelp.raised p{flex:none;max-height:none;overflow:visible;font-size:.95rem;line-height:1.35}
+ .simApp .gameScreen .lessonHelp.raised .coachStatus.specific{display:block;max-width:none;font-size:.86rem}
+ .simApp .gameScreen .hudTray .hudClose{min-width:44px}
+ .simApp .gameScreen .marketDock{max-height:46%;overflow:auto;overscroll-behavior:contain}
+ .simApp .gameScreen .marketDock button{min-height:42px}
+ .simApp .gameScreen .marketDock select,.simApp .gameScreen .marketDock input{font-size:16px}
+ .simApp .gameScreen .marketDock .marketReady{line-height:1.15}
+}
+@media(min-width:941px) and (min-height:601px){
+ .simApp .gameScreen .timebar .trayCaption{display:none}
+ .simApp .gameScreen .yardQuick.stationQuick{display:flex;gap:6px}
+ .simApp .gameScreen .yardQuick.stationQuick button{flex:1;min-height:40px;padding:4px}
+ .simApp .gameScreen .timebar{margin-bottom:0}
+ .simApp #head .hudStatus{display:none}
+ .simApp .gameScreen .screenCoach{max-height:28%;overflow:auto;overscroll-behavior:contain}
+ .simApp .screenCoach h3{font-size:1rem}
+ .simApp .gameScreen .screenCoach .tutorialActions button{min-height:42px;max-width:128px;white-space:normal}
+ .simApp .gameScreen .screenCoach .tutorialActions{max-width:clamp(190px,24vw,450px)}
+ .simApp .bar .navTabs{flex:1}
+ .simApp .gameScreen .yardQuick:not(.stationQuick):not(:has(.hudMore)){grid-template-columns:1fr 1fr}
+ .simApp .gameShell .gameScreen .yardQuick:has(.hudMore):not(.stationQuick){grid-template-columns:repeat(7,minmax(0,1fr))}
+ .simApp .gameScreen .timebar.hudTray{display:flex}
+}
+@media(max-width:620px){
+ .simApp .hudStatus .currentName{display:none}
+ .simApp .hudStatus>strong{font-size:.9rem}
+ .simApp body #head .cashStrip strong{font-size:.85rem}
+ .simApp body #head .cashStrip{max-width:25vw;overflow:hidden}
+ .simApp .gameScreen .sceneViewport .yardIdentity{font-size:.67rem;padding:4px;gap:4px;line-height:1;max-height:43px}
+ .simApp .yardIdentity [data-player-copy]{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ .simApp .gameScreen .gateCamera .actions{gap:3px}
+ .simApp .gameScreen .gateCamera .actions button{padding:3px 1px;font-size:.71rem}
+ .simApp .gameScreen .timeActions .actions{grid-template-columns:1fr 1fr}
+ .simApp #head .bar .navTabs .ico{width:19px;height:19px}
+}
+@media(max-width:395px){
+ .simApp #head .cashStrip .ico{display:none}
+ .simApp .hudStatus{gap:3px}
+ .simApp #head .hudControls{gap:2px}
+ .simApp #head .hudDay{padding-inline:3px;font-size:.74rem}
+ .simApp .hudDate button.dateButton{padding:2px}
+ .simApp .gameScreen .marketTools button{font-size:.68rem;min-width:0;white-space:normal;line-height:1.1}
+ .simApp .gameScreen .marketDock .stallForm button[type=submit]{max-width:90px;line-height:1.08;white-space:normal}
+}
+@media(max-width:360px){
+ .simApp #head .cashStrip strong{font-size:.76rem}
+ .simApp .preGame .hudStatus .beta{display:none}
+ .simApp .gameScreen .hudButton.moreButton .ico{display:none}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) h3{font-size:.86rem}
+ .simApp .gameScreen .screenCoach .tutorialActions button{font-size:.69rem}
+ .simApp .gameShell .gameDesk .deskLabel button{font-size:.71rem;padding-inline:6px}
+}
+@media(max-width:940px) and (max-height:710px) and (orientation:portrait){
+ .simApp body .gameShell:not(.marketShell,.deskCollapsed){grid-template-rows:minmax(0,58fr) minmax(0,42fr)}
+ .simApp body .gameShell .gameScreen .screenCoach:not(.recoveryCard) .tutorialTop strong{display:none}
+ .simApp body .gameShell .gameScreen .screenCoach:not(.recoveryCard) h3{grid-column:1 / 3}
+}
+@media(orientation:landscape) and (max-height:600px), (orientation:landscape) and (max-width:940px){
+ .simApp{--bottomBar:0px;--rail:68px}
+ .simApp .intro{grid-template-columns:minmax(0,43%) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .simApp .intro .sceneTitle h1{font-size:clamp(1.7rem,4vw,3rem)}
+ .simApp #head.hasNavigation~#main{margin-left:var(--rail);width:auto}
+ .simApp #head .bar{inset:calc(var(--st) + var(--topBar)) auto var(--sb) var(--sl);height:auto;width:var(--rail);border-right:1px solid var(--edge)}
+ .simApp .labActive #head .bar{top:calc(var(--st) + var(--topBar) + 30px)}
+ .simApp #head .bar .navTabs{grid-auto-flow:row;grid-auto-rows:minmax(43px,1fr);grid-auto-columns:100%;overflow-y:auto;overscroll-behavior:contain}
+ .simApp #head .bar .navTabs button{min-height:43px;border-top:0;border-left:3px solid transparent;gap:2px;font-size:.68rem}
+ .simApp #head .bar .navTabs .ico{width:17px;height:17px}
+ .simApp body .gameShell:is(.marketShell,.businessShell,.gateShell,.yardGrid){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(250px,40%,405px)}
+ .simApp body .gameShell.deskCollapsed:is(.marketShell,.businessShell,.gateShell,.yardGrid){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 47px}
+ .simApp .gameShell .gameDesk .deskLabel .backYard span,.simApp .gameShell .gameDesk .deskLabel .deskToggle span{display:none}
+ .simApp .gameShell .gameDesk .deskLabel button{min-width:40px;padding:5px}
+ .simApp .gameShell.deskCollapsed .gameDesk{padding:0}
+ .simApp .gameShell.deskCollapsed .gameDesk .deskLabel{display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-end;border:0}
+ .simApp .gameShell.deskCollapsed .gameDesk .deskName{writing-mode:vertical-rl;margin:0 0 auto;letter-spacing:.08em}
+ .simApp .gameShell .gameDesk .deskLabel .deskName{font-size:.78rem}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard){grid-template-columns:minmax(0,1fr) 44px;gap:2px;padding:1px 3px}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) .tutorialTop strong{display:none}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) h3{grid-column:1;line-height:1.02;font-size:.91rem}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) .lessonButton{grid-column:2}
+ .simApp .gameScreen .screenCoach .tutorialActions button{font-size:.72rem;min-height:42px}
+ .simApp .gameScreen .marketDock{max-height:42%}
+ .simApp .gameScreen .marketDock .stallForm button[type=submit]{white-space:normal;max-width:94px;line-height:1.05}
+ .simApp .gameScreen .marketDock .stallForm :is(input,select){padding:3px 4px;min-height:39px}
+ .simApp .gameScreen .marketDock .marketTools button{white-space:normal;font-size:.7rem}
+ .simApp .gameScreen .marketDock .marketTools{flex-wrap:wrap}
+}
+@media(orientation:landscape) and (max-height:430px){
+ .simApp .gameScreen .screenCoach:not(.recoveryCard){display:flex;flex-flow:row nowrap;align-items:center;gap:1px}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) .tutorialActions{flex:1;display:flex;gap:2px}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) .tutorialActions button{flex:1;line-height:1.02}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) h3{display:none}
+ .simApp .gameScreen .screenCoach:not(.recoveryCard) .lessonButton span{display:inline}
+ .simApp .gameScreen .gateCamera{padding:3px}
+ .simApp .gameScreen .gateCamera .actions button{font-size:.66rem}
+}
+@media(orientation:landscape) and (max-width:645px){
+ .simApp{--rail:55px}
+ .simApp body .gameShell:not(.deskCollapsed):is(.marketShell,.businessShell,.gateShell,.yardGrid){grid-template-columns:minmax(0,1fr) minmax(0,46%)}
+ .simApp #head .bar .navTabs button{font-size:.62rem}
+ .simApp .gameScreen .yardQuick>button{font-size:.67rem!important;overflow-wrap:anywhere}
+}
+.simApp.typing #head .bar,.simApp.typing .screenCoach,.simApp.typing .intro .landscape,.simApp.typing .gameScreen .hudMore,.simApp.typing .gameScreen .yardQuick{display:none!important}
+.simApp.typing #head.hasNavigation~#main{margin:0}
+.simApp.typing .intro{grid-template:1fr/1fr}
+@media(orientation:portrait){
+ .simApp.typing body .gameShell:not(.deskCollapsed,.marketShell){grid-template-rows:minmax(0,22%) minmax(0,78%)}
+}
+.simApp .headLinks .fullControl{display:none}
+.simApp #head .hudButton:focus-visible,.simApp button:focus-visible,.simApp .gameDesk :focus-visible{outline:3px solid #e5ab23;outline-offset:-3px}
+.simApp .gameScreen .hudMore:not(.raised)>.trayCaption{display:none}
+.simApp .gameScreen .marketDock .marketReady:empty{display:none}
+.simApp .gameDesk [hidden]{display:none!important}
+.simApp .gameDesk .compactPage .card:first-child{margin-top:3px}
+.simApp .gameScreen .tutorialActions button.primary:disabled{opacity:.65}
+.simApp .gameDesk .gameLinks{padding-bottom:24px}
+.simApp .gameScreen .sceneViewport .standTag{min-height:40px;padding:4px 9px}
+.simApp .hudTray button[aria-expanded=true]{background:#f6c347;color:#0c0905}

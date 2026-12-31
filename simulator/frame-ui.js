@@ -17,9 +17,9 @@ export function frameDesk(g,h,jump=''){
     (stock.length?fold('Unused frame shelf',stock.map(f=>line(esc(label(f)),esc(dollars(resale(f.paid))+' resale'),
     command('sell',hidden('blank',f.id),'Review sale'))).join(''),stock.length<5):hint('No unused frames on the shelf.'))+
     lessonLink('grain'));
-  const yard=box('Frame records',jump+(!h||h.dead?hint('Select a living colony first.'):
+  const yard=box('Frame records',jump+hint('Tap a bar above. ? Unchecked · ✓ Checked · ! Repair · ◆ Marked')+(!h||h.dead?hint('Select a living colony first.'):
     Object.entries(frameBoxes).filter(([k])=>h.parts[k]).map(([k,title])=>renderBox(g,h,k,title,stock)).join('')));
-  return '<div class="columns frameDesk">'+shelf+yard+'</div>';
+  return '<div class="columns frameDesk">'+yard+shelf+'</div>';
 }
 function renderBox(g,h,k,title,stock){
   const p=h.parts[k],rack=p.rack||[],fresh=rack.length&&rack.every(f=>freshFrame(g,h,k,p,f));
@@ -32,10 +32,10 @@ function renderBox(g,h,k,title,stock){
       (current&&(k==='super'||isMarked&&readyTag(p))?(same.length?
       command('fit',part(k,n)+select('blank','Matching loose frame',Object.fromEntries(same.map(b=>[b.id,label(b)])),same[0].id),'Review replacement'):
       hint('No loose frame of matching depth.')):'');
-    return fold('Frame '+n+(isMarked?' • Marked':''),seen+controls);
+    return '<details data-slot="'+n+'"><summary>Frame '+n+(isMarked?' • Marked':'')+'</summary>'+seen+controls+'</details>';
   }).join('');
-  return fold(title,hint(esc(sizes[p.depth]+' • '+h.width+' frames'))+
+  return '<details data-box="'+k+'" open><summary>'+title+'</summary>'+hint(esc(sizes[p.depth]+' • '+h.width+' frames'))+
     (!fresh?mark(k,1,'map','Review box check'):tag('Checked today'))+
     (p.turn?hint(readyTag(p)?'The marked outer frame was checked clear. Review replacement before fitting.':'The marked outer frame is still reserved. Wait, then check again.'):'')+
-    (rack.length?rows:hint('Check this box to record its individual frames.')),true);
+    (rack.length?'<div class="rackRows">'+rows+'</div>':hint('Check this box to record its individual frames.'))+'</details>';
 }

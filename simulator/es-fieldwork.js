@@ -1,0 +1,95 @@
+// App controls and interactive station labels.
+(() => {
+  const locale=globalThis.SnowmansSpanish;
+  if(!locale)return;
+  const labels={
+  "Game menu": "Menú del juego",
+  "Manage time": "Tiempo",
+  "Game sections": "Secciones",
+  "Full screen": "Pantalla completa",
+  "Exit full screen": "Salir de pantalla completa",
+  "This browser does not allow full screen. Use Add to Home Screen if available.": "Este navegador no permite la pantalla completa. Si puedes, añade el juego a tu pantalla de inicio.",
+  "Open panel": "Abrir panel",
+  "Close panel": "Cerrar panel",
+  "Yard alerts": "Avisos del apiario",
+  "Tools": "Taller",
+  "More": "Más",
+  "More hive actions": "Más opciones de la colmena",
+  "Lesson details": "Instrucciones",
+  "Hive actions": "Acciones en la colmena",
+  "Hide tutorial": "Ocultar tutorial",
+  "Count workers": "Contar obreras",
+  "Weigh": "Pesar",
+  "Label": "Etiqueta",
+  "Supplies": "Envases",
+  "Bottle": "Envasar",
+  "sealed jars": "frascos sellados",
+  "Tap a bar above. ? Unchecked · ✓ Checked · ! Repair · ◆ Marked": "Toca un listón. ? Sin revisar · ✓ Revisado · ! Reparar · ◆ Marcado",
+  "Loose frames": "Cuadros sueltos",
+  "Single frames only. A new frame has no drawn cells.": "Solo cuadros individuales. Los nuevos aún no tienen celdas construidas.",
+  "Frame depth": "Altura del cuadro",
+  "Review purchase": "Revisar compra",
+  "Unused frame shelf": "Cuadros sin usar",
+  "Review sale": "Revisar venta",
+  "No unused frames on the shelf.": "No hay cuadros sin usar.",
+  "Frame records": "Registro de cuadros",
+  "Select a living colony first.": "Primero selecciona una colonia viva.",
+  "Last observed comb": "Última revisión del panal",
+  "Last observed edge": "Última revisión del borde",
+  "Repair indicated": "Necesita reparación",
+  "No repair indicated": "Sin daños que reparar",
+  "No inspection record for this stand.": "Aún no hay registro en este soporte.",
+  "Review edge repair": "Revisar reparación",
+  "Release mark": "Quitar marca",
+  "Mark for renewal": "Marcar para renovar",
+  "Matching loose frame": "Cuadro compatible",
+  "Review replacement": "Revisar cambio",
+  "No loose frame of matching depth.": "No hay cuadros sueltos de la misma altura.",
+  "Review box check": "Revisar esta caja",
+  "Checked today": "Revisada hoy",
+  "The marked outer frame was checked clear. Review replacement before fitting.": "Se comprobó que el cuadro exterior marcado está vacío. Revisa el repuesto antes de instalarlo.",
+  "The marked outer frame is still reserved. Wait, then check again.": "El cuadro exterior sigue reservado. Espera y vuelve a revisarlo.",
+  "Check this box to record its individual frames.": "Revisa la caja o inspecciona las dos caras de un cuadro para registrarlo.",
+  "Opening the box disturbs the colony. A box check does not replace an inspection.": "Abrir la caja altera la colonia. Revisar la caja no sustituye una inspección.",
+  "These are single frames. You still need a matching box.": "Son cuadros sueltos. Necesitas una caja compatible.",
+  "The selected frame stays in the hive. Existing food will be used over time.": "El cuadro se queda en la colmena hasta que se consuman las reservas.",
+  "This retires the selected clear frame with no sale credit. Drawing fresh comb takes time.": "Se retira el cuadro vacío sin crédito de venta. Construir el panal nuevo lleva tiempo.",
+  "Upper deep": "Segunda cámara",
+  "Lower deep": "Cámara inferior",
+  "Honey super": "Alza de miel",
+  "Deep": "Profundo",
+  "Medium": "Mediano",
+  "Shallow": "Bajo",
+  "Wax foundation": "Cera estampada",
+  "Reinforced foundation": "Cera reforzada",
+  "Starter guide": "Guía de inicio",
+  "Just started": "Recién iniciado",
+  "Under half": "Menos de la mitad",
+  "Half or more": "La mitad o más",
+  "Nearly complete": "Casi terminado",
+  "Fully drawn": "Panal completo",
+  "Buy loose frames": "Comprar cuadros sueltos",
+  "Sell unused frame": "Vender cuadro sin usar",
+  "Repair frame edge": "Reparar borde",
+  "Check this box": "Revisar esta caja",
+  "Fit loose frame": "Colocar cuadro suelto",
+  "Release frame": "Liberar cuadro",
+  "Wait for milder, dry weather to handle the frames.": "Espera tiempo seco y templado para manipular los cuadros.",
+  "Travel included": "Viaje incluido",
+  "Marked": "Marcado",
+  "Check this box first.": "Primero revisa la caja.",
+  "Check this box before marking a frame.": "Revisa la caja antes de marcar un cuadro.",
+  "The loose frame shelf is full.": "El estante de cuadros está lleno.",
+  "Check this box before repairing a frame.": "Revisa la caja antes de reparar un cuadro."
+};
+  for(const [key,translation] of Object.entries(labels))if(!Object.hasOwn(locale.copy,key))locale.copy[key]=translation;
+  locale.rules.unshift((s,t)=>{
+    let m;
+    if((m=s.match(/^(Deep|Medium|Shallow) • ([^ ]+) in end bar(.*)$/)))return t(m[1])+' • Listón de '+m[2]+' pulg'+(m[3]?' • '+t(m[3].slice(3)):'');
+    if((m=s.match(/^Frame (\d+)( • Marked)?$/)))return 'Cuadro '+m[1]+(m[2]?' • Marcado':'');
+    if((m=s.match(/^(Upper deep|Lower deep|Honey super) · Frame (\d+)$/)))return t(m[1])+' · Cuadro '+m[2];
+    if((m=s.match(/^(\$[\d.,]+) resale$/)))return 'Reventa '+m[1];
+    if((m=s.match(/^(\d+) frames$/)))return m[1]+' cuadros';
+    if(s.includes(' • ')&&/^(Deep|Medium|Shallow|Lower deep|Upper deep|Honey super|Wax foundation|Reinforced foundation|Starter guide) /.test(s))return s.split(' • ').map(p=>t(p)).join(' • ');
+  });
+})();

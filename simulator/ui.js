@@ -4,6 +4,10 @@ export const esc=v=>String(v??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;'
 export const playerCopy=s=>'<span data-player-copy translate="no">'+esc(s)+'</span>';
 export const hiveName=s=>/^Hive [0-9]+$/.test(s)?esc(s):playerCopy(s);
 const paths={
+  menu:'M3 6h18M3 12h18M3 18h18',full:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+  reduce:'M10 4v6H4m16 0h-6V4m0 16v-6h6m-16 0h6v6',
+  more:'M5 11v2h1v-2zM11 11v2h1v-2zM17 11v2h1v-2z',
+  grip:'M4 20v-9l5-6h6l5 6v9m-16-3h4m8 0h4M8 5h8m-10 7h12',
   yard:'M3 9h18v11H3zM2 9l2-5h16l2 5M4 14h16m-10-2h4m-4 5h4M5 20v2m14-2v2',
   work:'M14 7a5 5 0 0 0-6-5l3 3-3 3-3-3a5 5 0 0 0 6 6l9 10 2-2-9-10M3 21l6-6m6-9 3-3 3 3-3 3',
   honey:'M7 6V3h10v3M7 6h10l3 4v9q0 2-2 2H6q-2 0-2-2v-9zM5 11h14M5 17h14M12 12l2 2-2 2-2-2z',

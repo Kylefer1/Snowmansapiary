@@ -49,6 +49,8 @@ import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-2
 import {marketScene,dockMarket,refreshMarketDisplay} from './market-scene.js?v=1-23-4';
 import {developer,saves,pretty} from './settings-ui.js?v=1-23-4';
 
+import {bindHud,attachHud,setDesk,reveal,useStation} from './playfield.js?v=1-23-4';
+import {houseScene,houseStep,benchScene,revealSlot} from './stations.js?v=1-23-4';
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
 let g=fresh(),rev=0,slot='campaign-1',lastCampaign=slot,vault=null,channel=null,locked=false,blocked=false,recoverable=false,loading=true;
@@ -207,7 +209,7 @@ function arrangeGameScreen(){
   const nativeView=main.querySelector('#gateStage,#scoutStage,#workerPlate');
   const regular=main.querySelector('.yardGrid:not(.gateGrid) .landscape');
   const gate=main.querySelector('#gateStage'),marketForm=main.querySelector('form[data-form=market]');
-  const enabled=g.started&&(!nativeView||!!gate);
+  const enabled=g.started;
   document.body.classList.toggle('gameActive',enabled);
   main.classList.toggle('playMode',enabled);
   if(!enabled){document.body.append(toast);return;}
@@ -238,8 +240,19 @@ function arrangeGameScreen(){
     desk.append(grid.querySelector('.workspace'));if(calendar)desk.append(calendar);
   }else{
     const temp=create('div','');
-    if(marketForm){temp.innerHTML=marketScene(g,u);stage=temp.querySelector('.marketScene');marketDock=create('div','marketDock');dockMarket(g,u,marketForm,marketDock);}
+    if(nativeView){
+      stage=create('section','landscape specialScene');
+      const board=nativeView.id==='workerPlate'?nativeView.closest('.workerTimber'):nativeView;
+      stage.append(board);
+      stage.classList.add(nativeView.id==='workerPlate'?'surveyShell':'scoutShell');
+    }
+    else if(marketForm){temp.innerHTML=marketScene(g,u);stage=temp.querySelector('.marketScene');marketDock=create('div','marketDock');dockMarket(g,u,marketForm,marketDock);}
     else{temp.innerHTML=landscape(g,u)+yardActions(g,hive(g));stage=temp.querySelector('.landscape');quick=temp.querySelector('.yardQuick');}
+    if(u.page==='honey'&&u.section==='home'){
+      stage.innerHTML=houseScene(g,u);stage.classList.add('houseScene');
+    }else if(u.page==='work'){
+      stage.innerHTML=benchScene(g,u);stage.classList.add('benchScene');
+    }
     if(notices?.childElementCount)desk.append(notices);
     for(const item of [...main.children])if(![clock,coach,notices].includes(item))desk.append(item);
   }
@@ -247,7 +260,7 @@ function arrangeGameScreen(){
   if(feed)view.append(feed);else{
     const recent=view.querySelector('.yardRecentScene');if(recent){const other=recent.cloneNode(true);other.className='yardRecent yardRecentMobile';view.append(other)}
   }
-  stage.classList.add('gameScreen');stage.setAttribute('aria-label',marketForm?'Farmers market playfield':'Live apiary playfield');
+  stage.classList.add('gameScreen');stage.setAttribute('aria-label',marketForm?'Farmers market playfield':u.page==='honey'?'Honey house':u.page==='work'?'Workshop':nativeView?.id==='workerPlate'?'Count workers':nativeView?'Follow scouts':'Live apiary playfield');
   if(clock)stage.append(clock);
   stage.append(view);view.append(toast);
   if(coach){
@@ -267,24 +280,28 @@ function arrangeGameScreen(){
 }
 
 function repaint(reset=false){
-  const previous=reset?[]:[...document.querySelectorAll('main details[open]')].map(x=>captions.get(x)??x.querySelector('summary')?.textContent);
+  const caption=x=>(x.closest('[data-box]')?.dataset.box||'')+'|'+(x.querySelector('summary')?.textContent||'');
+  const previous=reset||main.dataset.view!==u.page+'/'+u.section?[]:[...document.querySelectorAll('main details[open]')].map(x=>captions.get(x)??caption(x));
   const focused=document.activeElement?.dataset;
   const scroll=document.querySelector('.navTabs')?.scrollLeft||0;
   const subScroll=document.querySelector('.tabs')?.scrollLeft||0;
+  const setupScroll=!reset?main.querySelector('.startPane')?.scrollTop||0:0;
   const deskScroll=!reset&&main.dataset.view===u.page+'/'+u.section?main.querySelector('.gameDesk')?.scrollTop||0:0;
   animEnd?.();observer?.disconnect();animEnd=null;observer=null;
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
   main.innerHTML=(g.started?timebar()+'<div class="gameNotices">'+returnNote()+weatherNotice(g)+fightNotice()+coldNotice()+supplierReminder(g,u)+shopAlert()+'</div>':'')+tutorial(g,u)+(intro?startView(g,u):pages[u.page](g,u));
-  arrangeGameScreen();main.dataset.view=u.page+'/'+u.section;
-  main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
+  arrangeGameScreen();attachHud(g,u,head,main,automatic);main.dataset.view=u.page+'/'+u.section;
+  main.querySelectorAll('details').forEach(x=>captions.set(x,caption(x)));
   if(!reset){
-    document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
+    document.querySelectorAll('main details').forEach(x=>{if(previous.includes(caption(x)))x.open=true});
     if(focused?.action)Array.from(document.querySelectorAll('button[data-action]')).find(x=>x.dataset.action===focused.action&&x.dataset.key===focused.key&&x.dataset.id===focused.id&&x.dataset.value===focused.value)?.focus({preventScroll:true});
-  }else window.scrollTo({top:0,behavior:'instant'});
+  }
   if($('.navTabs'))$('.navTabs').scrollLeft=scroll;
   if($('.tabs'))$('.tabs').scrollLeft=subScroll;
-  if($('.gameDesk'))$('.gameDesk').scrollTop=deskScroll;
+  if($('.startPane'))$('.startPane').scrollTop=setupScroll;
+  if($('.gameDesk'))$('.gameDesk').scrollTop=u.focusStation?0:deskScroll;
+  u.focusStation=false;
   foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><span>Beta ${esc($('meta[name=simulator-build]').content)}</span>${lessonLink('mites','Field library')}<a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
   if($('.gameDesk')){const extra=document.createElement('div');extra.className='gameLinks';extra.innerHTML=foot.innerHTML;$('.gameDesk').append(extra)}
   mountLandscape();ambience();highlightTutorial(g,u);checkLossGuide();
@@ -357,7 +374,7 @@ async function loadSlot(target,go=true){
     slot=target;rev=record?.rev||0;g=record?.game||fresh();blocked=recoverable=false;alerts.innerHTML='';
     if(!g.lab)lastCampaign=slot;
     try{localStorage.setItem(DB+'.active',slot);localStorage.setItem(DB+'.campaign',lastCampaign)}catch{}
-    Object.assign(u,{gate:null,survey:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,climate:g.climate,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
+    Object.assign(u,{gate:null,survey:null,deskOpen:undefined,station:null,housePulse:null,slot,offset:0,pickedDay:null,page:g.lab&&go?'developer':'yard',section:'home',intro:0,firstDay:0,prep:'found',stand:'blocks',offer:'field',plot:1,refit:false,align:false,climate:g.climate,name:g.name,mode:g.mode,seed:g.seed,difficulty:g.difficulty,strict:g.strict,sideTrade:g.sideTrade});
     await catchUp();repaint(true);
   }finally{loading=wasLoading}
 }
@@ -369,13 +386,17 @@ async function action(a,backup=false){
     if(a.type==='vendorBill'&&a.key!=='pause')u.budget=null;
     await storeGame(game,backup||a.type==='developer');
     if(a.type==='market')u.marketPulse=g.receipt?.day;
+    if(u.page==='honey'&&['harvest','brand','jars','bottle'].includes(a.type)){
+      u.station=a.type==='bottle'?'bottle':houseStep(g);u.focusStation=true;u.deskOpen=true;
+      u.housePulse=a.type;
+    }
     if(a.type==='newCareer')resetTutorial(g,u);
     if(['start','newCareer','select','location','split','combine','catch','nuc','retireBox'].includes(a.type)){
       u.page='yard';u.section='home';u.deskOpen=undefined;
     }
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
     if(a.type==='advance'&&(billWindow(game)||atPlan(game)||coldWatch(game)||fightWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
-    if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home'}
+    if(a.type==='retire'||a.type==='sellBusiness'){u.page='save';u.section='home';u.deskOpen=true}
     // Leave unfinished journal entries and market forms intact behind the reader.
     if(a.type==='pinReading'){
       const shelf=$('#readingShelf');if(shelf)shelf.outerHTML=libraryShelf(g);
@@ -426,7 +447,9 @@ async function jump(page,section='home'){
   }
   if(section!=='watch')u.gate=null;
   if(section!=='estimate')u.survey=null;
-  u.page=page;u.section=section;u.deskOpen=undefined;repaint(true);
+  u.page=page;u.section=section;u.deskOpen=undefined;
+  if(page==='honey')u.station=houseStep(g);
+  repaint(true);
 }
 async function clicked(el){
   if(loading||locked||dialog.open)return;
@@ -444,9 +467,14 @@ async function clicked(el){
     if(key==='register'||key==='web')return jump('office',key);
     moveTutorial(g,u,key);
     if(key==='start'&&!g.started&&u.page!=='yard')return jump('yard');
-    repaint();if(!$('.gameShell'))document.querySelector('.tutorialCard')?.scrollIntoView({block:'nearest'});return;
+    repaint();if(!$('.gameShell'))reveal(document.querySelector('.tutorialCard'),'nearest');return;
   }
-  if(k==='deskToggle'){u.deskOpen=!(u.deskOpen??!((u.page==='yard'&&u.section==='home'&&hive(g)&&!hive(g).dead)||main.querySelector('form[data-form=market]')));repaint();return}
+  if(k==='deskToggle'){const shell=el.closest('.gameShell');setDesk(shell,shell.classList.contains('deskCollapsed'),u);return}
+  if(k==='hudAlerts'){setDesk(el.closest('.gameShell'),true,u);$('.gameDesk').scrollTop=0;return}
+  if(k==='station'){useStation(key,u);return}
+  if(k==='boxFocus'){u.boxFocus=key;repaint();return}
+  if(k==='frameSlot'){revealSlot(el,u);return}
+  if(k==='bench'){if(u.section!==key)await jump('work',key);else setDesk($('.gameShell'),true,u);return}
     if(k==='nav')return jump(key);
   if(k==='caseDesk'){
     u.caseBook=openCase(g,key);return jump('journal','caseBook');
@@ -456,16 +484,16 @@ async function clicked(el){
     await jump('journal');
     const target=$('[data-action=caseDesk][data-key="'+(ref||origin)+'"]')||$('[data-action=caseDesk]');
     for(let p=target;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
-    target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});return;
+    target?.focus({preventScroll:true});reveal(target,'center');return;
   }
   if(k==='caseControl'&&u.section==='caseBook'){
     caseControl(u.caseBook,key,value);repaint();
-    if(key==='tab')$('.outcomeTabs')?.scrollIntoView({block:'start'});
+    if(key==='tab')reveal($('.outcomeTabs'),'start');
     if(key==='week'){
       const target=$('.intervalCard h3');
       if(target){
         target.tabIndex=-1;target.focus({preventScroll:true});
-        target.scrollIntoView({block:'start'});
+        reveal(target,'start');
       }
     }
     if(key==='interval'&&!$('.intervalCard')?.contains(document.activeElement)){
@@ -479,18 +507,18 @@ async function clicked(el){
   if(k==='summerBack'){
     await jump('yard');
     const el=$('[data-action=summerDesk]')||$('[data-action=section][data-key=site]');
-    el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'});return;
+    el?.focus({preventScroll:true});reveal(el,'center');return;
   }
   if(k==='summerControl'&&u.section==='summerDesk'){
     summerControl(g,hive(g),u.summer,key,value);repaint();
-    if(key==='tab')$('.summerTabs')?.scrollIntoView({block:'nearest'});
+    if(key==='tab')reveal($('.summerTabs'),'nearest');
     return;
   }
   if(k==='summerBuy'&&u.section==='summerDesk'){
     const q=summerOrder(g,key);
     if(!await confirmChoice(...q.question))return;
     if(await action(q.action,true)){
-      $('.summerStation')?.scrollIntoView({block:'nearest'});
+      reveal($('.summerStation'),'nearest');
       $('.summerStation button')?.focus({preventScroll:true});
     }
     return;
@@ -501,11 +529,11 @@ async function clicked(el){
   if(k==='dietBack'){
     await jump('yard','health');
     const target=$('[data-action=dietDesk]');
-    target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});return;
+    target?.focus({preventScroll:true});reveal(target,'center');return;
   }
   if(k==='dietControl'&&u.section==='dietDesk'){
     dietControl(g,hive(g),u.diet,key,value);repaint();
-    if(key==='tab')$('.dietTabs')?.scrollIntoView({block:'nearest'});
+    if(key==='tab')reveal($('.dietTabs'),'nearest');
     return;
   }
   if(k==='protein'){
@@ -518,7 +546,7 @@ async function clicked(el){
   }
   if(k==='keeperControl'&&u.section==='keeperDesk'){
     keeperControl(g,u.keeper,key,value);repaint();
-    if(key==='tab')$('.keeperTabs')?.scrollIntoView({block:'nearest'});
+    if(key==='tab')reveal($('.keeperTabs'),'nearest');
     return;
   }
   if(k==='workerDesk'){
@@ -533,10 +561,10 @@ async function clicked(el){
     repaint();
     if(key.startsWith('tile-')||key==='left'||key==='right'){
       const zoom=$('.countWindow');
-      if(zoom)zoom.scrollIntoView({block:innerWidth<480?'start':'nearest'});
+      if(zoom)reveal(zoom,innerWidth<480?'start':'nearest');
     }
-    if(['sum','answer','reset'].includes(key))$('.countAside')?.scrollIntoView({block:'nearest'});
-    if(key==='whole')$('.workerMap')?.scrollIntoView({block:'nearest'});
+    if(['sum','answer','reset'].includes(key))reveal($('.countAside'),'nearest');
+    if(key==='whole')reveal($('.workerMap'),'nearest');
     return;
   }
   if(k==='scaleDesk'){
@@ -555,7 +583,7 @@ async function clicked(el){
     repaint();
     if(innerWidth<870){
       const show=k==='probe'||k==='probePin'?'.probeStage':k==='scalePair'||k==='scaleOverlay'?'.scaleSummary':null;
-      if(show)document.querySelector(show)?.scrollIntoView({block:'center'});
+      if(show)reveal(document.querySelector(show),'center');
     }
     return;
   }
@@ -570,7 +598,7 @@ async function clicked(el){
     if(k==='readIssue')u.readIssue=+key;
     if(k==='scoreLead')u.wxScore=+key;
     repaint();
-    if(k==='wxLead'&&innerWidth<=940)document.querySelector('.skyChosen')?.scrollIntoView({block:'center'});
+    if(k==='wxLead'&&innerWidth<=940)reveal(document.querySelector('.skyChosen'),'center');
     return;
   }
   if(k==='saveOutlook'){
@@ -588,7 +616,7 @@ async function clicked(el){
     repaint();
     const card=document.querySelector('.trayStudy');
     card?.querySelector('[data-action=tile][aria-pressed=true]')?.focus({preventScroll:true});
-    card?.scrollIntoView({block:'start'});
+    reveal(card,'start');
     return;
   }
   if(['tile','miteMark','miteExample','miteRepeat','miteReset'].includes(k)){
@@ -630,7 +658,7 @@ async function clicked(el){
   if(k==='qPick'){
     u.qTopic=key;const remote=el.closest('.qEvidence');
     repaint();
-    if(remote)$('#qPlate')?.scrollIntoView({block:'center'});
+    if(remote)reveal($('#qPlate'),'center');
     return;
   }
   if(k==='qDay'||k==='qStep')return showAge(u,k==='qStep'?(u.qDay??16)+Number(key):Number(key));
@@ -660,7 +688,7 @@ async function clicked(el){
   if(k==='scoutBack')return jump('yard','home');
   if(k==='scoutPick'||k==='routePin'){
     u.scoutPick=+key;repaint();
-    if(k==='scoutPick')$('#scoutStage')?.scrollIntoView({block:'center'});
+    if(k==='scoutPick')reveal($('#scoutStage'),'center');
     return;
   }
   if(k==='scoutPause'){u.scoutPause=!u.scoutPause;repaint();return}
@@ -691,8 +719,8 @@ async function clicked(el){
   if(k==='fieldReturn')return jump('yard','home');
   if(k==='patch'||k==='plantRow'){
     u.patch=key;repaint();
-    if(k==='plantRow')$('.patchStudy')?.scrollIntoView({block:'center'});
-    else if($('.patchStudy')?.getBoundingClientRect().bottom>innerHeight)$('#forageMap')?.scrollIntoView({block:'center'});
+    if(k==='plantRow')reveal($('.patchStudy'),'center');
+    else if($('.patchStudy')?.getBoundingClientRect().bottom>innerHeight)reveal($('#forageMap'),'center');
     return;
   }
   if(k==='habitat'||k==='improve'&&(travel(g,g.location).cost||key==='blooms')){
@@ -725,7 +753,7 @@ async function clicked(el){
   if(k==='cashDesk'){
     u.budget=budgetStart();await jump('office','budget');
     const title=$('.budgetTop h3');
-    if(title){title.tabIndex=-1;title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});reveal(title,'start')}
     return;
   }
   if(k==='budgetControl'&&u.section==='budget'){
@@ -733,11 +761,11 @@ async function clicked(el){
     if(key==='mark'){
       const target=$('.budgetPlot [data-id="'+id+'"]');
       target?.focus({preventScroll:true});
-      $('.budgetDay')?.scrollIntoView({block:'nearest'});
+      reveal($('.budgetDay'),'nearest');
     }
     if(key==='preview'){
       const heading=$('.budgetTop h3');
-      if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'})}
+      if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});reveal(heading,'start')}
     }
     return;
   }
@@ -746,22 +774,22 @@ async function clicked(el){
     if(!await confirmChoice(...paymentQuestion(g,a)))return;
     if(await action(a,true)){
       const next=$('.budgetTop h3');
-      if(next){next.tabIndex=-1;next.focus({preventScroll:true});next.scrollIntoView({block:'start'})}
+      if(next){next.tabIndex=-1;next.focus({preventScroll:true});reveal(next,'start')}
     }
     return;
   }
   if(k==='reviewShop')return jump('work','shop');
   if(k==='section'){
-    if(el.closest('.yardQuick')&&u.page!=='yard')return jump('yard',key);
+    if(el.closest('.yardQuick')&&(u.page!=='yard'||!el.closest('.gameShell')?.querySelector('.workspace')))return jump('yard',key);
     clearReceipt();u.section=key;u.deskOpen=undefined;if(key==='budget')u.budget=budgetStart();repaint();
-    if(innerWidth<860&&u.page==='yard'&&!$('.gameShell'))$('.workspace')?.scrollIntoView({block:'start'});
+    if(innerWidth<860&&u.page==='yard'&&!$('.gameShell'))reveal($('.workspace'),'start');
     return;
   }
   if(k==='introBack'){u.intro=+key;repaint(true);return}
   if(!g.started&&(k==='offer'||k==='stand')){u[k]=key;repaint();return}
   if(k==='toPlot'){u.intro=2;repaint(true);return}
   if(k==='plot'){u.plot=+key;repaint();return}
-  if(k==='focusPlot'){$('[name=plot]')?.focus();return}
+  if(k==='focusPlot'){const field=$('[name=plot]');field?.focus({preventScroll:true});reveal(field);return}
   if(k==='centerLevel'){updateLevel(el.form,key);return}
   if(k==='shift'){
     if(!await confirmChoice('Move to '+PLOTS[key][0]+'?',PLOTS[key][1]+'. '+dollars(moveCost)+' and '+moveHours(site(g))+' work hours. The stand will take on the new slope. Guards need time to settle.','Move hive'))return;
@@ -894,7 +922,7 @@ async function submitted(form){
   }
   if(key==='workerGuess'&&u.section==='estimate'){
     checkGuess(hive(g),u.survey,a.workerTotal);repaint();
-    $('.surveyResult')?.scrollIntoView({block:'nearest'});return;
+    reveal($('.surveyResult'),'nearest');return;
   }
   if(key==='intro'){
     Object.assign(u,{name:a.name,climate:a.climate,difficulty:a.difficulty,seed:+a.seed,mode:a.mode,align:a.align,firstDay:a.mode==='calendar'&&a.align?localSeasonDay():0,strict:a.strict,sideTrade:a.sideTrade,intro:1});repaint(true);return;
@@ -1121,4 +1149,5 @@ async function init(){
   }
   loading=false;
 }
+bindHud(tell,u);
 init();

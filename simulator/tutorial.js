@@ -1,4 +1,5 @@
 // The walkthrough is device-local guidance only, never a game action or a source of money.
+import {guideTo,reveal} from './playfield.js?v=1-23-4';
 import {button,tag,esc,nav,sub} from './ui.js?v=1-23-4';
 import {sky,hive,dollars,forecast,weight} from './core.js?v=1-23-4';
 import {nucPlan} from './apiary.js?v=1-23-4';
@@ -80,7 +81,7 @@ export function setTutorialTarget(el,scroll=false){
  highlighted=el||null;
  if(!el)return;
  el.classList.add('tutorialTarget');
- if(scroll)el.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ if(scroll)reveal(el,'center');
 }
 function visibleTarget(selectors){
  for(const selector of selectors){
@@ -105,17 +106,17 @@ export function highlightTutorial(g,u,scroll=false){
   else if(!g.started)selectors=u.intro===0?['form[data-form=intro] button[type=submit]']:u.intro===1?['[data-action=toPlot]']:['form[data-form=purchase] button[type=submit]'];
   else switch(t.step){
    case 0:selectors=['[data-action=gateTo][data-key=home]','.yardQuick [data-action=watch]','.tutorialCard [data-action=watch]'];break;
-   case 1:selectors=sky(g).temp<55?['.tutorialCard [data-action=advance]','.timeActions [data-action=advance][data-key="1"]','.yardQuick [data-action=watch]']:['.yardQuick [data-action=inspect]','.tutorialCard [data-action=inspect]'];break;
+   case 1:selectors=sky(g).temp<55?['.tutorialCard [data-action=advance]','.hudDay[data-action=advance]','.timeActions [data-action=advance][data-key="1"]','.yardQuick [data-action=watch]']:['.yardQuick [data-action=inspect]','.tutorialCard [data-action=inspect]'];break;
    case 2:selectors=u.section==='health'&&u.page==='yard'?['.workspace [data-action=care][data-key=sample]','.tutorialCard [data-key=next]']:['.yardQuick [data-key=health]','.tutorialCard [data-key=health]'];break;
-   case 3:selectors=['.timeActions [data-action=advance][data-key="1"]','.tutorialCard [data-key=yard]','.tutorialCard [data-key=next]'];break;
-   case 4:{const h=hive(g);selectors=u.page==='honey'?(!h?.reading||g.day-h.reading.day>21?['.gameDesk [data-action=inspect]','.yardQuick [data-action=inspect]']:recommended(h)<16?['.timeActions [data-action=advance][data-key="7"]','.timeActions [data-action=advance][data-key="1"]']:['form[data-form=harvest] button[type=submit]','.yardQuick [data-action=inspect]']):['header [data-key=honey]','.tutorialCard [data-key=honey]'];break;}
+   case 3:selectors=['.hudDay[data-action=advance]','.timeActions [data-action=advance][data-key="1"]','.tutorialCard [data-key=yard]','.tutorialCard [data-key=next]'];break;
+   case 4:{const h=hive(g);selectors=u.page==='honey'?(!h?.reading||g.day-h.reading.day>21?['.gameDesk [data-action=inspect]','.yardQuick [data-action=inspect]']:recommended(h)<16?['.timeActions [data-action=advance][data-key="7"]','.hudDay[data-action=advance]','.timeActions [data-action=advance][data-key="1"]']:['form[data-form=harvest] button[type=submit]','.yardQuick [data-action=inspect]']):['header [data-key=honey]','.tutorialCard [data-key=honey]'];break;}
    case 5:selectors=u.page==='honey'?(!g.proof?['form[data-form=brand] button[type=submit]']:!g.packs.length?['form[data-form=jars] button[type=submit]']:['form[data-form=bottle] button[type=submit]']):['header [data-key=honey]','.tutorialCard [data-key=honey]'];break;
    case 6:selectors=u.page==='market'?['[data-action=advance][data-key]:not(.timeActions *)','form[data-form=market] button[type=submit]','.marketTools [data-key=honey]','.marketTools [data-key=permit]','.tutorialCard [data-key=next]']:['header [data-key=market]','.tutorialCard [data-key=market]'];break;
-   case 7:selectors=u.page==='office'&&u.section==='register'?(g.mark?['.tutorialCard [data-key=next]']:g.search!==g.name?['[data-action=registry][data-key=search]']:g.cash>=35000&&g.hours>=2&&g.proof&&g.marketSales?['form[data-form=registry] button[type=submit]']:g.cash<35000?['header [data-key=market]','header [data-key=yard]']:g.hours<2?['.timeActions [data-action=advance][data-key="1"]']:['header [data-key=honey]']):['.tutorialCard [data-key=register]'];break;
+   case 7:selectors=u.page==='office'&&u.section==='register'?(g.mark?['.tutorialCard [data-key=next]']:g.search!==g.name?['[data-action=registry][data-key=search]']:g.cash>=35000&&g.hours>=2&&g.proof&&g.marketSales?['form[data-form=registry] button[type=submit]']:g.cash<35000?['header [data-key=market]','header [data-key=yard]']:g.hours<2?['.hudDay[data-action=advance]','.timeActions [data-action=advance][data-key="1"]']:['header [data-key=honey]']):['.tutorialCard [data-key=register]'];break;
    case 8:selectors=u.page==='office'&&u.section==='web'?['form[data-form=web] button[type=submit]','[data-action=web][data-key=page]','[data-action=web][data-key=photo]','[data-action=web][data-key=shop]','.tutorialCard [data-key=finish]']:['.tutorialCard [data-key=web]'];break;
   }
  }
- setTutorialTarget(visibleTarget(selectors),scroll);
+ setTutorialTarget((scroll&&guideTo(selectors,u))||visibleTarget(selectors),scroll);
 }
 export function highlightInspection(stage,ready,subject,side,guide,reviewed=false){
  if(!guide||subject!==null){setTutorialTarget(null);return}

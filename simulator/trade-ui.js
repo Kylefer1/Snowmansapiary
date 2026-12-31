@@ -11,6 +11,7 @@ import {buyerBoard,buyerIntro} from './buyers-ui.js?v=1-23-4';
 import {receivable} from './buyers.js?v=1-23-4';
 import {lotTools} from './lots-ui.js?v=1-23-4';
 import {harvestForm,harvestOptions} from './harvest-ui.js?v=1-23-4';
+import {houseStations} from './stations.js?v=1-23-4';
 import {frameDesk} from './frame-ui.js?v=1-23-4';
 import {workshopParts,onStand} from './craft-ui.js?v=1-23-4';
 import {GEAR,VENDORS,STOCK,SITES,EVENTS,PROFILES} from './data.js?v=1-23-4';
@@ -98,7 +99,7 @@ export function honeyHouse(g,u){
     (g.quality<53?b('discard','Discard failed bulk lot','','danger'):'')+
     (g.batches.length?fold('Sealed lots',g.batches.map(o=>line('Lot '+o.id+' • '+playerCopy(o.name),o.qty+' × '+o.size+' oz • '+esc(o.art)+' • '+dollars(o.unit)+' each'+(o.source?' • '+o.quality+' / 100 · #'+o.source:''),fold('View label',jar(o.name,o.art,o.ink,o.size,o.motif)))).join(''),true)+nav('market','Go to market '+icon('arrow'),'primary'):''));
   return page('From comb to jar','Honey house','Check the frames, harvest a surplus, proof the label, then buy packaging and fill your jars.',
-    cols(`<div>${crop(g,h)}${lots}</div>`,proof(g,u),packaging(g,u)));
+    houseStations(g,u,{crop:crop(g,h),brand:proof(g,u),jars:packaging(g,u),bottle:lots}));
 }
 export function marketView(g,u){
   if(u.section==='buyers')return buyerBoard(g);

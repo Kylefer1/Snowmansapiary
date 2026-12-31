@@ -45,6 +45,15 @@ function fusionProgress(){
  const wrap=element('section',undefined,'fusionProgress');wrap.append(element('h2','Plan your fusions'));
  const ids=Object.keys(FUSIONS).filter(id=>FUSIONS[id].pair.some(key=>game.weapons[key]>0)||game.fused[id]);for(const id of ids)wrap.append(fusionRecipe(id));return wrap;
 }
+function defenderArt(id,label){
+ const art=guideImage(id,label);
+ if(id==='queen'){
+   art.classList.add('queenPortrait');
+   art.style.backgroundSize='353.17% 300%';
+   art.style.backgroundPosition='0% 0%';
+ }
+ return art;
+}
 function guideImage(kind,label){
  if(['firecracker','heavy','dynamite','overkill','snowshot'].includes(kind)){const img=element('img',undefined,'manualArt upgradeImage');img.src='queen-art/'+kind+'.webp';img.alt=label;return img;}
  if(ULTIMATES[kind]){const pair=ULTIMATES[kind].pair,art=guideImage(pair[0],label),second=guideImage(pair[1],'');art.classList.add('ultimateArt');second.setAttribute('role','presentation');second.setAttribute('aria-hidden','true');art.append(second);return art;}
@@ -78,7 +87,7 @@ function flightEntry(){
  function tile(wagon){
    const card=action('',()=>flightBriefing(menuScreen,wagon?'wagon':'migration'));
    card.className='flightEntry'+(wagon?' wagonEntry':'');card.disabled=!assetsReady;
-   const symbol=guideImage(wagon?'snowman':'guard','');
+   const symbol=defenderArt(wagon?'snowman':'queen','');
    symbol.setAttribute('aria-hidden','true');
    const text=element('span');
    text.append(element('small',wagon?'NIGHT RIDE  ·  SNOWMAN':'BONUS FLIGHT  ·  QUEEN BEE'),element('strong',wagon?'Moonlight Move':'Hive Migration'));
@@ -209,7 +218,7 @@ function characterSelect(){
  if(game)progression.credit(game);restoreArena();game=null;menuScreen='characters';viewKey='characters';loadoutKey='';controls.setEnabled(false);mapButton.hidden=true;document.body.className='menu';$('#runHud').hidden=true;$('#pause').disabled=true;$('#dash').disabled=true;$('#eventAlert').textContent='';audio?.update(null);
  beginDialog('Queen of the Meadow 2','Choose your defender','Each character has different permanent upgrades. Choose one, spend your beeswax, then continue to the stages.');document.body.classList.remove('modal');
  flightEntry();
- const cards=element('div',undefined,'characterCards');for(const [id,hero] of Object.entries(CHARACTERS)){const b=element('button',undefined,'characterCard '+id);b.type='button';b.disabled=!assetsReady;const art=guideImage(id,hero.name);if(id==='queen'){art.style.backgroundSize='353.17% 300%';art.style.backgroundPosition='0% 0%';}b.append(art,element('strong',hero.name),element('span',hero.description),element('small',id==='queen'?'UNIQUE UPGRADES · Guard training, Royal Sting, command, resilience':'UNIQUE UPGRADES · Explosive snowballs, Snow Shot'));b.setAttribute('aria-pressed',String(selectedCharacter===id));if(selectedCharacter===id)b.classList.add('selectedCharacter');b.onclick=()=>{selectedCharacter=id;renderer.previewCharacter=id;characterSelect();showCharacterUpgrades()};cards.append(b);}dialog.append(cards);
+ const cards=element('div',undefined,'characterCards');for(const [id,hero] of Object.entries(CHARACTERS)){const b=element('button',undefined,'characterCard '+id);b.type='button';b.disabled=!assetsReady;const art=defenderArt(id,hero.name);b.append(art,element('strong',hero.name),element('span',hero.description),element('small',id==='queen'?'UNIQUE UPGRADES · Guard training, Royal Sting, command, resilience':'UNIQUE UPGRADES · Explosive snowballs, Snow Shot'));b.setAttribute('aria-pressed',String(selectedCharacter===id));if(selectedCharacter===id)b.classList.add('selectedCharacter');b.onclick=()=>{selectedCharacter=id;renderer.previewCharacter=id;characterSelect();showCharacterUpgrades()};cards.append(b);}dialog.append(cards);
  dialog.append(element('p','Guard Bees aim for nearby enemies. The Snowman throws spreading snowball volleys that shove enemies back. Both can learn the new Stinger Lance, Wax Disc and Honey Bolt.','menuHelp'));if(!assetsReady)dialog.append(element('p','Loading defender artwork…','assetStatus'));
  const hint=element('p',`${CHARACTERS[selectedCharacter].name} selected. Scroll down to choose character-specific upgrades before starting. Shared upgrades work for both defenders.`,'upgradeHint');hint.id='selectedUpgradeHint';dialog.append(hint);
  const menuActions=element('div',undefined,'dialogActions characterActions');menuActions.append(action('View '+CHARACTERS[selectedCharacter].name+' upgrades',showCharacterUpgrades),action('Continue with '+CHARACTERS[selectedCharacter].name,stageSelect,true));dialog.append(menuActions);permanentShop();actions(action('Weapons & enemies',fieldGuide));focusDialog();

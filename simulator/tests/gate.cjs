@@ -50,9 +50,9 @@ run(async({newPage,enter,begin,click,form,screen})=>{
       await p.waitForFunction(prev=>parseFloat(document.querySelector('.gateScale i').style.width)!==prev,start);
       await canvas.press('Home');
       await p.waitForFunction(prev=>parseFloat(document.querySelector('.gateScale i').style.width)===prev,start);
-      const lesson=p.locator('.gateDesk summary');await press(lesson);
+      const lesson=p.locator('#gatePractice summary');await press(lesson);
       for(const mode of ['quiet','struggle','rush','fan','circuit']){
-        await press(p.locator('.gateDesk details [data-key='+mode+']'));
+        await press(p.locator('#gatePractice [data-key='+mode+']'));
         assert.equal(await stage.getAttribute('data-pattern'),mode);
         assert.ok(await p.locator('.gateDemo').isVisible());
         assert.equal(await p.locator('[data-action=outside][data-key=record]').count(),0);
@@ -89,7 +89,7 @@ run(async({newPage,enter,begin,click,form,screen})=>{
       await press(p.locator('#apiaryLanguage'));
       await p.waitForFunction(()=>document.documentElement.lang==='es');
       assert.match(await p.locator('.gateDesk .reading').innerText(),/cintura estrecha/);
-      assert.match(await p.locator('.gateDesk .kicker').innerText(),/tabla de vuelo/i);
+      assert.match(await p.locator('.watchHead .kicker').innerText(),/tabla de vuelo/i);
       assert.match(await p.locator('.guardTools').innerText(),/malla antipillaje/i);
       await shot('avispas');
       await press(p.locator('#apiaryLanguage'));
@@ -205,11 +205,11 @@ run(async({newPage,enter,begin,click,form,screen})=>{
       assert.equal(paid.cash,rem.cash-1794);assert.equal(paid.hours,rem.hours-2);
       await click(p,'gateTo','home');await watch();
       assert.deepEqual((await record(p,slot)).g,paid);
-      await save(()=>click(p,'advance','1'));await p.locator('[data-action=watch]').waitFor();
+      await save(()=>click(p,'advance','1'));await p.getByRole('button',{name:'Review trip',exact:true}).waitFor();
       assert.equal(await p.locator('#gateStage').count(),0);
       await click(p,'campaign');await p.locator('#yard').waitFor();
       assert.deepEqual(await record(p),earned);
-      await nav('save');await p.selectOption('[name=quality]','flat');await changed(p,()=>form(p,'settings'));
+      await nav('save');await changed(p,()=>p.selectOption('[name=quality]','flat'));
       await nav('yard');await click(p,'watch');await show('flat');
       assert.ok(await p.locator('[data-key=record][data-action=outside]').isDisabled());
       console.log(kind+' • entrance, pause, projection, practice, live watch, 15 anatomy features, visitors, barriers, travel and isolated saves passed.');

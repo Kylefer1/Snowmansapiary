@@ -484,3 +484,10 @@ Restored the preserved Summer-1.23 draft onto exact 1.22 commit 9801974ae45fd0fb
 - Actual guided first-year campaign: eight jars sold at the first market and $143 remaining without outside funds. The remaining trademark fee gap is explained; filing and storefront lessons were verified in a separately funded developer copy, with the original campaign unchanged.
 - Four original location backgrounds (backyard, orchard, prairie, snowy ground); 3D and illustrated rendering remain interactive. The camera bar is separate from the frame. Desktop and mobile browser checks and visual screenshots passed.
 - Yard-depth checks: 181 frames in each desktop/mobile run, zero clipping mismatches for occluded road traffic and walker. All tests used disposable Chrome profiles; physical devices and other browser engines were not tested.
+
+## Beta 1.23.3 - persistent playfield
+
+- Main yard and business pages keep a live apiary scene visible as the independent work desk scrolls. The seven primary hive tools, time controls, recent changes and compact tutorial are anchored to the playfield. On narrow phones the desk opens and closes without hiding the yard or mutating campaign data.
+- A landing-board close-up also stays in the playfield while observations and care options scroll independently. Its scale label updates correctly even when different scale units round to the same bar width.
+- Verified browser layouts at 1440x940, 390x844, 360x740, 320x740, 667x375, 844x390 and 320x568. Desktop, standard and narrow touch layouts kept the scene visible through desk scrolling, navigation, entrance and inspection. 305 model checks passed.
+- Guided recovery, earned-money first market / separate trademark test copy, graphics selection, 181-frame yard-depth, and desktop/touch inspection tests passed. All three entrance renderer variants passed anatomy, camera restoration, practice, travel and save isolation checks. New campaign data format is unchanged; no physical mobile or non-Chrome browser testing.

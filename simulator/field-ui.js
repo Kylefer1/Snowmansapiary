@@ -1,10 +1,10 @@
-import {lessonLink} from './reader.js?v=1-23-2';
-import {SITES,MONTHS} from './data.js?v=1-23-2';
-import {stamp,site,sky,clamp,dollars,sum} from './core.js?v=1-23-2';
-import {box,fold,icon,list,button as b,row,hint,tag,line,esc} from './ui.js?v=1-23-2';
-import {fieldReport,plots,plotType,field,abundance,groundName,districts} from './flora.js?v=1-23-2';
-import {fieldImage} from './field-art.js?v=1-23-2';
-import {quoteBed} from './habitat.js?v=1-23-2';
+import {lessonLink} from './reader.js?v=1-23-3';
+import {SITES,MONTHS} from './data.js?v=1-23-3';
+import {stamp,site,sky,clamp,dollars,sum} from './core.js?v=1-23-3';
+import {box,fold,icon,list,button as b,row,hint,tag,line,esc} from './ui.js?v=1-23-3';
+import {fieldReport,plots,plotType,field,abundance,groundName,districts} from './flora.js?v=1-23-3';
+import {fieldImage} from './field-art.js?v=1-23-3';
+import {quoteBed} from './habitat.js?v=1-23-3';
 
 const eventName={cut:'Hay cutting',risk:'Possible exposure',shelter:'Work finished',loss:'Fewer returning foragers'};
 const noticeName={cut:'Hay cutting planned',drift:'Crop work near flowers'};

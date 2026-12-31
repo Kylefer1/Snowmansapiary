@@ -1,23 +1,23 @@
-import {startDay,finishDay,closeRecord} from './loss-record.js?v=1-23-2';
-import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-23-2';
-import {surveyIndex} from './worker-survey.js?v=1-23-2';
-import {observeScale} from './instruments.js?v=1-23-2';
-import {dayWeight} from './atmosphere.js?v=1-23-2';
-import {quietDay,sheltered} from './lid.js?v=1-23-2';
-import {trayDay,clearTray,sealed} from './mites.js?v=1-23-2';
-import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-23-2';
-import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-23-2';
-import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-23-2';
+import {startDay,finishDay,closeRecord} from './loss-record.js?v=1-23-3';
+import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-23-3';
+import {surveyIndex} from './worker-survey.js?v=1-23-3';
+import {observeScale} from './instruments.js?v=1-23-3';
+import {dayWeight} from './atmosphere.js?v=1-23-3';
+import {quietDay,sheltered} from './lid.js?v=1-23-3';
+import {trayDay,clearTray,sealed} from './mites.js?v=1-23-3';
+import {contest,feedingOpen,feederDay,robberyDay,dutyCost} from './robbery.js?v=1-23-3';
+import {winterGround,seasonPlan,addLongWorkers,drawFood,iced,exitOpen} from './winter.js?v=1-23-3';
+import {resetQueens,succession,updateQueen,workerSelection,confirmLaying,cellClue,queenFeatures,noteReview,suspectPattern,freshTransfer} from './queens.js?v=1-23-3';
 export {succession};
-import {startSearch,recordArrival} from './scouts.js?v=1-23-2';
-import {localSky,landRules} from './flora.js?v=1-23-2';
-import {summerDay} from './summer.js?v=1-23-2';
-import {encounter,watchReport} from './gate-ecology.js?v=1-23-2';
-import {settlement} from './ground.js?v=1-23-2';
-import {drainDay} from './extraction.js?v=1-23-2';
-import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-23-2';
-import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-23-2';
-import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-23-2';
+import {startSearch,recordArrival} from './scouts.js?v=1-23-3';
+import {localSky,landRules} from './flora.js?v=1-23-3';
+import {summerDay} from './summer.js?v=1-23-3';
+import {encounter,watchReport} from './gate-ecology.js?v=1-23-3';
+import {settlement} from './ground.js?v=1-23-3';
+import {drainDay} from './extraction.js?v=1-23-3';
+import {built,superMass,superRoom,woodDay,fitIssues} from './woodware.js?v=1-23-3';
+import {PEG, STANDS, PLOTS, QUEENS} from './data.js?v=1-23-3';
+import {clamp,sum,profile,roll,log,award,id,message,weight,sky,stamp} from './core.js?v=1-23-3';
 
 export const workers=h=>sum(h.adult);
 export const brood=h=>sum(h.eggs)+sum(h.drones);
@@ -160,7 +160,7 @@ function pests(g,h,w,risk,network,gap){
     if(roll(g,h,43)<.011)h.spider=false;
   }
 }
-export {smokeState} from './bellows.js?v=1-23-2';
+export {smokeState} from './bellows.js?v=1-23-3';
 // A guard encounter comes from the defensive cohort if available.
 // Other workers can also defend the entrance.
 export function loseGuard(h){

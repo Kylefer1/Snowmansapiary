@@ -61,8 +61,8 @@ run(async({newPage,enter,begin,click,screen,base})=>{
       assert.ok(arrival.length>0);
       await shot('approaches',group);
       await study(group);assert.match(await book.innerText(),/No dated group/);
-      await close();await press(p.locator('.gateDesk summary'));
-      await press(p.locator('.gateDesk details [data-key=rush]'));
+      await close();await press(p.locator('#gatePractice summary'));
+      await press(p.locator('#gatePractice [data-key=rush]'));
       assert.equal(await group.count(),0);await press(p.locator('#gateReadout [data-key=today]'));
       assert.deepEqual(await list(),arrival);assert.deepEqual(await record(p),start);
       const first=await save(()=>choose('outside','record'));
@@ -71,7 +71,7 @@ run(async({newPage,enter,begin,click,screen,base})=>{
       assert.ok(await key('outside','record').isDisabled());
       await choose('gateTo','home');await choose('inspect');
       const live=p.locator('.modelStatus').filter({hasText:flat?'Illustrated':'3D'});
-      await live.waitFor();await view('open');await view('tool');await view('lift');await p.waitForTimeout(630);
+      await live.waitFor();if(await key('view','open').isDisabled())await view('smoke');await view('open');await view('tool');await view('lift');await p.waitForTimeout(630);
       await view('flip');await view('right');await view('in');await p.waitForTimeout(500);
       const elapsed=await p.locator('#elapsed').innerText();
       const width=await p.locator('.ruler').evaluate(el=>el.style.width);

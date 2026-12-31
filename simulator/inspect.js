@@ -1,21 +1,21 @@
-import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23-2';
-import {highlightInspection} from './tutorial.js?v=1-23-2';
-import {bellows} from './bellows.js?v=1-23-2';
-import {gearUp,guardSign} from './keeper.js?v=1-23-2';
-import {localSky} from './flora.js?v=1-23-2';
-import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23-2';
-import {sign} from './lid.js?v=1-23-2';
-import {moments,rimEnd} from './jump-motion.js?v=1-23-2';
-import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23-2';
-import {lessonLink} from './reader.js?v=1-23-2';
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23-2';
-import {clamp,hive} from './core.js?v=1-23-2';
-import {entrance} from './colony.js?v=1-23-2';
-import {frameGrip} from './lift-control.js?v=1-23-2';
-import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23-2';
-import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23-2';
-import {recordFace} from './face-log.js?v=1-23-2';
-import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23-2';
+import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23-3';
+import {highlightInspection} from './tutorial.js?v=1-23-3';
+import {bellows} from './bellows.js?v=1-23-3';
+import {gearUp,guardSign} from './keeper.js?v=1-23-3';
+import {localSky} from './flora.js?v=1-23-3';
+import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23-3';
+import {sign} from './lid.js?v=1-23-3';
+import {moments,rimEnd} from './jump-motion.js?v=1-23-3';
+import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23-3';
+import {lessonLink} from './reader.js?v=1-23-3';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23-3';
+import {clamp,hive} from './core.js?v=1-23-3';
+import {entrance} from './colony.js?v=1-23-3';
+import {frameGrip} from './lift-control.js?v=1-23-3';
+import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23-3';
+import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23-3';
+import {recordFace} from './face-log.js?v=1-23-3';
+import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23-3';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
@@ -490,7 +490,7 @@ export async function inspect(g,commit,buzz,guide=false){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-23-2'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-23-3'),skip]);
       if(closing)return;
       scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&navigator.hardwareConcurrency>=4&&(innerWidth>720||(navigator.deviceMemory||0)>=4))):illustrated(canvas);
     }

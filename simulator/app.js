@@ -1,51 +1,51 @@
-import {openCase,caseControl,clearPrompt} from './loss-ui.js?v=1-23-2';
-import {dietStart,dietControl,portionPrompt} from './nutrition-ui.js?v=1-23-2';
-import {fieldTime,keeperControl} from './keeper-ui.js?v=1-23-2';
-import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-23-2';
-import {atPlan} from './outlook.js?v=1-23-2';
-import {weatherNotice} from './weather-ui.js?v=1-23-2';
-import {bindLibrary,libraryShelf,lessonLink} from './reader.js?v=1-23-2';
-import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-23-2';
-import {storageQuestion} from './lots-ui.js?v=1-23-2';
-import {moveHours,moveCost} from './ground.js?v=1-23-2';
-import {updateLevel,levelDetails} from './ground-ui.js?v=1-23-2';
-import {showAge,queenQuote} from './queen-ui.js?v=1-23-2';
-import {nucPlan,exchangePlan} from './apiary.js?v=1-23-2';
-import {reviewCatch} from './scouts.js?v=1-23-2';
-import {mountSwarm} from './swarm-art.js?v=1-23-2';
-import {quoteBed} from './habitat.js?v=1-23-2';
-import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-23-2';
-import {budgetStart,budgetChange,paymentQuestion,updateOrder,deferredQuote,supplierReminder} from './cash-ui.js?v=1-23-2';
-import {billWindow} from './supplier-bills.js?v=1-23-2';
-import {fightWatch,reserveNotice} from './robbery.js?v=1-23-2';
-import {coldWatch} from './winter.js?v=1-23-2';
-import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-23-2';
-import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-23-2';
-import {runAction} from './runner.js?v=1-23-2';
-import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-23-2';
-import {inspect} from './inspect.js?v=1-23-2';
-import {mountGate} from './gate-view.js?v=1-23-2';
-import {summerStart,summerControl,summerOrder} from './summer-ui.js?v=1-23-2';
-import {outsideQuote} from './gate-ecology.js?v=1-23-2';
-import {paintYard} from './yard.js?v=1-23-2';
-import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-23-2';
-import {plan,travel} from './operations.js?v=1-23-2';
-import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-23-2';
-import {counterQuestion,orderNote} from './shop-ui.js?v=1-23-2';
-import {claims,claimWindow,serviceReserve} from './counter-service.js?v=1-23-2';
-import {buyout,tradeQuote,pollinationPlan} from './business.js?v=1-23-2';
-import {partPlan} from './woodware.js?v=1-23-2';
-import {reviewPart} from './craft-ui.js?v=1-23-2';
-import {showProof,bindStudio} from './labels.js?v=1-23-2';
-import {reviewReading} from './trends.js?v=1-23-2';
-import {harvestPlan} from './extraction.js?v=1-23-2';
-import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-23-2';
-import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-23-2';
-import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-23-2';
-import {startView,apiary} from './yard-ui.js?v=1-23-2';
-import {tutorial,moveTutorial,resetTutorial,highlightTutorial,tutorialActive,maybeLossTutorial,recoveryTarget,hideRecovery} from './tutorial.js?v=1-23-2';
-import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-23-2';
-import {developer,saves,pretty} from './settings-ui.js?v=1-23-2';
+import {openCase,caseControl,clearPrompt} from './loss-ui.js?v=1-23-3';
+import {dietStart,dietControl,portionPrompt} from './nutrition-ui.js?v=1-23-3';
+import {fieldTime,keeperControl} from './keeper-ui.js?v=1-23-3';
+import {surveyStart,sheetControl,mountSurvey,changeNumber,checkGuess,refreshSection} from './survey-ui.js?v=1-23-3';
+import {atPlan} from './outlook.js?v=1-23-3';
+import {weatherNotice} from './weather-ui.js?v=1-23-3';
+import {bindLibrary,libraryShelf,lessonLink} from './reader.js?v=1-23-3';
+import {deliveryQuestion,updateBuyer} from './buyers-ui.js?v=1-23-3';
+import {storageQuestion} from './lots-ui.js?v=1-23-3';
+import {moveHours,moveCost} from './ground.js?v=1-23-3';
+import {updateLevel,levelDetails} from './ground-ui.js?v=1-23-3';
+import {showAge,queenQuote} from './queen-ui.js?v=1-23-3';
+import {nucPlan,exchangePlan} from './apiary.js?v=1-23-3';
+import {reviewCatch} from './scouts.js?v=1-23-3';
+import {mountSwarm} from './swarm-art.js?v=1-23-3';
+import {quoteBed} from './habitat.js?v=1-23-3';
+import {VERSION,IMPROVEMENTS,PROFILES,PLOTS,SITES,STOCK,VENDORS,EPOCH,DAY,GEAR,QUEENS,STANDS} from './data.js?v=1-23-3';
+import {budgetStart,budgetChange,paymentQuestion,updateOrder,deferredQuote,supplierReminder} from './cash-ui.js?v=1-23-3';
+import {billWindow} from './supplier-bills.js?v=1-23-3';
+import {fightWatch,reserveNotice} from './robbery.js?v=1-23-3';
+import {coldWatch} from './winter.js?v=1-23-3';
+import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,active,clamp,marketIn,countLabel} from './core.js?v=1-23-3';
+import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-23-3';
+import {runAction} from './runner.js?v=1-23-3';
+import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-23-3';
+import {inspect} from './inspect.js?v=1-23-3';
+import {mountGate} from './gate-view.js?v=1-23-3';
+import {summerStart,summerControl,summerOrder} from './summer-ui.js?v=1-23-3';
+import {outsideQuote} from './gate-ecology.js?v=1-23-3';
+import {paintYard} from './yard.js?v=1-23-3';
+import {picked,updateFollowUp,routeConfirmation} from './crew-ui.js?v=1-23-3';
+import {plan,travel} from './operations.js?v=1-23-3';
+import {combineCheck,mergeFee,mergeHours} from './recovery.js?v=1-23-3';
+import {counterQuestion,orderNote} from './shop-ui.js?v=1-23-3';
+import {claims,claimWindow,serviceReserve} from './counter-service.js?v=1-23-3';
+import {buyout,tradeQuote,pollinationPlan} from './business.js?v=1-23-3';
+import {partPlan} from './woodware.js?v=1-23-3';
+import {reviewPart} from './craft-ui.js?v=1-23-3';
+import {showProof,bindStudio} from './labels.js?v=1-23-3';
+import {reviewReading} from './trends.js?v=1-23-3';
+import {harvestPlan} from './extraction.js?v=1-23-3';
+import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-23-3';
+import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-23-3';
+import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-23-3';
+import {startView,apiary,landscape,yardActions} from './yard-ui.js?v=1-23-3';
+import {tutorial,moveTutorial,resetTutorial,highlightTutorial,tutorialActive,maybeLossTutorial,recoveryTarget,hideRecovery} from './tutorial.js?v=1-23-3';
+import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-23-3';
+import {developer,saves,pretty} from './settings-ui.js?v=1-23-3';
 
 const $=s=>document.querySelector(s);
 const head=$('#head'),main=$('#main'),foot=$('#foot'),alerts=$('#alerts'),dialog=$('#confirm'),toast=$('#toast');
@@ -178,7 +178,7 @@ function mountLandscape(){
     animEnd=paintYard(canvas,visible,(marks,perch)=>{
       box.innerHTML=marks.map(({h,x,y,label})=>{
         if(!g.started&&u.intro!==2)return '';
-        return b(g.started?'select':'focusPlot',g.started?hiveName(label):esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:${y*100+2}%"`);
+        return b(g.started?'select':'focusPlot',g.started?hiveName(label):esc(label),h.id||u.plot,'standTag '+(g.selected===h.id?'selected':''),`style="left:${x*100}%;top:min(${y*100+2}%,calc(100% - 35px))"`);
       }).join('');
       if(perch){
         const x=clamp(perch.x,.265,.735);
@@ -199,15 +199,81 @@ document.addEventListener('simulator-theme',()=>{
 });
 // Keep open folds across redraws even when the displayed captions change language.
 const captions=new WeakMap();
+// Preserve a live playfield while the player browses or scrolls the work desk.
+function arrangeGameScreen(){
+  const clock=main.querySelector('.timebar'),coach=main.querySelector('.tutorialCard'),notices=main.querySelector('.gameNotices');
+  const nativeView=main.querySelector('#gateStage,#scoutStage,#workerPlate');
+  const regular=main.querySelector('.yardGrid:not(.gateGrid) .landscape');
+  const gate=main.querySelector('#gateStage');
+  const enabled=g.started&&(!nativeView||!!gate);
+  document.body.classList.toggle('gameActive',enabled);
+  main.classList.toggle('playMode',enabled);
+  if(!enabled){document.body.append(toast);return;}
+  const create=(tag,cls)=>{const el=document.createElement(tag);el.className=cls;return el};
+  const deskOpen=u.deskOpen??!(u.page==='yard'&&u.section==='home'&&hive(g)&&!hive(g).dead);
+  const shell=create('div','gameShell'+(gate?' gateGrid gateDesk gateShell':regular?' yardGrid':' businessShell')+(deskOpen?'':' deskCollapsed'));
+  const desk=create('section','gameDesk');desk.setAttribute('aria-label','Game work desk');desk.tabIndex=0;
+  let stage=regular,quick,calendar,feed;
+  if(gate){
+    const old=gate.closest('.gateDesk'),grid=old.closest('.gateGrid'),column=old.closest('.yardColumn'),watch=old.querySelector('.watchHead'),camera=old.querySelector('.gateCamera'),readout=old.querySelector('#gateReadout'),practice=old.querySelector('details');
+    stage=create('section','landscape gateScreen');
+    stage.append(watch);
+    const extra=create('button','primary');extra.type='button';extra.dataset.action='inspect';extra.textContent='Inspect hive';watch.append(extra);
+    gate.classList.add('sceneViewport');stage.append(gate);
+    if(coach){coach.classList.add('screenCoach');const copy=coach.querySelector('p');if(copy&&!coach.classList.contains('recoveryCard')){const fold=create('details','coachDetails'),summary=create('summary','');summary.textContent=document.documentElement.lang==='es'?'Instrucciones':'Lesson details';copy.replaceWith(fold);fold.append(summary,copy)}stage.append(coach)}
+    stage.append(camera);stage.classList.add('gameScreen');
+    if(clock)desk.append(clock);if(notices?.childElementCount)desk.append(notices);
+    const report=create('section','card');practice.id='gatePractice';report.append(readout,practice);desk.append(report);
+    for(const el of [...column.children])if(el!==old)desk.append(el);
+    desk.append(grid.querySelector('.watchCare'));
+    const deskLabel=create('div','deskLabel');deskLabel.innerHTML='<span>ENTRANCE NOTES</span><small>Scroll here for details</small>'+b('deskToggle',deskOpen?'Close panel':'Open panel','','deskToggle','aria-expanded="'+deskOpen+'"');desk.prepend(deskLabel);
+    shell.append(stage,desk);main.replaceChildren(shell);gate.append(toast);return;
+  }
+  if(regular){
+    const grid=regular.closest('.yardGrid'),column=regular.closest('.yardColumn');
+    quick=column.querySelector('.yardQuick');calendar=column.querySelector('.calendar');feed=column.querySelector('.yardRecentMobile');
+    if(notices?.childElementCount)desk.append(notices);
+    desk.append(grid.querySelector('.workspace'));if(calendar)desk.append(calendar);
+  }else{
+    const temp=create('div','');temp.innerHTML=landscape(g,u)+yardActions(g,hive(g));
+    stage=temp.querySelector('.landscape');quick=temp.querySelector('.yardQuick');
+    if(notices?.childElementCount)desk.append(notices);
+    for(const item of [...main.children])if(![clock,coach,notices].includes(item))desk.append(item);
+  }
+  const view=create('div','sceneViewport');for(const element of [...stage.children])view.append(element);
+  if(feed)view.append(feed);else{
+    const recent=view.querySelector('.yardRecentScene');if(recent){const other=recent.cloneNode(true);other.className='yardRecent yardRecentMobile';view.append(other)}
+  }
+  stage.classList.add('gameScreen');stage.setAttribute('aria-label','Live apiary playfield');
+  if(clock)stage.append(clock);
+  stage.append(view);view.append(toast);
+  if(coach){
+    coach.classList.add('screenCoach');
+    // The objective stays visible; the longer lesson is expandable.
+    const copy=coach.querySelector('p');
+    if(copy&&!coach.classList.contains('recoveryCard')){
+      const fold=create('details','coachDetails'),summary=create('summary','');summary.textContent=document.documentElement.lang==='es'?'Instrucciones':'Lesson details';
+      copy.replaceWith(fold);fold.append(summary,copy);
+    }
+    stage.append(coach);
+  }
+  if(quick)stage.append(quick);
+  const deskLabel=create('div','deskLabel');deskLabel.innerHTML='<span>WORK DESK</span><small>Scroll here for details</small>'+b('deskToggle',deskOpen?'Close panel':'Open panel','','deskToggle','aria-expanded="'+deskOpen+'"');
+  desk.prepend(deskLabel);
+  shell.append(stage,desk);main.replaceChildren(shell);
+}
+
 function repaint(reset=false){
   const previous=reset?[]:[...document.querySelectorAll('main details[open]')].map(x=>captions.get(x)??x.querySelector('summary')?.textContent);
   const focused=document.activeElement?.dataset;
   const scroll=document.querySelector('.navTabs')?.scrollLeft||0;
   const subScroll=document.querySelector('.tabs')?.scrollLeft||0;
+  const deskScroll=!reset&&main.dataset.view===u.page+'/'+u.section?main.querySelector('.gameDesk')?.scrollTop||0:0;
   animEnd?.();observer?.disconnect();animEnd=null;observer=null;
   u.slot=slot;header();
   const intro=!g.started&&u.page==='yard';
-  main.innerHTML=(g.started?timebar()+returnNote()+weatherNotice(g)+fightNotice()+coldNotice()+supplierReminder(g,u)+shopAlert():'')+tutorial(g,u)+(intro?startView(g,u):pages[u.page](g,u));
+  main.innerHTML=(g.started?timebar()+'<div class="gameNotices">'+returnNote()+weatherNotice(g)+fightNotice()+coldNotice()+supplierReminder(g,u)+shopAlert()+'</div>':'')+tutorial(g,u)+(intro?startView(g,u):pages[u.page](g,u));
+  arrangeGameScreen();main.dataset.view=u.page+'/'+u.section;
   main.querySelectorAll('details').forEach(x=>captions.set(x,x.querySelector('summary')?.textContent));
   if(!reset){
     document.querySelectorAll('main details').forEach(x=>{if(previous.includes(x.querySelector('summary')?.textContent))x.open=true});
@@ -215,7 +281,9 @@ function repaint(reset=false){
   }else window.scrollTo({top:0,behavior:'instant'});
   if($('.navTabs'))$('.navTabs').scrollLeft=scroll;
   if($('.tabs'))$('.tabs').scrollLeft=subScroll;
+  if($('.gameDesk'))$('.gameDesk').scrollTop=deskScroll;
   foot.innerHTML=`<span>${vault&&!blocked?icon('check',15)+' '+(rev?'Saved locally • ':'Local saves ready • ')+pretty(slot):'Export to keep a copy'}</span><span>Beta ${esc($('meta[name=simulator-build]').content)}</span>${lessonLink('mites','Field library')}<a href="field-guide.html">Field notes & beta limits</a><a href="../games.html">Back to Games</a>`;
+  if($('.gameDesk')){const extra=document.createElement('div');extra.className='gameLinks';extra.innerHTML=foot.innerHTML;$('.gameDesk').append(extra)}
   mountLandscape();ambience();highlightTutorial(g,u);checkLossGuide();
 }
 function checkLossGuide(){maybeLossTutorial(g,u,id=>{if(id&&g.hives.some(h=>h.id===id&&h.dead))action({type:'select',id}).catch(handleError);else repaint()},halt)}
@@ -299,7 +367,7 @@ async function action(a,backup=false){
     await storeGame(game,backup||a.type==='developer');
     if(a.type==='newCareer')resetTutorial(g,u);
     if(['start','newCareer','select','location','split','combine','catch','nuc','retireBox'].includes(a.type)){
-      u.page='yard';u.section='home';
+      u.page='yard';u.section='home';u.deskOpen=undefined;
     }
     if(a.type==='settings'&&(g.settings.sound||g.settings.ambient))initAudio();
     if(a.type==='advance'&&(billWindow(game)||atPlan(game)||coldWatch(game)||fightWatch(game)||game.swarms.length||game.log[0]?.kind==='loss'))halt();
@@ -354,7 +422,7 @@ async function jump(page,section='home'){
   }
   if(section!=='watch')u.gate=null;
   if(section!=='estimate')u.survey=null;
-  u.page=page;u.section=section;repaint(true);
+  u.page=page;u.section=section;u.deskOpen=undefined;repaint(true);
 }
 async function clicked(el){
   if(loading||locked||dialog.open)return;
@@ -372,9 +440,10 @@ async function clicked(el){
     if(key==='register'||key==='web')return jump('office',key);
     moveTutorial(g,u,key);
     if(key==='start'&&!g.started&&u.page!=='yard')return jump('yard');
-    repaint();document.querySelector('.tutorialCard')?.scrollIntoView({block:'nearest'});return;
+    repaint();if(!$('.gameShell'))document.querySelector('.tutorialCard')?.scrollIntoView({block:'nearest'});return;
   }
-  if(k==='nav')return jump(key);
+  if(k==='deskToggle'){u.deskOpen=!(u.deskOpen??!(u.page==='yard'&&u.section==='home'&&hive(g)&&!hive(g).dead));repaint();return}
+    if(k==='nav')return jump(key);
   if(k==='caseDesk'){
     u.caseBook=openCase(g,key);return jump('journal','caseBook');
   }
@@ -679,8 +748,9 @@ async function clicked(el){
   }
   if(k==='reviewShop')return jump('work','shop');
   if(k==='section'){
-    clearReceipt();u.section=key;if(key==='budget')u.budget=budgetStart();repaint();
-    if(innerWidth<860&&u.page==='yard')$('.workspace')?.scrollIntoView({block:'start'});
+    if(el.closest('.yardQuick')&&u.page!=='yard')return jump('yard',key);
+    clearReceipt();u.section=key;u.deskOpen=undefined;if(key==='budget')u.budget=budgetStart();repaint();
+    if(innerWidth<860&&u.page==='yard'&&!$('.gameShell'))$('.workspace')?.scrollIntoView({block:'start'});
     return;
   }
   if(k==='introBack'){u.intro=+key;repaint(true);return}

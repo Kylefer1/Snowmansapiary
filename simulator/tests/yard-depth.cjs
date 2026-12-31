@@ -10,10 +10,10 @@ run(async({newPage,enter,begin,screen})=>{
      await enter(p);await begin(p);
      const saved=await record(p);
      const bar=p.locator('.yardQuick');
-     assert.equal(await bar.locator('button').count(),5);
+     assert.equal(await bar.locator('button').count(),7);
      const sizes=await bar.locator('button').evaluateAll(a=>a.map(b=>b.getBoundingClientRect().height));
      assert.ok(sizes.every(h=>h>=44),JSON.stringify(sizes));
-     const order=await p.evaluate(()=>{const a=document.querySelector('.landscape').getBoundingClientRect(),b=document.querySelector('.yardQuick').getBoundingClientRect(),c=document.querySelector('.calendar').getBoundingClientRect();return b.top>=a.bottom-1&&b.bottom<=c.top+1});
+     const order=await p.evaluate(()=>{const a=document.querySelector('.gameScreen').getBoundingClientRect(),b=document.querySelector('.yardQuick').getBoundingClientRect(),c=document.querySelector('.sceneViewport').getBoundingClientRect();return b.top>=c.bottom-1&&b.bottom<=a.bottom+1&&a.top>=0&&a.bottom<=innerHeight});
      assert.ok(order);await noOverflow(p);
      await bar.locator('[data-key=health]').click();await p.getByRole('heading',{name:'Read the signs'}).waitFor();
      await bar.locator('[data-key=site]').click();await p.locator('.workspace [data-key=site]').waitFor();
@@ -26,8 +26,8 @@ run(async({newPage,enter,begin,screen})=>{
      await p.locator('#yard').waitFor();await screen(p,(mobile?'touch':'desktop')+'-yard-quick');
      // Paint a rear-row hive using an isolated canvas and a copied campaign.
      const result=await p.evaluate(async g=>{
-       const {paintYard}=await import('./yard.js?v=1-23-2');
-       const {sky}=await import('./core.js?v=1-23-2');
+       const {paintYard}=await import('./yard.js?v=1-23-3');
+       const {sky}=await import('./core.js?v=1-23-3');
        g.hives[0].plot=5;g.hives[0].parts.super={depth:'medium'};g.hives[0].parts.expansion={};
        g.settings.motion=true;
        for(let day=0;day<365;day++){g.day=day;const w=sky(g);if(w.temp>40&&w.temp<93&&!w.wet&&w.name!=='Gusts')break;}

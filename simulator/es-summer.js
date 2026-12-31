@@ -3,6 +3,16 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "WORK DESK": "MESA DE TRABAJO",
+    "ENTRANCE NOTES": "NOTAS DE PIQUERA",
+    "Scroll here for details": "Desliza para ver detalles",
+    "Open panel": "Abrir panel",
+    "Close panel": "Cerrar panel",
+    "Lesson details": "Instrucciones",
+    "Live apiary playfield": "Apiario interactivo",
+    "Game work desk": "Mesa de trabajo",
+    "No safe surplus yet. Advance one week, then check the colony again.": "No hay excedente seguro. Avanza una semana y revisa la colonia.",
+    "Check the frames again before weighing the crop.": "Inspecciona los cuadros otra vez antes de pesar la cosecha.",
     "Three stands in the heat": "Tres colmenas bajo el calor",
     "Summer notebook": "Cuaderno de verano",
     "Install the first water station in Ground.": "Instala la primera estación de agua en Terreno.",

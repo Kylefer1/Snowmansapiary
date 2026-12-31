@@ -1,11 +1,11 @@
-import {diagramView} from './gate-plate.js?v=1-23-2';
-import {lenses,showSpecimen,studyFrame,referenceCamera} from './gate-lens.js?v=1-23-2';
-import {clamp} from './core.js?v=1-23-2';
-import {visitorNames,watchReport} from './gate-ecology.js?v=1-23-2';
-import {setObservation} from './gate-ui.js?v=1-23-2';
-import {activity,evidenceFor,lessons} from './gate-traffic.js?v=1-23-2';
-import {framing,marksFor,defaultCamera,focusGate,adjust} from './gate-stage.js?v=1-23-2';
-import {flatEntrance} from './gate-flat.js?v=1-23-2';
+import {diagramView} from './gate-plate.js?v=1-23-3';
+import {lenses,showSpecimen,studyFrame,referenceCamera} from './gate-lens.js?v=1-23-3';
+import {clamp} from './core.js?v=1-23-3';
+import {visitorNames,watchReport} from './gate-ecology.js?v=1-23-3';
+import {setObservation} from './gate-ui.js?v=1-23-3';
+import {activity,evidenceFor,lessons} from './gate-traffic.js?v=1-23-3';
+import {framing,marksFor,defaultCamera,focusGate,adjust} from './gate-stage.js?v=1-23-3';
+import {flatEntrance} from './gate-flat.js?v=1-23-3';
 
 // All view state lives outside the campaign. On lost context or slow loading,
 // the illustration is fully operable with the same notes, time and targets.
@@ -15,7 +15,7 @@ export function mountGate(g,h,u){
   const scale=stage.querySelector('.gateScale'),scaleBar=scale.querySelector('i'),scaleText=scale.querySelector('span');
   const liveNote=panel.closest('.gateGrid').querySelector('.gateCareNote');
   const label=stage.querySelector('.gateMode'),demo=stage.querySelector('.gateDemo'),weather=stage.querySelector('.gateWeather');
-  const practice=panel.querySelector('.gateDesk details'),studyLabel=stage.querySelector('.gateTitle');
+  const practice=panel.querySelector('#gatePractice')||panel.querySelector('.gateDesk details'),studyLabel=stage.querySelector('.gateTitle');
   const stop=panel.querySelector('[data-key="pause"][data-action="camera"]');
   const current=watchReport(g,h),motion=g.settings.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const identity=[u.slot,h.id,g.seed,g.day].join('-');
@@ -213,9 +213,9 @@ export function mountGate(g,h,u){
     const unit=b/view.span;
     const number=unit>120 ? .25:unit>70 ? .5:unit>35?1:unit>17?2:unit>7?5:unit>3?10:20;
     const pixels=Math.round(number*unit)+'px';
-    if(scaleBar.style.width!==pixels){
-      scaleText.textContent='≈ '+number+' mm';scaleBar.style.width=pixels;
-    }
+    if(scaleBar.style.width!==pixels)scaleBar.style.width=pixels;
+      const scaleLabel=number+' mm';
+      if(scaleText.textContent!==String.fromCharCode(8776)+' '+scaleLabel)scaleText.textContent=String.fromCharCode(8776)+' '+scaleLabel;
     try{
       scene.draw(w,b,a,r,frame,view);
     }catch(e){
@@ -252,7 +252,7 @@ export function mountGate(g,h,u){
     let made;
     try{
       if(g.settings.quality==='flat')return;
-      const lib=await import('./gate-three.js?v=1-23-2');
+      const lib=await import('./gate-three.js?v=1-23-3');
       if(dead)return;
       const next=canvas.cloneNode(false);
       const high=g.settings.quality==='high'||g.settings.quality==='auto'&&innerWidth>=720&&navigator.hardwareConcurrency>=4;

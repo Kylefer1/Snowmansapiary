@@ -2,8 +2,8 @@
 // approval gates are balancing choices. No account or network is involved.
 // Dates use career age, like shop warranties, to preserve a remaining term
 // through a sandbox change of season.
-import {id,check,sum,cash,log,message,careerDays} from './core.js?v=1-23-2';
-import {STOCK,VENDORS} from './data.js?v=1-23-2';
+import {id,check,sum,cash,log,message,careerDays} from './core.js?v=1-23-3';
+import {STOCK,VENDORS} from './data.js?v=1-23-3';
 
 export const policy=Object.freeze({
   days:30,extend:14,before:7,after:7,warning:3,required:90,traded:12,

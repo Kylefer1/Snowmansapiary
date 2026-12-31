@@ -1,33 +1,33 @@
-import {caseLink} from './loss-ui.js?v=1-23-2';
-import {summerDesk} from './summer-ui.js?v=1-23-2';
-import {dietDesk} from './nutrition-ui.js?v=1-23-2';
-import {keeperDesk,coverageHelp} from './keeper-ui.js?v=1-23-2';
-import {surveyEntry} from './survey-ui.js?v=1-23-2';
-import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-23-2';
-import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-23-2';
-import {lidHistory} from './lid-ui.js?v=1-23-2';
-import {miteDesk,benchButton} from './mite-ui.js?v=1-23-2';
-import {doorDesk} from './door-ui.js?v=1-23-2';
-import {winterDesk} from './winter-ui.js?v=1-23-2';
-import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-23-2';
-import {lessonLink} from './reader.js?v=1-23-2';
-import {forageView,fieldButton} from './field-ui.js?v=1-23-2';
-import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-23-2';
-import {localSky} from './flora.js?v=1-23-2';
-import {queenDesk} from './queen-ui.js?v=1-23-2';
-import {watchBoard} from './gate-ui.js?v=1-23-2';
-import {watchReport,visitorRisk} from './gate-ecology.js?v=1-23-2';
-import {PREP} from './ground.js?v=1-23-2';
-import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-23-2';
-import {PROFILES,CLIMATES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-23-2';
-import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-23-2';
-import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-23-2';
-import {planner,recentChanges,recentReport} from './calendar.js?v=1-23-2';
-import {offerPrice,nucPlan} from './apiary.js?v=1-23-2';
-import {trendView} from './trends.js?v=1-23-2';
-import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-23-2';
-import {allJars} from './honey.js?v=1-23-2';
-import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-23-2';
+import {caseLink} from './loss-ui.js?v=1-23-3';
+import {summerDesk} from './summer-ui.js?v=1-23-3';
+import {dietDesk} from './nutrition-ui.js?v=1-23-3';
+import {keeperDesk,coverageHelp} from './keeper-ui.js?v=1-23-3';
+import {surveyEntry} from './survey-ui.js?v=1-23-3';
+import {scaleEntry,scaleDesk} from './scale-ui.js?v=1-23-3';
+import {weatherDesk,summaryWeather} from './weather-ui.js?v=1-23-3';
+import {lidHistory} from './lid-ui.js?v=1-23-3';
+import {miteDesk,benchButton} from './mite-ui.js?v=1-23-3';
+import {doorDesk} from './door-ui.js?v=1-23-3';
+import {winterDesk} from './winter-ui.js?v=1-23-3';
+import {foodHeft,lowerBlocked,iced} from './winter.js?v=1-23-3';
+import {lessonLink} from './reader.js?v=1-23-3';
+import {forageView,fieldButton} from './field-ui.js?v=1-23-3';
+import {swarmDesk,clusterList,arrivalNote} from './swarm-ui.js?v=1-23-3';
+import {localSky} from './flora.js?v=1-23-3';
+import {queenDesk} from './queen-ui.js?v=1-23-3';
+import {watchBoard} from './gate-ui.js?v=1-23-3';
+import {watchReport,visitorRisk} from './gate-ecology.js?v=1-23-3';
+import {PREP} from './ground.js?v=1-23-3';
+import {survey,preparation,relocate,levelView} from './ground-ui.js?v=1-23-3';
+import {PROFILES,CLIMATES,STANDS,PLOTS,OFFERS,SITES,IMPROVEMENTS,FEEDERS,TREATMENTS,MONTHS,QUEENS} from './data.js?v=1-23-3';
+import {localSeasonDay,stamp,season,sky,forecast,dollars,hive,site,countAt,active,marketIn,profile,weight,date,sum,countLabel} from './core.js?v=1-23-3';
+import {entrance,workers,brood,food,recommended,harvestable,sampleText,pressure,standLoad} from './colony.js?v=1-23-3';
+import {planner,recentChanges,recentReport} from './calendar.js?v=1-23-3';
+import {offerPrice,nucPlan} from './apiary.js?v=1-23-3';
+import {trendView} from './trends.js?v=1-23-3';
+import {combineCheck,candidates,mergeFee,mergeHours} from './recovery.js?v=1-23-3';
+import {allJars} from './honey.js?v=1-23-3';
+import {button as b,esc,playerCopy,hiveName,icon,weatherIcon,tag,line,tabs,sub,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,meter,mentor,hint,entries} from './ui.js?v=1-23-3';
 
 export const siteTitles=g=>Object.fromEntries(g.sites.map(l=>[l.key,SITES[l.key].name]));
 export const hiveTitles=g=>Object.fromEntries(g.hives.filter(h=>h.site===g.location).map(h=>[h.id,h.name+(h.dead?' • lost':'')]));
@@ -133,11 +133,11 @@ function recovery(g,h){
       `<p class="hint" id="mergeReason" role="status">${esc(combineCheck(g,selected)||'Eligible for a simulated review and transfer.')}</p>`+
       hint('Review and supplies • '+dollars(mergeFee)+' + travel • '+mergeHours+' h. A sound empty kit and extra boxes can be salvaged. Accessories on the retired stand may be lost.'),'Review consolidation'),!!eligible);
 }
-function yardActions(g,h){
+export function yardActions(g,h){
   const live=h&&!h.dead;
   return `<div class="yardQuick" role="group" aria-label="Hive actions">
-    ${live?b('inspect',icon('eye')+' Inspect hive','','primary')+b('watch','Watch entrance')+sub('health','Health')+sub('site','Ground'):''}
-    ${sub('map','All stands')}</div>`;
+    ${live?b('inspect',icon('eye')+' Inspect hive','','primary')+b('watch','Watch entrance')+sub('health','Health')+sub('site','Ground')+sub('monitor','Monitor'):''}
+     ${sub('map','All stands')}${sub('weatherDesk','Weather')}</div>`;
 }
 function home(g,h){
   if(h.dead)return lead('Vacated stand',hiveName(h.name),esc(h.dead))+hint('This loss remains in the journal. Contaminated equipment has no salvage value.',true)+row(caseLink(h),b('retireBox','Clear the stand','','danger'),nav('journal','Read history'));

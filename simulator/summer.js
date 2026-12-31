@@ -1,9 +1,9 @@
 // Summer field model. Water amounts and normalized heat loads are game
 // budgets. No line below is a water requirement, hive temperature limit,
 // treatment window or equipment sizing rule. See SOURCES.md.
-import {SITES,IMPROVEMENTS} from './data.js?v=1-23-2';
-import {clamp,sum,careerDays,attendSite,hours,cash,check,choice,site} from './core.js?v=1-23-2';
-import {thermalLoad} from './atmosphere.js?v=1-23-2';
+import {SITES,IMPROVEMENTS} from './data.js?v=1-23-3';
+import {clamp,sum,careerDays,attendSite,hours,cash,check,choice,site} from './core.js?v=1-23-3';
+import {thermalLoad} from './atmosphere.js?v=1-23-3';
 
 export const summerRules=Object.freeze({
   station:900,shortTrip:35,hot:86,ramp:95,full:104,buffer:1000

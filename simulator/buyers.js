@@ -1,7 +1,7 @@
 // Local wholesale offers, repeat deliveries and cash-basis invoices.
 // All buyers, terms, quality scores and automatic shifts are fictional.
-import {amount,choice,check,crewHours,id,noise,stamp,award,cash,log,message,hours,dollars,sum} from './core.js?v=1-23-2';
-import {withdraw} from './lots.js?v=1-23-2';
+import {amount,choice,check,crewHours,id,noise,stamp,award,cash,log,message,hours,dollars,sum} from './core.js?v=1-23-3';
+import {withdraw} from './lots.js?v=1-23-3';
 
 export const buyers={
   corner:{name:'County grocer',min:10,max:200,floor:75,price:705,wait:7,delay:0,work:2},

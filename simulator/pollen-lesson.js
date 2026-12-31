@@ -1,6 +1,6 @@
-import {loadAngle,pollenSteps,pollenEnd,loadIndex} from './pellet-poses.js?v=1-23-2';
-import {button,esc} from './ui.js?v=1-23-2';
-import {lessonLink} from './reader.js?v=1-23-2';
+import {loadAngle,pollenSteps,pollenEnd,loadIndex} from './pellet-poses.js?v=1-23-3';
+import {button,esc} from './ui.js?v=1-23-3';
+import {lessonLink} from './reader.js?v=1-23-3';
 const describe=i=>'<strong>'+esc(pollenSteps[i][0])+'</strong><span>'+esc(pollenSteps[i][2])+'</span>';
 const caption=s=>s.loadPlay?'Pause unloading':s.loadHeld?'Continue unloading':'Watch unloading';
 export const pollenView=s=>s.subject===3&&s.detail===3;

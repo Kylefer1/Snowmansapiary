@@ -42,7 +42,7 @@ const tradeWork=g=>!g.sideTrade?hint('This campaign excludes paid equipment work
 export function workshop(g,u){
   const h=hive(g);
   const tools=box('Shared equipment',Object.entries(GEAR).filter(([k])=>k!=='gauntlets'||!g.gear.suit||g.gear.gauntlets).map(([k,[name,cost,desc]])=>line(name,desc+(g.gear[k]?' Owned × '+g.gear[k]+'.':''),row(!g.gear[k]||k==='spare'?b('buy',dollars(cost),k):'',g.gear[k]?b('resell','Sell '+dollars(Math.floor(cost*.46)),k,'quiet'):''))).join('')+
-    line('Smoker fuel',countLabel(g.fuel,'unit')+' in stock',b('fuel','12 for $2')));
+    line('Dry pine needles',countLabel(g.fuel,'unit')+' in stock',b('fuel','12 for $2')));
   const {parts,store}=u.section==='parts'?workshopParts(g,h):{};
   const current=box('On the stand',jump(g)+(h&&!h.dead?onStand(g,h)+row(!h.parts.super?b('care','Matching super • $38','super'):'',h.parts.expansion?b('putAway','Store second deep'):b('care','Second deep • $36.50','expansion'),b('care','Seal joints • $11','repair')):hint('No living colony selected.')));
   return page('Equipment & repairs','Workshop','Own the tools once. Check the frame count and depth before fitting parts.',

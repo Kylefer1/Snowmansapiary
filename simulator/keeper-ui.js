@@ -37,14 +37,13 @@ export function kitNote(g,k){
 }
 export function bellowsPanel(effect,fuel,cue,times){
   const any=times.length>0;
-  const live=any?effect.label:fuel?'Ready':'Empty';
-  return `<div class="smokerInfo"><span>${label(live)} • ${fuel} ${label('fuel left')}</span>
+  const live=any?effect.label:effect.burn?'Smoker lit':'Unlit';
+  return `<div class="smokerInfo"><span>${label(live)} • ${fuel} ${label('pine charges left')}</span>
     <label>${label('Heat')} <meter min="0" max="1" value="${effect.heat}" high=".78" optimum=".35"></meter></label></div>
     <div class="guardWatch">${tag(cue,cue==='Veil bumps'?'warn':'')}
       ${any?'<span>'+label('Burn window')+' · '+mins(effect.burn)+'</span>':''}</div>`+
     (any?hint(effect.excess?'Heat warning in this simulation. Repeated smoke can increase disturbance.':
       effect.cover?'The effect is temporary. Guards can still respond.':'The smoke has dispersed. Check the guard response.',effect.excess):'')+
-    (effect.restart&&fuel>0&&times.length<3?hint('A refresh costs one fuel unit and two simulated minutes.'):'' )+
     fold('What can smoke change?',hint('The meter, fuel units and minutes are invented. Smoke does not make a bee unable to sting. No real smoker settings are represented.')+
       row(lessonLink('handling'),lessonLink('protection')));
 }
@@ -157,7 +156,7 @@ function smokeCase(u){
    <div class="keeperStack">
    ${box('Read the whole visit',hint(comments[u.case])+
      hint('Each fictional example lasts 32 game minutes. The graphs use the same response curves as inspections. No equipment, skill, fuel or work hours are spent.')+
-     hint('No point on this graph tells you when or how to use a real smoker. The game does not model fuel materials, a flame or safe operating conditions.',true),'keeperCard')}
+     hint('No point on this graph tells you when or how to use a real smoker. These curves do not model a real flame or safe operating conditions.',true),'keeperCard')}
    ${box('Three different measurements',
       line('Antenna','Exposure temporarily changed electrical responses to alarm odors and a floral odor.')+
       line('Group behavior','In a lab study, groups given an unfamiliar bee showed reduced aggression soon after exposure. The effect wore off.')+

@@ -5933,3 +5933,51 @@ test('Matching nuc frames are compatible with either standard complete deep kit'
   const g=scenario('commercial',now);dev(g,'unlock');const before=encode(g);assert.throws(()=>transition(g,{type:'nuc',width:5}));assert.equal(encode(g),before);
   const q=nucPlan(g,8),cashBefore=g.cash,hoursBefore=g.hours,kits=g.gear.spare;act(g,'nuc',{width:8});assert.equal(hive(g).width,8);assert.equal(g.cash,cashBefore-q.cost);assert.equal(g.hours,hoursBefore-q.time);assert.equal(g.gear.spare,kits-1);check(g);
 });
+
+import * as smokerModel from '../smoker.js';
+import {toolbelt as drawBelt} from '../toolbelt.js';
+test('Field belt conserves lit charges, including two puffs and the closing save',()=>{
+  const g=begin(),kit=smokerModel.kitState(),cash=g.cash;
+  kit.filled='pine';
+  assert.equal(smokerModel.ignite(kit,1,0),false);
+  assert.equal(smokerModel.ignite(kit,1,g.fuel),true);
+  const active=smokerModel.litLoad(kit,2);
+  assert.equal(smokerModel.remaining(active,2),19);
+  assert.equal(smokerModel.canPuff(active,2),true);
+  assert.equal(smokerModel.ignite(kit,2,g.fuel),false);
+  active.used=2;
+  smokerModel.putOut(kit,13);smokerModel.putOut(kit,14);
+  assert.equal(smokerModel.canPuff(active,14),false);
+  const v=timedVisit(g,[2,6],{minutes:15,unsealed:3,fuelLoads:kit.loads});
+  assert.deepEqual(v.times,[2,6]);assert.equal(hive(g).reading.handling.smoke,2);
+  assert.equal(g.fuel,11);assert.equal(g.cash,cash);check(g);
+});
+test('Field belt free grass has one puff and a short action clock, even without pine',()=>{
+  const g=begin(),k=smokerModel.kitState();g.fuel=0;k.filled='grass';
+  assert.ok(smokerModel.ignite(k,1,0));const load=k.loads[0];
+  assert.ok(smokerModel.canPuff(load,1));load.used++;
+  assert.equal(smokerModel.canPuff(load,2),false);
+  assert.equal(smokerModel.litLoad(k,6),null);
+  smokerModel.putOut(k,10);assert.equal(load.out,6);
+  timedVisit(g,[2],{minutes:12,unsealed:3,fuelLoads:k.loads});
+  assert.equal(g.fuel,0);check(g);
+});
+test('Field belt rejects a reused, expired or unlit load before accepting a visit',()=>{
+  const g=begin(),base=encode(g);
+  for(const loads of [[],[{kind:'pine',lit:1,out:5,used:2}],[{kind:'grass',lit:1,out:10,used:2}],
+    [{kind:'pine',lit:1,out:8,used:1},{kind:'pine',lit:5,out:10,used:1}],
+    [{kind:'pine',lit:1,out:null,used:2}],[{kind:'other',lit:1,out:10,used:2}]]){
+    assert.throws(()=>transition(g,{type:'inspection',minutes:14,opened:true,frames:1,puffs:[2,7],smoke:2,smokeAge:7,unsealed:3,fuelLoads:loads}));
+    assert.equal(encode(g),base);
+  }
+});
+test('Field belt signals safe return on a developing cell without requiring the opposite face',()=>{
+  const g=begin(),h=hive(g);h.cells=5;
+  assert.equal(cellClue(h),2);assert.ok(isCupFace(h,5,0,'body'));assert.equal(isCupFace(h,5,0,'super'),false);
+  const config={g,s:{subject:null,stage:'frame',frame:5},kit:smokerModel.kitState(),minutes:11,smoke:1,budget:43,queen:true,paired:false,guide:true};
+  const ui=drawBelt(config);
+  assert.equal(ui.next,'return');assert.doesNotMatch(ui.belt,/data-key="(?:flip|pick-brush)"/);
+  assert.equal(drawBelt({...config,queen:false}).next,'flip');
+  liftSides(g,[{...surveySide(5,0,'body',false),cup:2,seen:1<<6}]);
+  assert.equal(h.reading.records.length,1);assert.equal(h.reading.records[0].cup,2);check(g);
+});

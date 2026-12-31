@@ -41,6 +41,49 @@ function disposeTree(o){
   });
   for(const x of [...geometries,...materials,...maps])x.dispose();
 }
+// A small set of shared meshes for the tools. Attach each to the same
+// transforms used by the rack, so a rotation or a lift never leaves it floating.
+function keeperKit(stack,rack,face,steel,pine,dark){
+  const grip=group(rack),tool=group(rack),smoker=group(stack),brush=group(face);
+  const red=mat(0xb24a2c),brass=mat(0xd2a453,{metalness:.45}),leather=mat(0x704027);
+  const handle=mat(0x2c302f),fiber=mat(0xe4c18a);
+  for(const sign of [-1,1]){
+    cube(grip,steel,0,.075,sign*.164,.44,.23,.034);
+    cube(grip,brass,0,-.02,sign*.13,.44,.046,.084);
+    cube(grip,handle,0,.31,sign*.12,.82,.087,.087);
+    for(const x of [-.31,.31]){
+      const arm=cube(grip,steel,x,.193,sign*.02,.046,.354,.045);
+      arm.rotation.x=sign*.84;
+    }
+  }
+  cube(grip,brass,0,.18,0,.755,.034,.037);
+  cube(tool,steel,0,0,0,.92,.04,.13);
+  cube(tool,red,-.04,.008,0,.53,.049,.14);
+  cube(tool,steel,.46,-.054,0,.034,.122,.13);
+  tool.rotation.set(.15,-.17,-.13);
+  const barrel=(a,b,h,y,m)=>mesh(smoker,new T.CylinderGeometry(a,b,h,16),m,0,y,0);
+  barrel(.254,.254,.64,0,steel);barrel(.263,.263,.058,-.31,dark);
+  barrel(.265,.265,.07,.31,brass);barrel(.08,.254,.27,.48,steel);
+  const tip=barrel(.04,.083,.285,.67,steel);tip.rotation.z=-.84;tip.position.x=.094;
+  for(const y of [-.22,0,.21])barrel(.27,.27,.026,y,handle);
+  cube(smoker,leather,-.343,0,0,.18,.55,.35);
+  cube(smoker,pine,-.465,0,0,.04,.59,.39).rotation.z=.13;
+  cube(brush,pine,.03,.18,0,.79,.079,.06);
+  for(let i=0;i<12;i++)cube(brush,fiber,-.31+i*.038,.061,0,.035,.192+(i%3)*.008,.045);
+  brush.rotation.z=.28;
+  return function position(s,slot,top,exposed){
+    grip.visible=s.ready;tool.visible=s.held==='tool'&&s.stage==='open'&&!s.table&&!s.rim;
+    smoker.visible=s.held==='smoker'&&!s.table&&!s.rim;
+    brush.visible=s.held==='brush'&&s.stage==='frame';
+    if(grip.visible)grip.position.set(0,slot.position.y+.052,slot.position.z);
+    if(tool.visible)tool.position.set(-1.31,slot.position.y+.186,slot.position.z+.145);
+    if(smoker.visible){
+      const closed=s.stage==='closed';
+      smoker.rotation.z=-.63;smoker.position.set(-1.35,closed?-1.0:exposed+.07,closed?1.98:.36);
+    }
+    if(brush.visible)brush.position.set(W*.36,.05,.23);
+  };
+}
 export function threeView(canvas,h,high){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:high,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,high?1.75:1.15));
@@ -167,17 +210,32 @@ export function threeView(canvas,h,high){
       d.position.set(0,exposed+.047,(near+far)/2);d.scale.y=Math.max(.001,length);
     }
   }
+  const placeTools=keeperKit(stack,rack,face,trim,pine,dark);
   const rails=[],ends=[];
   for(const side of [-1,1]){
     rails.push(cube(frame,pine,side*(W/2+.05),0,0,.115,1,thick));
     ends.push(cube(frame,pine,0,0,0,W+(side===1?.62:.23),side===1?.145:.12,thick+.04));
   }
   const waxPlane=mesh(face,new T.PlaneGeometry(W,1),mat(0xffffff),0,0,.060);
-  const cup=group(face),bud=mat(0xd28a37);
-  const profile=[new T.Vector2(.002,-.15),new T.Vector2(.039,-.145),new T.Vector2(.059,-.113),new T.Vector2(.065,-.04),new T.Vector2(.073,.033),new T.Vector2(.06,.08),new T.Vector2(.003,.09)];
-  mesh(cup,new T.LatheGeometry(profile,18),bud);
-  const ridge=new T.TorusGeometry(.062,.007,5,12),roughWax=mat(0xae662c);
-  for(let i=0;i<6;i++){const r=mesh(cup,ridge,roughWax,0,-.104+i*.03,0);r.rotation.x=1.58;r.rotation.z=i*.83}
+  // Use millimetres in the same coordinate system as the worker cells.
+  // The upper end anchors in the wax. The lower end of an empty cup stays open.
+  const cup=group(face),bud=mat(0xd69a4f,{roughness:.91,side:T.DoubleSide});
+  function cellWall(shape){
+    const shell=new T.LatheGeometry(shape.map(([x,y])=>new T.Vector2(x*mm,y*mm)),high?36:18);
+    const p=shell.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i)/mm,y=p.getY(i)/mm,z=p.getZ(i)/mm,theta=Math.atan2(x,z);
+      const bump=1+.053*Math.sin(theta*7+y*.47)*Math.cos(y*2.15)+.022*Math.sin(theta*13-y*.72);
+      p.setXYZ(i,x*bump*mm,y*mm,(z*bump+Math.max(0,6-y)*.14)*mm);
+    }
+    shell.computeVertexNormals();return mesh(cup,shell,bud);
+  }
+  const full=cellWall([[.01,-10],[2.3,-9.7],[3.7,-8.6],[4.5,-6.8],[4.8,-5.2],[4.4,-3.4],[4.7,-1.8],[5.05,0],[4.8,2],[5.1,4],[5.3,6],[5.7,8],[3,9],[.02,9.3]]);
+  const hollow=cellWall([[3.15,0],[3.7,-2.6],[4.35,-3.4],[4.85,-2.95],[4.8,-1],[4.6,1.8],[3.5,4.2],[1.8,5.9],[.1,6.2]]);
+  const interior=mesh(cup,new T.CircleGeometry(mm*3.8,18),mat(0x623716,{side:T.DoubleSide}),0,-mm*2.4,mm);
+  interior.rotation.x=Math.PI/2;
+  const nub=mesh(cup,new T.SphereGeometry(1,10,8),bud,0,mm*6,-mm*3);
+  nub.scale.set(6.3*mm,4.8*mm,6*mm);
   const workers=colony(crowdLimit);workers.detail(high);face.add(workers.group);
   const macroBees=[],specimens=[],models=[],study=combStudy(macro);
   let jump=null,signs=null;
@@ -240,7 +298,10 @@ export function threeView(canvas,h,high){
     }
     if(drone)drone.bee.visible=!!d.drone;
     if(cup.visible){
-      cup.position.set((d.cup.u-.5)*W,(.5-d.cup.v)*H,.109);cup.scale.set(ratio,ratio*(d.cup.full?1:.46),ratio);cup.rotation.x=-.43;
+      cup.position.set((d.cup.u-.5)*W,(.5-d.cup.v)*H,.089);
+      full.visible=d.cup.full;hollow.visible=interior.visible=!d.cup.full;
+      nub.position.y=mm*(d.cup.full?6:3);
+      cup.rotation.x=-.1;
     }
     if(relief){relief.removeFromParent();disposeTree(relief);relief=null}
     if(brood){brood.removeFromParent();disposeTree(brood);brood=null}
@@ -347,6 +408,7 @@ export function threeView(canvas,h,high){
       panels[i].position.y=bar.position.y-.065-depth/2;
       panels[i].scale.y=depth/.94;
     });
+    placeTools(s,slot,top,exposed);
     pullFace.visible=!!preview&&s.ready&&pull>0;
     if(pullFace.visible){
       pullFace.position.set(0,rack.position.y+panels[s.frame-1].position.y,slot.position.z+.06);
@@ -494,10 +556,18 @@ export function threeView(canvas,h,high){
     }
     let grip=null;
     if(s.ready&&s.stage==='open'&&!inLab){
-      point.set(.23,.07,0).applyMatrix4(slot.matrixWorld).project(camera);
+      point.set(0,.12,0).applyMatrix4(slot.matrixWorld).project(camera);
       grip={x:(point.x+1)*width/2,y:(1-point.y)*height/2};
     }
-    return {marks:projected,scale:unit*width/wide,grip,pins:inLab?projectedPins(s,width,height):[]};
+    let tool=null;
+    if(!inLab&&!s.rim&&!isTable){
+      if(s.stage==='closed')point.set(0,s.held==='smoker'?-1.06:top-.76,s.held==='smoker'?1.94:0).applyMatrix4(stack.matrixWorld);
+      else if(s.stage==='frame')point.set(W*.29,-.16,.15).applyMatrix4(face.matrixWorld);
+      else point.set(0,.08,0).applyMatrix4(slot.matrixWorld);
+      point.project(camera);
+      tool={x:(point.x+1)*width/2,y:(1-point.y)*height/2};
+    }
+    return {marks:projected,scale:unit*width/wide,grip,tool,pins:inLab?projectedPins(s,width,height):[]};
   }
   function hit(x,y){
     ray.setFromCamera({x:2*x/canvas.clientWidth-1,y:1-2*y/canvas.clientHeight},camera);

@@ -137,7 +137,9 @@ export function illustrated(canvas){
     c.restore();
     const unit=subject===3&&state.detail===3?pollenScale(state.loadTime):subject===3?268/13:subject===4?345/17:subject===8?290/15:
       subject>=9?160/5.3*(state.study===4?.8:1):subject===6?13:subject!==null?414/species[subject].span:490/fieldWidth;
-    return {marks:projected,pins,grip,scale:k*(subject===null&&state.rim?.68:unit)};
+    const vy=stage==='closed'?(state.held==='smoker'?115:-35):stage==='open'?-85+(state.frame-1)*13:0;
+    const tool={x:cx-vy*k*Math.sin(spin),y:cy+vy*k*Math.cos(spin)};
+    return {marks:projected,pins,grip,tool,scale:k*(subject===null&&state.rim?.68:unit)};
   }
   function hit(x,y){
     if(!frame||!pose)return null;

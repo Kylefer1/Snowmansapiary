@@ -1,0 +1,106 @@
+/* Inspection is a second play surface, with one bottom belt and an independent notebook. */
+html.simApp #inspect.beltVisit[open]{position:fixed;inset:var(--viewY,0) 0 auto;display:block;background:#080807;color:#ffedbb;width:100%;max-width:100%;height:var(--viewH,100dvh);max-height:var(--viewH,100dvh);border-radius:0;margin:0;overflow:clip;padding:var(--st) var(--sr) var(--sb) var(--sl);box-shadow:none}
+.simApp #inspect.beltVisit .visit{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0}
+.simApp #inspect.beltVisit .visitHead{position:relative;display:flex;align-items:center;flex-flow:row nowrap;padding:5px calc(var(--lang-space,112px) + 12px) 5px 12px;gap:10px;min-height:54px;flex:none;max-height:22%;color:#ffefc0}
+.simApp #inspect.beltVisit .visitHead>div{display:flex;flex-direction:column;flex:1;min-width:0}
+.simApp #inspect.beltVisit .visitHead :is(.kicker,h2){display:block;min-width:0;margin:0;padding:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0;text-align:left;line-height:1.1}
+.simApp #inspect.beltVisit .visitHead h2{font-size:1.25rem}
+.simApp #inspect.beltVisit .visitHead .kicker{font-size:.73rem;color:#ffda7b}
+.simApp #inspect.beltVisit .visitHead .close{position:static;width:auto;min-width:44px;min-height:44px;margin:0;flex:none;font-weight:700;padding:5px 10px;align-self:center;border:1px solid #8d743c;background:#282116;color:#ffdf8c}
+.simApp #inspect.beltVisit .visitHead .tag{margin:0;font-size:.82rem;line-height:1.1;padding:5px 7px}
+.simApp #inspect.beltVisit .visitBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,29vw,420px);grid-template-rows:minmax(0,1fr);min-height:0;flex:1;align-items:stretch}
+.simApp #inspect.beltVisit .visitPanel{height:100%;min-height:0;max-height:none;min-width:0;padding:12px 14px 22px;overflow:auto;overscroll-behavior:contain}
+.simApp #inspect.beltVisit .visitPanel #viewNote{font-size:.88rem;margin:0 0 7px;padding:8px 10px;background:#211c13;color:#ffe09d}
+.simApp #inspect.beltVisit .visitPanel #viewNote:empty{display:none}
+.simApp #inspect.beltVisit .visitPanel .kicker{margin:4px 0}
+.simApp #inspect.beltVisit .visitPanel p{margin:6px 0;font-size:.9rem;line-height:1.4}
+.simApp #inspect.beltVisit .visitPanel :is(button,summary){min-height:43px}
+.simApp #inspect.beltVisit .visitPanel .frames button{min-height:45px}
+.simApp #inspect.beltVisit .visitPanel .actions{margin:8px 0}
+.simApp #inspect.beltVisit .stage{min-height:0;height:100%;width:100%;aspect-ratio:auto}
+.simApp #inspect.beltVisit .stage canvas{width:100%;height:100%;inset:0}
+.simApp #inspect.beltVisit .stage:is(.hasHud,.frameView,.specimenView) canvas{height:calc(100% - 48px);top:0}
+.simApp #inspect.beltVisit .stage .orbit{position:absolute;display:flex;align-items:center;justify-content:center;bottom:0;top:auto;left:0;right:0;width:100%;max-width:100%;border:0;min-height:48px;gap:3px;transform:none;padding:2px;background:#0c0c0a;border-radius:0}
+.simApp #inspect.beltVisit .stage .orbit[hidden]{display:none}
+.simApp #inspect.beltVisit .orbit button{padding:4px 9px;min-height:42px;min-width:40px;max-width:90px;flex:1;line-height:1.05;font-size:.9rem}
+.simApp #inspect.beltVisit .stage .orbit button.active{background:#443819;color:#ffdf7e}
+.simApp #inspect.beltVisit .stage.keeperView .orbit :is([data-key=left],[data-key=right],[data-key=pan]){display:inline-flex}
+.simApp #inspect.beltVisit .modelStatus{left:6px;top:6px;font-size:.73rem;max-width:45%;padding:4px 6px}
+.simApp #inspect.beltVisit .ruler{top:7px;right:7px;font-size:.72rem}
+.simApp #inspect.beltVisit.noNotes .visitBody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.simApp #inspect.beltVisit.noNotes .visitPanel{display:none}
+.simApp #inspect.beltVisit .burnGauge{position:absolute;top:6px;left:6px;z-index:2;display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 4px;max-width:min(64%,256px);background:#11100bf2;border:1px solid #916b2d;padding:3px 6px;border-radius:9px;pointer-events:none;font-size:.78rem}
+.simApp #inspect.beltVisit .burnGauge svg{width:22px;grid-row:span 2}
+.simApp #inspect.beltVisit .burnGauge meter{grid-column:2/-1;display:block;height:8px;width:100%;accent-color:#ffda4a}
+.simApp #inspect.beltVisit .burnGauge b{white-space:nowrap;color:#ffdc73}
+.simApp #inspect.beltVisit .hasFuel .modelStatus{display:none}
+.simApp #inspect.beltVisit .inspectionHud{position:relative;inset:auto;flex:none;justify-content:center;align-items:stretch;padding:6px 8px;background:linear-gradient(#191713,#0a0908);gap:6px;z-index:3}
+.simApp #inspect.beltVisit .inspectionHud button{display:flex;flex:1 1 0;max-width:176px;flex-flow:column nowrap;align-items:center;justify-content:center;min-width:0;min-height:62px;line-height:1.08;padding:5px 3px;gap:3px;font-size:.81rem;border-radius:11px}
+.simApp #inspect.beltVisit .inspectionHud button svg{width:28px;height:28px;flex:none}
+.simApp #inspect.beltVisit .inspectionHud button:is(.equipped,.primary){background:var(--honey);color:#17130a;border-color:#ffea9e}
+.simApp #inspect.beltVisit .inspectionHud button.suggested:not(.equipped){background:#3c2d11;border-color:var(--honey);color:#ffdd7c}
+.simApp #inspect.beltVisit .inspectionHud button:disabled{opacity:.47}
+.simApp #inspect.beltVisit .inspectionHud button[aria-expanded=true]{border-color:#fee4a0}
+.simApp #inspect.beltVisit .inspectionHud [hidden],.simApp #inspect.beltVisit .inspectionHud[hidden],.simApp #inspect.beltVisit .stage [hidden]{display:none}
+.simApp #inspect.beltVisit .toolCue{padding:7px 10px;text-align:center;display:flex;align-items:center;justify-content:center;gap:10px;min-height:32px;flex:none;border-top:1px solid #806229;background:#1c160c;color:#ffefbe;font-size:.9rem;line-height:1.2}
+.simApp #inspect.beltVisit .toolCue b{white-space:pre;color:#ffcb42}
+.simApp #inspect.beltVisit .toolCue:empty{display:none}
+.simApp #inspect.beltVisit .fuelTray{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);padding:12px;display:grid;gap:7px;width:min(96%,425px);max-height:calc(100% - 14px);overflow:auto;overscroll-behavior:contain;background:#15120df7;color:#fff3d1;border:1px solid #ce9a36;border-radius:16px;box-shadow:0 8px 32px #140b08a3;z-index:12}
+.simApp #inspect.beltVisit .fuelTray .hint{margin:0;color:#ffe4a7;font-size:.88rem;line-height:1.31}
+.simApp #inspect.beltVisit .fuelTray button{min-height:44px;font-size:.9rem;text-align:center;white-space:normal}
+.simApp #inspect.beltVisit .fuelTray button small{display:inline;color:inherit;font-size:.78rem}
+.simApp #inspect.beltVisit .fuelTray button small span{display:inline}
+.simApp #inspect.beltVisit .fuelTray button.primary{background:#ffd055;color:#171009}
+.simApp #inspect.beltVisit .stage .sceneTool{position:absolute!important;top:46%;left:50%;transform:translate(-50%,-50%);z-index:5;border:2px solid #ffdb79;border-radius:26px;padding:5px 14px;min-height:45px;max-width:85%;font-size:.89rem;color:#190e01;background:#ffca43;box-shadow:0 3px 12px #30160799;line-height:1.1}
+.simApp #inspect.beltVisit .stage .sceneTool.gripCommand{inset:5px 7px auto auto!important;transform:none;min-height:41px;padding:6px 9px;font-size:.8rem}
+.simApp #inspect.beltVisit .stage .queenMarker{position:absolute;display:block;transform:translate(-50%,-50%);z-index:3;padding:0;min-height:40px;min-width:40px;width:40px;height:40px;border:2px solid #fff1a6;border-radius:50%;background:transparent;box-shadow:0 0 0 2px #311906c9,inset 0 0 0 1px #231604ca}
+.simApp #inspect.beltVisit .stage .queenMarker:before{content:'Q';position:absolute;top:-14px;right:-9px;font-size:.74rem;font-weight:800;background:#ffcc38;color:#190d00;padding:2px 6px;border-radius:50%}
+.simApp #inspect.beltVisit .stage .smoke{z-index:2;filter:blur(5px);width:36%;height:28%;background:radial-gradient(ellipse at 35% 67%,#fff,transparent 56%),radial-gradient(ellipse at 75% 54%,#fcf8e9dd,transparent 54%),radial-gradient(ellipse at 51% 31%,#eeede5,transparent 51%)}
+.simApp #inspect.beltVisit .stage .grip{z-index:4;background:#ffcf3826;color:#130e03;border-color:#ffe888;box-shadow:0 0 0 2px #312106c9,0 4px 14px #37260e69}
+.simApp #inspect.beltVisit .stage .grip svg{position:absolute;left:50%;top:-1px;transform:translate(-50%,-87%);background:#ffd34c;border-radius:22px;padding:3px;width:26px;height:26px;box-shadow:0 2px 4px #37260e88}
+.simApp #inspect.beltVisit .stage :is(.grip,.sceneTool,.queenMarker){transition:none}
+.simApp #inspect.beltVisit .smokeRefs a{color:#ffd66b;text-decoration:underline}
+.simApp #inspect.beltVisit .visitPanel{scroll-padding-block:6px}
+.simApp #inspect.beltVisit .stage .grip.drawing{background:#ffebb1}
+.simApp #inspect.beltVisit .stage .grip.ready{background:#b6f698}
+.simApp #inspect.beltVisit .stage .gripCommand.tutorialTarget::after{display:none}
+.simApp #inspect.beltVisit.hasTray .stage :is(.spot,.grip,.queenMarker,.orbit),.simApp #inspect.beltVisit.hasTray .inspectionHud{pointer-events:none;opacity:.52}
+.simApp #inspect.beltVisit .visitPanel .frames button.active{background:#ffcd42;color:#170b00}
+.simApp #inspect.beltVisit .visitPanel .visitor{color:#251500;background:#ffe294}
+@media(max-width:940px),(max-height:600px){
+ .simApp #inspect.beltVisit .visitHead{padding:4px 85px 4px 7px;min-height:52px;gap:5px}
+ .simApp #inspect.beltVisit .visitHead h2{font-size:1rem}
+ .simApp #inspect.beltVisit .visitHead .kicker{font-size:.65rem}
+ .simApp #inspect.beltVisit .visitHead .tag{font-size:.72rem}
+ .simApp #inspect.beltVisit .visitHead .close{margin:0;padding:3px}
+ .simApp #inspect.beltVisit .visitHead .close span{display:none}
+ .simApp #inspect.beltVisit .visitBody{grid-template-columns:minmax(0,1fr) minmax(210px,34%)}
+ .simApp #inspect.beltVisit .toolCue{font-size:.8rem;line-height:1.16;padding:5px 8px}
+ .simApp #inspect.beltVisit .inspectionHud{padding:5px;gap:4px}
+ .simApp #inspect.beltVisit .inspectionHud button{min-height:56px;font-size:.75rem;overflow-wrap:anywhere}
+ .simApp #inspect.beltVisit .inspectionHud button svg{width:24px;height:24px}
+ .simApp #inspect.beltVisit .visitPanel{padding:9px 11px 18px}
+ .simApp #inspect.beltVisit .stage .orbit button{padding:4px;font-size:.76rem}
+ .simApp #inspect.beltVisit .burnGauge{font-size:.7rem}
+}
+@media(max-width:740px) and (orientation:portrait){
+ .simApp #inspect.beltVisit .visitBody{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,69%) minmax(0,31%)}
+ .simApp #inspect.beltVisit .visitPanel{border-top:1px solid #916d30}
+ .simApp #inspect.beltVisit .visitPanel p{font-size:.85rem}
+ .simApp #inspect.beltVisit .visitHead .kicker{display:block;line-height:1.2;margin-bottom:2px}
+ .simApp #inspect.beltVisit .visitHead .tag{font-size:.66rem;white-space:normal;max-width:90px}
+ .simApp #inspect.beltVisit .visitHead .close{min-width:42px;min-height:42px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .simApp #inspect.beltVisit .visitHead .kicker{display:block;line-height:1.2;margin-bottom:2px}
+ .simApp #inspect.beltVisit .inspectionHud button{min-height:46px;flex-direction:row;gap:4px}
+ .simApp #inspect.beltVisit .toolCue{min-height:25px}
+ .simApp #inspect.beltVisit .visitBody{grid-template-columns:minmax(0,1fr) minmax(198px,31%)}
+ .simApp #inspect.beltVisit .stage .orbit{min-height:42px;padding:1px}
+ .simApp #inspect.beltVisit .stage .orbit button{min-height:38px}
+ .simApp #inspect.beltVisit .stage .fuelTray{width:min(96%,480px);grid-template-columns:1fr 1fr;padding:9px;gap:4px}
+ .simApp #inspect.beltVisit .stage .fuelTray :is(strong,p){grid-column:1/-1}
+ .simApp #inspect.beltVisit .stage .fuelTray .hint{font-size:.76rem}
+ .simApp #inspect.beltVisit .stage .fuelTray [data-key=hideKit]{grid-column:1/-1}
+}
+@media(max-width:350px){.simApp #inspect.beltVisit .inspectionHud button{font-size:.68rem}}

@@ -40,6 +40,6 @@ export function frameGrip(stage,state,signal,{move,lift,cancel}){
     const label='Lift frame '+state.frame+' gently. Drag up or activate.';
     if(grip.getAttribute('aria-label')!==(globalThis.ApiaryLanguage?.text(label)??label))grip.setAttribute('aria-label',label);
     grip.style.left=clamp(point.x,25,stage.clientWidth-25)+'px';
-    grip.style.top=clamp(point.y,26,stage.clientHeight-77)+'px';
+    grip.style.top=clamp(point.y,26,stage.clientHeight-62)+'px';
   };
 }

@@ -25,7 +25,7 @@ export function resetTutorial(g,u){u.tutorialSlot=db+'.'+u.slot;u.tutorialState=
 const labels={
  en:[
   ['Read the yard','Select your hive in the picture. Watch the entrance before opening it: notice flights, guards and weather. A quiet entrance alone does not prove a loss.','Watch entrance'],
-  ['Your first inspection','Choose a mild day. Use the smoker gently, lift the lid, loosen a middle frame with the hive tool, then look at both sides. Replace the frame and close the visit to save your observations.','Inspect hive'],
+  ['Your first inspection','On a mild day, select the smoker, fill and light it. Puff at the entrance, wait briefly and lift the cover. Loosen a bar with the hive tool, then use the grippers. Check both faces unless you see a developing queen cell. Keep that frame upright.','Inspect hive'],
   ['Food and health','Open Health. Compare stores with the season, check space and sample for mites when appropriate. Do not harvest needed reserves; supplement only when the colony needs it.','Health & stores'],
   ['Let the colony grow','Use +1 day or +7 days in Season mode. Real-time mode advances with days in real life. Read the forecast and return to the hive; do not skip a whole season without checking food and health.','Back to yard'],
   ['Harvest only surplus','Open Honey house. Inspect and compare the reserve first. A small first-year colony may have nothing to harvest; wait for enough floral honey and a safe reserve.','Honey house'],
@@ -36,7 +36,7 @@ const labels={
  ],
  es:[
   ['Observa el apiario','Selecciona la colmena. Observa la piquera antes de abrir: vuelos, guardianas y clima. Una piquera tranquila no demuestra una pérdida.','Observar piquera'],
-  ['Tu primera inspección','Elige un día templado. Usa el ahumador con cuidado, levanta la tapa, afloja un cuadro central y observa ambos lados. Devuelve el cuadro y termina la visita para guardar las observaciones.','Inspeccionar colmena'],
+  ['Tu primera inspección','En un día templado, carga y enciende el ahumador. Aplica un poco de humo en la piquera, espera y levanta la tapa. Separa un cuadro con la palanca y usa las pinzas. Mira ambas caras salvo si hay una celda real en desarrollo. Mantén ese cuadro vertical.','Inspeccionar colmena'],
   ['Alimento y salud','Abre Salud. Compara reservas con la estación, revisa el espacio y toma una muestra de varroa cuando convenga. No extraigas las reservas necesarias; alimenta solo cuando haga falta.','Salud y reservas'],
   ['Deja crecer la colonia','Avanza un día o siete días en modo Estación. En tiempo real, los días reales avanzan el juego. Revisa el pronóstico y la colmena antes de saltar una estación.','Volver al apiario'],
   ['Cosecha solo el excedente','Abre la sala de miel. Revisa las reservas primero. Una colonia de primer año puede no producir excedentes; espera suficiente miel floral y reservas seguras.','Sala de miel'],
@@ -118,8 +118,13 @@ export function highlightTutorial(g,u,scroll=false){
  }
  setTutorialTarget((scroll&&guideTo(selectors,u))||visibleTarget(selectors),scroll);
 }
-export function highlightInspection(stage,ready,subject,side,guide,reviewed=false){
+export function highlightInspection(stage,ready,subject,side,guide,reviewed=false,next=''){
  if(!guide||subject!==null){setTutorialTarget(null);return}
+ if(next){
+   const selector='#inspect [data-key="'+next+'"]:enabled';
+   const target=visibleTarget([selector]);
+   if(target){setTutorialTarget(target);return}
+ }
  const selectors=stage==='closed'?['#inspect .inspectionHud [data-key=open]:enabled','#inspect .inspectionHud [data-key=smoke]:enabled']:
    stage==='open'?(reviewed?['#inspect .visitHead [data-key=finish]']:ready?['#inspect .inspectionHud [data-key=lift]']:['#inspect .inspectionHud [data-key=tool]']):side===0?['#inspect .inspectionHud [data-key=flip]']:['#inspect .inspectionHud [data-key=return]'];
  setTutorialTarget(visibleTarget(selectors));

@@ -182,6 +182,11 @@ export function attachHud(g,u,head,main,automatic){
   main.classList.remove('auxPane');
   const screen=shell.querySelector('.gameScreen'),desk=shell.querySelector('.gameDesk'),label=desk.querySelector('.deskLabel');
   const quick=screen.querySelector('.yardQuick');
+  const selectedHive=hive(g);
+  if(selectedHive&&['work','yard','honey'].includes(u.page)){
+    const current=html('span','deskHive',hiveName(selectedHive.name));
+    label.insertBefore(current,label.lastElementChild);
+  }
   shell.dataset.page=u.page;shell.dataset.section=u.section;
   label.firstElementChild.classList.add('deskName');label.firstElementChild.textContent=names[u.page]||'Work desk';
   label.querySelector('small')?.remove();

@@ -1,3 +1,4 @@
+import {verifySmoker} from './smoker.js?v=1-23-4';
 import {frameKey,edgeLoss,seenDuringVisit,handlingCost,shelfPart,matchDepth} from './frame-rack.js?v=1-23-4';
 import {saveRecord,woodCredit} from './loss-record.js?v=1-23-4';
 import {sharePollen,buyProtein,portionAction} from './nutrition.js?v=1-23-4';
@@ -88,7 +89,11 @@ function inspection(g,h,a){
   // Allocate physical frame IDs before any optional notebook sketch.
   if(frames)seenDuringVisit(g,h,visit?.records);
   const survey=capture(g,h,w,visit,duration);
-  if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
+  if(a.fuelLoads!==undefined){
+    const spent=verifySmoker(a.fuelLoads,a.puffs,duration,g.fuel);
+    check(a.puffs.length===smoke,'Check the fuel record.');
+    g.fuel-=spent;
+  }else if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
   const smokeAge=amount(a.smokeAge??0,0,duration);
   const effort=planReport(g,a,duration,smoke,smokeAge,frames),kit=effort.kit;
   const signal=guardSign(h,w,duration,a.rough,effort.last||smokeState(smoke,smokeAge),!!frames);

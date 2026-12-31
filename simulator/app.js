@@ -24,7 +24,7 @@ import {stamp,sky,date,localSeasonDay,dollars,season,profile,check,hive,site,act
 import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-24-0';
 import {runAction} from './runner.js?v=1-24-0';
 import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-24-0';
-import {inspect} from './inspect.js?v=1-24-0';
+import {inspect} from './inspect.js?v=1-24-0-q1';
 import {mountGate} from './gate-view.js?v=1-24-0';
 import {summerStart,summerControl,summerOrder} from './summer-ui.js?v=1-24-0';
 import {outsideQuote} from './gate-ecology.js?v=1-24-0';

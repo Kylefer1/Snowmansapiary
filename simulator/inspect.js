@@ -55,7 +55,7 @@ export async function inspect(g,commit,buzz,guide=false){
   const layers=new Set();
   dialog.classList.add('beltVisit');dialog.classList.remove('noNotes','hasTray');
   dialog.innerHTML=`<div class="visit"><div class="visitHead"><div><p class="kicker">${hiveName(h.name)} • ${w.temp}°F • ${w.name}</p><h2 id="viewTitle">At the entrance</h2></div><span id="elapsed"></span>${act('finish',icon('close')+'<span>End visit</span>','close','aria-label="End visit"')}</div>
-  <div class="visitBody"><div class="stage"><canvas tabindex="0" aria-label="Hive model. Arrow keys turn. Plus and minus zoom. F flips the frame. R resets the view."></canvas><div class="modelStatus">Opening field kit…</div><div class="ruler"></div><div class="smoke" aria-hidden="true"></div>
+  <div class="visitBody"><div class="stage"><canvas tabindex="0" aria-label="Hive model. Arrow keys turn. Plus and minus zoom. F flips the frame. R resets the view."></canvas><button type="button" class="modelStatus" data-action="view" data-key="graphics" aria-label="Inspection graphics" title="Inspection graphics" disabled>Opening field kit…</button><div class="ruler"></div><div class="smoke" aria-hidden="true"></div>
   <div class="orbit">${act('left','↶','', 'aria-label="Turn left"')}${act('right','↷','','aria-label="Turn right"')}${act('out',icon('minus'),'','aria-label="Zoom out"')}${act('in',icon('plus'),'','aria-label="Zoom in"')}${act('pan','Pan')}${act('reset','Reset')}</div><div class="burnGauge" hidden></div><div class="toolTarget"></div><div class="fuelTray" role="group" aria-label="Smoker" hidden></div></div>
   <section class="visitPanel" aria-label="Inspection controls" tabindex="0"><div id="viewNote" role="status"></div><div id="viewTools"></div></section></div><div class="toolCue" aria-live="polite"></div><div class="inspectionHud" role="group" aria-label="Hive tools" hidden></div></div>`;
   const $=v=>dialog.querySelector(v);
@@ -372,7 +372,7 @@ export async function inspect(g,commit,buzz,guide=false){
     scene?.setFrame(frame);
   }
   async function finish(discard=false){
-    if(closing)return;
+    if(closing||changingGraphics)return;
     if(!discard&&litLoad(burner,minutes)){
       if(s.subject!==null)back();
       burner.closing=true;burner.tray=false;burner.pick='';refresh();return;
@@ -392,9 +392,10 @@ export async function inspect(g,commit,buzz,guide=false){
     cancelAnimationFrame(request);abort.abort();scene?.dispose();dialog.close();dialog.innerHTML='';document.body.classList.remove('modal');
   }
   function action(key){
-    if(closing)return;
+    if(closing||changingGraphics)return;
     if(key==='finish')return finish();
     if(key==='discardVisit'&&recordFailed)return finish(true);
+    if(key==='graphics')return changeGraphics();
     if(!scene)return;
     if(burner.closing&&!['putOutFinish','keepWorking'].includes(key))return;
     if(burner.tray&&!['hideKit','unfill','light','fill-pine','fill-grass','aimSmoke','putOut'].includes(key))return;
@@ -543,7 +544,7 @@ export async function inspect(g,commit,buzz,guide=false){
   function bind(){
     const point=e=>({x:e.clientX,y:e.clientY});
     const start=e=>{
-      if(!scene||burner.tray||burner.closing||e.button!==0)return;
+      if(!scene||changingGraphics||burner.tray||burner.closing||e.button!==0)return;
       canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,point(e));
       if(pointers.size===1){origin=point(e);travel=0}else{dist=distance();travel=22}
     };
@@ -617,13 +618,36 @@ export async function inspect(g,commit,buzz,guide=false){
     if(s.rim)reset();s.table=false;preview=null;s.pull=0;const old=canvas;canvas=old.cloneNode(false);old.replaceWith(canvas);scene=illustrated(canvas);
     if(frame)scene.setFrame(frame);$('.modelStatus').textContent=scene.mode+' • reduced graphics';
   }
+  async function changeGraphics(){
+    if(!scene||changingGraphics||closing||burner.tray||burner.closing||s.pull>0)return;
+    const toggle=$('.modelStatus'),next=scene.mode.includes('high')?'low':'high';
+    changingGraphics=true;toggle.disabled=true;
+    try{
+      graphicsModel??=await import('./view3d.js?v=1-24-0');
+      if(closing)return;
+      const old=canvas;
+      scene.dispose();canvas=old.cloneNode(false);old.replaceWith(canvas);pointers.clear();origin=null;
+      try{
+        scene=graphicsModel.threeView(canvas,h,next==='high');
+        if(frame)scene.setFrame(frame);
+        if(preview)scene.showPull?.(preview);
+        toggle.textContent=scene.mode;
+      }catch(e){fallback();}
+      bind();refresh();dirty=true;
+      if(scene.mode.startsWith('3D')){
+        try{await commit({...g.settings,type:'settings',quality:next})}
+        catch(e){inform('Graphics changed for this visit. Your preference could not be saved.')}
+      }else inform('Illustrated mode is active. The same frame findings remain available.');
+    }catch(e){inform('3D view unavailable. The current inspection remains open.')}
+    finally{changingGraphics=false;if(!closing)toggle.disabled=false}
+  }
   // The scene loads lazily. Leave End visit and the immediate illustrated
   // alternative usable, without displaying a lid control that drops clicks.
   const stage=$('.stage'),orbit=$('.orbit');
   stage.dataset.yardArt=inspectionArt(h.site,w.snow,h.snow);
   stage.setAttribute('aria-busy','true');orbit.hidden=true;canvas.tabIndex=-1;
   $('#viewNote').textContent=message;
-  let timeout;
+  let timeout,changingGraphics=false,graphicsModel=null;
   try{
     if(g.settings.quality==='flat')scene=illustrated(canvas);
     else{
@@ -635,7 +659,7 @@ export async function inspect(g,commit,buzz,guide=false){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-24-0'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-24-0'),skip]);graphicsModel=model;
       if(closing)return;
       scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&navigator.hardwareConcurrency>=4&&(innerWidth>720||(navigator.deviceMemory||0)>=4))):illustrated(canvas);
     }
@@ -646,10 +670,11 @@ export async function inspect(g,commit,buzz,guide=false){
   }finally{clearTimeout(timeout)}
   if(closing)return;
   stage.removeAttribute('aria-busy');orbit.hidden=false;canvas.tabIndex=0;
+  $('.modelStatus').disabled=false;
   bind();refresh();
   function draw(ms){
     request=requestAnimationFrame(draw);
-    if(document.hidden||document.getElementById('library')?.open){last=ms;return}
+    if(changingGraphics||document.hidden||document.getElementById('library')?.open){last=ms;return}
     if(!dirty&&(!s.motion||s.rim&&s.frozen||ms-last<1000/26))return;
     if(s.loadPlay)stepLoad(s,(ms-last)*.001,$);
     if(s.rim&&s.motion&&!s.frozen){

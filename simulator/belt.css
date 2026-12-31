@@ -104,3 +104,9 @@ html.simApp #inspect.beltVisit[open]{position:fixed;inset:var(--viewY,0) 0 auto;
  .simApp #inspect.beltVisit .stage .fuelTray [data-key=hideKit]{grid-column:1/-1}
 }
 @media(max-width:350px){.simApp #inspect.beltVisit .inspectionHud button{font-size:.68rem}}
+
+/* Make the inspection graphics readout a real touch-friendly toggle. */
+.simApp #inspect.beltVisit button.modelStatus{pointer-events:auto;cursor:pointer;min-height:44px;min-width:95px;max-width:45%;border:1px solid #c6a34c;z-index:8;line-height:1.1;white-space:normal;color:#ffedb5;background:#11100deb}
+.simApp #inspect.beltVisit button.modelStatus:not(:disabled)::after{content:' ↔';color:#ffce54;font-size:1.1em}
+.simApp #inspect.beltVisit button.modelStatus:focus-visible{outline:2px solid #ffce54;outline-offset:2px}
+.simApp #inspect.beltVisit button.modelStatus:disabled{opacity:.75;cursor:wait}

@@ -1,3 +1,4 @@
+import {mapBox as mapFrameBox,activeFrameRecord,freshFrame,shelfPart,seenDuringVisit,invalidateFrameEvidence} from '../frame-rack.js';
 import {summerYard as heatYard33,summerDay as runSummer33,yardWater as planWater33,thermalDay as heatFlow33,
   banks as basinCount33,highAir as peakAir33,bankPlan as expand33,summerRules as rule33} from '../summer.js';
 import {testYard as summerSeries33,comparison as pair33,contrasts as teachingYards33} from '../summer-trial.js';
@@ -2592,7 +2593,7 @@ test('Teaching stages have three distinct schedules without exposing the hidden 
 const pin=(g,key,example=0,count=2)=>act(g,'pinReading',{key,example,count});
 test('Field library connects every case with named evidence and another valid question',()=>{
   const links=new Set(),used=new Set();
-  assert.equal(Object.keys(readingIndex).length,28);
+  assert.equal(Object.keys(readingIndex).length,29);
   assert.deepEqual(Object.keys(readingIndex),Object.keys(lessonsByKey));
   for(const [k,v] of Object.entries(lessonsByKey)){
     assert.ok(v.refs.length>=2);
@@ -2615,7 +2616,7 @@ test('Field library pins use no work, cash, IDs or randomness in any seeded scen
     const g=scenario(key,now),untouched=copy(g);
     let i=0;
     for(const name of Object.keys(readingIndex))pin(g,name,i++%2,6);
-    assert.equal(g.studyPins.length,28);check(g);
+    assert.equal(g.studyPins.length,29);check(g);
     const restored=decode(encode(g),'developer');
     advance(restored,28,true);advance(untouched,28,true);
     check(restored);
@@ -2678,7 +2679,7 @@ test('Field library separates stock and sales at market, and carries only fixed 
   }
   assert.ok(!JSON.stringify(g.studyPins).includes(g.name));
 });
-test('Field library artwork paints each of the fifty-six examples with distinct, local definition IDs',()=>{
+test('Field library artwork paints each of the fifty-eight examples with distinct, local definition IDs',()=>{
   const all=new Set();
   for(const key of Object.keys(lessonsByKey))for(const choice of [0,1]){
     const art=caseDrawing(key,choice);
@@ -2688,7 +2689,7 @@ test('Field library artwork paints each of the fifty-six examples with distinct,
     for(const [,name] of art.matchAll(/(?:url[(]#|href="#)([a-z0-9-]+)/ig))assert.ok(ids.includes(name),name);
     all.add(art);
   }
-  assert.equal(all.size,56);
+  assert.equal(all.size,58);
   assert.throws(()=>caseDrawing('unknown',0));
 });
 test('Field library observation cards identify samples, estimates, changed sensors and unrecorded evidence',()=>{
@@ -3277,6 +3278,26 @@ test('Cooling uses a single site capacity. Reversing three hives cannot grant th
   assert.deepEqual(g.hives.map(h=>h.summer.flow.slice(1,3)),[[299,253],[300,253],[299,253]]);
   assert.equal(g.hives[0].summer.learned,3);
   check(g);check(other);
+});
+test('Frame evidence uses the actual day and stand, survives storage only as historical pins, and requires both faces',()=>{
+  const g=scenario('grain',now),h=hive(g),p=h.parts.frames,f=p.rack[0];
+  assert.equal(f.evidence.day,54);assert.equal(f.evidence.stand,h.id);
+  assert.equal(readingRecord(g,'grain').when,54);
+  assert.ok(freshFrame(g,h,'frames',p,f));
+  g.day+=5;assert.equal(readingRecord(g,'grain').when,54);
+  assert.equal(freshFrame(g,h,'frames',p,f),false);
+  const foreign={...h,id:h.id+1000};assert.equal(activeFrameRecord(g,foreign,'frames',p,f),null);
+  const moved={...h,plot:h.plot+1};assert.equal(activeFrameRecord(g,moved,'frames',p,f),null);
+  const spare=shelfPart(p);assert.ok(spare.rack.every(r=>r.evidence===null));
+  assert.equal(f.evidence.day,54);invalidateFrameEvidence(h);
+  seenDuringVisit(g,h,[{layer:'body',frame:1,side:0}]);
+  assert.equal(readingRecord(g,'grain'),null);
+  seenDuringVisit(g,h,[{layer:'body',frame:1,side:0},{layer:'body',frame:1,side:1}]);
+  assert.equal(readingRecord(g,'grain').when,g.day);
+  assert.ok(freshFrame(g,h,'frames',p,f));
+  act(g,'pinReading',{key:'grain',example:1});const pin=copy(g.studyPins[0]);
+  dev(g,'date',80);assert.equal(readingRecord(g,'grain'),null);
+  assert.deepEqual(g.studyPins[0],pin);check(g);
 });
 test('Closed stands cannot consume summer water or create new observations; empty yards clear the basin activity',()=>{
   const g=hotYard33(1),l=g.sites[0];advance(g,4,false);
@@ -5869,4 +5890,39 @@ test('Only valid tray windows and worker observations can resume. Historical sav
   const raw=encode(g),victim=hive(g);fail(g,victim,'Test loss.');
   assert.equal(victim.miteTray.live,undefined);assert.equal(victim.miteTray.notes.length,1);check(g);
   assert.equal(hive(decode(raw)).miteTray.live.elapsed,1);
+});
+
+import {benchPlan as frameQuote} from '../frame-work.js';
+import {frameDesk} from '../frame-ui.js';
+test('Frame workshop quote, compatible replacement, and sale preserve inventory and observation boundaries',()=>{
+  const g=scenario('grain',now),h=hive(g),[deep,medium]=g.looseFrames;
+  const action=(key,extra={})=>({type:'frameWork',key,...extra});
+  const rec=encode(g);
+  assert.equal(frameQuote(g,action('buy',{depth:'deep',foundation:'wax',qty:4})).cost,1680);
+  assert.equal(encode(g),rec);
+  assert.throws(()=>transition(g,action('fit',{box:'frames',slot:2,blank:deep.id})),/marked outer frame/);
+  assert.equal(encode(g),rec);
+  act(g,'frameWork',{key:'map',box:'super',slot:1});
+  assert.equal(g.hours,9);
+  assert.throws(()=>transition(g,action('fit',{box:'super',slot:1,blank:deep.id})),/matching depth/);
+  const before=encode(g),quote=frameQuote(g,action('fit',{box:'super',slot:1,blank:medium.id}));
+  assert.equal(encode(g),before);assert.equal(quote.work,1);assert.equal(quote.cost,0);
+  assert.equal(quote.next.rack[0].evidence,null);
+  const p=h.parts.super,original=p.rack[0].id,cash=g.cash;
+  act(g,'frameWork',{key:'fit',box:'super',slot:1,blank:medium.id});
+  assert.equal(g.cash,cash);assert.equal(g.hours,8);assert.equal(g.looseFrames.length,1);
+  assert.equal(hive(g).parts.super.rack[0].id,medium.id);assert.notEqual(medium.id,original);
+  assert.equal(hive(g).parts.super.rack[0].drawn,1);
+  assert.equal(hive(g).parts.super.rack[0].evidence,null);
+  assert.match(frameDesk(g,hive(g)),/No inspection record for this stand/);
+  act(g,'frameWork',{key:'sell',blank:deep.id});
+  assert.equal(g.cash,cash+210);assert.equal(g.looseFrames,undefined);check(g);
+});
+
+import {nucFit} from '../apiary.js';
+test('Matching nuc frames are compatible with either standard complete deep kit',()=>{
+  for(const width of [8,10]){const f=nucFit(width);assert.equal(f.frames,5);assert.equal(f.frameDepth,'deep');assert.equal(f.width,width);assert.equal(f.issue,'');assert.match(nucFit(width,'medium').issue,/need a deep box/);}
+  assert.throws(()=>nucFit(5));
+  const g=scenario('commercial',now);dev(g,'unlock');const before=encode(g);assert.throws(()=>transition(g,{type:'nuc',width:5}));assert.equal(encode(g),before);
+  const q=nucPlan(g,8),cashBefore=g.cash,hoursBefore=g.hours,kits=g.gear.spare;act(g,'nuc',{width:8});assert.equal(hive(g).width,8);assert.equal(g.cash,cashBefore-q.cost);assert.equal(g.hours,hoursBefore-q.time);assert.equal(g.gear.spare,kits-1);check(g);
 });

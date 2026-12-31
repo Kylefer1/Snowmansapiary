@@ -4,6 +4,19 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const extra={
+    "Add a colony":"Añadir una colonia",
+    "The local nuc has five deep frames. Both standard deep kits fit; a medium box is too shallow. A kit includes matching box, frames, covers and stand.":"El núcleo local tiene cinco cuadros profundos. Ambos equipos profundos estándar son compatibles; una caja mediana es demasiado baja. El equipo incluye caja, cuadros, tapas y soporte compatibles.",
+    "Confirm to buy and install immediately on a new stand at this site. No delivery or separate opening step.":"Confirma para comprar e instalar de inmediato en un soporte nuevo de este lugar. No hay espera de entrega ni otro paso de apertura.",
+    "Compatible deep kit ready":"Equipo profundo compatible listo",
+    "Install in 10-frame kit":"Instalar en equipo de 10 cuadros",
+    "Install in 8-frame kit":"Instalar en equipo de 8 cuadros",
+    "Use one spare kit for an eight-frame stand with bees and a queen.":"Usa un equipo de repuesto de ocho cuadros con abejas y reina.",
+    "Five deep frames fit the deep box. The new colony is installed immediately.":"Cinco cuadros profundos encajan en la caja profunda. La nueva colonia se instala de inmediato.",
+    "Deep, frames, covers, board and stand. Choose eight or ten frames at assembly for a nuc, split or caught swarm.":"Caja profunda, cuadros, tapas, piso y soporte. Elige ocho o diez cuadros al montar un núcleo, división o enjambre capturado.",
+    "These deep frames need a deep box. Choose a complete deep kit.":"Estos cuadros profundos necesitan una caja profunda. Elige un equipo profundo completo.",
+    "Illustration: keep the five nuc frames together in their original order near the center.":"Ilustración: conserva juntos los cinco cuadros del núcleo en su orden original cerca del centro.",
+    "Five nuc frames":"Cinco cuadros del núcleo",
+    "Additional frames":"Cuadros adicionales",
     'Install this nuc?':'¿Instalar este núcleo?','Use one spare kit for a ten-frame stand with bees and a queen.':'Usa un equipo de repuesto para un soporte de diez cuadros con abejas y reina.',
     'The group stayed briefly and then moved on. The scene shows the original arrival.':'El grupo se quedó poco tiempo y volvió a irse. La escena muestra la llegada inicial.',
     'This new colony failed to establish. Review the journal for the cause. The scene shows the original arrival.':'La nueva colonia no se estableció. Consulta la causa en el diario. La escena muestra la llegada inicial.',
@@ -81,6 +94,6 @@
     if((m=s.match(/^Travel included • (\$[\d,.]+) • (\d+) h$/)))return 'Traslado incluido • '+m[1]+' • '+m[2]+' h';
     if((m=s.match(/^Load the (scouts|high) scenario\?$/)))return '¿Cargar el escenario '+t(m[1]==='high'?'Beyond reach':'The scouts decide')+'?';
     if((m=s.match(/^#(\d+) • (Low orchard limb|Garden trellis|High in the crown|Across the fence)$/)))return '#'+m[1]+' • '+t(m[2]);
-    if(s.includes(' • ')&&s.split(' • ').some(k=>['Low orchard limb','Garden trellis','High in the crown','Across the fence','Costs apply even if the catch fails. The kit is only used for a successful move.','Use one spare kit for a ten-frame stand with bees and a queen.'].includes(k)))return s.split(' • ').map(t).join(' • ');
+    if(s.includes(' • ')&&s.split(' • ').some(k=>['Five deep frames fit the deep box. The new colony is installed immediately.','Use one spare kit for an eight-frame stand with bees and a queen.','Install in 10-frame kit','Install in 8-frame kit','Low orchard limb','Garden trellis','High in the crown','Across the fence','Costs apply even if the catch fails. The kit is only used for a successful move.','Use one spare kit for a ten-frame stand with bees and a queen.'].includes(k)))return s.split(' • ').map(t).join(' • ');
   });
 })();

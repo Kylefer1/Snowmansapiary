@@ -1,3 +1,4 @@
+import {frameKey,edgeLoss,seenDuringVisit,handlingCost,shelfPart,matchDepth} from './frame-rack.js?v=1-23-4';
 import {saveRecord,woodCredit} from './loss-record.js?v=1-23-4';
 import {sharePollen,buyProtein,portionAction} from './nutrition.js?v=1-23-4';
 import {bookVisit,planReport,workFactor,guardSign,puffLoss,updateKeeper,fileVisit,briefing,giveBack} from './keeper.js?v=1-23-4';
@@ -91,7 +92,7 @@ function inspection(g,h,a){
   bookVisit(g,kit,duration);h.inspections++;
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
   const technique=1-Math.min(.44,kit.skill*.023);
-  const agitation=effort.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1));
+  const agitation=effort.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1)+handlingCost(h,visit?.records));
   const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*
     (w.flow<.45?1.28:1)*(work?disruptionFactor(work,w):1)*workFactor(kit,work,g);
   h.stress=Math.min(7,h.stress+disruption);
@@ -107,6 +108,8 @@ function inspection(g,h,a){
     // One equipment loss per visit, charged to the last forced part.
     damage=targets?.at(-1)||(frames&&a.storageOnly&&h.parts.super?'super':frames?'frames':'cover');
     const part=h.parts[damage];part.condition=Math.max(0,part.condition-7);
+    const found=visit?.records?.findLast(r=>frameKey(r.layer)===damage);
+    if(found)edgeLoss(part,found.frame,18);
     log(g,damage==='cover'?'The cover took a knock. Check the seal.':damage==='expansion'?'A rough return damaged the upper deep.':damage==='super'?'A rough return damaged the honey super.':'Rough handling damaged the frame edges.',h,'care');
   }
   const stung=workers(h)>0&&roll(g,h,h.inspections+301)<Math.min(.85,h.stress*.087*kit.risk*technique);
@@ -117,6 +120,7 @@ function inspection(g,h,a){
   const chilled=work?cooledBrood(h,work,w,p.risk):0;
   if(chilled)log(g,'Cold exposure during the visit caused brood loss. Compare the next brood pattern.',h,'care');
   if(frames){
+    seenDuringVisit(g,h,visit?.records);
     const faces=visit?.faces??(Array.isArray(a.faces)?a.faces:[]);
     const central=visit?!!visit.broodTypes&&a.centralSeen!==false:a.centralSeen??(!faces.length||faces.some(code=>Math.abs(Number(code.split('-')[0])-(h.width+1)/2)/h.width<=.32));
     if(central&&!a.storageOnly&&h.parts.frames.condition<55&&!h.parts.frames.reviewed){
@@ -199,12 +203,17 @@ function exchangeBrood(g,h,a){
   return 'Brood exchanged. Recheck both colonies later.';
 }
 
-export function nucPlan(g){
+export function nucFit(width=10,depth='deep'){
+  width=choice(Number(width),[8,10]);
+  const frameDepth='deep',frames=5,fit=matchDepth(depth,frameDepth);
+  return {width,depth,frameDepth,frames,issue:fit.change?'These deep frames need a deep box. Choose a complete deep kit.':''};
+}
+export function nucPlan(g,width=10){
   const trip=travel(g,g.location),price=16500,work=2;
   const plot=available(g,g.location)[0];
   const issue=plot===undefined?'No open stand at this site.':
     !g.gear.spare?'Buy a compatible empty hive kit first.':'';
-  return {price,work,trip,time:work+trip.hours,cost:price+trip.cost,issue,plot};
+  return {price,work,trip,time:work+trip.hours,cost:price+trip.cost,plot,...nucFit(width),issue};
 }
 export function manage(g,a){
   const h=hive(g),l=site(g),key=a.key;
@@ -331,17 +340,17 @@ export function manage(g,a){
         }
         if(part.key==='guard')check(!h.wild?.mouse,'Fresh nesting signs. Ask the wildlife helper for a check before fitting a guard.');
         if(part.key==='excluder')check(h.parts.super,'Add a honey super first.');
-        if(old)g.spares.push({...old,id:id(g),key:part.key,vendor:'used',paid:Math.min(old.paid??PARTS[part.key][1],PARTS[part.key][1]),returnBy:-1});
-        h.parts[part.key]={...part,returnBy:-1};if(part.key==='cover')h.leak=part.condition<55;
+        if(old)g.spares.push({...shelfPart(old),id:id(g),key:part.key,vendor:'used',paid:Math.min(old.paid??PARTS[part.key][1],PARTS[part.key][1]),returnBy:-1});
+        h.parts[part.key]={...shelfPart(part),returnBy:-1};if(part.key==='cover')h.leak=part.condition<55;
         log(g,namedPart(part.key,part)+' fitted. Condition '+Math.round(part.condition)+'%.',h,'yard');
       }
       g.spares.splice(i,1);return 'Workshop inventory updated.';
     }
     case 'buyProtein':return buyProtein(g,a.qty);
     case 'nuc':{
-      const {issue,plot,work,price}=nucPlan(g);check(!issue,issue);
+      const {issue,plot,work,price,width}=nucPlan(g,a.width??10);check(!issue,issue);
       attendSite(g,l.key);hours(g,work);cash(g,-price,'Local nuc with queen','asset');g.gear.spare--;
-      addHive(g,colony(g,{width:10,workers:9300,brood:5800,condition:88,mites:1.2,super:0},plot,'timber'));
+      addHive(g,colony(g,{width,workers:9300,brood:5800,condition:88,mites:1.2,super:0},plot,'timber'));
       return 'Nuc installed. Watch for brood and stores.';
     }
     case 'catch':return catchCluster(g,a,(s,width)=>makeTransfer(g,null,s,width));
@@ -388,6 +397,7 @@ export function manage(g,a){
   }
   if(a.type==='putAway'){
     check(h.parts.expansion,'This hive has a single deep.');
+    check(!h.parts.expansion.turn,'Release the marked edge frame before moving this set.');
     check(!h.quarantine&&g.spares.length+sum(g.orders.map(o=>o.qty))<150,'Check the movement hold and workshop space.');
     check(workers(h)<16500&&brood(h)<8000&&h.honey<=capacity({...h,parts:{...h.parts,expansion:null}}),'The remaining boxes cannot safely hold this colony and its food.');
     hours(g,2);

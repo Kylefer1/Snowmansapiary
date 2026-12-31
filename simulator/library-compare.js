@@ -12,6 +12,7 @@ const missing={
   coverage:'No filed worker estimate. Choose a drawing from Journal and file an estimate for one observed side.',
   sample:'No adult sample on this date. A practice count cannot fill the gap.',
   lid:'No saved lid observation. Look under the cover during a visit and record the hive when you finish.',
+  rack:'Visit the Frame bench and check a box to save an observation.',
   summer:'Record a hot day or an installed water station in the Summer notebook first.',
   gate:'No entrance entry yet. Use Watch entrance and record a live observation.',
   visit:'No frame check on file here. Finish a visit to record what you found.',
@@ -99,6 +100,13 @@ export function recordCard(g,key,r,label){
       add('Gold · orange · pale',b+' · '+c+' · '+d);
       item('Only the approaches with a clear view of the legs enter the comparison. Color alone cannot identify the plant.');
     }else item('No clear view of a returning worker. This observation cannot measure pollen supply.');
+  }else if(kind==='rack'){
+    add('Frame position','<span>'+['Lower deep','Upper deep','Honey super'][a]+'</span> '+b+' / '+c);
+    add('Frame depth',['Deep','Medium','Shallow'][d]);
+    add('Visible comb',['Just started','Under half','Half or more','Nearly complete','Fully drawn'][e]);
+    add('Frame edge',f?'Worn':'Sound');
+    add('Earlier use',z?'Unknown':'Recorded');
+    item('A service record can identify this frame. It cannot tell you the age of every cell.');
   }else if(kind==='summer'){
     add('Outdoor high',a+'°F');add('Humidity',b+'%');add('Water basins',c);
     add('At the water',['No station','No visits seen','A few visits','Frequent visits','Waiting at the rim'][d]);

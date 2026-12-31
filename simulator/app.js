@@ -11,6 +11,7 @@ import {moveHours,moveCost} from './ground.js?v=1-23-4';
 import {updateLevel,levelDetails} from './ground-ui.js?v=1-23-4';
 import {showAge,queenQuote} from './queen-ui.js?v=1-23-4';
 import {nucPlan,exchangePlan} from './apiary.js?v=1-23-4';
+import {workPrompt} from './frame-work.js?v=1-23-4';
 import {reviewCatch} from './scouts.js?v=1-23-4';
 import {mountSwarm} from './swarm-art.js?v=1-23-4';
 import {quoteBed} from './habitat.js?v=1-23-4';
@@ -839,12 +840,12 @@ async function clicked(el){
     if(day>36500)day=(Date.UTC(date(day).getUTCFullYear()-1,+key-1,15)-EPOCH)/DAY;
     return action({type:'developer',key:'date',value:day});
   }
-  if(k==='nuc'){
-    const q=nucPlan(g);check(!q.issue,q.issue);
+  if(k==='nuc'||k==='nucWidth'){
+    const q=nucPlan(g,k==='nucWidth'?Number(key):10);check(!q.issue,q.issue);
     const bill=[SITES[g.location].name,dollars(q.cost),q.time+' h',q.trip.cost?'Travel included':'',
-      'Use one spare kit for a ten-frame stand with bees and a queen.'].filter(Boolean).join(' • ');
+      q.width===8?'Use one spare kit for an eight-frame stand with bees and a queen.':'Use one spare kit for a ten-frame stand with bees and a queen.', 'Five deep frames fit the deep box. The new colony is installed immediately.'].filter(Boolean).join(' • ');
     if(!await confirmChoice('Install this nuc?',bill,'Confirm'))return;
-    return action({type:k},true);
+    return action({type:'nuc',width:q.width},true);
   }
   if(k==='pollinate'){
     const p=pollinationPlan(g);check(!p.issue,p.issue);
@@ -887,6 +888,10 @@ function data(form){
 async function submitted(form){
   halt();const key=form.dataset.form;
   const a={...data(form),type:key};
+  if(key==='frameWork'){
+    if(!await confirmChoice(...workPrompt(g,a)))return;
+    return action(a,true);
+  }
   if(key==='workerGuess'&&u.section==='estimate'){
     checkGuess(hive(g),u.survey,a.workerTotal);repaint();
     $('.surveyResult')?.scrollIntoView({block:'nearest'});return;

@@ -150,7 +150,7 @@ function home(g,h){
     ${swarm}
     ${list([['Heft',foodHeft(h)],['Flight',watchReport(g,h,w).traffic],['Last visit',human?stamp(human.day).split(', ')[1]:'None'],['Stand',STANDS[h.stand].name]])}
     ${human?`<div class="reading"><p class="kicker">Last frame check • ${g.day===human.day?'Today':countLabel(g.day-human.day,'day')+' ago'}</p><p>${esc(human.text)}</p><small><span>Worker frame equivalents</span> ≈ ${human.adult} • ${human.food} <span>lb stores</span></small></div>`:''}
-    ${row((w.high??w.temp)>=86||g.lab?b('summerDesk','Summer notebook'):'',b('keeperDesk','Keeper’s bench'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
+    ${row(sub('map','Add a colony'),(w.high??w.temp)>=86||g.lab?b('summerDesk','Summer notebook'):'',b('keeperDesk','Keeper’s bench'),b('queenDesk','Queen notebook'),h.rob||h.spill>.12||h.conflict?.pressure>.25||g.lab?b('doorDesk','Entrance notebook'):'',w.light<12.3||lowerBlocked(h)||g.lab?b('winterDesk','Winter notebook'):'',next)}
     ${guide?mentor(guidance(g,h)):''}
     ${coverageHelp(g)}
     ${fold('Hive name',form('nameHive',input('name','Name on the stand',h.name,'required maxlength="18" autocomplete="off"'),'Save name'))}
@@ -221,12 +221,27 @@ function monitor(g,h,u){
     fold('Wildlife log',lidHistory(g,h)+lessonLink('spider')+
     entries(h.notes.filter(x=>x.kind==='wildlife').slice(0,6)));
 }
+function nucDiagram(){
+  const view=width=>{
+    const first=Math.floor((width-5)/2);
+    return '<svg viewBox="0 0 140 43" style="max-width:150px;width:100%;height:auto" role="img" aria-label="'+width+' frames">'+
+      '<rect x="2" y="4" width="136" height="35" rx="4" fill="none" stroke="currentColor"/>'+
+      Array.from({length:width},(_,i)=>'<rect x="'+(6+i*128/width)+'" y="8" width="'+(128/width-2)+'" height="27" rx="2" fill="'+(i>=first&&i<first+5?'#c78b2d':'none')+'" stroke="currentColor"/>').join('')+'</svg>';
+  };
+  return hint('Illustration: keep the five nuc frames together in their original order near the center.')+
+    row('<div>'+tag('10 frames')+view(10)+'</div>','<div>'+tag('8 frames')+view(8)+'</div>')+
+    hint('<span style="color:#c78b2d;font-weight:bold">■</span> <span>Five nuc frames</span> · <span>Additional frames</span>');
+}
 function overview(g){
   const install=nucPlan(g);
   const here=g.hives.filter(h=>h.site===g.location),p=SITES[g.location];
   const alerts=here.filter(h=>h.cold?.alert===g.day||h.dead||h.quarantine||h.rob||lowerBlocked(h)||food(h)<120||h.damp>1||h.leak||visitorRisk(h));
   return lead('Stand map',p.name,p.notes)+list([['Hives here',here.length+' / '+p.cap],['Living, all sites',active(g).length],['Needs a look',alerts.length],['Staff checks',g.staff.last]])+
-    row(b('nuc','Install nuc • '+dollars(install.cost)),b('buy','Buy spare kit • $88','spare'),nav('office','Find land'))+
+    box('Add a colony',hint('The local nuc has five deep frames. Both standard deep kits fit; a medium box is too shallow. A kit includes matching box, frames, covers and stand.')+
+      hint('Confirm to buy and install immediately on a new stand at this site. No delivery or separate opening step.')+
+      nucDiagram()+(install.issue?hint(install.issue,true):tag('Compatible deep kit ready'))+
+      row(b('nuc','Install in 10-frame kit • '+dollars(install.cost),'','primary',install.issue?'disabled':''),b('nucWidth','Install in 8-frame kit • '+dollars(install.cost),'8','',install.issue?'disabled':''))+
+      row(b('buy','Buy spare kit • $88','spare'),nav('office','Find land')))+
     (install.trip.cost?hint('Travel included'+' • '+dollars(install.trip.cost)+' • '+install.time+' h'):'')+
     hint('A new nuc, split or caught swarm needs a spare kit. Choose any stand below to visit it. The yard shows up to eight stands at once.')+
     (g.location==='yard'?fold('Neighborhood swarm reports',hint('Watch for a passing cluster in spring and early summer. Sightings are optional, never guaranteed, and appear only in this game. Your own swarms are tracked separately.')+

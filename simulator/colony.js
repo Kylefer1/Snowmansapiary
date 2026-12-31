@@ -1,3 +1,4 @@
+import {useStores} from './frame-rack.js?v=1-23-4';
 import {startDay,finishDay,closeRecord} from './loss-record.js?v=1-23-4';
 import {dietRules,discardPortion,nurseDay,nursingDemand,collectPollen,portionWeight} from './nutrition.js?v=1-23-4';
 import {surveyIndex} from './worker-survey.js?v=1-23-4';
@@ -85,6 +86,7 @@ export function eat(h,n,feedLimit=n,honeyLimit=n,other=false){
     else v.drawn+=fromFeed;
   }
   h.feed-=fromFeed;
+  if(!other&&fromHoney)useStores(h,fromHoney,0);
   h.honey-=fromHoney;h.crop=Math.min(h.crop,h.honey);h.consumed+=fromFeed+fromHoney;
   return n-fromFeed-fromHoney;
 }
@@ -281,7 +283,7 @@ export function liveDay(g,h,w,land,density,network,risk,water){
   const cold=chill*(h.insulated?.62:1)*(h.vent==='upper'?1.08:1)*(h.leak?1.29:1);
   const exposure=(h.parts.super&&n<6800?.04:0)+(h.parts.expansion&&n<12500?.09:0);
   const flight=(blocked&&h.vent!=='upper'?0:w.flight)*clamp(1-h.stress*.19-heat*.36-h.rob*.09-dutyCost(h));
-  const building=woodDay(g,h,w);
+  const building=woodDay(g,h,w,flight);
   const gain=flight*(1-building)*PLOTS[h.plot%4][3]*dayWeight(w);
   const forage=h.adult[3]+h.adult[4]*.06;
   h.forage=Math.max(0,Math.round(forage*landRules.collect*gain*w.flow*(h.trip>0&&h.trip>=g.day?.69:1)));
@@ -302,6 +304,7 @@ export function liveDay(g,h,w,land,density,network,risk,water){
   if(food(h)>0&&food(h)<100&&food(h)+need>=100&&h.forage<need)log(g,'The box feels very light. Check stores before the next run of poor weather.',h,'warning');
   const danger=Math.min(.8,(short?.065+.024*h.starved:0)+h.damp*.0035+trapped*.014+hot*.002+cold*clamp((8800-n)/9000)*.016+(h.quarantine?.019:0));
   const diet=nurseDay(g,h,w,risk,needs);
+  useStores(h,0,diet.natural);
   age(g,h,w,danger,risk,diet.factor);
   finishDay(g,h,w,at,gap,short,inaccessible,diet.loss,blocked);
   if(workers(h)<420||h.starved>Math.ceil(8/risk)){

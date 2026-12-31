@@ -11,6 +11,7 @@ import {buyerBoard,buyerIntro} from './buyers-ui.js?v=1-23-4';
 import {receivable} from './buyers.js?v=1-23-4';
 import {lotTools} from './lots-ui.js?v=1-23-4';
 import {harvestForm,harvestOptions} from './harvest-ui.js?v=1-23-4';
+import {frameDesk} from './frame-ui.js?v=1-23-4';
 import {workshopParts,onStand} from './craft-ui.js?v=1-23-4';
 import {GEAR,VENDORS,STOCK,SITES,EVENTS,PROFILES} from './data.js?v=1-23-4';
 import {stamp,sky,dollars,weight,hive,site,active,marketIn,profile,clamp,countAt,sum,countLabel} from './core.js?v=1-23-4';
@@ -44,8 +45,8 @@ export function workshop(g,u){
   const {parts,store}=u.section==='parts'?workshopParts(g,h):{};
   const current=box('On the stand',jump(g)+(h&&!h.dead?onStand(g,h)+row(!h.parts.super?b('care','Matching super • $38','super'):'',h.parts.expansion?b('putAway','Store second deep'):b('care','Second deep • $36.50','expansion'),b('care','Seal joints • $11','repair')):hint('No living colony selected.')));
   return page('Equipment & repairs','Workshop','Own the tools once. Check the frame count and depth before fitting parts.',
-    tabs({home:'Gear',parts:'Parts & orders',shop:'Equipment shop'},u.section)+
-    (u.section==='parts'?cols(parts,store,current):u.section==='shop'?equipmentShop(g):split(tools,`<div>${tradeWork(g)}${current}</div>`)));
+    tabs({home:'Gear',parts:'Parts & orders',frames:'Frames',shop:'Equipment shop'},u.section)+
+    (u.section==='frames'?frameDesk(g,h,jump(g)):u.section==='parts'?cols(parts,store,current):u.section==='shop'?equipmentShop(g):split(tools,`<div>${tradeWork(g)}${current}</div>`)));
 }
 function standing(g){
   const plans=g.shop.plans||[];

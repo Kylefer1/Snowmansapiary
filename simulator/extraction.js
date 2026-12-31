@@ -1,3 +1,4 @@
+import {crushRack} from './frame-rack.js?v=1-23-4';
 // The drain unit is a fictional game device. No real mechanism, brand,
 // maintenance procedure, label, temperature limit or performance claim.
 import {amount,check,choice,clamp,roll,cash,hours,sky,log} from './core.js?v=1-23-4';
@@ -90,7 +91,8 @@ export function finishExtraction(g,h,plan){
   if(plan.k==='press'){
     p.originalRoom??=shallowCap(p,h.width);
     p.foundation??='wax';p.gap??=75;
-    p.drawn=Math.max(1,Math.round(built(p)*100)-plan.recovery);
+    if(p.rack)crushRack(p,plan.recovery);
+    else p.drawn=Math.max(1,Math.round(built(p)*100)-plan.recovery);
     p.condition=Math.max(0,p.condition-(p.foundation==='reinforced'?.22:.65));
   }
   if(plan.k==='drain'){

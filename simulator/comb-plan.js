@@ -1,3 +1,4 @@
+import {frameKey,workingFrame,faceUse} from './frame-rack.js?v=1-23-4';
 // A stable arrangement of this colony's *observed* worker brood. Counts
 // govern a representative pattern. They are not exposed in the notebook.
 // No cells, pollen scores or drawn area are added to the real stores here.
@@ -16,10 +17,11 @@ export function faceBudget(h,layer,n,side){
   let from=0,weight=0,total=0;
   for(const key of levels){
     if(!h.parts[key])continue;
-    const drawn=built(h.parts[key==='body'?'frames':key]);
+    const frameSet=h.parts[frameKey(key)];
     for(let frame=1;frame<=h.width;frame++){
       const offset=Math.abs(frame-(h.width+1)*.5)/h.width;
       if(offset>(upper?.08:.32))continue;
+      const drawn=frameSet.rack?frameSet.rack[frame-1].drawn/100:built(frameSet);
       const w=drawn*(1-offset*2.11);
       if(n===frame&&key===layer){from=total+w*side;weight=w}
       total+=2*w;
@@ -36,12 +38,13 @@ export function planFace(h,layer,n,side,seed){
   const center=Math.abs(n-(h.width+1)*.5)/h.width;
   const storage=superBox||layer==='expansion'&&brood(h)<8400;
   const outside=storage||center>.32;
-  const wood=h.parts[layer==='body'?'frames':layer],formed=built(wood);
+  const set=h.parts[frameKey(layer)],space=faceUse(set,n);
+  const wood=workingFrame(set,n),formed=built(wood);
   // Floral crop in the super is part of total honey. Keep the visual
   // reserves separate too. Supplemental feed never creates a honey cap.
   const usable=superBox?h.crop:Math.max(0,h.honey-h.crop);
   const room=superBox?superRoom(h):h.width*(70*built(h.parts.frames)+(h.parts.expansion?43*built(h.parts.expansion):0));
-  const stores=clamp(usable/Math.max(1,room));
+  const stores=clamp(usable/Math.max(1,room))*space.honey;
   const phase=noise(seed,934)*6.28,offset=.033*Math.sin(phase);
   const broodAt=faceBudget(h,layer,n,side),budget=sum(broodAt);
   const patch=[],edge=[],origin=.48+.032*side+offset;
@@ -79,7 +82,7 @@ export function planFace(h,layer,n,side,seed){
   }
   if(!superBox&&h.pollen){
     edge.sort((a,b)=>a.pollen-b.pollen);
-    const fraction=(outside?.045:.228)*clamp(h.pollen/82);
+    const fraction=(outside?.045:.228)*clamp(h.pollen/82)*space.pollen;
     for(const {cell} of edge.splice(0,Math.round(fraction*comb.spots.length)))cell.what=3;
   }
   if(usable){

@@ -1,3 +1,5 @@
+import {mapBox,invalidateFrameEvidence} from './frame-rack.js?v=1-23-4';
+import {doFrameWork} from './frame-work.js?v=1-23-4';
 import {summerYard,expandStation} from './summer.js?v=1-23-4';
 import {nightCount} from './loss-record.js?v=1-23-4';
 import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-23-4';
@@ -217,6 +219,7 @@ function execute(g,a,now){
   if(a.type==='fileCount')return fileCount(g,a);
   if(a.type==='pinReading')return writeReading(g,a);
   if(['wholesale','agreement','contract'].includes(a.type))return buyerAction(g,a);
+  if(a.type==='frameWork')return doFrameWork(g,a);
   if(a.type==='addBasins')return expandStation(g,a.key);
   if(a.type==='habitat')return changeBed(g,a.key);
   if(a.type==='storage')return storeAction(g,a);
@@ -284,6 +287,16 @@ export function scenario(key,now=Date.now()){
   choice(key,DEV_SEEDS);
   const g=sandbox(fresh({seed:DEV_SEEDS[key],climate:key==='outlook'||key==='scale'?'liberal':'prairie'},now),now),h=hive(g);
   if(key==='seam')gapLesson(g);
+  if(key==='grain'){
+    g.day=54;g.weather='sun';g.weatherUntil=g.day+18;g.hours=10;
+    h.parts.frames.age=540;h.parts.super.age=275;
+    h.honey=255;h.pollen=32;h.mites=.45;
+    mapBox(g,h,'frames');
+    const f=h.parts.frames.rack[0];f.damage=f.seen=69;
+    doFrameWork(g,{key:'buy',depth:'deep',foundation:'wax',qty:1});
+    doFrameWork(g,{key:'buy',depth:'medium',foundation:'guide',qty:1});
+    log(g,'Two loose frames on the shelf. The lower deep has a worn edge. Check the depth before you fit a replacement.',h,'yard');
+  }
   if(key==='cooling'){
     g.day=111;g.weather='heat';g.weatherUntil=g.day+12;g.hours=10;
     const stands=[h];
@@ -528,7 +541,7 @@ function labAction(g,a){
     case 'weather':g.dryUntil=-1;g.weather=choice(n,WEATHER);g.weatherUntil=g.day+amount(a.days,1,366);break;
     case 'date':{
       const day=amount(n,0,36500),diff=day-g.day;
-      if(diff){g.outlooks=[];delete g.weatherStop}
+      if(diff){g.outlooks=[];delete g.weatherStop;for(const h of g.hives)invalidateFrameEvidence(h)}
       const shift=(x,k)=>{if(x&&Number.isInteger(x[k])&&x[k]>0)x[k]=Math.max(-1,x[k]+diff)};
       // A calendar warp changes today's weather and preserves remaining timers.
       for(const k of ['restUntil','helpUntil','permitUntil','weatherUntil','dryUntil','sideNext','adsUntil','followup'])shift(g,k);

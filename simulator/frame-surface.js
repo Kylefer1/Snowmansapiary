@@ -79,5 +79,20 @@ export function drawComb(comb,part){
     const {u,v,what}=comb.spots[i],id=(i*31+Math.floor(u*997)+Math.round(v*1021))%variants;
     c.drawImage(atlas,id*size,what*size,size,size,u*w-width/2,v*h-width/2,width,width);
   }
+  // Repeated modeled brood occupancy shades the older central wax.
+  // The tint cannot establish age, brood health or contamination.
+  if(part.service){
+    const tone=c.createRadialGradient(w*.50,h*.53,0,w*.5,h*.53,w*.44);
+    tone.addColorStop(0,'rgba(83,31,13,'+Math.min(.36,part.service*.0018)+')');
+    tone.addColorStop(1,'rgba(83,31,13,0)');
+    c.fillStyle=tone;c.fillRect(0,0,w,h);
+  }
+  if(part.edgeWear>=35){
+    c.fillStyle='#58311c';
+    const end=h*.44,span=part.edgeWear/100*w*.044;
+    c.beginPath();c.moveTo(0,end-span);c.lineTo(span*.5,end-span*.28);
+    c.lineTo(span*.3,end);c.lineTo(span,end+span*.32);c.lineTo(0,end+span*.72);
+    c.closePath();c.fill();
+  }
   return {...comb,canvas};
 }

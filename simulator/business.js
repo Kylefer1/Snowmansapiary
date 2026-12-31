@@ -1,3 +1,4 @@
+import {shelfValue} from './frame-rack.js?v=1-23-4';
 import {outstanding,overdue,invoiceLot,serviceBills,billAction,operatingAfterOrders,pastDues,settlementMessage} from './supplier-bills.js?v=1-23-4';
 import {sendOn} from './scouts.js?v=1-23-4';
 import {localSky} from './flora.js?v=1-23-4';
@@ -28,7 +29,7 @@ export function assets(g){
   const spares=sum(g.spares.map(p=>Math.floor(Math.min(PARTS[p.key][1],p.paid)*p.condition/205)));
   const landValue=sum(g.sites.filter(l=>l.key!=='orchard').map(l=>l.value));
   const packages=sum(g.packs.map(p=>p.unit*p.qty));
-  return Math.floor(gear*.55+bees+spares+landValue*.85+inventoryValue(g)+shopCredit(g)+packages+(acceptedOz(g)+jarOz(g))*38+receivable(g));
+  return Math.floor(gear*.55+bees+spares+shelfValue(g)+landValue*.85+inventoryValue(g)+shopCredit(g)+packages+(acceptedOz(g)+jarOz(g))*38+receivable(g));
 }
 export const liabilities=g=>(g.loan?.balance||0)+g.staff.arrears+sum(g.sites.map(s=>s.arrears))+g.shop.arrears+serviceDebt(g)+outstanding(g);
 export function buyout(g){

@@ -1,3 +1,4 @@
+import {drawRack,drawnShare} from './frame-rack.js?v=1-23-4';
 // All prices, fit penalties, wear and labor are gameplay estimates.
 // Pine and cypress are exterior woods. Foundation refers to the comb only.
 import {PARTS,VENDORS} from './data.js?v=1-23-4';
@@ -19,7 +20,7 @@ export const validDepth=(k,d)=>d===PARTS[k][2]||(k==='super'&&d==='shallow');
 export const woodName=p=>woods[p.wood||'pine'].label;
 export const shallowCap=(p,width)=>p?.originalRoom??(isShallow(p)?65*width:p?.foundation?92*width:920);
 export const superRoom=h=>h.parts.super?Math.floor(shallowCap(h.parts.super,h.width)*built(h.parts.super)):0;
-export const built=p=>(p?.drawn??100)/100;
+export const built=drawnShare;
 export const superMass=p=>p?(isShallow(p)?16:25):0;
 export const spaceName=n=>n<60?'Tight':n>90?'Wide':'Clear';
 export const defective=p=>p.condition<65||(p.gap!==undefined&&spaceName(p.gap)!=='Clear');
@@ -82,12 +83,13 @@ export function fitIssues(h){
   }
   return {tight,wide,exposed,sticky};
 }
-export function woodDay(g,h,w){
+export function woodDay(g,h,w,flight=w.flight){
   let workload=0;
-  // Additional state exists only on parts assembled or bought with options.
-  // All ordinary kits retain their original construction and wear model.
+  // Existing sets use one progress value until individual frames are mapped.
   for(const key of ['board','body','frames','expansion','super','cover']){
-    const p=h.parts[key];if(!p||p.gap===undefined)continue;
+    const p=h.parts[key];
+    if(p?.rack)workload+=drawRack(g,h,w,key,p,flight);
+    if(!p||p.gap===undefined)continue;
     if(p.wood){
       p.finish=Math.max(0,p.finish-(w.wet?.51:.08));
       const unprotected=p.finish<18||(h.damp>2&&p.finish<44);
@@ -98,7 +100,7 @@ export function woodDay(g,h,w){
     }
     if(p.gap<60)p.resin=clamp((p.resin||0)+(w.temp>52?.85:.12),0,100);
     if(p.gap>90&&w.temp>60)p.bridge=clamp((p.bridge||0)+w.flow*.53,0,100);
-    if(p.drawn===undefined||p.drawn>=100)continue;
+    if(p.rack||p.drawn===undefined||p.drawn>=100)continue;
     const effort=w.flow*w.flight*clamp((h.adult[0]+h.adult[1])/4400)*clamp((h.honey+h.feed-80)/165);
     if(effort<=0)continue;
     const gain=Math.min(100-p.drawn,Math.ceil(effort*(p.foundation==='guide'?2.6:4.1)));
@@ -110,6 +112,7 @@ export function woodDay(g,h,w){
   return clamp(workload*.023,0,.46);
 }
 export function partGate(h,p,broodAbove){
+  if(h.parts[p.key]?.turn)return 'Release the marked edge frame before moving this set.';
   if(h.quarantine)return 'Movement hold. Review the brood concern before changing parts.';
   if(!validDepth(p.key,p.depth)||p.width!==h.width)return 'Width or depth mismatch. No part installed.';
   if(p.gap!==undefined&&(p.gap<47||p.gap>104))return 'This joint is too far out of fit. True the spare or return it first.';
@@ -118,6 +121,6 @@ export function partGate(h,p,broodAbove){
   if(p.key==='super'&&h.drain)return 'Remove the in-hive collection module before replacing this super.';
   if(p.key==='super'&&h.parts.super&&(h.crop>0||broodAbove))return 'This super still holds floral stores or brood. Leave it in place until it is clear.';
   if(p.key==='expansion'&&h.parts.expansion)return 'Store the existing extra deep first. The capacity check protects bees, brood and food.';
-  if(p.key==='frames'&&p.drawn!==undefined&&p.drawn<100&&(h.eggs.some(Boolean)||h.drones.some(Boolean)))return 'The deep has developing brood. Wait for a brood gap.';
+  if(p.key==='frames'&&built(p)<1&&(h.eggs.some(Boolean)||h.drones.some(Boolean)))return 'The deep has developing brood. Wait for a brood gap.';
   return '';
 }

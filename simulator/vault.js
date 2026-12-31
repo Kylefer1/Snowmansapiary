@@ -1,3 +1,4 @@
+import {verifyFrameStock,verifyStandFrames,verifyRack} from './frame-rack.js?v=1-23-4';
 import {verifySummer,verifyStation,verifySun} from './summer.js?v=1-23-4';
 import {newBook,verifyBills} from './supplier-bills.js?v=1-23-4';
 import {checkRecords} from './loss-record.js?v=1-23-4';
@@ -60,7 +61,7 @@ function shape(g,base){
   }
 }
 export function migrate(raw){
-  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
+  obj(raw);valid([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,VERSION].includes(raw.version),'Unsupported save version. Original left untouched.');
   const g=structuredClone(raw);
   if(g.version===1){
     // Pre-release v1 already used cents and ounces. It lacked preferences,
@@ -798,13 +799,14 @@ export function validate(g,slot){
   }
   const ids=new Set(),sites=new Set(),plots=new Set(),refs=new Map();
   function unique(x){integer(x.id,1,g.serial);valid(!ids.has(x.id),'Duplicate record ID.');ids.add(x.id)}
+  verifyFrameStock(g,unique);
   checkLots(g,unique);checkSales(g,unique);checkKeeper(g,unique);
   if(g.routeHistory!==undefined)checkRoutes(g.routeHistory,g,unique);
   if(g.side){unique(g.side);integer(g.side.due,-36524)}
   list(g.sites,4);
   for(const l of g.sites){choice(l.key,SITES);valid(!sites.has(l.key));sites.add(l.key);enums(l.improved,IMPROVEMENTS);for(const d of Object.values(l.improved))integer(d);scalar(l.nuisance,0,100);integer(l.arrears);integer(l.value);checkField(l,unique,g.day);verifyStation(l)}
   valid(sites.has('yard')&&sites.has(g.location));for(const k of g.researched)choice(k,SITES);
-  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSurveys(h,unique);checkSuccession(g,h,refs);checkWild(h,unique,g.day);verifySummer(g,h);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
+  list(g.hives,1324);for(const h of g.hives){unique(h);checkHive(h,sites,plots,g.day);verifyInstrument(g,h);checkSurveys(h,unique);checkSuccession(g,h,refs);checkWild(h,unique,g.day);verifySummer(g,h);verifyStandFrames(h,unique);checkWinter(h,unique,g.day);checkConflict(h,unique,g.day);checkDrawer(h,unique,g.day);checkLid(h,unique,g.day);
     if(h.sample?.id!==undefined)unique(h.sample);
     for(const sample of h.previousSamples||[])if(sample.id!==undefined)unique(sample);
     if(h.review)unique(h.review)}
@@ -847,8 +849,8 @@ export function validate(g,slot){
   }
   valid(g.harvested===g.bulk+storedOz(g)+jarOz(g)+g.soldOz+g.discarded,'Honey inventory does not reconcile.');
   for(const p of g.batches){if(p.source!==undefined)integer(p.source,1,g.serial);integer(p.day);integer(p.quality,0,100)}
-  for(const p of g.spares){choice(p.key,PARTS);valid(validDepth(p.key,p.depth));partFields(p,p.key);choice(p.vendor,[...Object.keys(VENDORS),'self','used']);integer(p.returnBy,-36524);integer(p.age)}
-  for(const o of [...g.orders,...g.spares]){unique(o);choice(o.key,PARTS);choice(o.width,[8,10]);if(o.qty!==undefined){integer(o.qty,1,40);choice(o.vendor,VENDORS);integer(o.due,-36500);partFields(o,o.key,true)}else{scalar(o.condition,0,100);integer(o.paid)}}
+  for(const p of g.spares){choice(p.key,PARTS);valid(validDepth(p.key,p.depth));partFields(p,p.key);verifyRack(p.key,p,unique,false);choice(p.vendor,[...Object.keys(VENDORS),'self','used']);integer(p.returnBy,-36524);integer(p.age)}
+  for(const o of [...g.orders,...g.spares]){unique(o);choice(o.key,PARTS);choice(o.width,[8,10]);if(o.qty!==undefined){integer(o.qty,1,40);choice(o.vendor,VENDORS);integer(o.due,-36500);partFields(o,o.key,true);valid(o.turn===undefined&&o.rack===undefined)}else{scalar(o.condition,0,100);integer(o.paid)}}
   if(g.staff.used!==undefined)integer(g.staff.used,0,2000);
   flags(g.shop,['open']);integer(g.shop.sales);integer(g.shop.last,-1);integer(g.staff.last);
   list(g.shop.stock,70);integer(g.shop.arrears);integer(g.staff.count,0,100);integer(g.staff.arrears);integer(g.staff.level,0,4);choice(g.staff.task,['none','shop','yard']);

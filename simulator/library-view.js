@@ -102,7 +102,7 @@ export function createReader(dialog,first,context,sheet){
       context.inspecting?.()?'<small>Finish the inspection before pinning a new example. Reading adds no visit time.</small>':'<small>This record is read only.</small>';
     return `<section class="yourEvidence"><div class="shelfTitle"><h3>Compare with your records</h3>${action}</div>${old}
       <div class="recordPair">${saved?recordCard(g,key,saved.record,'When pinned'):''}
-        ${recordCard(g,key,now,selected&&key==='nutrition'?'Selected face':selected&&key==='history'?'Selected colony record':selected&&key==='overnight'?'Selected entrance visit':'Latest on file')}</div>
+        ${recordCard(g,key,now,selected&&key==='nutrition'?'Selected face':selected&&key==='history'?'Selected colony record':selected&&key==='overnight'?'Selected entrance visit':selected&&key==='grain'?'Selected frame':'Latest on file')}</div>
       <small>These are observations already in your records. Opening a lesson takes no new measurements.</small></section>`;
   }
   function pageBody(){
@@ -158,7 +158,7 @@ export function createReader(dialog,first,context,sheet){
     const remove=!!pinned();
     busy=true;b.disabled=true;page.setAttribute('aria-busy','true');
     try{
-      await context.pin({type:'pinReading',key,example:current,count,remove,...(key===first&&['nutrition','history','overnight'].includes(key)&&sheet!==undefined?{sheet}:{})});
+      await context.pin({type:'pinReading',key,example:current,count,remove,...(key===first&&['nutrition','history','overnight','grain'].includes(key)&&sheet!==undefined?{sheet}:{})});
       selection();
       find('.pinZone').innerHTML=pagePins();
       find('.pinStatus').textContent=remove?'Pin removed. Your journal entries are unchanged.':'Example pinned in Journal.';

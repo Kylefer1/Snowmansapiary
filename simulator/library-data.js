@@ -8,6 +8,13 @@ export const scopes={
   "agency": "Public agency"
 };
 export const papers={
+  standardsMN:["Minnesota Bee Lab • Frame dimensions","https://beelab.umn.edu/building-langstroth-hive-components","guide"],
+  gapArk:["Arkansas Extension • Space between combs","https://www.uaex.uada.edu/farm-ranch/special-programs/beekeeping/uabeeblog/bee_space.aspx","guide"],
+  gaComb:["Berry & Delaplane • Georgia field study, Table 3","https://bees.caes.uga.edu/content/dam/caes-subsite/bee-program/images/research-archives/effects_comb_age.pdf#page=4","study"],
+  cellChange:["Comb age and cell measurements","https://pubmed.ncbi.nlm.nih.gov/34860846/","study"],
+  buildStart:["Pratt • Starting new comb","https://pubmed.ncbi.nlm.nih.gov/9784208/","study"],
+  buildPulse:["Pratt • Starting and continuing to build","https://doi.org/10.1007/s002650050589","study"],
+  rotationCO:["Colorado • One approach to comb rotation","https://agsci.colostate.edu/wp-content/uploads/sites/35/2016/07/CSUBeeBookInteractive-Adobe.pdf#page=11","guide"],
   waxMass:["Harrison et al. • Heat buffering","https://pubmed.ncbi.nlm.nih.gov/42338412/","study"],
   thirst:["Ostwald et al. • Thirst and small water reserves","https://pubmed.ncbi.nlm.nih.gov/27445400/","study"],
   hotNest:["Stabentheiner et al. • Temperature control in the brood nest","https://pubmed.ncbi.nlm.nih.gov/33598719/","study"],
@@ -500,6 +507,43 @@ export const topics={
         "Dry stand",
         "It is sunny for several days. A flower patch still shows color but offers less nectar, and workers search farther afield.",
         "A resource shortage fits these clues. Later bloom and adequate water may help over time. Starting a new garden today cannot provide instant forage."
+      ]
+    ]
+  },
+  "grain": {
+    "title": "Would you replace this dark comb?",
+    "tags": "dark light comb frame replace rotate damaged end bar wax dimensions depth fit foundation brood survival experiment color queen stores panal oscuro renovar cuadro marco madera medidas espacio cera",
+    "refs": [
+      "gaComb",
+      "cellChange",
+      "rotationCO",
+      "buildStart",
+      "buildPulse",
+      "standardsMN",
+      "msSpace",
+      "gapArk",
+      "ncCosts"
+    ],
+    "adjacent": [
+      "brood",
+      "space",
+      "nutrition"
+    ],
+    "signal": "One frame looks dark. A second has a split end bar, but the wax is pale. Which observation tells you more about how safely that piece will lift?",
+    "read": "Comb used for brood can darken as material builds up in cells. A broken bar is a separate mechanical problem. In a Georgia study, colonies with new comb had a larger brood area on days 14 and 21. Tracked larvae in older comb had higher short-term survival at the second check.",
+    "limit": "The old combs in that study were of unknown age. The researchers followed selected larvae for three days at a time. They did not count the survival of whole colonies through winter. Color cannot date a frame or diagnose disease.",
+    "compare": "Check the end bars, what occupies both faces, the depth of the box and the space that would remain. A date on the wood can tell you how long you have used it. Bees still need time and resources to draw a new comb.",
+    "model": "The workshop records use after a box check. Marking a peripheral frame reserves a share of existing stores for the colony. The waiting time, wear and building costs are simulated. The model never applies a fixed penalty because comb is dark.",
+    "choices": [
+      [
+        "Dark comb, sound edge",
+        "The edge is sound and you see open brood. What would you lose by replacing this frame now?",
+        "Developing bees and usable space matter. Keep occupied brood positions together in this exercise. A replacement schedule needs more information than color."
+      ],
+      [
+        "Pale comb, split edge",
+        "A split is visible at the upper corner. The frame fits the depth. Is fresh wax a reason to ignore the damage?",
+        "No. The load is carried by the frame. In the game you can repair an edge without changing comb age. A full replacement requires a compatible frame and a clear position."
       ]
     ]
   },

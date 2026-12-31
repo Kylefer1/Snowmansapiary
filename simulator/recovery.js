@@ -1,3 +1,4 @@
+import {shelfPart} from './frame-rack.js?v=1-23-4';
 import {closeRecord} from './loss-record.js?v=1-23-4';
 import {sharePollen,dietRules} from './nutrition.js?v=1-23-4';
 import {contest,reserveNotice} from './robbery.js?v=1-23-4';
@@ -71,7 +72,7 @@ export function combine(g,donor){
   if(salvage)g.gear.spare=(g.gear.spare||0)+1;
   for(const [key,part] of Object.entries(donor.parts)){
     if(['board','body','frames','cover'].includes(key))continue;
-    g.spares.push({...part,id:id(g),key,vendor:'used',paid:part.paid??PARTS[key][1],returnBy:-1});
+    g.spares.push({...shelfPart(part),id:id(g),key,vendor:'used',paid:part.paid??PARTS[key][1],returnBy:-1});
   }
   if(!home.monitor&&donor.monitor&&!donor.monitor.broken&&donor.monitor.battery){
     home.monitor={battery:donor.monitor.battery,broken:false,readout:null};

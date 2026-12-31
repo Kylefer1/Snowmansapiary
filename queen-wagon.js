@@ -15,9 +15,9 @@ function path(x){
  return 65*Math.sin(x*.0064)+22*Math.sin(x*.003+.5)+10*Math.sin(x*.012-1);
 }
 class Wagon extends Game{
- constructor({random,permanent={}}={}){
+ constructor({random,permanent={},waxMultiplier=1}={}){
    super({random,character:'snowman',permanent});
-   this.bonus=true;this.wagon=true;this.stage='wagon';
+   this.waxMultiplier=Number.isFinite(waxMultiplier)?Math.max(1,Math.min(12,Math.floor(waxMultiplier))):1;this.bonus=true;this.wagon=true;this.stage='wagon';
    this.stageInfo={name:'Moonlight Move'};
    this.routeLength=LENGTH;this.totalMarks=COUNT;
    this.leg=0;this.collected=0;this.nextAttack=420;this.raid=0;
@@ -35,7 +35,7 @@ class Wagon extends Game{
  start(){if(this.state==='ready')this.state='playing';return this;}
  get progress(){return Math.min(1,this.queen.x/LENGTH);}
  get location(){return this.home?'Home':this.settling?'Arriving':legs[this.leg];}
- get wax(){return Math.floor(this.progress*4)+Math.floor(this.collected/5)+(this.home?12:0);}
+ get wax(){return this.waxMultiplier*(Math.floor(this.progress*4)+Math.floor(this.collected/5)+(this.home?12:0));}
  announce(message,duration=2.1){this.message=message;this.banner=duration;}
  _tick(dt){
    this.time+=dt;this.banner=Math.max(0,this.banner-dt);
@@ -60,8 +60,8 @@ class Wagon extends Game{
      const leg=Math.min(3,Math.floor(this.progress*4));
      if(this.leg!==leg){
        this.leg=leg;this._event('checkpoint',q.x,q.y);
-       if(leg===2)this.announce('You watch the pond and earn one beeswax.',3.4);
-       else this.announce((leg===1?'Past the windmill':'Head for the blossoms')+'  ·  +1 beeswax');
+       if(leg===2)this.announce('You watch the pond · +'+this.waxMultiplier+' beeswax',3.4);
+       else this.announce((leg===1?'Past the windmill':'Head for the blossoms')+'  ·  +'+this.waxMultiplier+' beeswax');
      }
      this._catchLights();
      if(q.x>=this.nextAttack&&distanceLeft>700)this._raid();

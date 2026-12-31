@@ -581,4 +581,14 @@
   if((m=s.match(/^(Up to )?(\+?\d+) beeswax$/)))return (m[1]?'Hasta ':'')+m[2]+' de cera';
   if((m=s.match(/^(\d+(?: (?:of|\/) \d+)?) (fireflies|gold markers|gold|markers|guards|stopped|flying with you|to shield|to next guard|threats stopped|available)$/)))return m[1].replace(' of ',' de ')+' '+({fireflies:'luciérnagas','gold markers':'marcas doradas',gold:'de oro',markers:'marcas',guards:'guardianas',stopped:'detenidas','flying with you':'vuelan contigo','to shield':'para el escudo','to next guard':'para otra guardiana','threats stopped':'amenazas detenidas',available:'disponibles'})[m[2]];
 });
+
+  locale.copy["Want to farm some beeswax? These short bonus games earn more as you unlock campaign stages."]="¿Quieres acumular cera? Estos minijuegos cortos dan más cera a medida que desbloqueas escenarios de la campaña.";
+  locale.copy["You watch the pond"]="Contemplas el estanque";
+  locale.rules.unshift((s,t)=>{
+    let m;
+    if((m=s.match(/^Bonus reward tier (\d+) · (\d+)× beeswax$/)))return 'Nivel de recompensa '+m[1]+' · '+m[2]+'× cera';
+    if((m=s.match(/^Every 5 fireflies earn (\d+) beeswax\. Every 10 restore up to 10 hive health and light a shield for 4 seconds\. Earn (\d+) beeswax at each quarter and (\d+) on arrival\.$/)))return 'Cada 5 luciérnagas ganas '+m[1]+' de cera. Cada 10 recuperan hasta 10 de salud de la colmena y activan un escudo de 4 segundos. Gana '+m[2]+' de cera cada cuarto del recorrido y '+m[3]+' al llegar.';
+    if((m=s.match(/^Every 5 gold markers earn (\d+) beeswax\. Every 10 add a guard and heal up to 8 health\. Earn (\d+) more beeswax at each quarter of the route\.$/)))return 'Cada 5 marcas doradas ganas '+m[1]+' de cera. Cada 10 añaden una guardiana y recuperan hasta 8 de salud. Gana '+m[2]+' de cera cada cuarto del recorrido.';
+    if((m=s.match(/^Start with 12 guards\. They attack on their own\. Use the aim stick to favor a direction\. Reach the hive for (\d+) extra beeswax\.$/)))return 'Empieza con 12 guardianas. Atacan solas. Usa la palanca para apuntar en una dirección. Llega a la colmena para ganar '+m[1]+' de cera extra.';
+  });
 })();

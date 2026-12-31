@@ -14,6 +14,7 @@ const UPGRADES={
 };
 const integer=(v,max=100000000)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
 function clean(raw){raw=raw&&typeof raw==='object'?raw:{};const result={beeswax:integer(raw.beeswax),earned:integer(raw.earned),upgrades:{},equipped:integer(raw.equipped,4),run:raw.run&&typeof raw.run==='object'?{id:String(raw.run.id||'').slice(0,80),credited:integer(raw.run.credited)}:null};for(const [id,def]of Object.entries(UPGRADES))result.upgrades[id]=integer(raw.upgrades?.[id],def.max);result.equipped=Math.min(result.equipped,result.upgrades.explosive);return result;}
+function bonusMultiplier(unlocked){return [2,3,5,8,12][Math.max(0,Math.min(4,integer(Number(unlocked),5)-1))];}
 function earned(game){if(game.bonus||game.migration)return integer(game.wax);const base=Math.floor(Math.max(0,game.time)/20)+Math.floor(Math.max(0,game.kills)/15)+Math.floor(Math.max(0,game.wave-1)/5)*3;if(game.stage===4||game.stage===5)return base*(game.stage===5?3:2)+Math.max(0,Math.floor(game.challengeBossKills||0))*(game.stage===5?3:2)+(game.campaignComplete?(game.stage===5?300:180):0);return game.stage===3?base*2+Math.max(0,Math.floor(game.arenaBossKills||0))*3+(game.campaignComplete?100:0):base;}
 class Store{
  constructor(storage){this.storage=storage;this.persisted=true;let raw;try{raw=JSON.parse(storage?.getItem(KEY)||'null');}catch(_){}this.data=clean(raw);}
@@ -24,5 +25,5 @@ class Store{
  equip(rank){rank=integer(rank,4);if(rank>this.data.upgrades.explosive)return false;this.data.equipped=rank;this.save();return true;}
  build(character){const u=this.data.upgrades;return {health:u.health,reach:u.reach,focus:u.focus,guard:character==='queen'?u.guard:0,sting:character==='queen'?u.sting:0,command:character==='queen'?u.command:0,reserves:character==='queen'?u.reserves:0,explosive:character==='snowman'?this.data.equipped:0,spear:character==='snowman'?u.spear:0};}
 }
-return {KEY,UPGRADES,Store,clean,earned};
+return {KEY,UPGRADES,Store,clean,earned,bonusMultiplier};
 });

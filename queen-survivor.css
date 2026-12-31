@@ -175,3 +175,5 @@ body:has(#gentle:checked) .fusionReveal .recipeResult{animation:none}@media(pref
  .hauling #waxRun{display:inline;font-size:10px;margin-left:8px}
 }
 @media(max-width:355px){.bonusPair .flightGo{display:none}.bonusPair .flightEntry strong{font-size:18px}.hauling #waveText{font-size:10px;letter-spacing:0}}
+
+.farmHint{margin:0 0 10px;padding:10px 12px;border:1px solid #a88a48;border-radius:10px;background:#221b0e;color:#ffe6a6;font-size:.93rem;line-height:1.4;text-align:left}

@@ -73,7 +73,7 @@ function restoreArena(){
 function flightEntry(){
  if(!flightAvailable&&!wagonAvailable)return;
  const wrapper=element('section',undefined,'bonusChoice');
- wrapper.append(element('div','Bonus levels · Replay anytime for beeswax','bonusTitle'));
+ wrapper.append(element('p','Want to farm some beeswax? These short bonus games earn more as you unlock campaign stages.','farmHint'),element('div','Bonus levels · Replay anytime for beeswax','bonusTitle'),element('div',`Bonus reward tier ${saved.unlocked} · ${MeadowProgression.bonusMultiplier(saved.unlocked)}× beeswax`,'routePayout'));
  const pair=element('div',undefined,'bonusPair');
  function tile(wagon){
    const card=action('',()=>flightBriefing(menuScreen,wagon?'wagon':'migration'));
@@ -93,7 +93,7 @@ function flightGuide(){
  link.href='inside-the-hive.html#swarm';dialog.append(link);
 }
 function flightBriefing(origin='characters',id='migration'){
- const wagon=id==='wagon',scenic=id==='scenic';
+ const wagon=id==='wagon',scenic=id==='scenic',multiplier=MeadowProgression.bonusMultiplier(saved.unlocked);
  flightOrigin=origin;menuScreen=id;viewKey=id;game=null;
  mapButton.hidden=true;$('#runHud').hidden=true;$('#pause').disabled=true;
  document.body.className='menu';
@@ -107,12 +107,12 @@ function flightBriefing(origin='characters',id='migration'){
  const row=(tag,text)=>{const p=element('p');p.append(element('strong',tag),element('span',text));notes.append(p);};
  if(wagon){
    row('Steer the wagon','You walk right automatically. Drag up or down, move your mouse, or use the arrow keys. Right speeds up and left slows down. The wagon follows your turns.');
-   row('Catch fireflies','Every 5 fireflies earn 1 beeswax. Every 10 restore up to 10 hive health and light a shield for 4 seconds. Earn 1 beeswax at each quarter and 12 on arrival.');
+   row("Catch fireflies",`Every 5 fireflies earn ${multiplier} beeswax. Every 10 restore up to 10 hive health and light a shield for 4 seconds. Earn ${multiplier} beeswax at each quarter and ${12*multiplier} on arrival.`);
    row('Watch for dives','You throw automatically. Use the aim stick to pick a direction. When a red line appears, wait for the dive, then dodge. More moths fly near the pond.');
  }else{
    row('Steer the queen','Fly right automatically. Drag up or down, move your mouse, or use WASD or the arrows. Right speeds you up. Left slows you down.');
-   row('Follow the gold','Every 5 gold markers earn 1 beeswax. Every 10 add a guard and heal up to 8 health. Earn 1 more beeswax at each quarter of the route.');
-   row('Trust your escort','Start with 12 guards. They attack on their own. Use the aim stick to favor a direction. Reach the hive for 10 extra beeswax.');
+   row("Follow the gold",`Every 5 gold markers earn ${multiplier} beeswax. Every 10 add a guard and heal up to 8 health. Earn ${multiplier} more beeswax at each quarter of the route.`);
+   row("Trust your escort",`Start with 12 guards. They attack on their own. Use the aim stick to favor a direction. Reach the hive for ${10*multiplier} extra beeswax.`);
  }
  panel.append(trail);
  if(!wagon){
@@ -124,7 +124,8 @@ function flightBriefing(origin='characters',id='migration'){
    panel.append(options);
  }
  const total=wagon?MeadowWagon.COUNT:scenic?MeadowMigration.SCENIC_COUNT:MeadowMigration.COUNT;
- panel.append(element('div',(wagon?'About 1:50 · ':'')+total+(wagon?' fireflies':' gold markers')+' · Up to '+((wagon?16:14)+total/5)+' beeswax','routePayout'),notes);
+ panel.append(element('div',`Bonus reward tier ${saved.unlocked} · ${multiplier}× beeswax`,'routePayout'));
+ panel.append(element('div',(wagon?'About 1:50 · ':'')+total+(wagon?' fireflies':' gold markers')+' · Up to '+(((wagon?16:14)+Math.floor(total/5))*multiplier)+' beeswax','routePayout'),notes);
  dialog.append(panel);
  const best=saved.best[id];
  if(best)dialog.append(element('p','Personal best · '+best.marks+' of '+total+(wagon?' fireflies':' markers')+' · '+formatTime(best.time),'bestRun'));
@@ -139,7 +140,7 @@ function startBonus(id){
  selectedCharacter=wagon?'snowman':'queen';renderer.previewCharacter=selectedCharacter;
  if(arenaZoom===null)arenaZoom=controls.zoom||1;
  const Route=wagon?MeadowWagon.Wagon:MeadowMigration.Migration;
- game=new Route({permanent:progression.build(selectedCharacter),scenic:id==='scenic'}).start();
+ game=new Route({permanent:progression.build(selectedCharacter),scenic:id==='scenic',waxMultiplier:MeadowProgression.bonusMultiplier(saved.unlocked)}).start();
  progression.begin(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
  renderer.reset();controls.reset();controls.setZoom(1);renderer.zoom=1;
  accumulator=0;last=performance.now();viewKey='';loadoutKey='';

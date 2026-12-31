@@ -15,9 +15,9 @@ function trail(x){
  return Math.sin(x*.0054)*75+Math.cos(x*.0025)*37+Math.cos(x*.012+.73)*13;
 }
 class Migration extends Game{
- constructor({random,permanent={},scenic=false}={}){
+ constructor({random,permanent={},scenic=false,waxMultiplier=1}={}){
    super({random,character:'queen',permanent});
-   this.bonus=this.migration=true;this.scenic=!!scenic;this.stage=scenic?'scenic':'migration';
+   this.waxMultiplier=Number.isFinite(waxMultiplier)?Math.max(1,Math.min(12,Math.floor(waxMultiplier))):1;this.bonus=this.migration=true;this.scenic=!!scenic;this.stage=scenic?'scenic':'migration';
    this.stageInfo={name:scenic?'Hive Migration · Scenic route':'Hive Migration'};
    this.routeLength=scenic?19600:LENGTH;this.collected=0;this.leg=0;
    this.guards=[];this.workers=[];this.marks=[];this.motes=[];
@@ -53,7 +53,7 @@ class Migration extends Game{
  }
  get progress(){return Math.min(1,this.queen.x/this.routeLength);}
  get location(){return this.home?'Home':this.settling?'Landing':legs[this.leg];}
- get wax(){return Math.floor(this.progress*4)+Math.floor(this.collected/5)+(this.home?10:0);}
+ get wax(){return this.waxMultiplier*(Math.floor(this.progress*4)+Math.floor(this.collected/5)+(this.home?10:0));}
  get ready(){return this.guards.filter(g=>!g.target&&g.cooldown<=0).length;}
  announce(message,seconds=2.5){this.message=message;this.banner=seconds;}
  _tick(dt){
@@ -75,7 +75,7 @@ class Migration extends Game{
      q.angle=Math.atan2(q.y-q.py,Math.max(.15,q.x-q.px))*.62;
      const nextLeg=Math.min(3,Math.floor(this.progress*4));
      if(nextLeg!==this.leg){
-       this.leg=nextLeg;this.announce(['','Cross the creek','Over the wheat fields','Look for the hive'][this.leg]+'  ·  +1 beeswax');
+       this.leg=nextLeg;this.announce(['','Cross the creek','Over the wheat fields','Look for the hive'][this.leg]+'  ·  +'+this.waxMultiplier+' beeswax');
        this._event('checkpoint',q.x,q.y);
      }
      this._collectMarks();

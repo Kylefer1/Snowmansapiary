@@ -37,7 +37,10 @@
   function mount(doc,mixer){
     const media=doc.getElementById('backgroundMusic'),button=doc.getElementById('musicToggle');if(!media||!button)return null;
     let storage;try{storage=window.localStorage;}catch(_){}
-    const controller=new Controller(media,button,doc,storage,mixer),slider=doc.getElementById('musicVolume'),label=doc.getElementById('musicVolumeValue');
+    // Android browsers can silently lose a routed media source while Web Audio effects remain audible.
+    // Keep native music playback independent of the effects graph on Android.
+    const nativeMusic=/Android/i.test(window.navigator?.userAgent||'');
+    const controller=new Controller(media,button,doc,storage,nativeMusic?null:mixer),slider=doc.getElementById('musicVolume'),label=doc.getElementById('musicVolumeValue');
     if(slider){slider.value=String(Math.round(controller.volume*100));label.textContent=slider.value+'%';slider.addEventListener('input',()=>{controller.setVolume(Number(slider.value)/100);label.textContent=slider.value+'%';});}
     button.addEventListener('click',()=>controller.toggle());
     const gesture=event=>{if(event.isTrusted&&!event.target.closest?.('#musicToggle'))controller.gesture();};

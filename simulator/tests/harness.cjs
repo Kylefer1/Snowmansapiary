@@ -1,7 +1,7 @@
 // Run with the Playwright package available to Node. No external requests or existing browser profiles.
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {chromium}=require('playwright');
-const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json','.mp4':'video/mp4','.mp3':'audio/mpeg'};
+const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.webmanifest':'application/manifest+json','.json':'application/json','.mp4':'video/mp4','.mp3':'audio/mpeg'};
 const root=path.resolve(__dirname,'../..');
 const build=path.resolve(root,'../simulator-evidence');
 module.exports=async function run(task){
@@ -34,7 +34,15 @@ module.exports=async function run(task){
       await p.waitForURL('**/simulator/');
       await p.locator('form[data-form="intro"]').waitFor();
     };
-    const click=async(p,act,key)=>p.locator('[data-action="'+act+'"]'+(key===undefined?'':'[data-key="'+key+'"]')).first().click();
+    const click=async(p,act,key)=>{
+      const selector='[data-action="'+act+'"]'+(key===undefined?'':'[data-key="'+key+'"]');
+      const btn=p.locator(selector+':visible').first();
+      if(!await btn.count()){
+        const tray=act==='advance'?'hudTime':act==='nav'&&['developer','save'].includes(key)?'hudMenu':'';
+        if(tray&&await p.locator('[data-tray="'+tray+'"]:visible').count())await p.locator('[data-tray="'+tray+'"]').click();
+      }
+      return btn.click();
+    };
     const form=async(p,k)=>p.locator('form[data-form="'+k+'"] button[type=submit]').first().click();
     const begin=async p=>{
       await form(p,'intro');await click(p,'toPlot');await form(p,'purchase');await p.locator('#yard').waitFor();await p.locator('[data-action=inspect]').waitFor();

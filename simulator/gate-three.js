@@ -1,12 +1,12 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {woodGrain,random,sheet} from '../hive-art.js';
-import {articulateWorker} from './worker-legs.js?v=1-23-4';
+import {articulateWorker} from './worker-legs.js?v=1-24-0';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
 import {colony} from '../hive-bees.js?v=touch1';
-import {pelletColors} from './pollen-watch.js?v=1-23-4';
-import {activeGuard} from './gate-ecology.js?v=1-23-4';
-import {opening,scuffs} from './gate-traffic.js?v=1-23-4';
-import {antTrail,yellowjacket} from './gate-visitors.js?v=1-23-4';
+import {pelletColors} from './pollen-watch.js?v=1-24-0';
+import {activeGuard} from './gate-ecology.js?v=1-24-0';
+import {opening,scuffs} from './gate-traffic.js?v=1-24-0';
+import {antTrail,yellowjacket} from './gate-visitors.js?v=1-24-0';
 
 function texture(canvas){
   const m=new T.CanvasTexture(canvas);m.colorSpace=T.SRGBColorSpace;m.anisotropy=3;return m;

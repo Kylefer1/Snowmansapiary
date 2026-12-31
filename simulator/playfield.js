@@ -1,6 +1,6 @@
 // Keep one set of real controls. Resizing or opening a sheet never dispatches a game action.
-import {icon,button,esc,hiveName} from './ui.js?v=1-23-4';
-import {hive,dollars,stamp} from './core.js?v=1-23-4';
+import {icon,button,esc,hiveName} from './ui.js?v=1-24-0';
+import {hive,dollars,stamp} from './core.js?v=1-24-0';
 const narrow=globalThis.matchMedia?.('(max-width: 940px), (max-height: 600px)');
 const root=globalThis.document?.documentElement;
 const make=(tag,cl)=>{const el=document.createElement(tag);el.className=cl;return el};
@@ -94,13 +94,18 @@ export function bindHud(tell,u){
     if(active&&!active.contains(event.target)&&event.target!==opener)dismiss();
   });
 }
+function renderDeskButton(btn,show){
+  const caption=show?'Close panel':'Open panel';
+  btn.setAttribute('aria-label',caption);
+  btn.setAttribute('aria-expanded',String(show));
+  btn.innerHTML=icon(show?'close':'plus',18)+'<span>'+caption+'</span>';
+}
 export function setDesk(shell,show,u){
   if(!shell)return;
   u.deskOpen=show;shell.classList.toggle('deskCollapsed',!show);
   const btn=shell.querySelector('[data-action=deskToggle]');
   if(!btn)return;
-  btn.setAttribute('aria-expanded',String(show));
-  btn.innerHTML=icon(show?'close':'plus',18)+'<span>'+(show?'Close panel':'Open panel')+'</span>';
+  renderDeskButton(btn,show);
   if(show){const desk=btn.closest('.gameDesk');desk.scrollTop=Number(desk.dataset.position||0)}
   else {const desk=btn.closest('.gameDesk');desk.dataset.position=desk.scrollTop;desk.scrollTop=0}
 }
@@ -133,6 +138,36 @@ export function guideTo(selectors,u){
     reveal(item,'center',u);
     if(item.getClientRects().length)return item;
   }
+}
+// Rebuild only the coaching card when changing languages. Leave the field, forms and clock untouched.
+export function arrangeLesson(lesson){
+  if(!lesson||lesson.classList.contains('recoveryCard'))return;
+  const info=make('div','lessonHelp'),status=lesson.querySelector('.coachStatus');
+  const body=lesson.querySelector('p'),title=lesson.querySelector('h3');
+  if(!body||!title)return;
+  if(status)info.append(status);
+  body.replaceWith(info);info.append(body);
+  const hide=lesson.querySelector('[data-key=hide]'),back=lesson.querySelector('[data-key=back]');
+  if(back)info.append(back);
+  if(hide){hide.textContent='Hide tutorial';info.append(hide)}
+  tray(info,'hudLesson','Lesson details');
+  title.insertAdjacentHTML('afterend',trigger('hudLesson','Lesson details',icon('help',19),'lessonButton'));
+  if(status?.classList.contains('specific'))lesson.classList.add('needHint');
+}
+export function refreshLesson(main,markup){
+  const old=main.querySelector('.tutorialCard');
+  if(!old||!markup)return;
+  const fresh=html('div','',markup).firstElementChild;
+  if(!fresh)return;
+  const keepOpen=active&&old.contains(active);
+  if(keepOpen)dismiss();
+  if(old.classList.contains('screenCoach')){
+    fresh.classList.add('screenCoach');
+    arrangeLesson(fresh);
+  }
+  old.replaceWith(fresh);
+  const more=fresh.querySelector('[data-tray="hudLesson"]');
+  if(keepOpen&&more)toggle(more);
 }
 export function attachHud(g,u,head,main,automatic){
   dismiss();
@@ -182,6 +217,7 @@ export function attachHud(g,u,head,main,automatic){
   main.classList.remove('auxPane');
   const screen=shell.querySelector('.gameScreen'),desk=shell.querySelector('.gameDesk'),label=desk.querySelector('.deskLabel');
   const quick=screen.querySelector('.yardQuick');
+  renderDeskButton(label.querySelector('[data-action=deskToggle]'),!shell.classList.contains('deskCollapsed'));
   const selectedHive=hive(g);
   if(selectedHive&&['work','yard','honey'].includes(u.page)){
     const current=html('span','deskHive',hiveName(selectedHive.name));
@@ -196,7 +232,7 @@ export function attachHud(g,u,head,main,automatic){
     alarm.type='button';alarm.setAttribute('aria-label','Yard alerts');alarm.dataset.action='hudAlerts';label.insertBefore(alarm,label.lastElementChild);
   }
   if(u.page!=='yard'||u.section!=='home'){
-    label.insertAdjacentHTML('afterbegin',button('nav',icon('back',17)+'<span>Apiary</span>','yard','backYard'));
+    label.insertAdjacentHTML('afterbegin',button('nav',icon('back',17)+'<span>Apiary</span>','yard','backYard','aria-label="Back to apiary"'));
   }
   if(quick&&quick.children.length>4){
     const more=make('div','hudMore');
@@ -204,19 +240,7 @@ export function attachHud(g,u,head,main,automatic){
     tray(more,'hudCare','Hive actions');quick.append(more);
     quick.insertAdjacentHTML('beforeend',trigger('hudCare','More hive actions',icon('more',17)+'<span>More</span>','moreButton'));
   }
-  const lesson=screen.querySelector('.screenCoach'),details=lesson?.querySelector('.coachDetails');
-  if(details){
-    const info=make('div','lessonHelp'),status=lesson.querySelector('.coachStatus');
-    if(status)info.append(status);
-    const body=details.querySelector('p');if(body)info.append(body);
-    const hide=lesson.querySelector('[data-key=hide]'),back=lesson.querySelector('[data-key=back]');
-    if(back)info.append(back);
-    if(hide){hide.textContent='Hide tutorial';info.append(hide)}
-    tray(info,'hudLesson','Lesson details');details.replaceWith(info);
-    const infoTitle=lesson.querySelector('h3');
-    if(infoTitle)infoTitle.insertAdjacentHTML('afterend',trigger('hudLesson','Lesson details',icon('help',19),'lessonButton'));
-    if(status?.classList.contains('specific'))lesson.classList.add('needHint');
-  }
+  arrangeLesson(screen.querySelector('.screenCoach'));
   const work=desk.querySelector('.page'),tabs=work?.querySelector(':scope > .tabs');
   if(u.page==='work'&&tabs){
     const holder=make('nav','stationRail');holder.setAttribute('aria-label','Workshop');

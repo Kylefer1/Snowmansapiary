@@ -1,22 +1,22 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {colony,largeBee} from '../hive-bees.js?v=touch1';
-import {articulateWorker} from './worker-legs.js?v=1-23-4';
+import {articulateWorker} from './worker-legs.js?v=1-24-0';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
-import {waxField} from './wax-field.js?v=1-23-4';
-import {crowdLimit,onComb} from './frame-motion.js?v=1-23-4';
-import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-23-4';
+import {waxField} from './wax-field.js?v=1-24-0';
+import {crowdLimit,onComb} from './frame-motion.js?v=1-24-0';
+import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-24-0';
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm as sourceMM} from '../hive-pests.js?v=health1';
 import {woodGrain,random} from '../hive-art.js';
-import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-23-4';
-import {jumper} from './jumper.js?v=1-23-4';
-import {motion,floor,preyPose} from './jump-motion.js?v=1-23-4';
-import {visitorFly} from './visitor-fly.js?v=1-23-4';
+import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-24-0';
+import {jumper} from './jumper.js?v=1-24-0';
+import {motion,floor,preyPose} from './jump-motion.js?v=1-24-0';
+import {visitorFly} from './visitor-fly.js?v=1-24-0';
 import {beeTextures} from '../hive-textures.js?v=1';
-import {combStudy} from './comb-study.js?v=1-23-4';
-import {isBee,studyParts} from './field-lens.js?v=1-23-4';
-import {species,cases} from './observations.js?v=1-23-4';
-import {clamp} from './core.js?v=1-23-4';
+import {combStudy} from './comb-study.js?v=1-24-0';
+import {isBee,studyParts} from './field-lens.js?v=1-24-0';
+import {species,cases} from './observations.js?v=1-24-0';
+import {clamp} from './core.js?v=1-24-0';
 
 const V=(...v)=>new T.Vector3(...v);
 function group(parent){const g=new T.Group();parent.add(g);return g}
@@ -84,6 +84,42 @@ function keeperKit(stack,rack,face,steel,pine,dark){
     if(brush.visible)brush.position.set(W*.36,.05,.23);
   };
 }
+// A single seeded albedo map for the folded sheet metal. No extra model requests or shadow passes.
+function galvanizedLid(){
+  const panel=document.createElement('canvas'),rng=random(2034),w=panel.width=768,h=panel.height=640;
+  const c=panel.getContext('2d',{alpha:false}),shine=c.createLinearGradient(0,0,w*.82,h);
+  for(const [stop,value] of [[0,'#918f89'],[.22,'#c9cecb'],[.48,'#abb3b3'],[.8,'#d0d4cd'],[1,'#858e90']])shine.addColorStop(stop,value);
+  c.fillStyle=shine;c.fillRect(0,0,w,h);
+  for(let i=0;i<14200;i++){
+    const x=w*rng(),y=h*rng(),length=3+13*rng(),a=Math.floor(6*rng())*Math.PI/3+rng()*.4;
+    c.beginPath();c.moveTo(x,y);
+    for(let j=0;j<4;j++){
+      const d=length*(.3+rng()*.65),q=a+j*.53;
+      c.lineTo(x+Math.cos(q)*d,y+Math.sin(q)*d);
+    }
+    c.fillStyle=rng()<.5?'#f3fbff1b':'#35424419';c.fill();
+  }
+  for(let i=0;i<320;i++){
+    const x=w*rng(),y=h*rng();c.beginPath();c.moveTo(x,y);
+    c.lineTo(x+10+83*rng(),y+(rng()-.5)*6);
+    c.strokeStyle=rng()<.5?'#f9fffa32':'#30373823';c.lineWidth=.25+rng()*.9;c.stroke();
+  }
+  // Rolled edges, folded corners and screw heads sit in the plane of the cover.
+  for(const [d,color,width] of [[2,'#323832',6],[6,'#f5f1db',4],[13,'#53534d',2],[16,'#d7ddda',3],[18,'#a9a99d',1]]){
+    c.lineWidth=width;c.strokeStyle=color;c.strokeRect(d,d,w-d*2,h-d*2);
+  }
+  for(const dx of [1,-1])for(const dy of [1,-1]){
+    c.save();c.translate(dx===1?0:w,dy===1?0:h);c.scale(dx,dy);
+    c.lineWidth=2;c.strokeStyle='#5c605e';c.beginPath();c.moveTo(0,0);c.lineTo(17,17);c.stroke();
+    for(const [x,y] of [[32,32],[w/3,10],[10,h/3]]){
+      const m=c.createRadialGradient(x-1.5,y-1.6,.2,x,y,5);
+      m.addColorStop(0,'#fdf8e6');m.addColorStop(.59,'#adb3b2');m.addColorStop(1,'#443f35');
+      c.fillStyle=m;c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
+  return texture(panel);
+}
 export function threeView(canvas,h,high){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:high,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,high?1.75:1.15));
@@ -97,7 +133,7 @@ export function threeView(canvas,h,high){
   const grain=texture(boardGrain(high));grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping;
   const paint=mat(0xf8f4df,{map:grain,bumpMap:grain,bumpScale:.018}),strip=mat(0xe6c993,{map:grain,bumpMap:grain,bumpScale:.018,roughness:.84});
   const dark=mat(0x553113),trim=mat(0x92918b,{metalness:.35,roughness:.56});
-  const traffic=colony(13);stack.add(traffic.group);
+  const traffic=colony(13);traffic.detail(high);stack.add(traffic.group);
   const bars=[],panels=[],barMaterials=[],thick=.18,ratio=mm/sourceMM;
   let H=profileMM.deep.height*mm;
   const topBees=colony(high?38:19);
@@ -149,6 +185,13 @@ export function threeView(canvas,h,high){
     if(high)for(const side of [-1,1])mesh(bar,fastener,brass,side*1.77,.06,0);
   }
   cube(lid,pine,0,.999,0,4.38,.162,3.62);cube(lid,trim,0,1.137,0,4.54,.13,3.77);
+  if(high){
+    const zinc=galvanizedLid();
+    const cap=mesh(lid,new T.PlaneGeometry(4.54,3.77),mat(0xf3f7ff,{
+      map:zinc,bumpMap:zinc,bumpScale:.013,roughness:.58,metalness:.14
+    }),0,1.204,0);
+    cap.rotation.x=-Math.PI/2;
+  }
   for(const side of [-1,1])cube(lid,trim,0,1.04,side*1.86,4.54,.22,.076);
   // The clean stand is part of the starter kit. In the wide view the
   // inverted lid supports the actual boxes removed from the active stack.
@@ -589,5 +632,7 @@ export function threeView(canvas,h,high){
     for(const model of macroBees)if(model?.bee&&!model.bee.parent)disposeTree(model.bee);
     disposeTree(world);renderer.dispose();renderer.forceContextLoss();
   }
-  return {mode:high?'3D • high':'3D • light',draw,hit,pickBox,pickBar,setFrame,showPull,dispose};
+  // Cap older GPUs at the original 1700 px atlas. The denser texture does not change any cell locations.
+  const waxPixels=high&&renderer.capabilities.maxTextureSize>=2550?6:4;
+  return {mode:high?'3D • high':'3D • light',waxPixels,draw,hit,pickBox,pickBar,setFrame,showPull,dispose};
 }

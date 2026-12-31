@@ -1,25 +1,25 @@
-import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23-4';
-import {kitState,litLoad,ignite,remaining,canPuff,charges,fuels,putOut} from './smoker.js?v=1-23-4';
-import {cellCare,handlingNotes,queenLesson,toolbelt} from './toolbelt.js?v=1-23-4';
-import {workingFrame,frameKey} from './frame-rack.js?v=1-23-4';
-import {reveal} from './playfield.js?v=1-23-4';
-import {highlightInspection} from './tutorial.js?v=1-23-4';
-import {bellows} from './bellows.js?v=1-23-4';
-import {gearUp,guardSign} from './keeper.js?v=1-23-4';
-import {localSky} from './flora.js?v=1-23-4';
-import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23-4';
-import {sign} from './lid.js?v=1-23-4';
-import {moments,rimEnd} from './jump-motion.js?v=1-23-4';
-import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23-4';
-import {lessonLink} from './reader.js?v=1-23-4';
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23-4';
-import {clamp,hive} from './core.js?v=1-23-4';
-import {entrance} from './colony.js?v=1-23-4';
-import {frameGrip} from './lift-control.js?v=1-23-4';
-import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23-4';
-import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23-4';
-import {recordFace} from './face-log.js?v=1-23-4';
-import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23-4';
+import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-24-0';
+import {kitState,litLoad,ignite,remaining,canPuff,charges,fuels,putOut} from './smoker.js?v=1-24-0';
+import {cellCare,handlingNotes,queenLesson,toolbelt} from './toolbelt.js?v=1-24-0';
+import {workingFrame,frameKey} from './frame-rack.js?v=1-24-0';
+import {reveal} from './playfield.js?v=1-24-0';
+import {highlightInspection} from './tutorial.js?v=1-24-0';
+import {bellows} from './bellows.js?v=1-24-0';
+import {gearUp,guardSign} from './keeper.js?v=1-24-0';
+import {localSky} from './flora.js?v=1-24-0';
+import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-24-0';
+import {sign} from './lid.js?v=1-24-0';
+import {moments,rimEnd} from './jump-motion.js?v=1-24-0';
+import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-24-0';
+import {lessonLink} from './reader.js?v=1-24-0';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-24-0';
+import {clamp,hive} from './core.js?v=1-24-0';
+import {entrance} from './colony.js?v=1-24-0';
+import {frameGrip} from './lift-control.js?v=1-24-0';
+import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-24-0';
+import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-24-0';
+import {recordFace} from './face-log.js?v=1-24-0';
+import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-24-0';
 
 const title=['Entrance','Open hive','Frame'];
 const foldCaution=(title,body)=>'<details><summary>'+title+'</summary>'+hint('Forcing parts can injure bees and damage equipment.',true)+body+'</details>';
@@ -65,7 +65,7 @@ export async function inspect(g,commit,buzz,guide=false){
   const placeGrip=frameGrip($('.stage'),s,signal,{
     move(progress){
       if(progress>0&&!preview){
-        preview=frameData(g,h,s.frame,0,s.layer);scene?.showPull?.(preview);
+        preview=frameData(g,h,s.frame,0,s.layer,scene?.waxPixels);scene?.showPull?.(preview);
       }
       s.pull=progress;dirty=true;
     },
@@ -348,7 +348,7 @@ export async function inspect(g,commit,buzz,guide=false){
     $('[data-key="'+key+'"]')?.focus({preventScroll:true});
   }
   function prepare(){
-    frame=preview&&!s.side?preview:frameData(g,h,s.frame,s.side,s.layer);
+    frame=preview&&!s.side?preview:frameData(g,h,s.frame,s.side,s.layer,scene?.waxPixels);
     preview=null;
     currentFace=recordFace(recorded,frame,s.frame,s.side);
     if(frame.cup?.full){
@@ -635,7 +635,7 @@ export async function inspect(g,commit,buzz,guide=false){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-23-4'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-24-0'),skip]);
       if(closing)return;
       scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&navigator.hardwareConcurrency>=4&&(innerWidth>720||(navigator.deviceMemory||0)>=4))):illustrated(canvas);
     }

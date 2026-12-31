@@ -1,15 +1,15 @@
-import {pollenPlate,pollenScale} from './pollen-plate.js?v=1-23-4';
-import {rimPlate,lidPlate,spiderPlate} from './jump-plate.js?v=1-23-4';
-import {cellClue,isCupFace} from './queens.js?v=1-23-4';
-import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-23-4';
+import {pollenPlate,pollenScale} from './pollen-plate.js?v=1-24-0';
+import {rimPlate,lidPlate,spiderPlate} from './jump-plate.js?v=1-24-0';
+import {cellClue,isCupFace} from './queens.js?v=1-24-0';
+import {droneCard,queenCard,cellNames,cellInfo,cellCards,drawSection,droneEyes} from './field-lens.js?v=1-24-0';
 export {cellNames,cellInfo,cases};
 import {cases,flatPest,mm} from '../hive-pests.js?v=health1';
 import {flatBee} from '../hive-art.js';
-import {drawComb,readCell,fieldWidth,frameMM} from './frame-surface.js?v=1-23-4';
-import {frameCrowd,onComb} from './frame-motion.js?v=1-23-4';
-import {clamp,noise} from './core.js?v=1-23-4';
-import {planFace} from './comb-plan.js?v=1-23-4';
-import {workers,brood} from './colony.js?v=1-23-4';
+import {drawComb,readCell,fieldWidth,frameMM} from './frame-surface.js?v=1-24-0';
+import {frameCrowd,onComb} from './frame-motion.js?v=1-24-0';
+import {clamp,noise} from './core.js?v=1-24-0';
+import {planFace} from './comb-plan.js?v=1-24-0';
+import {workers,brood} from './colony.js?v=1-24-0';
 
 export const species=[
   ...cases.slice(0,3).map(x=>({name:x.title,size:x.size,body:x.lesson+' '+x.limits,features:x.parts.map(p=>p[0]).join(' · '),scale:x.scale,span:x.span})),
@@ -20,10 +20,10 @@ export const species=[
   {name:'Fly',size:'Representative fly • about 6 mm',features:'One pair of wings · large eyes · six legs',body:'This small visitor is possible food for a jumping spider. A fly resting on the rim does not diagnose trouble in the hive.',scale:1,span:8},
   droneCard,...cellCards
 ];
-export function frameData(g,h,n,side,layer='body'){
+export function frameData(g,h,n,side,layer='body',waxPixels=4){
   const seed=g.seed+h.id*491+n*241+side*97+(layer==='super'?503:layer==='expansion'?733:0);
   const layout=planFace(h,layer,n,side,seed);
-  const {upper,outside,storage,stores,formed,profile}=layout,comb=drawComb(layout.comb,layout.wood);
+  const {upper,outside,storage,stores,formed,profile}=layout,comb=drawComb(layout.comb,layout.wood,waxPixels);
   // Each queen has one location on this day. A mother and a young
   // daughter can occupy different frames during quiet supersedure.
   const first=g.day<12||g.difficulty==='easy',position=noise(g.seed,g.day,h.id+807);

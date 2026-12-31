@@ -1,9 +1,9 @@
 // Robbing and feeding. The indices, daily steps, costs and probabilities
 // are illustrative game rules. SOURCES.md separates observations from tuning.
-import {FEEDERS} from './data.js?v=1-23-4';
-import {clamp,sum,id,log,check,roll,amount} from './core.js?v=1-23-4';
-import {exitOpen,liquidReach} from './winter.js?v=1-23-4';
-import {protectedRush,watchReport} from './gate-ecology.js?v=1-23-4';
+import {FEEDERS} from './data.js?v=1-24-0';
+import {clamp,sum,id,log,check,roll,amount} from './core.js?v=1-24-0';
+import {exitOpen,liquidReach} from './winter.js?v=1-24-0';
+import {protectedRush,watchReport} from './gate-ecology.js?v=1-24-0';
 
 // Relative exposure is FEEDERS[key][3]. The following are floating-point
 // game weights for drowning, seam loss and the share of exposed food.

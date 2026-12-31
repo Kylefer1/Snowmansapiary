@@ -1,9 +1,9 @@
 // Playfield shortcuts share the transaction forms and the actual inventory.
-import {hive,weight} from './core.js?v=1-23-4';
-import {jar,button,icon,hiveName} from './ui.js?v=1-23-4';
-import {allJars} from './honey.js?v=1-23-4';
-import {activeFrameRecord,frameBoxes,frameStock} from './frame-rack.js?v=1-23-4';
-import {reveal,setDesk} from './playfield.js?v=1-23-4';
+import {hive,weight} from './core.js?v=1-24-0';
+import {jar,button,icon,hiveName} from './ui.js?v=1-24-0';
+import {allJars} from './honey.js?v=1-24-0';
+import {activeFrameRecord,frameBoxes,frameStock} from './frame-rack.js?v=1-24-0';
+import {reveal,setDesk} from './playfield.js?v=1-24-0';
 const names={crop:'Weigh',brand:'Label',jars:'Supplies',bottle:'Bottle'};
 export const houseStep=g=>!g.bulk?'crop':!g.proof?'brand':!g.packs.length?'jars':'bottle';
 export function houseStations(g,u,contents){

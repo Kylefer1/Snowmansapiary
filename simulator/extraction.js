@@ -1,8 +1,8 @@
-import {crushRack} from './frame-rack.js?v=1-23-4';
+import {crushRack} from './frame-rack.js?v=1-24-0';
 // The drain unit is a fictional game device. No real mechanism, brand,
 // maintenance procedure, label, temperature limit or performance claim.
-import {amount,check,choice,clamp,roll,cash,hours,sky,log} from './core.js?v=1-23-4';
-import {built,shallowCap} from './woodware.js?v=1-23-4';
+import {amount,check,choice,clamp,roll,cash,hours,sky,log} from './core.js?v=1-24-0';
+import {built,shallowCap} from './woodware.js?v=1-24-0';
 
 export const methods={
   club:{name:'Club extractor',max:24,fee:600,rate:18,work:2,wax:1,description:'Shared extractor, sieve and food buckets. Intact comb returns to the bees.'},

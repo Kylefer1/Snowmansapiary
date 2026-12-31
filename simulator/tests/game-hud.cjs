@@ -9,7 +9,7 @@ run(async({newPage,enter,begin,screen,click})=>{
    const playfield=p.locator('.sceneViewport'),desk=p.locator('.gameDesk'),bar=p.locator('.yardQuick');
    const visible=async el=>{const b=await el.boundingBox();assert.ok(b&&b.x>=-.5&&b.y>=-.5&&b.x+b.width<=w+1&&b.y+b.height<=h+1,JSON.stringify(b));return b};
    const initial=await visible(playfield);assert.ok(initial.height>=(phone?225:350),JSON.stringify(initial));
-   await visible(bar);assert.equal(await bar.locator('button').count(),7);await visible(p.locator('.timebar'));await visible(p.locator('.screenCoach'));
+   await visible(bar);assert.equal(await bar.locator('button[data-action]').count(),7);await visible(p.locator(phone?'[data-tray=hudTime]':'.timebar'));await visible(p.locator('.screenCoach'));
    const tag=p.locator('.standTag').first();await visible(tag);await noOverflow(p);
    assert.equal(await p.locator('body').evaluate(e=>e.scrollTop),0);
    assert.equal(await p.locator('html').evaluate(e=>e.scrollTop),0);
@@ -19,8 +19,10 @@ run(async({newPage,enter,begin,screen,click})=>{
    await bar.locator('[data-key=health]').click();await p.getByRole('heading',{name:'Read the signs'}).waitFor();
    const before=await visible(playfield);await desk.evaluate(e=>e.scrollTop=e.scrollHeight);const after=await visible(playfield);assert.deepEqual(after,before);
    assert.ok(await desk.evaluate(e=>e.scrollTop>0));assert.equal(await p.evaluate(()=>scrollY),0);await noOverflow(p);
+   if(phone)await bar.locator('[data-tray=hudCare]').click();
    await bar.locator('[data-key=monitor]').click();assert.ok(await p.locator('.workspace').count());
-   await click(p,'nav','honey');await p.getByRole('heading',{name:'Honey house',exact:true}).waitFor();await visible(playfield);await visible(bar);await screen(p,w+'-game-honey');
+   await click(p,'nav','honey');await p.getByRole('heading',{name:'Honey house',exact:true}).waitFor();await visible(playfield);await visible(p.locator('.houseStations'));await screen(p,w+'-game-honey');
+   await click(p,'nav','yard');
    await bar.locator('[data-action=watch]').click();await p.locator('#gateStage').waitFor();await visible(p.locator('#gateStage'));assert.ok(await p.locator('.gateShell .gameDesk').count());
    const gateBefore=await visible(p.locator('#gateStage'));await p.locator('.gameDesk').evaluate(e=>e.scrollTop=e.scrollHeight);assert.deepEqual(await visible(p.locator('#gateStage')),gateBefore);await screen(p,w+'-game-entrance');
    await click(p,'gateTo','home');await bar.locator('[data-action=inspect]').click();await p.locator('.inspectionHud').waitFor();await p.locator('#inspect .visitHead [data-key=finish]').click();await p.locator('#inspect').waitFor({state:'hidden'});

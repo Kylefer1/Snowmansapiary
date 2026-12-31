@@ -1,8 +1,8 @@
 // Workshop interface: show only the most recent observed condition, never live hidden damage or stores.
-import {dollars,stamp} from './core.js?v=1-23-4';
-import {frameSizes,frameOptions,frameBoxes,frameStock,resale,bandName,activeFrameRecord,freshFrame,readyTag,matchDepth,inProgress} from './frame-rack.js?v=1-23-4';
-import {box,fold,form,fields,hidden,select,hint,tag,line,esc} from './ui.js?v=1-23-4';
-import {lessonLink} from './reader.js?v=1-23-4';
+import {dollars,stamp} from './core.js?v=1-24-0';
+import {frameSizes,frameOptions,frameBoxes,frameStock,resale,bandName,activeFrameRecord,freshFrame,readyTag,matchDepth,inProgress} from './frame-rack.js?v=1-24-0';
+import {box,fold,form,fields,hidden,select,hint,tag,line,esc} from './ui.js?v=1-24-0';
+import {lessonLink} from './reader.js?v=1-24-0';
 const sizes=Object.fromEntries(Object.entries(frameSizes).map(([k,v])=>[k,v.name+' • '+v.label+' in end bar']));
 const options=Object.fromEntries(Object.entries(frameOptions).map(([k,v])=>[k,v[0]]));
 const label=f=>sizes[f.depth]+' • '+options[f.kind]+' • #'+f.id;

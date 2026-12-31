@@ -1,5 +1,5 @@
-import {icon,button,hint,fold,esc} from './ui.js?v=1-23-4';
-import {fuels,charges,remaining,litLoad,canPuff} from './smoker.js?v=1-23-4';
+import {icon,button,hint,fold,esc} from './ui.js?v=1-24-0';
+import {fuels,charges,remaining,litLoad,canPuff} from './smoker.js?v=1-24-0';
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
 // Small hand-drawn silhouettes remain legible against the dark tool belt.
 const artwork={

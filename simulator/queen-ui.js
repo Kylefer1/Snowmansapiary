@@ -1,12 +1,12 @@
-import {lessonLink} from './reader.js?v=1-23-4';
+import {lessonLink} from './reader.js?v=1-24-0';
 // A teaching plate, a notebook of past visits, and a decision. Keep all
 // hidden clocks and pollen, age or mating scores in Developer Options.
-import {PEG,QUEENS} from './data.js?v=1-23-4';
-import {clamp,countLabel,dollars,stamp,travel} from './core.js?v=1-23-4';
-import {button as b,icon,esc,hiveName,nav,sub,select,list,lead,hint,row,fold,box,tag,line} from './ui.js?v=1-23-4';
-import {exchangePlan} from './apiary.js?v=1-23-4';
-import {castes,cases,phaseAt,development,example} from './queen-art.js?v=1-23-4';
-import {cupNames} from './face-log.js?v=1-23-4';
+import {PEG,QUEENS} from './data.js?v=1-24-0';
+import {clamp,countLabel,dollars,stamp,travel} from './core.js?v=1-24-0';
+import {button as b,icon,esc,hiveName,nav,sub,select,list,lead,hint,row,fold,box,tag,line} from './ui.js?v=1-24-0';
+import {exchangePlan} from './apiary.js?v=1-24-0';
+import {castes,cases,phaseAt,development,example} from './queen-art.js?v=1-24-0';
+import {cupNames} from './face-log.js?v=1-24-0';
 
 const pick=(key,title,active)=>b('qPick',title,key,active?'primary':'','aria-pressed="'+active+'"');
 const ageOf=u=>clamp(Math.floor(u.qDay??PEG.queen),0,28);

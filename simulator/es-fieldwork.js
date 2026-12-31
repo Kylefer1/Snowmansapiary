@@ -158,7 +158,9 @@
   "No point on this graph tells you when or how to use a real smoker. These curves do not model a real flame or safe operating conditions.": "La gráfica no indica cuándo o cómo usar un ahumador real. Las curvas no representan una llama real ni condiciones seguras de uso.",
   "Extinguish &amp; end visit": "Apagar y terminar",
   "Take a closer look": "Ver de cerca",
-  "Lift the loosened bar, or select a different frame in Notes.": "Levanta el listón suelto o elige otro cuadro en Notas."
+  "Lift the loosened bar, or select a different frame in Notes.": "Levanta el listón suelto o elige otro cuadro en Notas.",
+  "Back to apiary": "Volver al apiario",
+  "Frames": "Cuadros"
 };
   for(const [key,translation] of Object.entries(labels))if(!Object.hasOwn(locale.copy,key))locale.copy[key]=translation;
   locale.rules.unshift((s,t)=>{

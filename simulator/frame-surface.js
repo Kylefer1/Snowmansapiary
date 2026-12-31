@@ -1,7 +1,7 @@
 // Working area inside the timber, in illustrative mm. Box depths follow
 // the three profiles in SOURCES.md. These drawings are not cutting plans.
 import {combArt,sheet} from '../hive-art.js';
-import {clamp} from './core.js?v=1-23-4';
+import {clamp} from './core.js?v=1-24-0';
 
 export const profileMM={
   deep:{height:202,box:244},
@@ -63,8 +63,8 @@ export function readCell(comb,u,v){
   }
   return best;
 }
-export function drawComb(comb,part){
-  const pixel=4,w=fieldWidth*pixel,h=comb.height*pixel;
+export function drawComb(comb,part,pixel=4){
+  const w=fieldWidth*pixel,h=comb.height*pixel;
   const canvas=sheet(w,h),c=canvas.getContext('2d');
   const width=size*pitchMM*pixel/(Math.sqrt(3)*21);
   const guide=part.foundation==='guide',base=c.createLinearGradient(0,0,w,h);
@@ -72,7 +72,7 @@ export function drawComb(comb,part){
   base.addColorStop(1,guide?'#15342f':'#bd8138');
   c.fillStyle=base;c.fillRect(0,0,w,h);
   if(part.foundation==='reinforced'){
-    c.fillStyle='#6c5a4696';for(let y=64;y<h;y+=125)c.fillRect(0,y,w,3);
+    c.fillStyle='#6c5a4696';for(let y=16*pixel;y<h;y+=31.25*pixel)c.fillRect(0,y,w,.75*pixel);
   }
   atlas??=waxTiles();
   for(let i=0;i<comb.spots.length;i++){

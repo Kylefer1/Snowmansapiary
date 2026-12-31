@@ -1,13 +1,13 @@
-import {STOCK,VENDORS} from './data.js?v=1-23-4';
-import {amount,choice,clamp,check,stamp,dollars,careerDays} from './core.js?v=1-23-4';
-import {button as b,box,row,line,list,tag,fold,select,hint,esc,nav} from './ui.js?v=1-23-4';
-import {lessonLink} from './reader.js?v=1-23-4';
-import {serviceDebt,serviceReserve} from './counter-service.js?v=1-23-4';
-import {tradeQuote} from './business.js?v=1-23-4';
-import {receivable} from './buyers.js?v=1-23-4';
-import {project,categories} from './cash-plan.js?v=1-23-4';
+import {STOCK,VENDORS} from './data.js?v=1-24-0';
+import {amount,choice,clamp,check,stamp,dollars,careerDays} from './core.js?v=1-24-0';
+import {button as b,box,row,line,list,tag,fold,select,hint,esc,nav} from './ui.js?v=1-24-0';
+import {lessonLink} from './reader.js?v=1-24-0';
+import {serviceDebt,serviceReserve} from './counter-service.js?v=1-24-0';
+import {tradeQuote} from './business.js?v=1-24-0';
+import {receivable} from './buyers.js?v=1-24-0';
+import {project,categories} from './cash-plan.js?v=1-24-0';
 import {policy,amountBilled,balanceOf,openBills,dueDay,overdue,revised,supplierOffer,
-  billPlan,operatingAfterOrders,settlementMessage,outstanding} from './supplier-bills.js?v=1-23-4';
+  billPlan,operatingAfterOrders,settlementMessage,outstanding} from './supplier-bills.js?v=1-24-0';
 
 const title=t=>'<span>'+esc(t)+'</span>';
 const money=c=>'<strong class="'+(c<0?'debit':c>0?'credit':'')+'">'+dollars(c)+'</strong>';

@@ -21,9 +21,12 @@ run(async({newPage,enter,begin,click,form,screen})=>{
    await p.locator('[data-action=gateTo][data-key=home]').click();await next();await title('Your first inspection');
    assert.equal(await tour.locator('[data-key=next]').isDisabled(),true);
    await p.reload();await title('Your first inspection');
+   if(phone)await p.locator('[data-tray=hudLesson]').click();
    await tour.locator('[data-key=hide]').click();await tour.waitFor({state:'hidden'});
    assert.deepEqual((await record(p)).g,initial.g);
+   if(phone)await p.locator('[data-tray=hudMenu]').click();
    await p.locator('header [data-action=tutorial]').click();await title('Read the yard');
+   if(phone)await p.locator('[data-tray=hudLesson]').click();
    await tour.locator('[data-key=hide]').click();
    // A single graphics selection must apply without pressing the old Apply button.
    await click(p,'nav','save');

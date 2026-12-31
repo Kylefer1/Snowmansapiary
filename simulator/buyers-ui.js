@@ -1,7 +1,7 @@
-import {activeDeal,agreementPlan,buyers,currentRate,deliveryLimit,receivable,shipPlan} from './buyers.js?v=1-23-4';
-import {storedOz} from './lots.js?v=1-23-4';
-import {dollars,stamp,weight,check,countLabel} from './core.js?v=1-23-4';
-import {button as b,row,tag,line,fold,box,form,number,tick,list,hint,nav,sub} from './ui.js?v=1-23-4';
+import {activeDeal,agreementPlan,buyers,currentRate,deliveryLimit,receivable,shipPlan} from './buyers.js?v=1-24-0';
+import {storedOz} from './lots.js?v=1-24-0';
+import {dollars,stamp,weight,check,countLabel} from './core.js?v=1-24-0';
+import {button as b,row,tag,line,fold,box,form,number,tick,list,hint,nav,sub} from './ui.js?v=1-24-0';
 
 const linePrice=(s,cents)=>line(s,dollars(cents));
 const windowText=d=>stamp(d.opens,true)+' – '+stamp(d.until,true);

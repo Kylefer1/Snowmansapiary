@@ -40,6 +40,11 @@ html.simApp body{position:fixed;inset:var(--viewY,0px) 0 auto;width:100%;display
 .simApp .gameDesk .deskLabel{letter-spacing:.03em;font-size:.85rem;min-height:44px;gap:6px;z-index:6}
 .simApp .deskLabel .deskName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .simApp .deskLabel .deskHive{display:none}
+.simApp .gameShell .deskLabel :is(.backYard,.deskToggle) svg{flex:none}
+@media(max-width:350px){
+ .simApp .gameShell .gameDesk .deskLabel :is(.backYard,.deskToggle) span{display:none}
+ .simApp .gameShell .gameDesk .deskLabel :is(.backYard,.deskToggle){width:42px;min-width:42px}
+}
 @media(max-width:620px) and (orientation:portrait){
  .simApp .gameShell .gameDesk .deskLabel .deskHive{display:block;flex:0 1 auto;max-width:31%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffcf64;letter-spacing:0;font-size:.8rem}
  .simApp .gameShell .deskLabel:has(.backYard):has(.deskHive) .deskName{display:none}

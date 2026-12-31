@@ -1,11 +1,11 @@
-import {watchLine,incoming} from './pollen-ui.js?v=1-23-4';
-import {lessonLink} from './reader.js?v=1-23-4';
-import {fieldControls} from './gate-lens.js?v=1-23-4';
-import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-23-4';
-import {lessons} from './gate-traffic.js?v=1-23-4';
-import {dollars,stamp,sky,countLabel} from './core.js?v=1-23-4';
-import {travel} from './operations.js?v=1-23-4';
-import {button as b,esc,hiveName,icon,tag,line,nav,row,box,fold,list,hint} from './ui.js?v=1-23-4';
+import {watchLine,incoming} from './pollen-ui.js?v=1-24-0';
+import {lessonLink} from './reader.js?v=1-24-0';
+import {fieldControls} from './gate-lens.js?v=1-24-0';
+import {visitorNames,watchReport,fixtures,activeGuard,outsideQuote,sameWatch} from './gate-ecology.js?v=1-24-0';
+import {lessons} from './gate-traffic.js?v=1-24-0';
+import {dollars,stamp,sky,countLabel} from './core.js?v=1-24-0';
+import {travel} from './operations.js?v=1-24-0';
+import {button as b,esc,hiveName,icon,tag,line,nav,row,box,fold,list,hint} from './ui.js?v=1-24-0';
 
 export const clues={
   worker:['Returning worker','Some workers come straight home. Look for paired pollen loads on the back legs. Traffic alone cannot tell you how many bees live inside.'],

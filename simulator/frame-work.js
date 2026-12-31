@@ -1,11 +1,11 @@
 // Only an action can handle a real box. Quotes clone the selected frame
 // on paper, leaving colony, cash, inventory, calendar and tools alone.
-import {hive,travel,attendSite,amount,choice,check,clamp,id,hours,cash,dollars,log} from './core.js?v=1-23-4';
-import {localSky} from './flora.js?v=1-23-4';
-import {capacity,workers,brood,upperBrood,room} from './colony.js?v=1-23-4';
-import {shallowCap} from './woodware.js?v=1-23-4';
+import {hive,travel,attendSite,amount,choice,check,clamp,id,hours,cash,dollars,log} from './core.js?v=1-24-0';
+import {localSky} from './flora.js?v=1-24-0';
+import {capacity,workers,brood,upperBrood,room} from './colony.js?v=1-24-0';
+import {shallowCap} from './woodware.js?v=1-24-0';
 import {matchDepth,slotFor,frameBoxes,frameSizes,frameOptions,frameStock,loosePlan,resale,readyTag,inProgress,
-  mapBox,markRotation,freshFrame,swapOne,seeFrame} from './frame-rack.js?v=1-23-4';
+  mapBox,markRotation,freshFrame,swapOne,seeFrame} from './frame-rack.js?v=1-24-0';
 
 const jobs={map:['Check this box',1,0],mark:['Mark for renewal',1,0],release:['Release frame',1,0],
   mend:['Repair frame edge',1,120],fit:['Fit loose frame',1,0]};

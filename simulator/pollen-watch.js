@@ -1,7 +1,7 @@
 // A short illustrated sample of approaches. The returning bees are repeated
 // visually. They never add food or trigger a death from watching the scene.
-import {nursingDemand} from './nutrition.js?v=1-23-4';
-import {clamp,noise} from './core.js?v=1-23-4';
+import {nursingDemand} from './nutrition.js?v=1-24-0';
+import {clamp,noise} from './core.js?v=1-24-0';
 export const sampleSizes={Still:0,Light:4,Steady:8,Busy:12};
 export const pelletColors=['','#ffce32','#ff8620','#d7c387',''];
 export function entranceSample(g,h,w,traffic,mode){

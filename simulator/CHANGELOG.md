@@ -1,3 +1,12 @@
+## BETA 1.24.0 | A day in the bee yard
+
+* The game stays on screen. On phones, use the date to manage time, the menu for settings, and the lower tabs for your work. In landscape the tabs move to the side. Close a panel for a bigger view. Full screen is optional on supported browsers.
+* Use the smoker, hive tool and frame grippers from the bottom belt. Choose free dry grass or a longer pine charge, check the guards and extinguish the smoker before leaving. Reading a note costs no game time.
+* Tap a marked queen cell to study it. Keep a developing cell upright. A single face is enough to finish an inspection safely. Ordinary frames get a Workshop record when both faces have been seen during the same visit.
+* Tap a bar at the workbench to review it. Buy compatible frames, track their condition, and check nuc fit with eight or ten frame deep boxes. In the honey house, move between weighing, labeling, supplies and bottling without leaving the room.
+* The High setting adds finer wax, metal and field tools. The Spanish switch updates the lesson in place. Both languages use the same save. The online home screen shortcut opens the regular simulator.
+* The first update to a previous save keeps a copy of that version. Check Saves & settings for exports. Keep using the same browser and site to continue a local campaign.
+
 ## Beta 1.23.1 — Field experience
 - Road traffic and pedestrians render behind the hives and fence; cached foreground scenery preserves the yard.
 - Quick yard controls and a recent changes excerpt are visible beside the scene. The guided tutorial covers purchase, inspection, health, harvest, packaging, market, and fictional trademark and web expansion.

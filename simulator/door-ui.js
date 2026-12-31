@@ -1,11 +1,11 @@
-import {doorWeather} from './weather-ui.js?v=1-23-4';
-import {stamp,sky,travel,weight,dollars} from './core.js?v=1-23-4';
-import {FEEDERS} from './data.js?v=1-23-4';
-import {doorSigns,fitted,feederWear,guardable,accounting,reserveNotice} from './robbery.js?v=1-23-4';
-import {localSky} from './flora.js?v=1-23-4';
-import {flightPlate} from './door-art.js?v=1-23-4';
-import {lessonLink} from './reader.js?v=1-23-4';
-import {button as b,row,form,number,fold,hint,box,lead,tag,hiveName,list,sub,fields} from './ui.js?v=1-23-4';
+import {doorWeather} from './weather-ui.js?v=1-24-0';
+import {stamp,sky,travel,weight,dollars} from './core.js?v=1-24-0';
+import {FEEDERS} from './data.js?v=1-24-0';
+import {doorSigns,fitted,feederWear,guardable,accounting,reserveNotice} from './robbery.js?v=1-24-0';
+import {localSky} from './flora.js?v=1-24-0';
+import {flightPlate} from './door-art.js?v=1-24-0';
+import {lessonLink} from './reader.js?v=1-24-0';
+import {button as b,row,form,number,fold,hint,box,lead,tag,hiveName,list,sub,fields} from './ui.js?v=1-24-0';
 
 const modeNames={struggle:'Probing and fighting',circuit:'Short loops',rush:'Direct returns',worker:'Ordinary traffic',fan:'Bearding',quiet:'Little flight'};
 const caption={

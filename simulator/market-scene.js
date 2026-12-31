@@ -1,7 +1,7 @@
 // The stall visualizes the existing inventory and receipt. It does not create sales.
-import {marketIn,dollars} from './core.js?v=1-23-4';
-import {jarCount,allJars,marketCost,forecastDemand,sizes} from './honey.js?v=1-23-4';
-import {jar,playerCopy,nav,icon} from './ui.js?v=1-23-4';
+import {marketIn,dollars} from './core.js?v=1-24-0';
+import {jarCount,allJars,marketCost,forecastDemand,sizes} from './honey.js?v=1-24-0';
+import {jar,playerCopy,nav,icon} from './ui.js?v=1-24-0';
 
 export function marketIssue(g,size,price){
   if(g.retired)return 'This career is closed.';

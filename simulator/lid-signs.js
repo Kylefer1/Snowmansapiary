@@ -1,7 +1,7 @@
 // Evidence of a visitor, with no new hunts or inventory.
 import * as T from '../vendor/three-0.170.0.min.js';
 import {random} from '../hive-art.js';
-import {floor,legPose,motion} from './jump-motion.js?v=1-23-4';
+import {floor,legPose,motion} from './jump-motion.js?v=1-24-0';
 
 const tau=2*Math.PI;
 function strokes(parent,points,color,opacity){

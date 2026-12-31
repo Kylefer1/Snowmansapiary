@@ -1,6 +1,6 @@
 // Game balance in action minutes only. Smoke exposure is separate from the remaining fuel.
 // One existing workshop fuel unit represents one prepared charge of pine needles.
-import {check} from './core.js?v=1-23-4';
+import {check} from './core.js?v=1-24-0';
 export const fuels=Object.freeze({
   grass:{name:'Dry yard grass',units:0,burn:5,puffs:1},
   pine:{name:'Dry pine needles',units:1,burn:20,puffs:3}

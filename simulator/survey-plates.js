@@ -1,7 +1,7 @@
 // The sketch has a countable symbol for each illustrated worker. Its answer
 // is never inferred by sampling the sparse moving models on the 3D frame.
-import {clamp,noise} from './core.js?v=1-23-4';
-import {panels,faceWidth,across,seats,tiles} from './worker-survey.js?v=1-23-4';
+import {clamp,noise} from './core.js?v=1-24-0';
+import {panels,faceWidth,across,seats,tiles} from './worker-survey.js?v=1-24-0';
 
 export const exercises={
   density:{title:'The same patch',a:['deep',379,58],b:['deep',782,120],center:.52,

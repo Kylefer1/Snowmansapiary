@@ -1,10 +1,10 @@
 // The walkthrough is device-local guidance only, never a game action or a source of money.
-import {guideTo,reveal} from './playfield.js?v=1-23-4';
-import {button,tag,esc,nav,sub} from './ui.js?v=1-23-4';
-import {sky,hive,dollars,forecast,weight} from './core.js?v=1-23-4';
-import {nucPlan} from './apiary.js?v=1-23-4';
-import {woodCredit} from './loss-record.js?v=1-23-4';
-import {recommended} from './colony.js?v=1-23-4';
+import {guideTo,reveal} from './playfield.js?v=1-24-0';
+import {button,tag,esc,nav,sub} from './ui.js?v=1-24-0';
+import {sky,hive,dollars,forecast,weight} from './core.js?v=1-24-0';
+import {nucPlan} from './apiary.js?v=1-24-0';
+import {woodCredit} from './loss-record.js?v=1-24-0';
+import {recommended} from './colony.js?v=1-24-0';
 const total=9,db='snowmans-apiary.tutorial.v1';
 const progress=(g,u)=>{
   const key=db+'.'+u.slot;

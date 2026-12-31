@@ -8,12 +8,12 @@ run(async({newPage,enter,begin,click,form})=>{
  const submit=(k,confirm=false,slot='campaign-1')=>save(async()=>{await form(p,k);if(confirm)await yes()},slot);
  const inspect=async()=>{
    await p.locator('.yardQuick [data-action=inspect]').click();
-   await p.locator('.inspectionHud [data-key=smoke]').waitFor();
-   if(await p.locator('.inspectionHud [data-key=open]').isDisabled())await p.locator('.inspectionHud [data-key=smoke]').click();
-   await p.locator('.inspectionHud [data-key=open]').click();
-   await p.locator('.inspectionHud [data-key=tool]').click();
-   await p.locator('.inspectionHud [data-key=lift]').click();
-   return save(()=>p.locator('#inspect .visitHead [data-key=finish]').click());
+   const select=k=>p.locator('#inspect [data-key="'+k+'"]').click();
+   for(const k of ['burner','fill-pine','light','smoke','settle','pick-hand','open','pick-tool','tool','pick-grip','lift'])await select(k);
+   if(await p.locator('#inspect [data-key=flip]').count())await select('flip');
+   await select('return');
+   await p.locator('#inspect .visitHead [data-key=finish]').click();
+   return save(()=>select('putOutFinish'));
  };
  try{
  await p.emulateMedia({reducedMotion:'reduce'});

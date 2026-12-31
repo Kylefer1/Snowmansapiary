@@ -20,10 +20,9 @@ run(async({newPage,enter,begin,click,form,screen})=>{
    let tries=0;
    while(parseInt(await p.locator('.skyLabel strong').innerText())<55&&tries++<14)await changed(p,()=>click(p,'advance',1));
    await p.locator('.yardQuick [data-action=inspect]').click();await p.locator('.inspectionHud').waitFor();
-   await p.locator('.inspectionHud [data-key=smoke].tutorialTarget').waitFor();
-   await p.locator('.inspectionHud [data-key=smoke]').click();await p.locator('.inspectionHud [data-key=open].tutorialTarget').click();
-   await p.locator('.inspectionHud [data-key=tool].tutorialTarget').click();await p.locator('.inspectionHud [data-key=lift].tutorialTarget').click();
-   await p.locator('.inspectionHud [data-key=flip].tutorialTarget').click();await p.locator('.inspectionHud [data-key=return].tutorialTarget').click();await changed(p,()=>p.locator('#inspect .visitHead [data-key=finish].tutorialTarget').click());
+   const guide=k=>p.locator('#inspect [data-key="'+k+'"].tutorialTarget').click();
+   for(const k of ['burner','fill-pine','light','smoke','settle','pick-hand','open','pick-tool','tool','pick-grip','lift','flip','return','finish'])await guide(k);
+   await changed(p,()=>guide('putOutFinish'));
    await title('Your first inspection');assert.equal(await tour.locator('[data-key=next]').isEnabled(),true);
    await next();await title('Food and health');assert.ok(await tour.locator('[data-key=next]').isDisabled());
    await tour.locator('[data-key=health]').click();await p.getByRole('heading',{name:'Read the signs'}).waitFor();assert.ok(await tour.locator('[data-key=next]').isEnabled());
@@ -31,11 +30,19 @@ run(async({newPage,enter,begin,click,form,screen})=>{
    await changed(p,()=>click(p,'advance',1));assert.ok(await tour.locator('[data-key=next]').isEnabled());await next();await title('Harvest only surplus');assert.ok(await tour.locator('[data-key=next]').isDisabled());
    await p.reload();await title('Harvest only surplus');assert.ok(await tour.locator('[data-key=next]').isDisabled());
    await screen(p,label+'-guided-tutorial');
-   await tour.locator('[data-key=hide]').click();assert.equal(await tour.count(),0);await p.locator('header [data-action=tutorial]').click();await title('Read the yard');await tour.locator('[data-key=hide]').click();
+   const toggleTour=async()=>{
+     if(phone)await p.locator('[data-tray=hudLesson]').click();
+     await tour.locator('[data-key=hide]').click();
+   };
+   const restart=async()=>{
+     if(phone)await p.locator('[data-tray=hudMenu]').click();
+     await p.locator('header [data-action=tutorial]').click();
+   };
+   await toggleTour();assert.equal(await tour.count(),0);await restart();await title('Read the yard');await toggleTour();
    // First loss in an isolated test copy, not the original campaign.
    const original=await record(p);await click(p,'nav','developer');await p.locator('[data-action=fork]').click();await p.locator('.labBar').waitFor();
    const money=p.locator('form[data-form=developer]').filter({has:p.locator('input[name=money]')});await money.locator('[name=money]').fill('30');await changed(p,()=>money.locator('button[type=submit]').click(),'developer');
-   await p.locator('header [data-action=tutorial]').click();await p.locator('.tutorialCard').waitFor();
+   await restart();await p.locator('.tutorialCard').waitFor();
    await changed(p,()=>p.locator('[data-action=developer][data-key=event][data-value=loss]').click(),'developer');
    const loss=p.locator('#lossWalkthrough[open]');await loss.waitFor();
    const r=await loss.boundingBox();assert.ok(r.width>=p.viewportSize().width-1&&r.height>=p.viewportSize().height-1,JSON.stringify(r));

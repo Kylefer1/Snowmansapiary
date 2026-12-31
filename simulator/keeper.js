@@ -1,7 +1,7 @@
 // Keeper skills and protection. Amounts are game cents and work hours.
 // No course models biological tolerance or gives real equipment advice.
-import {cash,hours,crewHours,id,check,choice,clamp,log,profile} from './core.js?v=1-23-4';
-import {trail,verifyPuffs,smokeState} from './bellows.js?v=1-23-4';
+import {cash,hours,crewHours,id,check,choice,clamp,log,profile} from './core.js?v=1-24-0';
+import {trail,verifyPuffs,smokeState} from './bellows.js?v=1-24-0';
 
 export const courses={
   touch:{name:'A steady return',fee:650,time:2,copy:'Use an empty training frame. Heavy gloves no longer add a minute to a gentle lift. A forced return can still injure bees.'},

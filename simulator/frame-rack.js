@@ -1,8 +1,8 @@
 // Common dimensions from the Minnesota Bee Lab. Heights are in eighths
 // of an inch. Compare changes in frame height, never infer actual bee
 // space by subtracting nominal outside dimensions of two components.
-import {sum,choice,check,amount,clamp,id,log,noise} from './core.js?v=1-23-4';
-import {SITES} from './data.js?v=1-23-4';
+import {sum,choice,check,amount,clamp,id,log,noise} from './core.js?v=1-24-0';
+import {SITES} from './data.js?v=1-24-0';
 
 export const frameSizes={
   deep:{name:'Deep',eighths:73,label:'9⅛',cost:420},

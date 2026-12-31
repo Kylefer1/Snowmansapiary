@@ -1,12 +1,12 @@
-import {frameKey,workingFrame,faceUse} from './frame-rack.js?v=1-23-4';
+import {frameKey,workingFrame,faceUse} from './frame-rack.js?v=1-24-0';
 // A stable arrangement of this colony's *observed* worker brood. Counts
 // govern a representative pattern. They are not exposed in the notebook.
 // No cells, pollen scores or drawn area are added to the real stores here.
-import {clamp,sum,noise} from './core.js?v=1-23-4';
-import {suspectPattern} from './queens.js?v=1-23-4';
-import {brood} from './colony.js?v=1-23-4';
-import {superRoom,built} from './woodware.js?v=1-23-4';
-import {cellGrid,shapeKey} from './frame-surface.js?v=1-23-4';
+import {clamp,sum,noise} from './core.js?v=1-24-0';
+import {suspectPattern} from './queens.js?v=1-24-0';
+import {brood} from './colony.js?v=1-24-0';
+import {superRoom,built} from './woodware.js?v=1-24-0';
+import {cellGrid,shapeKey} from './frame-surface.js?v=1-24-0';
 
 export function faceBudget(h,layer,n,side){
   const upper=layer==='super';

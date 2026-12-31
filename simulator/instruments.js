@@ -1,9 +1,9 @@
 // The controller updates a monitor only after a completed decision or game
 // day. The observer below never writes food, cohorts or cash. Bench and
 // drift values are balancing choices. See SOURCES.md and DATA.md for units.
-import {portionWeight} from './nutrition.js?v=1-23-4';
-import {check,clamp,roll,sum,careerDays} from './core.js?v=1-23-4';
-import {exitOpen} from './winter.js?v=1-23-4';
+import {portionWeight} from './nutrition.js?v=1-24-0';
+import {check,clamp,roll,sum,careerDays} from './core.js?v=1-24-0';
+import {exitOpen} from './winter.js?v=1-24-0';
 
 export const marks={
   equipment:1,feed:2,harvest:4,move:8,transfer:16,service:32,study:64,lab:128,crew:256

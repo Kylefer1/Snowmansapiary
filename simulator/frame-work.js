@@ -4,7 +4,7 @@ import {hive,travel,attendSite,amount,choice,check,clamp,id,hours,cash,dollars,l
 import {localSky} from './flora.js?v=1-23-4';
 import {capacity,workers,brood,upperBrood,room} from './colony.js?v=1-23-4';
 import {shallowCap} from './woodware.js?v=1-23-4';
-import {matchDepth,slotFor,frameBoxes,frameStock,loosePlan,resale,readyTag,inProgress,
+import {matchDepth,slotFor,frameBoxes,frameSizes,frameOptions,frameStock,loosePlan,resale,readyTag,inProgress,
   mapBox,markRotation,freshFrame,swapOne,seeFrame} from './frame-rack.js?v=1-23-4';
 
 const jobs={map:['Check this box',1,0],mark:['Mark for renewal',1,0],release:['Release frame',1,0],
@@ -53,7 +53,7 @@ export function benchPlan(g,a){
   const trip=travel(g,h.site);
   if(kind!=='map')check(f,'Check this box first.');
   const q={title,work:time+trip.hours,cost:price+trip.cost,time,price,trip,key,n};
-  const w=localSky(g);
+  const w=localSky(g,g.sites.find(l=>l.key===h.site));
   const weather=w.temp<54||w.wet||w.snow||w.wind>24;
   check(!weather,'Wait for milder, dry weather to handle the frames.');
   check(!h.rob,'Wait until the fighting has stopped before opening this box.');
@@ -130,11 +130,13 @@ function remove(g,uid){
 }
 export function workPrompt(g,a){
   const q=benchPlan(g,a);
+  check(g.infinite||q.cost<=g.cash,`You need ${dollars(q.cost-g.cash)} more for that. No charge made.`);
+  check(g.hours>=q.work,`That takes ${q.work} work ${q.work===1?'hour':'hours'}. Advance a day or assign work to a crew.`);
   const note=a.key==='fit'?'This retires the selected clear frame with no sale credit. Drawing fresh comb takes time.':
     a.key==='buy'?'These are single frames. You still need a matching box.':
     a.key==='map'?'Opening the box disturbs the colony. A box check does not replace an inspection.':
     a.key==='mark'?'The selected frame stays in the hive. Existing food will be used over time.':'';
-  return [q.title,[q.spec?'× '+q.spec.count:'',q.key?frameBoxes[q.key]:'',q.key&&a.key!=='map'?'#'+q.n:'',
+  return [q.title,[q.spec?frameSizes[q.spec.depth].name+' • '+frameOptions[q.spec.kind][0]+' × '+q.spec.count:'',q.key?frameBoxes[q.key]:'',q.key&&a.key!=='map'?'#'+q.n:'',
     q.cost?(q.cost<0?'+':'')+dollars(Math.abs(q.cost)):'',q.work?q.work+' h':'',
     q.trip?.cost?'Travel included':'',note].filter(Boolean).join(' • '),'Confirm'];
 }

@@ -57,7 +57,7 @@ export const trimNeeded=f=>f.damage>=35;
 
 // Register individual pieces only for a box the player has examined.
 // 'added' is service in this box. We cannot reconstruct prior use.
-export function mapBox(g,h,key){
+function ensureRack(g,h,key){
   const p=h.parts[key];
   if(!p.rack)p.rack=Array.from({length:h.width},(_,i)=>({
     id:id(g),kind:p.foundation||'wax',added:0,monitored:p.age,inspected:p.age,unknown:fromKit(p),fresh:false,bout:false,
@@ -65,6 +65,10 @@ export function mapBox(g,h,key){
     damage:Math.min(95,Math.round((100-p.condition)*(.45+.84*noise(g.seed,h.id+i,4541)))),
     seen:0,evidence:null
   }));
+  return p;
+}
+export function mapBox(g,h,key){
+  const p=ensureRack(g,h,key);
   for(const f of p.rack)seeFrame(g,h,key,p,f);
   if(p.turn){
     p.turn.at=p.age;
@@ -209,8 +213,10 @@ export function seenDuringVisit(g,h,records){
   if(!records?.length)return;
   const done=new Set();
   for(const r of records){
-    const key=frameKey(r.layer),p=h.parts[key],f=selectedComb(p,r.frame),slot=key+':'+r.frame;
-    if(!f||done.has(slot)||!records.some(v=>v.frame===r.frame&&v.layer===r.layer&&v.side!==r.side))continue;
+    const key=frameKey(r.layer),slot=key+':'+r.frame;
+    if(!h.parts[key]||done.has(slot)||!records.some(v=>v.frame===r.frame&&v.layer===r.layer&&v.side!==r.side))continue;
+    // Only the frame actually inspected on both sides gets a dated record.
+    const p=ensureRack(g,h,key),f=selectedComb(p,r.frame);
     done.add(slot);seeFrame(g,h,key,p,f);
     if(p.turn?.n===r.frame){
       p.turn.at=p.age;

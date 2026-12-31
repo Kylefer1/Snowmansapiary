@@ -410,6 +410,12 @@ test('Additional deep trades cash, hours and support load against brood room',()
   care(g,'expansion');assert.equal(g.cash,4250);assert.equal(g.hours,4);
   assert.equal(standLoad(h),load+34);assert.ok(pressure(h)<was);
   assert.throws(()=>transition(g,{type:'care',key:'expansion'}),/already/);
+  const stored=copy(g);
+  mapFrameBox(stored,hive(stored),'expansion');
+  assert.ok(hive(stored).parts.expansion.rack.every(f=>f.evidence));
+  act(stored,'putAway');
+  assert.ok(stored.spares[0].rack.every(f=>!f.evidence));
+  check(stored);
   act(g,'putAway');assert.equal(h.parts.expansion,undefined);assert.equal(g.spares[0].key,'expansion');
   act(g,'part',{key:'install',id:g.spares[0].id});
   assert.equal(g.spares.length,0);assert.equal(h.parts.expansion.width,h.width);
@@ -4772,6 +4778,7 @@ test('With the same duration, a drawing request has no separate biological penal
   liftSides(a);liftSides(b,[surveySide(5,0,'body',false),surveySide(5,1,'body',false)]);
   const ha=hive(a),hb=hive(b);
   assert.deepEqual(ha.reading.handling,hb.reading.handling);
+  assert.deepEqual(ha.parts.frames.rack.filter(f=>f.evidence).map(f=>f.id),[ha.parts.frames.rack[4].id]);
   for(const key of ['adult','males','eggs','drones','stress','honey','feed','pollen','parts','queen','inspections','lost'])
     assert.deepEqual(ha[key],hb[key]);
   assert.equal(a.cash,b.cash);assert.equal(a.hours,b.hours);assert.equal(a.skill,b.skill);

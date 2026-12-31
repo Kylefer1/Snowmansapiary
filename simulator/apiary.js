@@ -84,6 +84,9 @@ function inspection(g,h,a){
     check(!work.forced||a.rough,'Check the handling record.');
   }
   const visit=a.records?.length?evidence(h,a.records,frames):null;
+  const edgeRisk=handlingCost(h,visit?.records);
+  // Allocate physical frame IDs before any optional notebook sketch.
+  if(frames)seenDuringVisit(g,h,visit?.records);
   const survey=capture(g,h,w,visit,duration);
   if(smoke){check(g.fuel>=smoke,'Restock smoker fuel first.');g.fuel-=smoke}
   const smokeAge=amount(a.smokeAge??0,0,duration);
@@ -92,7 +95,7 @@ function inspection(g,h,a){
   bookVisit(g,kit,duration);h.inspections++;
   const cold=w.temp<55?1.68:1,rough=a.rough?2.8:1,gear=(g.gear.rest?.78:1)*(g.gear.precision?.87:1);
   const technique=1-Math.min(.44,kit.skill*.023);
-  const agitation=effort.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1)+handlingCost(h,visit?.records));
+  const agitation=effort.factor*(1+fitIssues(h).sticky*.003*(g.gear.precision?.55:1)+edgeRisk);
   const disruption=(.16+duration/38+frames*.046)*cold*rough*gear*technique*h.temperament*agitation*p.risk*
     (w.flow<.45?1.28:1)*(work?disruptionFactor(work,w):1)*workFactor(kit,work,g);
   h.stress=Math.min(7,h.stress+disruption);
@@ -120,7 +123,7 @@ function inspection(g,h,a){
   const chilled=work?cooledBrood(h,work,w,p.risk):0;
   if(chilled)log(g,'Cold exposure during the visit caused brood loss. Compare the next brood pattern.',h,'care');
   if(frames){
-    seenDuringVisit(g,h,visit?.records);
+    if(damage)seenDuringVisit(g,h,visit?.records);
     const faces=visit?.faces??(Array.isArray(a.faces)?a.faces:[]);
     const central=visit?!!visit.broodTypes&&a.centralSeen!==false:a.centralSeen??(!faces.length||faces.some(code=>Math.abs(Number(code.split('-')[0])-(h.width+1)/2)/h.width<=.32));
     if(central&&!a.storageOnly&&h.parts.frames.condition<55&&!h.parts.frames.reviewed){
@@ -402,7 +405,7 @@ export function manage(g,a){
     check(workers(h)<16500&&brood(h)<8000&&h.honey<=capacity({...h,parts:{...h.parts,expansion:null}}),'The remaining boxes cannot safely hold this colony and its food.');
     hours(g,2);
     const part=h.parts.expansion;
-    g.spares.push({...part,id:id(g),key:'expansion',vendor:'used',paid:part.paid??3650,returnBy:-1});
+    g.spares.push({...shelfPart(part),id:id(g),key:'expansion',vendor:'used',paid:part.paid??3650,returnBy:-1});
     delete h.parts.expansion;h.stress+=.24;
     log(g,'The extra deep went into storage. The workforce, brood and food fit in the remaining boxes.',h,'yard');
     return 'Extra deep stored in Workshop. Refit it when the colony builds up.';

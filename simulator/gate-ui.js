@@ -77,7 +77,7 @@ export function watchBoard(g,h){
         <span class="gateWeather">${weather.temp}°F • ${weather.name}</span>
         <span class="gateTitle" hidden>Visitor study</span>
         <span class="gateDemo" hidden>Practice view</span>
-        <span class="gateMode">Illustrated</span>
+        <button type="button" class="gateMode" aria-label="Inspection graphics" title="Inspection graphics" disabled>Illustrated</button>
       </div>
       <div class="gateCamera">${row(b('camera','−','out','','aria-label="Zoom out"'),b('camera','+','in','','aria-label="Zoom in"'),
         b('camera',icon('back'),'left','','aria-label="Look left"'),b('camera',icon('arrow'),'right','','aria-label="Look right"'),

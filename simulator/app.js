@@ -25,7 +25,7 @@ import {fresh,scenario,sandbox,nextEnterprise} from './engine.js?v=1-24-0';
 import {runAction} from './runner.js?v=1-24-0';
 import {DB,Vault,SLOTS,encode,decode,MAX_FILE,Conflict} from './vault.js?v=1-24-0';
 import {inspect} from './inspect.js?v=1-24-0-q1';
-import {mountGate} from './gate-view.js?v=1-24-0';
+import {mountGate} from './gate-view.js?v=1-24-0-q2';
 import {summerStart,summerControl,summerOrder} from './summer-ui.js?v=1-24-0';
 import {outsideQuote} from './gate-ecology.js?v=1-24-0';
 import {paintYard} from './yard.js?v=1-24-0';
@@ -43,7 +43,7 @@ import {harvestPlan} from './extraction.js?v=1-24-0';
 import {drainConfirm,planText,updateHarvest} from './harvest-ui.js?v=1-24-0';
 import {packCost,cashPackCost,marketCost,forecastDemand} from './honey.js?v=1-24-0';
 import {esc,icon,tag,nav,button as b,row,hiveName} from './ui.js?v=1-24-0';
-import {startView,apiary,landscape,yardActions} from './yard-ui.js?v=1-24-0';
+import {startView,apiary,landscape,yardActions} from './yard-ui.js?v=1-24-0-q2';
 import {tutorial,moveTutorial,resetTutorial,highlightTutorial,tutorialActive,maybeLossTutorial,recoveryTarget,hideRecovery} from './tutorial.js?v=1-24-0';
 import {workshop,honeyHouse,marketView,office,journal} from './trade-ui.js?v=1-24-0';
 import {marketScene,dockMarket,refreshMarketDisplay} from './market-scene.js?v=1-24-0';
@@ -170,7 +170,7 @@ function mountLandscape(){
   if($('#workerPlate')){mountSurvey(g,u);return}
   if($('#scoutStage')){animEnd=mountSwarm(g,u);return}
   if($('#gateStage')){
-    gateControl=mountGate(g,hive(g),u);
+    gateControl=mountGate(g,hive(g),u,quality=>action({...g.settings,type:'settings',quality}).catch(handleError));
     animEnd=()=>{gateControl?.dispose();gateControl=null};
     return;
   }

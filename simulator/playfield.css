@@ -329,3 +329,10 @@ html.simApp body{position:fixed;inset:var(--viewY,0px) 0 auto;width:100%;display
 .simApp .gameDesk .gameLinks{padding-bottom:24px}
 .simApp .gameScreen .sceneViewport .standTag{min-height:40px;padding:4px 9px}
 .simApp .hudTray button[aria-expanded=true]{background:#f6c347;color:#0c0905}
+
+/* Phone-sized yards: show the complete recent event text, with a lighter scrim. */
+@media(max-width:820px){
+ .simApp .gameScreen .yardRecentMobile{width:min(86%,380px);max-width:calc(100% - 12px);max-height:none;overflow:visible;left:5px;bottom:5px;box-sizing:border-box;padding:5px 7px;background:rgba(13,13,10,.54);border-color:rgba(218,174,74,.8);color:#fff0c4;text-shadow:0 1px 3px #080807,0 0 5px #080807;pointer-events:none}
+ .simApp .gameScreen .yardRecentMobile strong{display:block;font-size:.64rem;line-height:1.2;color:#ffda77}
+ .simApp .gameScreen .yardRecentMobile p{font-size:.72rem;line-height:1.28;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;margin:3px 0 0}
+}

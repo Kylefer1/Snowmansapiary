@@ -65,3 +65,9 @@
  .legBadge small{font-size:.77rem}
 }
 @media(max-width:355px){.returnGroup{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* The live entrance renderer badge is now an actual graphics toggle. */
+#gateStage button.gateMode{pointer-events:auto;cursor:pointer;z-index:4;min-height:44px;min-width:95px;line-height:1.2;max-width:45%;border:1px solid #c6a34c;background:#131b17eb;color:#ffedb5;border-radius:9px}
+#gateStage button.gateMode:not(:disabled)::after{content:' ↔';color:#ffce54;font-size:1.1em}
+#gateStage button.gateMode:disabled{cursor:wait;opacity:.7}
+#gateStage button.gateMode:focus-visible{outline:2px solid #ffce54;outline-offset:2px}

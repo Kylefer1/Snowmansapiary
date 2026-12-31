@@ -2,14 +2,14 @@ import {diagramView} from './gate-plate.js?v=1-24-0';
 import {lenses,showSpecimen,studyFrame,referenceCamera} from './gate-lens.js?v=1-24-0';
 import {clamp} from './core.js?v=1-24-0';
 import {visitorNames,watchReport} from './gate-ecology.js?v=1-24-0';
-import {setObservation} from './gate-ui.js?v=1-24-0';
+import {setObservation} from './gate-ui.js?v=1-24-0-q2';
 import {activity,evidenceFor,lessons} from './gate-traffic.js?v=1-24-0';
 import {framing,marksFor,defaultCamera,focusGate,adjust} from './gate-stage.js?v=1-24-0';
 import {flatEntrance} from './gate-flat.js?v=1-24-0';
 
 // All view state lives outside the campaign. On lost context or slow loading,
 // the illustration is fully operable with the same notes, time and targets.
-export function mountGate(g,h,u){
+export function mountGate(g,h,u,setQuality){
   const stage=document.querySelector('#gateStage'),panel=stage.closest('.gateDesk');
   const readout=panel.querySelector('#gateReadout'),targetLayer=stage.querySelector('#gateTargets');
   const scale=stage.querySelector('.gateScale'),scaleBar=scale.querySelector('i'),scaleText=scale.querySelector('span');
@@ -255,14 +255,21 @@ export function mountGate(g,h,u){
       const lib=await import('./gate-three.js?v=1-24-0');
       if(dead)return;
       const next=canvas.cloneNode(false);
-      const high=g.settings.quality==='high'||g.settings.quality==='auto'&&innerWidth>=720&&navigator.hardwareConcurrency>=4;
+      const high=g.settings.quality!=='low';
       made=lib.threeEntrance(next,h,high);
       if(dead){made.dispose();return}
       listen(next,'webglcontextlost',e=>{e.preventDefault();if(next===canvas)fallback()});
       install(next,made);
     }catch{fallback()}
-    finally{ready=true;invalidate()}
+    finally{ready=true;if(!dead)label.disabled=false;invalidate()}
   }
+  listen(label,'click',async()=>{
+    if(dead||!ready||label.disabled)return;
+    const next=scene.mode.includes('high')?'low':'high';
+    label.disabled=true;
+    try{await setQuality(next)}
+    finally{if(!dead)label.disabled=false}
+  });
   enhance();
   return {command,dispose(){
     dead=true;cancelAnimationFrame(raf);resize.disconnect();visible.disconnect();events.abort();scene.dispose();

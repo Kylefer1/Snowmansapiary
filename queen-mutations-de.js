@@ -4,6 +4,12 @@
   const locale=globalThis.SnowmansGerman;
   if(!locale)return;
   const additions={
+  "Mutation arenas & upgrades": "Arenen & Mutationen",
+  "View permanent mutations": "Dauerhafte Mutationen anzeigen",
+  "Locked": "Gesperrt",
+  "READY · Open a boss chest.": "BEREIT · Öffne eine Bosstruhe.",
+  "Combine both fusions in a boss chest in Crownfall or a mutation arena.": "Kombiniere beide Fusionen mit einer Bosstruhe in der Kronenfall-Arena oder einer Mutationsarena.",
+  "In Crownfall and the three mutation arenas, open a boss chest while you have both fusions to forge a super weapon.": "Öffne in der Kronenfall-Arena und den drei Mutationsarenen eine Bosstruhe, sobald du beide Fusionen hast. So schmiedest du eine Superwaffe.",
   "Blood Lacewing": "Blutflorfliege",
   "Darts across your path in a red zigzag. Change direction before the pack closes.": "Die roten Schwärme kreuzen deinen Weg im Zickzack. Wechsle die Richtung, bevor sie dich umzingeln.",
   "Thorn Weevil": "Dornrüssler",
@@ -75,11 +81,14 @@
   for(const [key,value] of Object.entries(additions))if(!Object.hasOwn(locale.copy,key))locale.copy[key]=value;
   locale.rules.unshift((s,t)=>{
     let m;
+    if((m=s.match(/^LOCKED · Beat (The Last Apiary|Bloodmoon Hollow|The Glass Burrow) to unlock$/)))return 'GESPERRT · Schließe „'+t(m[1])+'“ ab';
+    if((m=s.match(/^Boss chest · Replaces (.+)$/)))return 'Bosstruhe · Ersetzt '+t(m[1]);
+    if((m=s.match(/^(.+) · Open a boss chest$/)))return t(m[1])+' · Öffne eine Bosstruhe';
     if((m=s.match(/^(\d+) more beeswax$/)))return 'Noch '+m[1]+' Bienenwachs';
-    if((m=s.match(/^(\d+) mutant bosses defeated$/)))return 'Besiegte Mutantenbosse · '+m[1];
+    if((m=s.match(/^(\d+) mutant boss(?:es)? defeated$/)))return 'Besiegte Mutantenbosse · '+m[1];
     if((m=s.match(/^Wave (\d+) · (.+)$/)))return 'Welle '+m[1]+' · '+t(m[2]);
     if((m=s.match(/^BEESWAX · (\d+) → (\d+)$/)))return 'BIENENWACHS · '+m[1]+' → '+m[2];
-    if((m=s.match(/^(.+) · (\d+ mutant bosses defeated)$/)))return t(m[1])+' · '+t(m[2]);
+    if((m=s.match(/^(.+) · (\d+ mutant boss(?:es)? defeated)$/)))return t(m[1])+' · '+t(m[2]);
     if((m=s.match(/^(Pheromone Pulse|Amber Carapace) · (\d+)s$/)))return t(m[1])+' · '+m[2]+' s';
   });
 })();

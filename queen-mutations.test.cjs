@@ -165,7 +165,7 @@ test('Both new locale files load with the real game dictionaries and the shared 
       assert.notEqual(t(d.name),d.name);
       assert.notEqual(t(d.description),d.description);
     }
-    for(const line of ['Eclipse Throne · 3 mutant bosses defeated','650 more beeswax','Pheromone Pulse · 10s','Final boss health','LOCKED · Beat Bloodmoon Hollow to unlock'])assert.notEqual(t(line),line);
+    for(const line of ['Locked','Mutation arenas & upgrades','View permanent mutations','Eclipse Throne · 1 mutant boss defeated','Eclipse Throne · 3 mutant bosses defeated','Royal Tempest · Open a boss chest','Boss chest · Replaces Royal Guard + Thunder Lance','650 more beeswax','Pheromone Pulse · 10s','Final boss health','LOCKED · Beat Bloodmoon Hollow to unlock'])assert.notEqual(t(line),line);
   }
   for(const art of ['mutation-realms','mutation-atlas']){
     const data=fs.readFileSync(path.join(__dirname,'queen-art',art+'.webp'));

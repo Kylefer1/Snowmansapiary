@@ -34,7 +34,7 @@ function fusionRecipe(id,ultimate=false){
  def.pair.forEach((key,index)=>{if(index)row.append(element('b','+','recipeSymbol'));const name=ultimate?fusionDef(key).name:weaponDef(key).name,owned=ultimate?game?.fusionActive(key):game?.weapons[key]||0,part=element('div',undefined,'recipePart');part.append(guideImage(key,name),element('strong',name),element('small',ultimate?(owned?'FUSION OWNED':'FUSION NEEDED'):`${owned} / 5`));row.append(part)});
  row.append(element('b','→','recipeSymbol'));const result=element('div',undefined,'recipePart recipeResult');result.append(guideImage(id,def.name),element('strong',def.name),element('small',ultimate?'SUPER WEAPON':'FUSED WEAPON'));row.append(result);card.append(row);
  const complete=ultimate?game?.ultimates[id]:game?.fused[id],ready=ultimate?game?.readyUltimates().includes(id):game?.readyFusions().includes(id);card.classList.toggle('recipeReady',!!ready);card.classList.toggle('recipeComplete',!!complete);
- card.append(element('p',complete?'FORGED · Your ingredients have combined.':ready?ultimate?'READY · Collect a Crownfall boss chest.':'READY · Open a treasure chest to combine these weapons.':ultimate?'Combine both fusion weapons in a Crownfall boss chest.':'Reach rank 5 with both ingredients, then open a chest.','recipeStatus'));return card;
+ card.append(element('p',complete?'FORGED · Your ingredients have combined.':ready?ultimate?'READY · Open a boss chest.':'READY · Open a treasure chest to combine these weapons.':ultimate?'Combine both fusions in a boss chest in Crownfall or a mutation arena.':'Reach rank 5 with both ingredients, then open a chest.','recipeStatus'));return card;
 }
 function buildStatus(){
  const used=game.weaponLoadout().length,section=element('section',undefined,'buildStatus');section.append(element('strong',`WEAPON SLOTS ${used} / ${WEAPON_LIMIT}`),element('p',used>=WEAPON_LIMIT?'Loadout full. Improve your equipped weapons or forge a fusion to free one slot.':'Choose your next weapon carefully. Each new weapon uses one slot.'));
@@ -227,7 +227,7 @@ function mutationEntry(){
  const card=action('',()=>mutationsMenu(menuScreen));card.disabled=!assetsReady;
  card.className='mutationEntry';
  const words=element('span');
- words.append(element('small','ENDGAME  ·  AFTER THE BLOOM'),element('strong','Mutation arenas'),element('span',progression.highest<6?'Clear The Last Apiary to enter':saved.best[8]?.cleared?'All three arenas cleared':STAGES[progression.highest].name));
+ words.append(element('small','ENDGAME  ·  AFTER THE BLOOM'),element('strong','Mutation arenas & upgrades'),element('span',progression.highest<6?'Clear The Last Apiary to enter':saved.best[8]?.cleared?'All three arenas cleared':STAGES[progression.highest].name));
  const portrait=guideImage('loyal','');portrait.setAttribute('aria-hidden','true');
  card.append(portrait,words,element('b','→'));
  dialog.append(card);
@@ -321,21 +321,29 @@ function confirmMutation(id){
     mutationsMenu(mutationOrigin,'genes',ok?'Mutation active. It will carry into your next run.':'Purchase could not be saved. No beeswax spent.');
  },true));focusDialog();
 }
+function mutantTally(n){
+ return n===1?'1 mutant boss defeated':n+' mutant bosses defeated';
+}
 function mutationStatus(g){
  const m=g.mutant,last=m.finalId&&g.enemies.find(e=>e.id===m.finalId),bar=$('#mutationMeter');
  if(last){
-   bar.hidden=false;bar.style.setProperty('--tint',last.color);
+   if(bar.hidden||bar.dataset.boss!==last.type){
+     bar.hidden=false;bar.dataset.boss=last.type;bar.style.setProperty('--tint',last.color);
+     $('#mutantName').textContent=last.name;
+   }
    const pct=Math.ceil(100*last.hp/last.max);
-   $('#mutantName').textContent=last.name;
-   $('#mutantLife').textContent=pct+'%';
-   $('#mutationMeter .mutantBar').setAttribute('aria-valuenow',String(pct));
-   $('#mutationMeter i').style.width=pct+'%';
- }else bar.hidden=true;
+   if(bar.dataset.pct!==String(pct)){
+     bar.dataset.pct=String(pct);
+     $('#mutantLife').textContent=pct+'%';
+     $('#mutationMeter .mutantBar').setAttribute('aria-valuenow',String(pct));
+     $('#mutationMeter i').style.width=pct+'%';
+   }
+ }else if(!bar.hidden)bar.hidden=true;
  if(m.casts.length)return [...new Set(m.casts.map(c=>M.attacks[c.type]))].join(' · ');
  if(last&&M.warded(g,last))return 'Break the shield · Defeat the gold wardens';
  if(last)return 'Shield down · Attack the boss';
  if(m.finalId&&!g.endless)return 'Finish the remaining enemies';
- return g.stageInfo.name+' · '+m.cleared+' mutant bosses defeated';
+ return g.stageInfo.name+' · '+mutantTally(m.cleared);
 }
 function mutationEvent(e){
  if(e.type==='ascend'){notify(e.name+' · '+'Final battle');audio?.cue('boss');}
@@ -362,6 +370,11 @@ function permanentShop(){
  if(!progression.persisted)dialog.append(element('p','Saving is unavailable here. Your purchases last for this visit.','saveWarning'));
  const ranks=element('div',undefined,'startingRanks');for(const [id,w] of Object.entries(WEAPONS)){const base=id===CHARACTERS[selectedCharacter].weapon?CHARACTERS[selectedCharacter].rank:0,rank=id==='guard'&&selectedCharacter==='queen'?2+build.guard:base;ranks.append(element('span',`${weaponInfo(id,selectedCharacter).name}: ${rank}/5`));}ranks.append(element('span',`Snow Shot: ${build.spear}/3`));
  const characterHeading=element('h2',CHARACTERS[selectedCharacter].name+' upgrades');characterHeading.id='characterUpgradeHeading';characterHeading.tabIndex=-1;dialog.append(characterHeading,element('p','These permanent upgrades belong to '+CHARACTERS[selectedCharacter].name+'. Choose what fits your next run.','upgradeSectionHelp'));
+ if(progression.canEnter(6)){
+   const shortcut=action('View permanent mutations',()=>mutationsMenu('characters','genes'));
+   shortcut.className='mutationShortcut';shortcut.disabled=!assetsReady;
+   dialog.append(shortcut);
+ }
  const shop=element('div',undefined,'permanentGrid'),sharedShop=element('div',undefined,'permanentGrid');for(const [id,def] of Object.entries(UPGRADES)){
   if(def.character&&def.character!==selectedCharacter)continue;const current=progression.data.upgrades[id],next=Math.min(current+1,def.max),maxed=current===def.max,card=element('article',undefined,'permanentCard'),art=id==='explosive'?['firecracker','heavy','dynamite','overkill'][Math.min(3,current)]:def.art;
   card.append(guideImage(art,def.name),element('h3',id==='explosive'?def.names[next]:def.name),element('p',`Owned: ${id==='explosive'?def.names[current]:current+' / '+def.max}`,'rank'),element('p',def.description(next)));
@@ -441,7 +454,7 @@ function fieldGuide(){
  beginDialog('Field notes','Know your swarm','Dodge the bright green acid. A red number shows how much health you lost. When the ring around you absorbs a follow-up hit, you’ll see “Blocked.” These enemies and abilities are part of the game.');
  const section=element('div',undefined,'manualGrid');for(const id of Object.keys(WEAPONS)){const w=weaponDef(id),card=element('article'),heading=element('div',undefined,'manualHeading');heading.append(guideImage(id,w.name),element('h2',w.name));card.append(heading,element('p',w.description));const fusion=Object.values(FUSIONS).find(f=>f.pair.includes(id));card.append(element('small',fusion?`Rank 5 + ${weaponDef(fusion.pair.find(p=>p!==id)).name} rank 5 → ${fusionDef(Object.keys(FUSIONS).find(key=>FUSIONS[key]===fusion)).name}`:w.utility?'Passive upgrade. Five ranks, no fusion required.':'Standalone weapon. Five ranks, no fusion required.'));section.append(card)}dialog.append(element('p',`${WEAPON_LIMIT} weapon slots. A fusion replaces its two ingredients and frees a slot. Nectar Reach, permanent perks and temporary swarms do not count.`,'loadoutHelp'),section);
  const fusionCards=element('div',undefined,'manualGrid');for(const id of Object.keys(FUSIONS)){const fusion=fusionDef(id),card=element('article'),heading=element('div',undefined,'manualHeading');heading.append(guideImage(id,fusion.name),element('h2',fusion.name));card.append(heading,element('p',fusion.description),fusionRecipe(id));fusionCards.append(card)}dialog.append(element('h2','Weapon fusions'),fusionCards);
- const ultimateCards=element('div',undefined,'manualGrid');for(const [id,def] of Object.entries(ULTIMATES)){const card=element('article'),heading=element('div',undefined,'manualHeading');heading.append(guideImage(id,def.name),element('h2',def.name));card.append(heading,element('p',def.description.replace('Swarm Shield',fusionDef('shield').name)),element('small','Crownfall Arena boss chest · Replaces '+def.pair.map(key=>fusionDef(key).name).join(' + ')));ultimateCards.append(card)}dialog.append(element('h2','Boss-stage super weapons'),element('p','Crownfall Arena begins with all four normal fusions. Boss chests forge the two recipes below. Chargers rush you, Acid Regents spit wide volleys from a distance, and Brood Sovereigns summon reinforcements. Every boss still drops a chest. Later arena caches heal 6 without increasing maximum health. Passive regeneration is reduced, and bosses resist slowing and knockback. Reinforcements keep arriving between boss waves.'),ultimateCards);
+ const ultimateCards=element('div',undefined,'manualGrid');for(const [id,def] of Object.entries(ULTIMATES)){const card=element('article'),heading=element('div',undefined,'manualHeading');heading.append(guideImage(id,def.name),element('h2',def.name));card.append(heading,element('p',def.description.replace('Swarm Shield',fusionDef('shield').name)),element('small','Boss chest · Replaces '+def.pair.map(key=>fusionDef(key).name).join(' + ')));ultimateCards.append(card)}dialog.append(element('h2','Boss-stage super weapons'),element('p','In Crownfall and the three mutation arenas, open a boss chest while you have both fusions to forge a super weapon.'),element('p','Crownfall Arena begins with all four normal fusions. Boss chests forge the two recipes below. Chargers rush you, Acid Regents spit wide volleys from a distance, and Brood Sovereigns summon reinforcements. Every boss still drops a chest. Later arena caches heal 6 without increasing maximum health. Passive regeneration is reduced, and bosses resist slowing and knockback. Reinforcements keep arriving between boss waves.'),ultimateCards);
  const list=element('dl',undefined,'enemyList');for(const [id,e] of Object.entries(ENEMIES)){const entry=element('div',undefined,'enemyEntry'),term=element('dt');term.append(guideImage(id==='guard'?'guard':id,e.name),element('span',e.name));entry.append(term,element('dd',e.description));list.append(entry)}dialog.append(element('h2','What’s coming'),list);
  const finds=element('dl',undefined,'enemyList');for(const [kind,name,description] of [['wildHive','Abandoned Hive','An uncommon find while traveling. Break it open with your weapons for healing honeycomb, a Royal Swarm, or an XP Sweep.'],['honeycomb','Healing Honeycomb','Collect it to restore 35 health, up to your maximum.'],['magnet','XP Sweep','Draws every nectar pickup already on the map toward your defender. New nectar drops still use your usual pickup reach.'],['moth','Miller Moth Outbreak','An occasional warning precedes hundreds of tiny Ash Moths. They rush in for a short burst, have little health and deal light contact damage. Keep an escape route.'],['super','Royal Swarm','A burst of individual bees leaves the broken hive and hunts enemies for ten seconds. Each bee has one sting and hunts visible enemies, switching targets if its target dies or leaves the screen. The swarm hive stays visible until the attack finishes.']]){const entry=element('div',undefined,'enemyEntry'),term=element('dt');term.append(guideImage(kind,name),element('span',name));entry.append(term,element('dd',description));finds.append(entry)}dialog.append(element('h2','Finds in the meadow'),finds);actions(action(fromMenu?returnMenu==='characters'?'Back to characters':'Back to stages':game.state==='levelup'?'Back to upgrades':'Back to pause',()=>{if(fromMenu){if(returnMenu==='characters')characterSelect();else stageSelect();}else{viewKey='';syncView()}}));focusDialog();
 }
@@ -476,7 +489,7 @@ function endDialog(won){
  dialog.append(element('p',`Beeswax earned this run: ${MeadowProgression.earned(game)} · Available: ${progression.data.beeswax}`,'waxBalance'));
  if(!progression.persisted)dialog.append(element('p','This browser could not save your beeswax. Progress lasts for this visit.','safetyNote'));
  if(won&&STAGES[game.stage+1])dialog.append(element('p',STAGES[game.stage+1].name+(persisted?' is unlocked. It will stay unlocked in this browser.':' is unlocked for this visit. This browser could not save the unlock.')));
- if(game.mutant)dialog.append(element('p',game.mutant.cleared+' mutant bosses defeated','selectedHero'));
+ if(game.mutant)dialog.append(element('p',mutantTally(game.mutant.cleared),'selectedHero'));
  if(won&&game.stage===8)dialog.append(element('p','All three arenas cleared','mutationMessage'));
  const b=[action('Characters & upgrades',characterSelect,true),action('Choose a stage',stageSelect),action('Try this stage again',()=>start(game.stage))];if(M&&(game.mutant||game.stage===5&&won))b.unshift(action('Mutation arenas',()=>mutationsMenu('stages')));if(won&&STAGES[game.stage+1])b.unshift(action('Play '+STAGES[game.stage+1].name,()=>start(game.stage+1),true));if(won)b.push(action('Continue into Endless',()=>{game.continueEndless();viewKey='';syncView();canvas.focus({preventScroll:true})}));actions(...b);focusDialog();
 }
@@ -492,11 +505,13 @@ function syncView(){
 function formatTime(t){return `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`}
 function hud(){
  if(game)progression.credit(game);
- if(!game?.mutant)$('#mutationMeter').hidden=true;
- const alert=$('#eventAlert');if(!game){alert.textContent='';return;}if(game.bonus){flightHud();return;}const message=game.mutant?mutationStatus(game):game.outbreakState==='warning'?'MILLER MOTH OUTBREAK INCOMING · Keep moving':game.outbreakState==='flood'?'MILLER MOTH OUTBREAK · Clear a path':game.pressureTime>0?'MEADOW SURGE · Faster enemies for a short burst':game.surgeWarning>0?'SWARM SURGE INCOMING · Find an escape route':game.surgeTime>0?'SWARM SURGE · Hold your ground or break through':game.stageInfo.horde?`${game.stageInfo.name.toUpperCase()} · ${game.enemies.filter(e=>e.hp>0).length} ENEMIES`:game.stage===3?`CROWNFALL · ${game.enemies.filter(e=>e.boss&&e.hp>0).length} BOSSES HUNTING YOU`:'';if(alert.dataset.message!==message||alert.textContent===''){alert.textContent=message;alert.dataset.message=message;}
+ const meter=$('#mutationMeter');
+ if(!game?.mutant&&!meter.hidden)meter.hidden=true;
+ const alert=$('#eventAlert');if(!game){if(alert.textContent)alert.textContent='';delete alert.dataset.message;return;}if(game.bonus){flightHud();return;}const message=game.mutant?mutationStatus(game):game.outbreakState==='warning'?'MILLER MOTH OUTBREAK INCOMING · Keep moving':game.outbreakState==='flood'?'MILLER MOTH OUTBREAK · Clear a path':game.pressureTime>0?'MEADOW SURGE · Faster enemies for a short burst':game.surgeWarning>0?'SWARM SURGE INCOMING · Find an escape route':game.surgeTime>0?'SWARM SURGE · Hold your ground or break through':game.stageInfo.horde?`${game.stageInfo.name.toUpperCase()} · ${game.enemies.filter(e=>e.hp>0).length} ENEMIES`:game.stage===3?`CROWNFALL · ${game.enemies.filter(e=>e.boss&&e.hp>0).length} BOSSES HUNTING YOU`:'';if(alert.dataset.message!==message||(message&&!alert.textContent)){alert.textContent=message;alert.dataset.message=message;}
  alert.className=game.mutant?.casts.length||game.outbreakState==='warning'||game.surgeWarning>0?'warning':'';const q=game.queen,ratio=Math.max(0,Math.min(100,game.xp/game.need*100));$('#healthText').textContent=`♥ ${Math.ceil(q.hp)} / ${q.max}`;$('#healthFill').style.width=`${Math.max(0,q.hp/q.max*100)}%`;$('#waveText').textContent=`${game.endless?'ENDLESS ':''}WAVE ${game.wave}${game.endless?'':' / '+game.stageInfo.waves}`;$('#timeText').textContent=formatTime(game.time);$('#levelText').textContent=`LV ${game.level}`;$('#xp').style.width=`${ratio}%`;$('#xpMeter').setAttribute('aria-valuenow',String(Math.round(ratio)));$('#xpText').textContent=`${game.xp} / ${game.need}`;const fraction=q.hp/q.max;$('.healthMeter').classList.toggle('lowHealth',fraction<=.35);$('.healthMeter').classList.toggle('criticalHealth',fraction<=.18);$('#healthText').classList.toggle('criticalText',fraction<=.18);$('#healthText').setAttribute('aria-label',(fraction<=.18?'Critical health. ':fraction<=.35?'Low health. ':'')+Math.ceil(q.hp)+' of '+q.max);
  const special=game.character==='snowman'?'BLIZZARD':'ROYAL CALL';$('#specialLabel').textContent=special;$('#specialFill').style.width=`${game.specialCharge*100}%`;$('#specialMeter').setAttribute('aria-valuenow',String(Math.round(game.specialCharge*100)));$('#specialText').textContent=game.specialTime>0?special+' ACTIVE':game.specialCooldown>0?'Recharging '+Math.ceil(game.specialCooldown)+'s':'Hold still to charge '+Math.round(game.specialCharge*100)+'%';$('#waxRun').textContent='Beeswax '+progression.data.beeswax;
- const key=JSON.stringify([game.weapons,game.fused,game.ultimates,Math.ceil(game.superWeaponTime||0),game.autoRecovery,Math.ceil(game.shellTime),Math.ceil(game.pulseTime),game.tamed]);if(key!==loadoutKey){loadoutKey=key;const row=$('#loadout');row.replaceChildren();row.append(element('span',`WEAPONS ${game.weaponLoadout().length}/${WEAPON_LIMIT}`,'abilityTag slotsTag'));if(game.hornets)row.append(element('span','Hornet Allegiance','abilityTag allied'));
+ const key=JSON.stringify([game.weapons,game.fused,game.ultimates,Math.ceil(game.superWeaponTime||0),game.autoRecovery,Math.ceil(game.shellTime),Math.ceil(game.pulseTime),game.tamed]);if(key!==loadoutKey){loadoutKey=key;const row=$('#loadout');row.replaceChildren();row.append(element('span',`WEAPONS ${game.weaponLoadout().length}/${WEAPON_LIMIT}`,'abilityTag slotsTag'));for(const id of game.readyUltimates())row.append(element('span',ULTIMATES[id].name+' · Open a boss chest','abilityTag fusionReadyTag'));
+  if(game.hornets)row.append(element('span','Hornet Allegiance','abilityTag allied'));
  if(game.permanent.hail)row.append(element('span','Glacier Heart','abilityTag allied'));
  if(game.pulseTime>0)row.append(element('span','Pheromone Pulse · '+Math.ceil(game.pulseTime)+'s','abilityTag allied'));
  if(game.permanent.shell)row.append(element('span',game.shellTime?'Amber Carapace · '+Math.ceil(game.shellTime)+'s':'Amber Carapace','abilityTag allied'));

@@ -4,6 +4,12 @@
   const locale=globalThis.SnowmansSpanish;
   if(!locale)return;
   const additions={
+  "Mutation arenas & upgrades": "Arenas y mutaciones",
+  "View permanent mutations": "Ver mutaciones permanentes",
+  "Locked": "Bloqueada",
+  "READY · Open a boss chest.": "LISTAS · Abre un cofre de jefe.",
+  "Combine both fusions in a boss chest in Crownfall or a mutation arena.": "Combina ambas fusiones en un cofre de jefe en la Arena de la corona caída o en una arena mutante.",
+  "In Crownfall and the three mutation arenas, open a boss chest while you have both fusions to forge a super weapon.": "En la Arena de la corona caída y las tres arenas mutantes, abre un cofre de jefe cuando tengas ambas fusiones para forjar una superarma.",
   "Blood Lacewing": "Crisopa de sangre",
   "Darts across your path in a red zigzag. Change direction before the pack closes.": "Vuela en zigzag con su enjambre rojo. Cambia de rumbo antes de que te rodeen.",
   "Thorn Weevil": "Gorgojo espinoso",
@@ -75,11 +81,13 @@
   for(const [key,value] of Object.entries(additions))if(!Object.hasOwn(locale.copy,key))locale.copy[key]=value;
   locale.rules.unshift((s,t)=>{
     let m;
+    if((m=s.match(/^Boss chest · Replaces (.+)$/)))return 'Cofre de jefe · Reemplaza '+t(m[1]);
+    if((m=s.match(/^(.+) · Open a boss chest$/)))return t(m[1])+' · Abre un cofre de jefe';
     if((m=s.match(/^(\d+) more beeswax$/)))return 'Faltan '+m[1]+' de cera';
-    if((m=s.match(/^(\d+) mutant bosses defeated$/)))return 'Jefes mutantes derrotados · '+m[1];
+    if((m=s.match(/^(\d+) mutant boss(?:es)? defeated$/)))return 'Jefes mutantes derrotados · '+m[1];
     if((m=s.match(/^Wave (\d+) · (.+)$/)))return 'Oleada '+m[1]+' · '+t(m[2]);
     if((m=s.match(/^BEESWAX · (\d+) → (\d+)$/)))return 'CERA · '+m[1]+' → '+m[2];
-    if((m=s.match(/^(.+) · (\d+ mutant bosses defeated)$/)))return t(m[1])+' · '+t(m[2]);
+    if((m=s.match(/^(.+) · (\d+ mutant boss(?:es)? defeated)$/)))return t(m[1])+' · '+t(m[2]);
     if((m=s.match(/^(Pheromone Pulse|Amber Carapace) · (\d+)s$/)))return t(m[1])+' · '+m[2]+' s';
   });
 })();

@@ -3,6 +3,8 @@
   display:block;flex:none;background-color:transparent;border:0;
   background-image:url('queen-art/mutation-atlas.webp');background-repeat:no-repeat;background-size:300% 200%;
 }
+.mutationShortcut{min-height:44px;width:100%;margin-bottom:14px;color:#ffdea6;background:#392638;border-color:#b18b54}
+.mutationShortcut:is(:hover,:focus-visible){background:#604254;color:#fff4d8}
 .mutationEntry{
   display:flex;align-items:center;gap:14px;isolation:isolate;position:relative;overflow:hidden;
   text-align:left;width:100%;margin:14px 0 18px;padding:9px 20px 9px 13px;

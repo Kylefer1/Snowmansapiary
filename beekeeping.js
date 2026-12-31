@@ -23,11 +23,12 @@ if(search){
   search.closest('.glossarySearch').hidden=false;
   const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const english=terms.map(t=>fold(t.textContent));
-  let spanish=[];
+  let spanish=[],german=[];
   function filter(){
     if(document.documentElement.lang==='es')spanish=terms.map(t=>fold(t.textContent));
+    if(document.documentElement.lang==='de')german=terms.map(t=>fold(t.textContent));
     const query=fold(search.value.trim());let visible=0;
-    terms.forEach((t,i)=>{t.hidden=!(english[i].includes(query)||spanish[i]?.includes(query));if(!t.hidden)visible++;});
+    terms.forEach((t,i)=>{t.hidden=!(english[i].includes(query)||spanish[i]?.includes(query)||german[i]?.includes(query));if(!t.hidden)visible++;});
     count.textContent=visible?`${visible} of ${terms.length} terms shown`:'No matching terms. Try a shorter word or clear the search.';
   }
   search.addEventListener('input',filter);

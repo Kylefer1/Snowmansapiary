@@ -39,7 +39,7 @@ const noteList=()=>Object.entries(shelves).map(([code,title])=>{
 }).join('');
 const searchText=k=>{
   const s=[index[k].title,shelves[index[k].group],topics[k].tags,...topics[k].choices.map(v=>v[0]),...topics[k].refs.map(r=>papers[r][0])];
-  return foldText(s.concat(s.map(x=>globalThis.ApiaryLanguage?.spanish(x)||'')).join(' '));
+  return foldText(s.concat(s.map(x=>globalThis.ApiaryLanguage?.spanish(x)||''),s.map(x=>globalThis.ApiaryLanguage?.german(x)||'')).join(' '));
 };
 
 export function createReader(dialog,first,context,sheet){

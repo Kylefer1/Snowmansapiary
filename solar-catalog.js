@@ -55,7 +55,7 @@ function catalogSearch(query,limit=12){
   if(q.length<2)return[];
   const results=[],aliases=new Map();
   const words=id=>{
-    if(!aliases.has(id))aliases.set(id,[fold(id),fold(globalThis.ApiaryLanguage?.spanish(id)??id)]);
+    if(!aliases.has(id))aliases.set(id,[fold(id),fold(globalThis.ApiaryLanguage?.spanish(id)??id),fold(globalThis.ApiaryLanguage?.german(id)??id)]);
     return aliases.get(id);
   };
   const matches=id=>words(id).some(n=>n.includes(q));

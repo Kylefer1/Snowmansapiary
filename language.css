@@ -235,3 +235,26 @@
   :root[data-apiary-page=simulator] .visitHead .tag{max-width:100%;font-size:.72rem;padding:4px 8px}
   :root[data-apiary-page=simulator] .visitHead .close{grid-column:2;grid-row:2/4}
 }
+
+/* Three-language selector preserves single-click switching. */
+:root.hasGerman{--lang-space:190px}
+#apiaryLanguage.multiLanguage{gap:2px;padding:2px 4px;min-width:0;width:auto;max-width:calc(100vw - 24px);cursor:default}
+#apiaryLanguage.multiLanguage:hover{color:#ffda83;background:linear-gradient(120deg,#2c2110,#17130e);border-color:#a78243}
+#apiaryLanguage .apiaryLangOption{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;height:30px;margin:0;padding:0 7px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+#apiaryLanguage .apiaryLangOption:hover,#apiaryLanguage .apiaryLangOption:focus-visible{background:#ffc64c;color:#241a09}
+#apiaryLanguage .apiaryLangOption + .apiaryLangOption{border-left:1px solid #a78243;border-radius:0 999px 999px 0}
+#apiaryLanguage.multiLanguage svg{width:14px;height:14px}
+:root[lang=de] :where(.pageCard,.homeHero,.homeFeature,.hivePage,.solarPage,dialog,#dialog,.gameHeader,.shopToolbar,.gameTitleRow,.controls) :is(h1,h2,h3,p,dt,dd,a,button,summary,strong){overflow-wrap:anywhere}
+@media(max-width:600px){:root.hasGerman{--lang-space:150px}#apiaryLanguage.multiLanguage{padding:1px 3px}#apiaryLanguage .apiaryLangOption{padding:0 5px;font-size:11px}#apiaryLanguage.multiLanguage svg{display:none}}
+/* Match the 44px mobile touch targets of the simulator controls. */
+:root.hasGerman[data-apiary-page=simulator] .simApp #apiaryLanguage.multiLanguage{width:auto;min-width:112px;max-width:calc(100vw - 20px);height:44px;min-height:44px;padding:1px 3px}
+:root.hasGerman[data-apiary-page=simulator] #apiaryLanguage .apiaryLangOption{min-width:44px;min-height:40px;height:40px}
+@media(max-width:600px){
+ :root.hasGerman[data-apiary-page=simulator] .simApp #apiaryLanguage.multiLanguage{position:absolute;left:auto;right:12px;width:124px;min-width:124px;max-width:124px;box-sizing:border-box;justify-content:center;gap:2px;padding:2px}
+ :root.hasGerman[data-apiary-page=simulator] .simApp #apiaryLanguage.multiLanguage .apiaryLangOption{min-width:54px;width:54px;flex:none;padding:0 3px}
+}
+
+@media(max-width:600px){
+ :root.hasGerman[data-apiary-page=simulator] #apiaryLanguage.multiLanguage{left:auto!important;right:12px!important;width:124px!important;min-width:124px!important;max-width:124px!important;box-sizing:border-box;justify-content:center;gap:2px;padding:2px}
+ :root.hasGerman[data-apiary-page=simulator] #apiaryLanguage.multiLanguage .apiaryLangOption{min-width:54px;width:54px;flex:none;padding:0 3px}
+}

@@ -1,9 +1,9 @@
-import {openBills,balanceOf,dueDay,policy,revised} from './supplier-bills.js?v=1-23';
-import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-23';
-import {buyers} from './buyers.js?v=1-23';
-import {DAY,EPOCH,MONTHS,WEEK,BLOOMS,SITES} from './data.js?v=1-23';
-import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-23';
-import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-23';
+import {openBills,balanceOf,dueDay,policy,revised} from './supplier-bills.js?v=1-23-1';
+import {claims,serviceChoices,stockPlan} from './counter-service.js?v=1-23-1';
+import {buyers} from './buyers.js?v=1-23-1';
+import {DAY,EPOCH,MONTHS,WEEK,BLOOMS,SITES} from './data.js?v=1-23-1';
+import {careerDays,date,stamp,dollars,season,yday,hive,marketIn,clamp} from './core.js?v=1-23-1';
+import {button as b,icon,esc,hint,line,tag,fold,entries,nav} from './ui.js?v=1-23-1';
 
 // Derived appointments only. Opening a calendar never enqueues or pays anything.
 export function monthPlan(g,offset=0){
@@ -104,10 +104,13 @@ export function planner(g,u){
     (p.events.length?fold('Appointments • '+p.events.length,p.events.slice(0,40).map(e=>line(stamp(e.day),esc(e.text))).join('')+(p.events.length>40?hint('Select a dotted day to see all items for that day.'):'') ):'')+
     (offset?b('month','Back to this month',-offset,'small'):''),!!u?.calendarOpen);
 }
-export function recentReport(g){
+export function recentChanges(g){
   const h=hive(g);
   const updates=g.log.filter(e=>e.day>=g.day-21&&(!e.hive||e.hive===h?.id)&&['warning','winter','loss','milestone','queen','care','market','crew','landscape'].includes(e.kind));
-  const unique=updates.filter((x,i)=>updates.findIndex(y=>y.text===x.text)===i).slice(0,5);
+  return updates.filter((x,i)=>updates.findIndex(y=>y.text===x.text)===i).slice(0,5);
+}
+export function recentReport(g){
+  const unique=recentChanges(g);
   if(!unique.length)return '';
   return fold('Recent changes • '+unique.length,entries(unique)+nav('journal','Full journal'),unique.some(e=>e.day===g.day&&['loss','warning'].includes(e.kind)));
 }

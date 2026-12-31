@@ -1,24 +1,24 @@
-import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23';
-import {bellows} from './bellows.js?v=1-23';
-import {gearUp,guardSign} from './keeper.js?v=1-23';
-import {localSky} from './flora.js?v=1-23';
-import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23';
-import {sign} from './lid.js?v=1-23';
-import {moments,rimEnd} from './jump-motion.js?v=1-23';
-import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23';
-import {lessonLink} from './reader.js?v=1-23';
-import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23';
-import {clamp,hive} from './core.js?v=1-23';
-import {entrance} from './colony.js?v=1-23';
-import {frameGrip} from './lift-control.js?v=1-23';
-import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23';
-import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23';
-import {recordFace} from './face-log.js?v=1-23';
-import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23';
+import {pollenView,loadPanel,chooseLoad,playLoad,stepLoad} from './pollen-lesson.js?v=1-23-1';
+import {bellows} from './bellows.js?v=1-23-1';
+import {gearUp,guardSign} from './keeper.js?v=1-23-1';
+import {localSky} from './flora.js?v=1-23-1';
+import {kitNote,bellowsPanel} from './keeper-ui.js?v=1-23-1';
+import {sign} from './lid.js?v=1-23-1';
+import {moments,rimEnd} from './jump-motion.js?v=1-23-1';
+import {movement,lidHistory,currentTrace} from './lid-ui.js?v=1-23-1';
+import {lessonLink} from './reader.js?v=1-23-1';
+import {esc,icon,button,row,hint,tag,hiveName} from './ui.js?v=1-23-1';
+import {clamp,hive} from './core.js?v=1-23-1';
+import {entrance} from './colony.js?v=1-23-1';
+import {frameGrip} from './lift-control.js?v=1-23-1';
+import {isBee,isCell,studyDays,cutawayDefault,studyParts} from './field-lens.js?v=1-23-1';
+import {freshWork,recordForce,workMinutes,exposure} from './visit-work.js?v=1-23-1';
+import {recordFace} from './face-log.js?v=1-23-1';
+import {illustrated,species,frameData,cellNames,cases} from './observations.js?v=1-23-1';
 
 const title=['Entrance','Open hive','Frame'];
 const act=(k,text,cls='',extra='')=>button('view',text,k,cls,extra);
-const description=['Approach from the yard. Choose how to lift the cover.','Set the lid aside, loosen the top bars, then lift one frame.','Tap a bee or cell. Use the pointer to turn the frame, pinch to zoom, or use the buttons.'];
+const description=['Start by calming the entrance with the smoker, then lift the cover gently.','Set the lid aside, loosen the top bars, then lift one frame.','Tap a bee or cell. Use the pointer to turn the frame, pinch to zoom, or use the buttons.'];
 export async function inspect(g,commit,buzz){
   const h=hive(g),w=localSky(g,g.sites.find(l=>l.key===h.site)),kit=gearUp(g);
   const puffs=[];let unsealed=-1;
@@ -48,7 +48,7 @@ export async function inspect(g,commit,buzz){
   const layers=new Set();
   dialog.innerHTML=`<div class="visit"><div class="visitHead"><div><p class="kicker">${hiveName(h.name)} • ${w.temp}°F • ${w.name}</p><h2 id="viewTitle">At the entrance</h2></div><span id="elapsed"></span>${act('finish',icon('close')+'<span>End visit</span>','close','aria-label="End visit"')}</div>
   <div class="visitBody"><div class="stage"><canvas tabindex="0" aria-label="Hive model. Arrow keys turn. Plus and minus zoom. F flips the frame. R resets the view."></canvas><div class="modelStatus">Opening field kit…</div><div class="ruler"></div><div class="smoke" aria-hidden="true"></div>
-  <div class="orbit">${act('left','↶','', 'aria-label="Turn left"')}${act('right','↷','','aria-label="Turn right"')}${act('out',icon('minus'),'','aria-label="Zoom out"')}${act('in',icon('plus'),'','aria-label="Zoom in"')}${act('pan','Pan')}${act('reset','Reset')}</div></div>
+  <div class="orbit">${act('left','↶','', 'aria-label="Turn left"')}${act('right','↷','','aria-label="Turn right"')}${act('out',icon('minus'),'','aria-label="Zoom out"')}${act('in',icon('plus'),'','aria-label="Zoom in"')}${act('pan','Pan')}${act('reset','Reset')}</div><div class="inspectionHud" role="group" aria-label="Hive tools" hidden></div></div>
   <section class="visitPanel" aria-label="Inspection controls" tabindex="0"><div id="viewTools"></div><div id="viewNote" role="status"></div></section></div></div>`;
   const $=v=>dialog.querySelector(v);
   let canvas=$('canvas');
@@ -125,6 +125,13 @@ export async function inspect(g,commit,buzz){
     $('#viewTitle').textContent=lab?(s.subject===6?frame.cup.kind:species[s.subject].name):s.stage==='frame'?`Frame ${s.frame} • face ${s.side?'B':'A'}`:title[index];
     $('#elapsed').innerHTML=tag(minutes+' min • '+(rough||effect.excess||cue==='Veil bumps'?'Agitated':cue==='More guards in flight'||minutes>23?'Restless':'Calm'),rough||effect.excess||cue==='Veil bumps'?'warn':'');
     $('[data-key="pan"]').classList.toggle('active',pan);
+    const hud=$('.inspectionHud'),delay=effect.restart?2:1,needSmoke=smoke===0&&g.fuel>0;
+    hud.hidden=lab;stage.classList.toggle('hasHud',!lab);
+    stage.classList.toggle('keeperView',!lab&&s.stage!=='frame'&&!s.table&&!s.rim);
+    const smoker=act('smoke',(effect.restart?'Refresh smoker':'Smoker')+' • '+smoke+'/3',!index&&needSmoke?'primary':'',smoke>=Math.min(3,g.fuel)||minutes+delay>budget?'disabled':'');
+    hud.innerHTML=lab?'':smoker+(!index?act('open','Lift lid gently',needSmoke?'':'primary',needSmoke?'disabled':''):
+      index===1?(s.rim?act('watch','Back to hive','primary'):!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary')):
+      act('flip',icon('flip')+'Flip frame','primary')+act('return','Set frame back'));
     let html='';
     if(lab){
       html=specimenPanel();
@@ -135,8 +142,7 @@ export async function inspect(g,commit,buzz){
       }
     }else{
       html=`<p class="kicker">Step ${index+1} / 3</p><p>${description[index]}</p>`;
-      if(!index)html+=row(act('open','Lift lid gently','primary'),act('quick','Pull quickly','quiet'))+
-        kitNote(g,kit);
+      if(!index)html+=(needSmoke?hint('Give the entrance a puff of smoke first. The smoker is above the tool tray.'):!g.fuel?hint('Smoker fuel is empty. A careful unsmoked opening is possible, but defenses can rise.',true):'')+row(act('quick','Pull quickly','quiet'))+kitNote(g,kit);
       if(index===1){
         if(s.spider||s.trace==='traces'){
           const cover=s.trace==='silk'||s.trace==='traces';
@@ -155,7 +161,7 @@ export async function inspect(g,commit,buzz){
         if(!s.rim){
           if(h.parts.super||h.parts.expansion)html+=row(...Object.keys(boxes).filter(k=>h.parts[k]).map(k=>act('box-'+k,boxes[k],s.layer===k?'active small':'small')));
           html+=`<div class="frames" aria-label="Choose a frame">${Array.from({length:h.width},(_,i)=>act('frame'+(i+1),i+1,i+1===s.frame?'active':'',`aria-label="Frame ${i+1}"`)).join('')}</div>`;
-          html+=row(!tool?act('tool','Loosen with hive tool','primary'):act('lift','Lift frame '+s.frame,'primary'),act('yank','Force it','quiet'));
+          html+=row(act('yank','Force it','quiet'));
           if(tool&&kit.slow&&!s.rim&&!s.table)html+=hint('The long cuffs add one game minute to a gentle lift.');
           if(tool&&!s.rim&&!s.table)html+=hint('Drag the gold arrow up or tap it. The Lift button is equally gentle. There is no timer.');
         }
@@ -166,7 +172,6 @@ export async function inspect(g,commit,buzz){
         const wood=h.parts[s.layer==='body'?'frames':s.layer];
         if(wood?.drawn!==undefined)html+=hint(wood.drawn+'% of the new comb is drawn. '+(wood.drawn<100?'Building wax takes time and a good flow.':'These frames can carry a full load.'));
         html+=tag(boxes[s.layer])+(frame.upper?hint('Brood on a honey frame. Leave the two center frames for the bees.',true):'');
-        html+=row(act('flip',icon('flip')+'Flip frame','primary'),act('return','Set frame back'));
         html+=`<p class="kicker">Look closer</p>`+row(...present.map(i=>act('species'+i,species[i].name,'small')));
         html+=currentFace.sketchWorkers?row(tag('Worker sketch saved for closing')):
           brushed.has(barKey())?hint('The brush moved workers. Choose an undisturbed side for a drawing.'):
@@ -180,9 +185,7 @@ export async function inspect(g,commit,buzz){
           act('press','Press frame down quickly','quiet small'));
         if(s.probe)html+=hint('Tap through the bees to study the cell under them. The list works at any zoom.');
       }
-      const recharge=effect.restart;
-      const delay=recharge?2:1;
-      html+=`<div class="tools">${act('smoke',(recharge?'Refresh smoker':'Smoker')+' • '+smoke+'/3','small',smoke>=Math.min(3,g.fuel)||minutes+delay>budget?'disabled':'')}${act('study','Study +5 min','small',!index?'disabled':'')}</div>`;
+      html+=`<div class="tools">${act('study','Study +5 min','small',!index?'disabled':'')}</div>`;
       html+=bellowsPanel(effect,g.fuel-smoke,cue,puffs);
       const cold=exposure(closingWork(),w);
       if(!index&&w.temp<55)html+=hint('Chilly day. Consider an outside check only.',true);
@@ -204,7 +207,7 @@ export async function inspect(g,commit,buzz){
     if(pan){s.x=clamp(s.x+dx,-canvas.clientWidth,canvas.clientWidth);s.y=clamp(s.y+dy,-canvas.clientHeight,canvas.clientHeight)}
     else{
       s.yaw+=dx*.009;s.pitch+=dy*.009;
-      if(s.subject===null){s.yaw=clamp(s.yaw,-1.32,1.32);s.pitch=clamp(s.pitch,-1.25,1.25)}
+      if(s.subject===null){const over=s.stage!=='frame'&&!s.table&&!s.rim;s.yaw=clamp(s.yaw,over?-.32:-1.32,over?.32:1.32);s.pitch=clamp(s.pitch,over?-.21:-1.25,over?.17:1.25)}
     }
     dirty=true;
   }
@@ -344,6 +347,8 @@ export async function inspect(g,commit,buzz){
       spend(1);s.swept=true;brushed.add(barKey());s.clearAt=performance.now()*.001;work.cleared++;
       message='The workers move away from the wood. Return the frame gently.';
     }else if(key==='open'||key==='quick'){
+      if(s.stage!=='closed')return;
+      if(key==='open'&&smoke===0&&g.fuel>0)return inform('Puff the smoker at the entrance before lifting the lid gently.');
       unsealed=minutes;s.stage='open';rough=key==='quick';if(rough)recordForce(work,'cover');spend(rough?1:2);message=rough?'The guard buzz rises.':(h.parts.super||h.parts.expansion?'Lid and upper boxes supported on the rest. Choose a box and a numbered bar.':'Lid set on the rest. Pick a numbered bar.');reset();buzz(rough?1:.4);
     }else if(key.startsWith('box-')){
       const layer=key.slice(4);if(!h.parts[layer]||s.layer===layer)return;
@@ -479,9 +484,9 @@ export async function inspect(g,commit,buzz){
         signal.addEventListener('abort',useFlat,{once:true});
         timeout=setTimeout(useFlat,7500);
       });
-      const model=await Promise.race([import('./view3d.js?v=1-23'),skip]);
+      const model=await Promise.race([import('./view3d.js?v=1-23-1'),skip]);
       if(closing)return;
-      scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&innerWidth>720&&navigator.hardwareConcurrency>=4)):illustrated(canvas);
+      scene=model?model.threeView(canvas,h,g.settings.quality==='high'||(g.settings.quality==='auto'&&navigator.hardwareConcurrency>=4&&(innerWidth>720||(navigator.deviceMemory||0)>=4))):illustrated(canvas);
     }
     $('.modelStatus').textContent=scene.mode;
   }catch{

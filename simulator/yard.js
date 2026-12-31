@@ -1,11 +1,11 @@
-import {perchOf} from './scouts.js?v=1-23';
-import {fieldReport} from './flora.js?v=1-23';
+import {perchOf} from './scouts.js?v=1-23-1';
+import {fieldReport} from './flora.js?v=1-23-1';
 // A layered prairie cutaway. The static landscape is painted once per change.
 // Flight paths, the farm road and the selected stand share the same coordinates.
-import {watchReport} from './gate-ecology.js?v=1-23';
-import {cross,pitch} from './ground.js?v=1-23';
-import {season,sky,noise} from './core.js?v=1-23';
-import {PLOTS,OFFERS} from './data.js?v=1-23';
+import {watchReport} from './gate-ecology.js?v=1-23-1';
+import {cross,pitch} from './ground.js?v=1-23-1';
+import {season,sky,noise} from './core.js?v=1-23-1';
+import {PLOTS,OFFERS} from './data.js?v=1-23-1';
 
 const PI=Math.PI;
 export function layout(g,preview=1){
@@ -28,6 +28,7 @@ export function paintYard(canvas,g,update,preview=1){
   if(W<10)return ()=>{};
   canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
   const back=document.createElement('canvas');back.width=canvas.width;back.height=canvas.height;
+  const front=document.createElement('canvas');front.width=canvas.width;front.height=canvas.height;
   const ctx=canvas.getContext('2d',{alpha:false});
   let c=back.getContext('2d',{alpha:false});
   ctx.scale(ratio,ratio);c.scale(ratio,ratio);
@@ -137,6 +138,9 @@ export function paintYard(canvas,g,update,preview=1){
   }
   rect(0,370,W,26,snow?'#a1b2b2':'#a59577');rect(0,374,W,15,snow?'#a3b2b0':'#7c7867');
   for(let i=0;i<W;i+=48)rect(i,381,20,1,'#f6d89d');
+  // Cache the near pasture, fence and apiary on a transparent layer.
+  // Road users are composited behind this layer, even when a hive roof overlaps the road.
+  c=front.getContext('2d',{alpha:true});c.scale(ratio,ratio);
   // Near pasture, cast shadows and fence rails.
   ground(398,4,grad(390,780,palette[2],palette[3],palette[4],palette[5]),0);
   for(let i=0;i<2500;i++){
@@ -353,6 +357,7 @@ export function paintYard(canvas,g,update,preview=1){
       });
     }
     if(yard&&g.started&&!storm&&w.temp>40&&w.temp<93)neighbor(t);
+    c.drawImage(front,0,0,W,H);
     for(const o of hives){
       const h=o.h,u=o.x*W,v=o.y*H;
       if(h.dead||w.flight<=.07||h.snow>=3&&h.vent!=='upper')continue;

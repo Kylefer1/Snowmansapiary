@@ -1,11 +1,11 @@
-import {localSky} from './flora.js?v=1-23';
-import {TREATMENTS} from './data.js?v=1-23';
-import {stamp,travel,dollars,countLabel} from './core.js?v=1-23';
-import {trayReady,repeatLesson,trayIssues,perDay,samples} from './mites.js?v=1-23';
-import {sectionName,trayPaint,trayLayout,sectionArt,singleItem} from './tray-art.js?v=1-23';
-import {sampleState,managementGate} from './crew-care.js?v=1-23';
-import {button as b,row,tag,box,fold,lead,list,hint,hiveName,sub,line} from './ui.js?v=1-23';
-import {lessonLink} from './reader.js?v=1-23';
+import {localSky} from './flora.js?v=1-23-1';
+import {TREATMENTS} from './data.js?v=1-23-1';
+import {stamp,travel,dollars,countLabel} from './core.js?v=1-23-1';
+import {trayReady,repeatLesson,trayIssues,perDay,samples} from './mites.js?v=1-23-1';
+import {sectionName,trayPaint,trayLayout,sectionArt,singleItem} from './tray-art.js?v=1-23-1';
+import {sampleState,managementGate} from './crew-care.js?v=1-23-1';
+import {button as b,row,tag,box,fold,lead,list,hint,hiveName,sub,line} from './ui.js?v=1-23-1';
+import {lessonLink} from './reader.js?v=1-23-1';
 
 const care=(key,t,c='')=>b('care',t,key,c);
 const sample=()=>care('sample','Sample • $3','primary');

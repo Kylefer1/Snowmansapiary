@@ -1,12 +1,12 @@
-import {dietControls} from './nutrition-ui.js?v=1-23';
-import {doorControls,fightPause} from './door-ui.js?v=1-23';
-import {winterControls,winterWatch} from './winter-ui.js?v=1-23';
-import {SITES,PROFILES,DEV_SEEDS,WEATHER,CLIMATES} from './data.js?v=1-23';
-import {hive,stamp,date,dollars} from './core.js?v=1-23';
-import {brood,workers} from './colony.js?v=1-23';
-import {SLOTS} from './vault.js?v=1-23';
-import {siteTitles,hiveTitles} from './yard-ui.js?v=1-23';
-import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-23';
+import {dietControls} from './nutrition-ui.js?v=1-23-1';
+import {doorControls,fightPause} from './door-ui.js?v=1-23-1';
+import {winterControls,winterWatch} from './winter-ui.js?v=1-23-1';
+import {SITES,PROFILES,DEV_SEEDS,WEATHER,CLIMATES} from './data.js?v=1-23-1';
+import {hive,stamp,date,dollars} from './core.js?v=1-23-1';
+import {brood,workers} from './colony.js?v=1-23-1';
+import {SLOTS} from './vault.js?v=1-23-1';
+import {siteTitles,hiveTitles} from './yard-ui.js?v=1-23-1';
+import {button as b,esc,playerCopy,icon,tag,line,nav,lead,row,box,fold,form,select,input,number,tick,fields,hidden,submit,list,hint,options} from './ui.js?v=1-23-1';
 export const pretty=slot=>slot==='developer'?'Developer save':'Campaign '+slot.at(-1);
 const dev=(k,txt,v='',kind='')=>b('developer',txt,k,kind,`data-value="${esc(v)}"`);
 const mapTitles=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,v.name||v.title]));
@@ -29,7 +29,7 @@ export function saves(g,u){
   const settings=box('Playback, sound & display',appearance+hint('Applies immediately to every save on this browser.')+form('settings',select('quality','Inspection graphics',quality,prefs.quality)+
       select('speed','Season playback speed', {slow:'Slow • about 2 seconds per day',regular:'Regular • about a second per day',fast:'Fast • about 2 days per second'},prefs.speed||'regular')+
     tick('sound','Inspection buzz',prefs.sound)+tick('ambient','Outdoor ambience',prefs.ambient)+tick('motion','Gentle motion',prefs.motion)+tick('mentor','Mae’s field notes',prefs.mentor),'Apply settings')+
-    hint('Audio starts only after an interaction. The illustrated mode uses the same findings as the 3D model.'))+
+    hint('Changing inspection graphics saves these preferences immediately. Open a new inspection to see the difference. Audio starts only after an interaction. The illustrated mode uses the same findings as the 3D model.'))+
     box('Time & vacation',hint('Season mode waits for you. Real time simulates one game day per elapsed 24 hours, with a 45-day cap and stops for swarms or losses. Switching clocks preserves the current game date.')+
       (g.started?fold('Vacation at sightings',hint('Optional in real time. A new swarm can start vacation pause automatically. Resume from the yard when you are ready.')+b('pauseOnSwarm',g.pauseOnSwarm?'Stop automatic vacation':'Pause at new swarms','','','aria-pressed="'+!!g.pauseOnSwarm+'"')):'')+
       (g.started?winterWatch(g)+fightPause(g):'')+

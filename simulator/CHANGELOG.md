@@ -1,3 +1,9 @@
+## Beta 1.23.1 — Field experience
+- Road traffic and pedestrians render behind the hives and fence; cached foreground scenery preserves the yard.
+- Quick yard controls and a recent changes excerpt are visible beside the scene. The guided tutorial covers purchase, inspection, health, harvest, packaging, market, and fictional trademark and web expansion.
+- Inspection uses an overhead working view, subtle aged wood detail, a black-and-gold interface, and a visible smoker/tool bar. A gentle opening requires a puff when fuel is available. High 3D detail is the default for new campaigns; graphics selector changes save immediately.
+- Existing saves remain compatible. All commerce, fees and filings remain simulated. This is a beta.
+
 # Changelog
 
 ## December 30, 2026 • Beta 1.23

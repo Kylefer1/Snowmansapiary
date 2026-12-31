@@ -76,3 +76,52 @@
 
 [data-theme=dark] .monthGrid button.dayCell.selling:not(:hover){background:#4a3b21;border-color:#967640;color:#ffdf96}
 [data-theme=dark] .monthGrid button.dayCell.chosen{box-shadow:inset 0 0 0 2px #9adeb7;border-color:#9adeb7}
+
+/* Snowman's Apiary: gold on neutral black, with a separate, readable light option. */
+:root{--yellow:#ffcc38;--forest:#28221a;--pine:#775516;--ink:#231b10;--muted:#675b47;--line:#bca16b;--soft:#f2e8d1;--sand:#f8f2e6;--cream:#fffaf0}
+:root[data-theme=dark]{--ink:#fff4d6;--muted:#dfcfaa;--cream:#131313;--sand:#090909;--line:#76602b;--forest:#f9d46d;--pine:#ffcc38;--soft:#211d15;--deep:#0a0a0a;--emphasis:#ffcc38;--field:#111;--glow:#ffdc78;--shadow:0 4px 18px #0008}
+:root[data-theme=dark] body{background:#080808}
+:root[data-theme=dark] header{background:#090909;border-color:#7a6025;color:var(--ink)}
+:root[data-theme=dark] .navTabs{background:#090909}
+:root[data-theme=dark] .navTabs button{color:#efddb1}
+:root[data-theme=dark] .navTabs button.on{color:#ffcc38;background:#33270e}
+:root[data-theme=dark] :is(.card,.calendar,.workspace,dialog,.startPane,.intro){background:#141414;color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] :is(.workspace>.card,.stats>div,.sitePreview,.tint,.reading,.onDuty){background:#1a1916;color:var(--ink)}
+:root[data-theme=dark] :is(.headLink,.sceneLabel,.skyLabel,.previewNote,.standTag){background:#141414;color:#ffde80;border-color:#8d702d}
+:root[data-theme=dark] .standTag.selected{background:#ffcc38;color:#090909}
+:root[data-theme=dark] :is(button,input:not([type=radio],[type=checkbox]),select){background:#171717;color:#ffdd84;border-color:#80642b}
+:root[data-theme=dark] :is(button:hover:not(:disabled),.headLink:hover){background:#34260f;color:#fff2bd;border-color:#ffcc38}
+:root[data-theme=dark] :is(button.primary,button.active,.tabs button.active,.choices input:checked+span,.offer.picked){background:#ffcc38;color:#090909;border-color:#ffdd7b;box-shadow:none}
+:root[data-theme=dark] :is(button.primary:hover,button.active:hover,.tabs button.active:hover){background:#ffe08b;color:#090909}
+:root[data-theme=dark] :is(.choices input+span,.offer){background:#171717;border-color:#80642b;color:#ffdd84}
+:root[data-theme=dark] :is(.kicker,.credit,.wallet,.notes li small,.sketch figcaption){color:#ffcc38}
+:root[data-theme=dark] :is(.tag:not(.beta),.hint,.mentor,.marketBanner,.returnNote,#viewNote){background:#211b0e;color:#ffde80;border-color:#846628}
+:root[data-theme=dark] :is(.tag.warn,.hint.warning,button.danger,#toast.warning){background:#3f2217;color:#ffb18b;border-color:#ab6b43}
+:root[data-theme=dark] :is(.frames button,.visitor){background:#211b0e;color:#ffde80;border-color:#846628}
+:root[data-theme=dark] .frames button.active{background:#ffcc38;color:#090909}
+:root[data-theme=dark] :is(.tabs button,.orbit button){background:#101010;color:#ffdc70;border-color:#6f551b}
+:root[data-theme=dark] input[type=checkbox]{accent-color:#ffcc38}
+:root[data-theme=dark] .mentor strong{color:#ffcc38}
+:root[data-theme=dark] #toast{background:#171717;color:#ffde80;border-color:#80642b}
+:root[data-theme=dark] dialog::backdrop{background:#000d;backdrop-filter:none}
+:root[data-theme=dark] .sceneTitle small{color:#ffe5a7}
+:root[data-theme=dark] .intro .preview:before{background:linear-gradient(129deg,#0009,transparent 58%)}
+/* The inspection is a work surface, not a scenic presentation. */
+#inspect .stage{background:#000;color:#ffdc70}
+#inspect .modelStatus,#inspect .ruler{color:#ffe6a5;text-shadow:none}
+#inspect .visitHead,#inspect .visitPanel{background:#111;color:#fff1c8;border-color:#80642b}
+#inspect .orbit{background:#111d;border:1px solid #695322}
+#inspect .orbit button{color:#ffdc70;background:transparent}
+#inspect .orbit button:hover,#inspect .orbit button.active{background:#493514}
+#inspect .inspectionHud{position:absolute;bottom:0;inset-inline:0;display:flex;gap:6px;padding:6px;background:#0b0b0b;z-index:4;border-top:1px solid #92702a}
+#inspect .inspectionHud[hidden]{display:none}
+#inspect .inspectionHud button{min-height:44px;flex:1 1 0;background:#1a1610;color:#ffdc70;border:1px solid #967830;font-weight:750;padding:6px;white-space:normal}
+#inspect .inspectionHud button.primary{background:#ffcc38;color:#090909;border-color:#ffde84}
+#inspect .stage.hasHud canvas{height:calc(100% - 58px)}
+#inspect .stage.hasHud .orbit{bottom:64px}
+#inspect .stage.keeperView .orbit{left:auto;right:8px;transform:none;bottom:64px;padding:2px;gap:2px}
+#inspect .stage.keeperView .orbit [data-key=left],#inspect .stage.keeperView .orbit [data-key=right],#inspect .stage.keeperView .orbit [data-key=pan]{display:none}
+#inspect .stage button.grip.ready{background:#ffcc38;color:#111;border-color:#fff1a7}
+#inspect .visitPanel .frames button.active{background:#ffcc38;color:#111}
+@media(max-width:820px) and (min-height:480px){#inspect .stage{height:clamp(220px,min(46dvh,112vw),440px)}}
+@media(max-width:360px){#inspect .inspectionHud button{font-size:.74rem;line-height:1.12;padding:5px 3px}}

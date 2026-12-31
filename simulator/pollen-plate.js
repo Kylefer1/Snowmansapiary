@@ -1,6 +1,6 @@
 // A lateral drawing of the near legs. All positions, the pellet fall
 // and the scale bar come from the same pose as the rotatable study.
-import {top,hinge,heel,footTip,cellCenter,cellRadius,lip,bodyUnit,anchor,positions,bringIn} from './pellet-poses.js?v=1-23';
+import {top,hinge,heel,footTip,cellCenter,cellRadius,lip,bodyUnit,anchor,positions,bringIn} from './pellet-poses.js?v=1-23-1';
 const tau=2*Math.PI;
 const size=t=>t===-1?273:t===-2?232:153;
 export const pollenScale=t=>size(t)/bodyUnit;

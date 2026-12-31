@@ -1,10 +1,10 @@
 // A read-only cash budget. It assumes every listed payment can be made
 // on time. Below zero means a funding need, never an available overdraft.
-import {SITES,VENDORS} from './data.js?v=1-23';
-import {careerDays,choice,check,sum} from './core.js?v=1-23';
-import {payroll,amortization} from './business.js?v=1-23';
-import {buyers} from './buyers.js?v=1-23';
-import {balanceOf,openBills,dueDay,billPlan} from './supplier-bills.js?v=1-23';
+import {SITES,VENDORS} from './data.js?v=1-23-1';
+import {careerDays,choice,check,sum} from './core.js?v=1-23-1';
+import {payroll,amortization} from './business.js?v=1-23-1';
+import {buyers} from './buyers.js?v=1-23-1';
+import {balanceOf,openBills,dueDay,billPlan} from './supplier-bills.js?v=1-23-1';
 
 export const categories={
   deposit:'Customer payment',wages:'Payroll',rent:'Counter rent',site:'Property upkeep',

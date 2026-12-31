@@ -1,22 +1,22 @@
 import * as T from '../vendor/three-0.170.0.min.js';
 import {colony,largeBee} from '../hive-bees.js?v=touch1';
-import {articulateWorker} from './worker-legs.js?v=1-23';
+import {articulateWorker} from './worker-legs.js?v=1-23-1';
 import {largeBeeHD} from '../hive-macro.js?v=touch1';
-import {waxField} from './wax-field.js?v=1-23';
-import {crowdLimit,onComb} from './frame-motion.js?v=1-23';
-import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-23';
+import {waxField} from './wax-field.js?v=1-23-1';
+import {crowdLimit,onComb} from './frame-motion.js?v=1-23-1';
+import {sceneWidth as W,profileMM,frameMM as mm,shapeKey,readCell} from './frame-surface.js?v=1-23-1';
 import {makePestViewer} from '../hive-pest-models.js?v=health1';
 import {mm as sourceMM} from '../hive-pests.js?v=health1';
 import {woodGrain,random} from '../hive-art.js';
-import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-23';
-import {jumper} from './jumper.js?v=1-23';
-import {motion,floor,preyPose} from './jump-motion.js?v=1-23';
-import {visitorFly} from './visitor-fly.js?v=1-23';
+import {lidSigns,boardGrain,woodUV} from './lid-signs.js?v=1-23-1';
+import {jumper} from './jumper.js?v=1-23-1';
+import {motion,floor,preyPose} from './jump-motion.js?v=1-23-1';
+import {visitorFly} from './visitor-fly.js?v=1-23-1';
 import {beeTextures} from '../hive-textures.js?v=1';
-import {combStudy} from './comb-study.js?v=1-23';
-import {isBee,studyParts} from './field-lens.js?v=1-23';
-import {species,cases} from './observations.js?v=1-23';
-import {clamp} from './core.js?v=1-23';
+import {combStudy} from './comb-study.js?v=1-23-1';
+import {isBee,studyParts} from './field-lens.js?v=1-23-1';
+import {species,cases} from './observations.js?v=1-23-1';
+import {clamp} from './core.js?v=1-23-1';
 
 const V=(...v)=>new T.Vector3(...v);
 function group(parent){const g=new T.Group();parent.add(g);return g}
@@ -46,16 +46,16 @@ export function threeView(canvas,h,high){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,high?1.75:1.15));
   const world=new T.Scene(),camera=new T.OrthographicCamera(-3,3,2,-2,.01,100);
   camera.position.set(0,0,16);camera.lookAt(0,0,0);
-  const key=new T.DirectionalLight(0xfff2d9,2.13),rim=new T.DirectionalLight(0xbbeaff,1.42);
+  const key=new T.DirectionalLight(0xfff4e3,2.35),rim=new T.DirectionalLight(0xf4f2ea,.92);
   key.position.set(-4,6,6);rim.position.set(5,2,-5);
-  world.add(key,rim,new T.HemisphereLight(0xfff8e2,0xe5bb99,1.64));
+  world.add(key,rim,new T.HemisphereLight(0xf4eee2,0x8e7660,1.15));
   const pivot=group(world),stack=group(pivot),lid=group(stack),frame=group(pivot),face=group(frame),macro=group(pivot);
   const wood=texture(woodGrain()),pine=mat(0xf5d591,{map:wood}),honey=mat(0xf9bc3b,{map:wood});
   const grain=texture(boardGrain(high));grain.wrapS=grain.wrapT=T.MirroredRepeatWrapping;
-  const paint=mat(0xfffefa,{map:grain}),strip=mat(0xfdda9d,{map:grain});
-  const dark=mat(0x553113),trim=mat(0x779490,{metalness:.37,roughness:.43});
+  const paint=mat(0xf8f4df,{map:grain,bumpMap:grain,bumpScale:.018}),strip=mat(0xe6c993,{map:grain,bumpMap:grain,bumpScale:.018,roughness:.84});
+  const dark=mat(0x553113),trim=mat(0x92918b,{metalness:.35,roughness:.56});
   const traffic=colony(13);stack.add(traffic.group);
-  const bars=[],panels=[],thick=.18,ratio=mm/sourceMM;
+  const bars=[],panels=[],barMaterials=[],thick=.18,ratio=mm/sourceMM;
   let H=profileMM.deep.height*mm;
   const topBees=colony(high?38:19);
   topBees.detail(high);topBees.group.rotation.x=-Math.PI/2;stack.add(topBees.group);
@@ -93,7 +93,9 @@ export function threeView(canvas,h,high){
   }
   for(let i=0;i<h.width;i++){
     const z=1.52-(i+.5)*3.04/h.width;
-    const bar=woodUV(cube(rack,strip,0,.85,z,3.95,.115,2.85/h.width),i*.34,.66+i*.31);
+    const aged=strip.clone();aged.color.setHSL(.102+(i%3)*.009,.38+(i%4)*.035,.62+(i%5)*.03);barMaterials.push(aged);
+    const bar=woodUV(cube(rack,aged,0,.85,z,3.95,.115,2.85/h.width),i*.34,.66+i*.31);
+    for(const end of [-1,1])cube(bar,mat(0x68431f,{roughness:.94}),end*1.91,.056,0,.034,.014,2.55/h.width);
     bars.push(bar);panels.push(cube(rack,honey,0,.32,z,3.6,.94,.11));
     // The stamped numbers sit on the wood itself, including on a moving bar.
     const card=document.createElement('canvas');card.width=96;card.height=80;
@@ -325,8 +327,8 @@ export function threeView(canvas,h,high){
     const seating=!inLab&&!isTable&&returning&&s.stage==='open'&&q<1&&!s.ready&&!s.rim;
     const inTransit=raising||seating;
     const progress=raising?ease:seating?1-ease:inFrame?1:0;
-    const openView=isTable?.464:s.stage==='closed'?.47:.82;
-    pivot.rotation.set(s.pitch+(inLab?0:openView+(.04-openView)*progress),s.yaw+(inLab?0:isTable?-.17:-.43*(1-progress)),0,'YXZ');
+    const openView=isTable?.464:s.rim?.82:s.stage==='closed'?1.02:1.18;
+    pivot.rotation.set(s.pitch+(inLab?0:openView+(.04-openView)*progress),s.yaw+(inLab?0:isTable?-.17:-.15*(1-progress)),0,'YXZ');
     stack.visible=!inLab&&(!inFrame||raising);frame.visible=inFrame||seating;macro.visible=inLab;
     const lift=s.stage==='closed'?0:returning||inFrame?1:ease;
     const highest=Math.max(exposed,top-exposed+restHeight);
@@ -340,7 +342,7 @@ export function threeView(canvas,h,high){
     bars.forEach((bar,i)=>{
       const selected=i===s.frame-1;
       bar.visible=panels[i].visible=!(inTransit&&selected);
-      bar.material=selected?highlight:strip;
+      bar.material=selected?highlight:barMaterials[i];
       bar.position.y=.85+(selected?pull:0);
       panels[i].position.y=bar.position.y-.065-depth/2;
       panels[i].scale.y=depth/.94;

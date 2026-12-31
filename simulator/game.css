@@ -614,3 +614,23 @@ form[data-form=levelStand] .actions{margin:0}
   .counterGrid .binHead{max-width:calc(100% - 20px)}
   .shopHistory details details{padding-inline:4px}
 }
+
+/* Immediate yard actions stay adjacent to the scene without covering hive targets. */
+.yardQuick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;margin-bottom:8px;min-width:0}
+.yardQuick button{min-height:44px;white-space:normal;flex:1 1 auto}
+@media(max-width:820px){.yardQuick{order:2;margin:0;padding:0;gap:6px}.yardQuick button{flex:1 1 100px;padding:8px 10px}.yardGrid .workspace{order:3}.yardGrid .calendar{order:4}}
+
+/* Optional guided first season. Lessons use the existing game actions and spend nothing. */
+.tutorialCard{background:var(--cream);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--yellow);padding:12px 16px;margin:0 0 14px;border-radius:12px;box-shadow:var(--shadow);min-width:0}
+.tutorialTop,.tutorialActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tutorialTop strong{font-size:.8rem;text-transform:uppercase;letter-spacing:.07em}.tutorialTop progress{height:8px;width:min(150px,29vw);accent-color:var(--yellow)}.tutorialTop button{margin-left:auto;min-height:35px;padding:4px 12px}
+.tutorialCard h3{margin:5px 0;font-size:1.22rem}.tutorialCard p{font-size:.92rem;margin:4px 0}.tutorialCard small{display:block;color:var(--muted);margin:6px 0}.tutorialActions button{min-height:44px}.tutorialActions{margin-top:8px}
+@media(max-width:820px){.tutorialCard{padding:9px 12px}.tutorialActions button{flex:1 1 100px}}
+
+/* Live diary excerpt: use real logged events, never overlay clickable hive tags. */
+.yardRecent{background:#101010eb;color:#ffe5a6;border:1px solid #a87b31;border-radius:10px;padding:6px 9px;min-width:0;pointer-events:none}
+.yardRecent strong{font-size:.69rem;letter-spacing:.055em;text-transform:uppercase;color:#ffce5a}
+.yardRecent p{font-size:.72rem;line-height:1.26;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yardRecentScene{position:absolute;inset:auto auto 8px 8px;width:min(41%,335px);max-height:78px;overflow:hidden}
+.landscape #stands{z-index:2}.yardIdentity{inset:auto 10px 8px auto;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.68rem;padding:6px 8px}
+.yardRecentMobile{display:none}
+@media(max-width:820px){.yardRecentScene{display:none}.yardRecentMobile{display:block;order:2;pointer-events:auto}.yardRecentMobile p{white-space:normal}.yardQuick{order:3}.yardGrid .workspace{order:4}.yardGrid .calendar{order:5}}

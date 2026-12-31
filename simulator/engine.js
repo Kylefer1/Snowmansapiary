@@ -1,34 +1,34 @@
-import {summerYard,expandStation} from './summer.js?v=1-23';
-import {nightCount} from './loss-record.js?v=1-23';
-import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-23';
-import {fileCount} from './worker-survey.js?v=1-23';
-import {planFace} from './comb-plan.js?v=1-23';
-import {recordFace} from './face-log.js?v=1-23';
-import {activityMarker,marks,repairMeter} from './instruments.js?v=1-23';
-import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-23';
-import {shelter,uncover} from './lid.js?v=1-23';
-import {clearTray} from './mites.js?v=1-23';
-import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-23';
-import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-23';
-import {writeReading} from './study-notes.js?v=1-23';
-import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-23';
-import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-23';
-import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-23';
-import {initialField,planted} from './flora.js?v=1-23';
-import {visitorTrial} from './gate-ecology.js?v=1-23';
-import {claimWindow,claims} from './counter-service.js?v=1-23';
-import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-23';
-import {storeAction} from './lots.js?v=1-23';
-import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,CLIMATES,DEV_SEEDS,OFFERS} from './data.js?v=1-23';
-import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-23';
-import {liveDay,lose,loseGuard,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-23';
-import {manage,receive,addHive} from './apiary.js?v=1-23';
-import {superRoom,delayed} from './woodware.js?v=1-23';
-import {visitingSwarm} from './recovery.js?v=1-23';
-import {honey,jarPrice,sellDay} from './honey.js?v=1-23';
-import {runRoute,installLot} from './operations.js?v=1-23';
-import {newBook,outstanding,billWindow} from './supplier-bills.js?v=1-23';
-import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-23';
+import {summerYard,expandStation} from './summer.js?v=1-23-1';
+import {nightCount} from './loss-record.js?v=1-23-1';
+import {discardPortion,currentDiet,dietRules} from './nutrition.js?v=1-23-1';
+import {fileCount} from './worker-survey.js?v=1-23-1';
+import {planFace} from './comb-plan.js?v=1-23-1';
+import {recordFace} from './face-log.js?v=1-23-1';
+import {activityMarker,marks,repairMeter} from './instruments.js?v=1-23-1';
+import {fileOutlook,checkDay,atPlan} from './outlook.js?v=1-23-1';
+import {shelter,uncover} from './lid.js?v=1-23-1';
+import {clearTray} from './mites.js?v=1-23-1';
+import {fightWatch,yardTraffic,finishTraffic,trialFeed,clearContest,setupFight} from './robbery.js?v=1-23-1';
+import {coldWatch,winterScenario,testWinter,clearEntrance} from './winter.js?v=1-23-1';
+import {writeReading} from './study-notes.js?v=1-23-1';
+import {quietChange,queenFeatures,resetQueens,succession} from './queens.js?v=1-23-1';
+import {moveDay,recordArrival,departAgain,setAccess,shiftSearches} from './scouts.js?v=1-23-1';
+import {landscapeDay,changeBed,setNotice,shiftFields} from './habitat.js?v=1-23-1';
+import {initialField,planted} from './flora.js?v=1-23-1';
+import {visitorTrial} from './gate-ecology.js?v=1-23-1';
+import {claimWindow,claims} from './counter-service.js?v=1-23-1';
+import {attention,buyerAction,collect,shiftDates} from './buyers.js?v=1-23-1';
+import {storeAction} from './lots.js?v=1-23-1';
+import {DAY,VERSION,PROFILES,SITES,GEAR,WEATHER,CLIMATES,DEV_SEEDS,OFFERS} from './data.js?v=1-23-1';
+import {localSeasonDay,check,choice,amount,label,cash,log,award,profile,sky,land,roll,hive,date,stamp,active,message,clamp,sum,countLabel} from './core.js?v=1-23-1';
+import {liveDay,lose,loseGuard,workers,brood,food,fail,adults,colony,telemetry,observe,depart,spiderHunt} from './colony.js?v=1-23-1';
+import {manage,receive,addHive} from './apiary.js?v=1-23-1';
+import {superRoom,delayed} from './woodware.js?v=1-23-1';
+import {visitingSwarm} from './recovery.js?v=1-23-1';
+import {honey,jarPrice,sellDay} from './honey.js?v=1-23-1';
+import {runRoute,installLot} from './operations.js?v=1-23-1';
+import {newBook,outstanding,billWindow} from './supplier-bills.js?v=1-23-1';
+import {tradeDay,business,notice,scam,capacity} from './business.js?v=1-23-1';
 
 export function fresh(options={},now=Date.now()){
   const difficulty=choice(options.difficulty||'standard',PROFILES);
@@ -47,7 +47,7 @@ export function fresh(options={},now=Date.now()){
     lastMarket:-1,marketSales:0,loyal:0,reputation:0,directDay:-1,receipt:null,autoMarket:null,
     staff:{count:0,task:'yard',level:0,last:0,arrears:0},shop:{open:false,last:-1,sales:0,stock:[],arrears:0},
     search:'',registered:'',permitUntil:-1,mark:null,records:[],mail:[],followup:-1,
-    web:null,webOrders:[],adsUntil:-1,loan:null,vendorBook:newBook(),settings:{quality:'auto',speed:'regular',sound:false,ambient:false,motion:true,mentor:true}
+    web:null,webOrders:[],adsUntil:-1,loan:null,vendorBook:newBook(),settings:{quality:'high',speed:'regular',sound:false,ambient:false,motion:true,mentor:true}
   };
   cash(g,40000,'Personal startup investment','capital');return g;
 }

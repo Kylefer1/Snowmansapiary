@@ -1,13 +1,13 @@
 // Yard observations, fictional teaching controls and Developer Options
 // are separate. Only confirmed actions spend money or keeper time.
-import {SITES,IMPROVEMENTS} from './data.js?v=1-23';
-import {site,travel,careerDays,stamp,choice,amount,check,dollars} from './core.js?v=1-23';
-import {button as b,esc,hiveName,row,lead,fold,box,list,line,hint,tag,select} from './ui.js?v=1-23';
-import {banks,bankPlan,summerRules} from './summer.js?v=1-23';
-import {summerScene} from './summer-art.js?v=1-23';
-import {comparison,contrasts,phases} from './summer-trial.js?v=1-23';
-import {watchReport,sameWatch} from './gate-ecology.js?v=1-23';
-import {lessonLink} from './reader.js?v=1-23';
+import {SITES,IMPROVEMENTS} from './data.js?v=1-23-1';
+import {site,travel,careerDays,stamp,choice,amount,check,dollars} from './core.js?v=1-23-1';
+import {button as b,esc,hiveName,row,lead,fold,box,list,line,hint,tag,select} from './ui.js?v=1-23-1';
+import {banks,bankPlan,summerRules} from './summer.js?v=1-23-1';
+import {summerScene} from './summer-art.js?v=1-23-1';
+import {comparison,contrasts,phases} from './summer-trial.js?v=1-23-1';
+import {watchReport,sameWatch} from './gate-ecology.js?v=1-23-1';
+import {lessonLink} from './reader.js?v=1-23-1';
 
 const tabs={stand:'At the stand',trial:'Compare hot days'};
 const stopNames=['No station','No visits seen','A few visits','Frequent visits','Waiting at the rim'];

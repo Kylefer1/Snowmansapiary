@@ -1,8 +1,8 @@
 // Matched replay. Use a fresh teaching colony even when a real campaign
 // is open. Never read campaign biology to draw a "forecast" for a keeper.
-import {advance,apply,scenario} from './engine.js?v=1-23';
-import {hive,sum} from './core.js?v=1-23';
-import {dietRules as rules,nursingDemand,sealedUnits} from './nutrition.js?v=1-23';
+import {advance,apply,scenario} from './engine.js?v=1-23-1';
+import {hive,sum} from './core.js?v=1-23-1';
+import {dietRules as rules,nursingDemand,sealedUnits} from './nutrition.js?v=1-23-1';
 
 export const trialLength=12;
 export const versions={thin:'Thin band',rich:'Plenty stored',sun:'Good flying weather'};

@@ -318,7 +318,7 @@ function render(r,g,alpha,dt,gentle){
      for(const [a,b] of [[-8,-40],[-11,-49],[-4,-46],[0,-52],[4,-46],[11,-49],[8,-40]])c.lineTo(x+a*size,y+b*size);
      c.closePath();c.fill();
    }
-   r.sprite('queen',x+13*clamp(g.settling*1.6,0,1),y,73*size,q.angle,drift,!gentle,q.inv*.2);
+   r.queenFlight(g,x+13*clamp(g.settling*1.6,0,1),y,73*size,dt,gentle);
  }
  c.restore();
  const shade=c.createLinearGradient(0,head,0,h-foot*.35);

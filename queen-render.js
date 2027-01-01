@@ -5,6 +5,52 @@ const TAU=Math.PI*2,rects={queen:[8,20,386,336],guard:[394,50,326,276],mite:[748
 const lerp=(a,b,t)=>a+(b-a)*t,random=(a,b)=>a+Math.random()*(b-a);
 const ARENA_SIZE=2600;
 const mutationArt=root.MeadowMutationArt,mutationRules=root.MeadowMutations;
+// Split the existing painting once. In atlas coordinates the dark shoulder
+// joints are at (169,139) and (232,139). The lower contour follows the legs.
+function queenParts(atlas){
+ const [x,y,w,h]=rects.queen;
+ const surface=(width,height)=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;
+  return canvas.getContext('2d');
+ };
+ const body=surface(w,h),wings=[];
+ // Leave the outer wing tips off this stationary layer, even with atlas filtering.
+ body.drawImage(atlas,x+64,y,w-128,h,64,0,w-128,h);
+ body.translate(-x,-y);
+ body.globalCompositeOperation='destination-out';
+ // The two wings on each side beat as one unit. Keep their original veins.
+ const panel=new Path2D('M234 130 Q247 129 261 127 L293 114 L336 98 L391 98 L391 191 L304 191 Q290 185 278 176 L265 168 Q249 158 234 146 Z');
+ for(const side of [-1,1]){
+  const rootX=side===1?232:169, left=side===1?229:10;
+  const wing=surface(162,96);
+  wing.translate(-left,-98);
+  body.save();wing.save();
+  if(side<0){
+   body.translate(401,0);body.scale(-1,1);
+   wing.translate(401,0);wing.scale(-1,1);
+  }
+  body.fill(panel);wing.clip(panel);
+  wing.setTransform(1,0,0,1,0,0);
+  wing.drawImage(atlas,left,98,162,96,0,0,162,96);
+  wing.restore();body.restore();
+  wings.push({image:wing.canvas,side,rootX,dx:left-rootX});
+ }
+ return {body:body.canvas,wings};
+}
+
+// Project the wing plane as it lifts and pitches. Only the wings rotate
+// around the two shoulder joints. The body never stretches with the stroke.
+function strokeWing(c,wing,phase,drive,bank,landing,opacity){
+ const side=wing.side,turn=side*bank;
+ const sweep=.05+(.36+.16*drive+.065*turn)*Math.sin(phase)+.52*landing;
+ const lift=.12+(.42+.42*drive+.08*turn)*(1-Math.cos(phase))*.5;
+ const pitch=.48*Math.cos(phase+.34);
+ c.save();c.translate(wing.rootX,139);c.scale(side,1);c.rotate(sweep);
+ c.transform(Math.cos(lift),0,Math.sin(lift)*Math.sin(pitch),Math.cos(pitch),0,0);
+ c.scale(side,1);c.globalAlpha*=opacity;
+ c.drawImage(wing.image,wing.dx,-41);c.restore();
+}
 class Renderer{
  constructor(canvas,atlas,props,heroes,varroaAtlas){this.canvas=canvas;this.ctx=canvas.getContext('2d');this.atlas=atlas;this.props=props;this.heroes=heroes;this.varroaAtlas=varroaAtlas;this.previewCharacter='queen';this.heroAngle=-Math.PI/2;this.w=innerWidth;this.h=innerHeight;this.cameraX=1300;this.cameraY=1300;this.zoom=1;this.targetZoom=1;this.fx=[];this.stains=[];this.shake=0;this.clock=0;this.stage=0;this.pattern=null;this.resize()}
  mapFrame(){
@@ -21,7 +67,7 @@ class Renderer{
   if(Number.isFinite(value))this.targetZoom=Math.max(this.fitZoom(),Math.min(1.35,value));
  }
  resize(){this.w=this.canvas.clientWidth||innerWidth;this.h=this.canvas.clientHeight||innerHeight;const d=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.round(this.w*d);this.canvas.height=Math.round(this.h*d);this.ctx.setTransform(d,0,0,d,0,0)}
- reset(){this.heroAngle=-Math.PI/2;this.cameraX=1300;this.cameraY=1300;this.fx=[];this.stains=[];this.shake=0;this.damageNote=this.blockNote=null}
+ reset(){this.queenMotion=null;this.heroAngle=-Math.PI/2;this.cameraX=1300;this.cameraY=1300;this.fx=[];this.stains=[];this.shake=0;this.damageNote=this.blockNote=null}
  ellipse(x,y,rx,ry,color){const c=this.ctx;c.fillStyle=color;c.beginPath();c.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,TAU);c.fill()}
  line(x,y,x2,y2,color,width=1){const c=this.ctx;c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke()}
  enemyProjectile(s,x,y,gentle){
@@ -141,6 +187,44 @@ class Renderer{
   else for(let i=0;i<100;i++){const x=rand()*512,y=rand()*512;c.strokeStyle=stage>=2?'#414746':'#424e35';c.lineWidth=.7;c.beginPath();c.moveTo(x-3,y+7);c.quadraticCurveTo(x-5,y,x-8,y-6);c.moveTo(x,y+6);c.quadraticCurveTo(x+4,y-3,x+2,y-12);c.moveTo(x+2,y+6);c.quadraticCurveTo(x+10,y+1,x+10,y-3);c.stroke();}
   this.pattern=this.ctx.createPattern(tile,'repeat');this.stage=stage;
  }
+ queenFlight(game,x,y,size,dt,gentle){
+  const q=game?.queen,angle=q?.angle??-Math.PI/2;
+  if(!game||gentle||typeof Path2D==='undefined'||!this.atlas?.complete||!this.atlas.naturalWidth){
+   this.queenMotion=null;
+   this.sprite('queen',x,y,size,angle);
+   return;
+  }
+  const art=this.queenParts??=queenParts(this.atlas);
+  const motion=this.queenMotion??={phase:0,drive:0,angle,bank:0};
+  const landing=Math.min(1,(game.settling||0)*2);
+  // Use display time, so speed controls cannot turn the beat into a flicker.
+  if(game.state==='playing'){
+   const delta=Math.min(.06,dt);
+   const speed=Math.min(1,Math.hypot(q.vx||0,q.vy||0)/190);
+   const turn=Math.atan2(Math.sin(angle-motion.angle),Math.cos(angle-motion.angle));
+   motion.angle+=turn*(1-Math.exp(-22*delta));
+   motion.bank+=(Math.max(-1,Math.min(1,turn*1.7))-motion.bank)*(1-Math.exp(-13*delta));
+   motion.drive+=(speed-motion.drive)*(1-Math.exp(-10*delta));
+   motion.phase=(motion.phase+TAU*delta*(3.7+2.2*motion.drive)*(1-.7*landing))%TAU;
+  }
+  const c=this.ctx,[sx,sy,w,h]=rects.queen,k=size/w;
+  const {phase,drive,bank}=motion;
+  c.save();c.translate(x,y);c.rotate(motion.angle+Math.PI/2);
+  c.scale(k,k);c.translate(-sx-w/2,-sy-h/2);
+  c.drawImage(art.body,sx,sy);
+  if(game.migration&&q.inv>0){
+   c.save();c.globalAlpha*=Math.min(.55,q.inv*.8);c.globalCompositeOperation='screen';
+   c.drawImage(art.body,sx,sy);c.restore();
+  }
+  for(const wing of art.wings){
+   const p=phase+wing.side*bank*.12;
+   const rush=Math.abs(Math.cos(p))*(1-landing);
+   // A short translucent afterimage follows the fastest part of the beat.
+   if(rush>.2&&size*this.zoom>=30)strokeWing(c,wing,p-.48,drive,bank,landing,.17*rush);
+   strokeWing(c,wing,p,drive,bank,landing,.96-.12*rush);
+  }
+  c.restore();
+ }
  sprite(kind,x,y,size,angle=0,time=0,flight=false,hit=0){
   if(mutationRules?.art[kind]!==undefined&&mutationArt?.sprite(this,kind,x,y,size,angle,time,hit))return;
   const c=this.ctx,propIndex={wildHive:0,honeycomb:1,super:2,magnet:2}[kind],heroIndex={snowman:0,snowmanReady:1,snowmanThrow:2,lance:3,disc:4,bolt:5,storm:5}[kind],image=heroIndex!==undefined?this.heroes:propIndex===undefined?this.atlas:this.props;
@@ -242,7 +326,9 @@ class Renderer{
   if(game&&!game.fusionConsumed('shield')&&(game.weapons.orbit||game.fused.shield)){const count=game.fused.shield?9:game.weapons.orbit+1,r=game.fused.shield?104:64;for(let i=0;i<count;i++){const a=game.time*2.5+i*TAU/count;this.insect('guard',qx+Math.cos(a)*r,qy+Math.sin(a)*r,28,a+Math.PI/2,this.clock,true)}}
   if(game?.ultimates?.cataclysm){c.strokeStyle='#dfb2fa66';c.lineWidth=2;c.beginPath();c.arc(qx,qy,142,0,TAU);c.stroke();for(let i=0;i<12;i++){const a=game.time*2.8+i*TAU/12,x=qx+Math.cos(a)*142,y=qy+Math.sin(a)*142;this.insect('guard',x,y,32,a+Math.PI/2,this.clock,true);this.ellipse(x,y,4,4,'#dfb2fa');}}
   this.ellipse(qx,qy+18,21,9,'#050c0b66');if(game?.superWeaponTime>0){c.strokeStyle='#bfebcf99';c.lineWidth=2;c.beginPath();c.arc(qx,qy,42+Math.sin(this.clock*5)*3,0,TAU);c.stroke()}if(q.inv>0){c.strokeStyle='#e0d2a4aa';c.lineWidth=1;c.beginPath();c.arc(qx,qy,34+Math.sin(this.clock*8)*2,0,TAU);c.stroke()}
-  c.globalAlpha=q.inv>0?.75:1;if((game?.character||this.previewCharacter)==='snowman'){const pose=q.throwTime>.27?'snowmanReady':q.throwTime>.04?'snowmanThrow':'snowman',bob=Math.min(1,Math.hypot(q.vx||0,q.vy||0)/190)*Math.sin((game?.time||0)*10)*1.4;const facing=q.throwTime>0?(q.throwAngle??q.angle):q.angle;this.heroAngle+=Math.atan2(Math.sin(facing-this.heroAngle),Math.cos(facing-this.heroAngle))*(1-Math.exp(-16*dt));this.sprite(pose,qx,qy+bob,80,this.heroAngle,this.clock,false);}else this.sprite('queen',qx,qy,67,q.angle,this.clock,true);c.globalAlpha=1;
+  c.globalAlpha=q.inv>0?.75:1;if((game?.character||this.previewCharacter)==='snowman'){const pose=q.throwTime>.27?'snowmanReady':q.throwTime>.04?'snowmanThrow':'snowman',bob=Math.min(1,Math.hypot(q.vx||0,q.vy||0)/190)*Math.sin((game?.time||0)*10)*1.4;const facing=q.throwTime>0?(q.throwAngle??q.angle):q.angle;this.heroAngle+=Math.atan2(Math.sin(facing-this.heroAngle),Math.cos(facing-this.heroAngle))*(1-Math.exp(-16*dt));this.sprite(pose,qx,qy+bob,80,this.heroAngle,this.clock,false);}
+  else this.queenFlight(game,qx,qy,67,dt,gentle);
+  c.globalAlpha=1;
   if(game&&(game.mutant||game.permanent?.shell||game.pulseTime>0))mutationArt?.perimeter(this,game,qx,qy);
   if(z<.3){
    c.strokeStyle='#f4df91';c.lineWidth=1.25/z;c.beginPath();

@@ -5,10 +5,10 @@
 const M=root.MeadowMutations,TAU=Math.PI*2;
 if(!M)return;
 const sheet=new Image();
-sheet.src='queen-art/mutation-atlas.webp';
+sheet.src='queen-art/mutation-atlas.webp?v=2';
 const boxes={
   bloodmoon:[81,116,384,309],rime:[109,65,294,373],eclipse:[18,83,434,362],
-  loyal:[87,72,370,351],lacewing:[64,55,384,378],weevil:[96,70,279,350]
+  loyal:[88,68,368,360],lacewing:[64,55,384,378],weevil:[96,70,279,350]
 };
 function sprite(r,kind,x,y,size,angle,t,hit){
   const id=M.art[kind],c=r.ctx;
@@ -21,7 +21,9 @@ function sprite(r,kind,x,y,size,angle,t,hit){
   c.save();c.translate(x,y);c.rotate(angle+Math.PI/2);
   if(kind==='loyal'){
     c.fillStyle='#6cf6ec30';c.beginPath();c.arc(0,0,size*.52,0,TAU);c.fill();
-    c.strokeStyle='#96fff5';c.lineWidth=1.45;c.beginPath();c.moveTo(-5,10);c.lineTo(0,16);c.lineTo(5,10);c.stroke();
+    // Point the ally chevron along the flight path, clear of the hornet's head.
+    const lead=size*.54;
+    c.strokeStyle='#96fff5';c.lineWidth=1.45;c.beginPath();c.moveTo(-5,4-lead);c.lineTo(0,-lead);c.lineTo(5,4-lead);c.stroke();
   }
   if(!sheet.complete||!factor){
     c.restore();
